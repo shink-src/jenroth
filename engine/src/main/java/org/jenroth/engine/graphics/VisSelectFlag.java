@@ -1,0 +1,26 @@
+package org.jenroth.engine.graphics;
+
+import org.jenroth.utility.IntEnum;
+
+public enum VisSelectFlag implements IntEnum {
+    None(0),
+    VisSelectFlags_1(1), // Used to check something that seems to be ally/enemy-based?
+    ExcludeType(2),
+    ExclusionIfNoEvent(4),
+    TargetUndead(8);
+
+    private final int _value;
+
+    VisSelectFlag(int value) {
+        _value = value;
+    }
+
+    @Override
+    public int value() {
+        return _value;
+    }
+
+    public static VisSelectFlag of(int value) {
+        return IntEnum.of(VisSelectFlag.class, value);
+    }
+}

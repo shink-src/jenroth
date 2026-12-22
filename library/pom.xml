@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.jenroth</groupId>
+        <artifactId>jenroth-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>jenroth-library</artifactId>
+    <name>Jenroth Library</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.jenroth</groupId>
+            <artifactId>jenroth-utility</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>info.picocli</groupId>
+            <artifactId>picocli</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.jenroth</groupId>
+            <artifactId>jenroth-utility</artifactId>
+            <type>test-jar</type>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.build.directory}/generated-resources/buildinfo</directory>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <!-- Generates the resource that BuildInfo reads. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>buildinfo</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <property name="buildinfo.root"
+                                          location="${project.build.directory}/generated-resources/buildinfo"/>
+                                <property name="buildinfo.dir"
+                                          location="${buildinfo.root}/org/jenroth/library/buildinfo"/>
+                                <exec executable="git" dir="${project.basedir}" outputproperty="git.revision"
+                                      errorproperty="git.error" failonerror="false" failifexecutionfails="false">
+                                    <arg value="log"/>
+                                    <arg value="-1"/>
+                                    <arg value="--format=%h"/>
+                                </exec>
+                                <property name="git.revision" value=""/>
+                                <mkdir dir="${buildinfo.dir}"/>
+                                <echo file="${buildinfo.dir}/buildinfo.properties">revision=${git.revision}
+time=${maven.build.timestamp}
+</echo>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

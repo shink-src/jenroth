@@ -1,0 +1,314 @@
+package org.jenroth.engine.graphics.renderer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.List;
+import java.util.Map;
+
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import org.junit.jupiter.api.Test;
+import org.jenroth.application.GameConfig;
+import org.jenroth.engine.Engine;
+import org.jenroth.engine.EngineGlobals;
+import org.jenroth.engine.SpellFxRenderer;
+import org.jenroth.engine.graphics.DecalBuilder;
+import org.jenroth.engine.graphics.ParticleEngine;
+import org.jenroth.engine.graphics.Vis;
+import org.jenroth.engine.resources.EngineFileSystem;
+import org.jenroth.library.color.Color;
+import org.jenroth.library.color.Colorf;
+import org.jenroth.library.filesystem.embedded.EmbeddedFileSystem;
+import org.jenroth.library.filesystem.memory.MemoryFileSystem;
+import org.jenroth.library.filesystem.mounting.MountingFileSystem;
+import org.jenroth.library.geometry.Recti;
+import org.jenroth.library.geometry.Sizei;
+import org.jenroth.library.geometry.Vec2f;
+import org.jenroth.library.geometry.Vec2i;
+import org.jenroth.library.geometry.Vec3f;
+import org.jenroth.library.image.Palette;
+import org.jenroth.library.image.RgbaImage;
+import org.jenroth.library.lod.LodInfo;
+import org.jenroth.library.lod.LodVersion;
+import org.jenroth.library.lod.LodWriter;
+import org.jenroth.library.lodformats.LodFormats;
+import org.jenroth.library.platform.Platform;
+import org.jenroth.library.platform.PlatformWindow;
+import org.jenroth.library.platform.application.PlatformApplication;
+import org.jenroth.utility.memory.Blob;
+import org.jenroth.utility.streams.BlobOutputStream;
+
+class VulkanRendererTest {
+    private static final int SPIRV_MAGIC = 0x07230203;
+    private static final List<String> ALL_SHADERS = List.of(
+            "terrain.vert.spv", "terrain.frag.spv",
+            "outbuild.vert.spv", "outbuild.frag.spv",
+            "bsp.vert.spv", "bsp.frag.spv",
+            "decal.vert.spv", "decal.frag.spv",
+            "forceper.vert.spv", "forceper.frag.spv",
+            "billboard.vert.spv", "billboard.frag.spv",
+            "twod.vert.spv", "twod.frag.spv",
+            "text.vert.spv", "text.frag.spv",
+            "lines.vert.spv", "lines.frag.spv",
+            "fullscreen.vert.spv",
+            "fsr_taa.frag.spv", "fsr_rcas.frag.spv",
+            "imgui.vert.spv", "imgui.frag.spv");
+
+    @Test
+    void vulkanIsDefaultRendererAndFsr3NativeAAIsEnabled() {
+        GameConfig config = new GameConfig();
+
+        assertEquals(RendererType.RENDERER_VULKAN, config.graphics.Renderer.value());
+        assertEquals("Vulkan", RendererType.SERIALIZER.serialize(RendererType.RENDERER_VULKAN));
+        assertEquals(RendererType.RENDERER_VULKAN, RendererType.SERIALIZER.deserialize("vulkan"));
+        assertTrue(config.graphics.Fsr3NativeAA.value());
+        assertEquals(0.5f, config.graphics.Fsr3Sharpness.value());
+        assertTrue(config.graphics.TextureUpscaling.value());
+        config.graphics.TextureUpscaling.setValue(false);
+        assertEquals(false, config.graphics.TextureUpscaling.value());
+        config.graphics.TextureUpscaling.setValue(true);
+
+        config.graphics.Fsr3Sharpness.setValue(-1.0f);
+        assertEquals(0.0f, config.graphics.Fsr3Sharpness.value());
+        config.graphics.Fsr3Sharpness.setValue(2.0f);
+        assertEquals(1.0f, config.graphics.Fsr3Sharpness.value());
+    }
+
+    @Test
+    void rendererFactoryCreatesVulkanRenderer() {
+        GameConfig config = new GameConfig();
+        Renderer renderer = RendererFactory.createRenderer(RendererType.RENDERER_VULKAN, config,
+                new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()), new Vis());
+        try {
+            assertInstanceOf(VulkanRenderer.class, renderer);
+        } finally {
+            renderer.close();
+        }
+    }
+
+    @Test
+    void allSpirvShadersLoadWithValidMagicNumber() throws IOException {
+        for (String shader : ALL_SHADERS) {
+            String path = "/shaders/vulkan/" + shader;
+            try (InputStream in = VulkanRendererTest.class.getResourceAsStream(path)) {
+                assertNotNull(in, "Missing SPIR-V resource: " + path);
+                byte[] bytes = in.readAllBytes();
+                assertTrue(bytes.length >= 20 && bytes.length % 4 == 0, "Invalid SPIR-V size for " + path);
+                int magic = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getInt(0);
+                assertEquals(SPIRV_MAGIC, magic, "Invalid SPIR-V magic in " + path);
+            }
+        }
+    }
+
+    @Test
+    void uniformBufferLayoutsMatchStd140Sizes() {
+        assertEquals(128, VulkanUniforms.MATRIX_UBO_SIZE);
+        assertEquals(144, VulkanUniforms.TWOD_UBO_SIZE);
+        assertEquals(1536, VulkanUniforms.TERRAIN_UBO_SIZE);
+        assertEquals(1552, VulkanUniforms.OUTBUILD_UBO_SIZE);
+        assertEquals(2800, VulkanUniforms.BSP_UBO_SIZE);
+        assertEquals(176, VulkanUniforms.DECAL_UBO_SIZE);
+        assertEquals(160, VulkanUniforms.FORCEPER_UBO_SIZE);
+        assertEquals(176, VulkanUniforms.BILLBOARD_UBO_SIZE);
+        assertEquals(112, VulkanUniforms.TAA_UBO_SIZE);
+        assertEquals(16, VulkanUniforms.RCAS_UBO_SIZE);
+
+        ByteBuffer buf = ByteBuffer.allocate(VulkanUniforms.TERRAIN_UBO_SIZE).order(ByteOrder.LITTLE_ENDIAN);
+        OpenGLShaderParams.FogUniforms fog = new OpenGLShaderParams.FogUniforms();
+        fog.color = new Colorf(0.1f, 0.2f, 0.3f);
+        fog.weakDensity = 0.4f;
+        fog.strongDensity = 0.8f;
+        fog.weakDistance = 100.0f;
+        fog.strongDistance = 200.0f;
+        fog.clipDistance = 300.0f;
+
+        OpenGLShaderParams.SunLightUniform sun = new OpenGLShaderParams.SunLightUniform();
+        sun.direction = new Vec3f(1.0f, 2.0f, 3.0f);
+        OpenGLShaderParams.PointLightUniform[] lights = {new OpenGLShaderParams.PointLightUniform()};
+        lights[0].type = 2.0f;
+        lights[0].radius = 500.0f;
+
+        VulkanUniforms.writeTerrainUbo(buf, 0, new Matrix4f(), new Matrix4f(), new Vec3f(4, 5, 6),
+                1.25f, 3, 1, true, fog, sun, lights);
+        assertEquals(4.0f, buf.getFloat(128));
+        assertEquals(1.25f, buf.getFloat(140));
+        assertEquals(3, buf.getInt(144));
+        assertEquals(1, buf.getInt(148));
+        assertEquals(1, buf.getInt(152));
+        assertEquals(0.4f, buf.getFloat(172)); // fog.colorWeak.a
+        assertEquals(300.0f, buf.getFloat(188)); // fog.densitiesDistances.w
+        assertEquals(2.0f, buf.getFloat(256 + 12)); // pointLights[0].posType.w
+        assertEquals(500.0f, buf.getFloat(256 + 28)); // pointLights[0].ambientRadius.w
+    }
+
+    @Test
+    void haltonJitterStaysWithinHalfPixelAndShiftsNdcConsistently() {
+        assertEquals(0.5f, VulkanUniforms.halton(1, 2));
+        assertEquals(0.25f, VulkanUniforms.halton(2, 2));
+        assertEquals(0.75f, VulkanUniforms.halton(3, 2));
+        assertEquals(1.0f / 3.0f, VulkanUniforms.halton(1, 3), 1e-6f);
+
+        for (int i = 0; i < VulkanUniforms.HALTON_SEQUENCE_LENGTH; i++) {
+            float jx = VulkanUniforms.jitterOffsetX(i);
+            float jy = VulkanUniforms.jitterOffsetY(i);
+            assertTrue(jx >= -0.5f && jx <= 0.5f);
+            assertTrue(jy >= -0.5f && jy <= 0.5f);
+        }
+
+        // Verify perspective and ortho jitter shift NDC by identical amounts and preserve z.
+        Matrix4f persp = new Matrix4f().setPerspective((float) Math.toRadians(60), 4.0f / 3.0f, 1.0f, 100.0f, true);
+        Matrix4f perspJ = new Matrix4f(persp);
+        VulkanUniforms.applyPerspectiveJitter(perspJ, 0.25f, -0.25f, 1280, 960);
+
+        Vector4f pBase = new Vector4f(0.0f, 0.0f, -10.0f, 1.0f).mul(persp);
+        Vector4f pJit = new Vector4f(0.0f, 0.0f, -10.0f, 1.0f).mul(perspJ);
+        assertEquals(pBase.z / pBase.w, pJit.z / pJit.w, 1e-6f);
+        assertNotEquals(pBase.x / pBase.w, pJit.x / pJit.w);
+        assertEquals((2.0f * 0.25f) / 1280.0f, (pJit.x / pJit.w) - (pBase.x / pBase.w), 1e-6f);
+        assertEquals((-2.0f * -0.25f) / 960.0f, (pJit.y / pJit.w) - (pBase.y / pBase.w), 1e-6f);
+
+        Matrix4f ortho = new Matrix4f().setOrtho(0, 640, 480, 0, -1, 1, true);
+        Matrix4f orthoJ = new Matrix4f(ortho);
+        VulkanUniforms.applyOrthoJitter(orthoJ, 0.25f, -0.25f, 1280, 960);
+        Vector4f oBase = new Vector4f(320.0f, 240.0f, 0.0f, 1.0f).mul(ortho);
+        Vector4f oJit = new Vector4f(320.0f, 240.0f, 0.0f, 1.0f).mul(orthoJ);
+        assertEquals(oBase.z / oBase.w, oJit.z / oJit.w, 1e-6f);
+        assertEquals((2.0f * 0.25f) / 1280.0f, (oJit.x / oJit.w) - (oBase.x / oBase.w), 1e-6f);
+        assertEquals((-2.0f * -0.25f) / 960.0f, (oJit.y / oJit.w) - (oBase.y / oBase.w), 1e-6f);
+    }
+
+    @Test
+    void currToPrevReprojectsStaticAndMovingCamerasAccurately() {
+        Matrix4f proj = new Matrix4f().setPerspective((float) Math.toRadians(60), 4.0f / 3.0f, 1.0f, 16000.0f, true);
+        Matrix4f prevView = new Matrix4f().setLookAtLH(100.0f, 200.0f, 50.0f, 101.0f, 200.0f, 50.0f, 0.0f, 0.0f, 1.0f);
+        Matrix4f prevVP = new Matrix4f(proj).mul(prevView);
+
+        Matrix4f staticMat = VulkanUniforms.computeCurrToPrev(prevVP, prevVP, new Matrix4f());
+        assertTrue(staticMat.equals(new Matrix4f().identity(), 1e-6f));
+
+        Matrix4f currView = new Matrix4f().setLookAtLH(104.0f, 202.0f, 50.0f, 105.0f, 202.5f, 49.8f, 0.0f, 0.0f, 1.0f);
+        Matrix4f currVP = new Matrix4f(proj).mul(currView);
+        Matrix4f currToPrev = VulkanUniforms.computeCurrToPrev(currVP, prevVP, new Matrix4f());
+
+        Vector4f world = new Vector4f(300.0f, 220.0f, 48.0f, 1.0f);
+        Vector4f currClip = new Vector4f(world).mul(currVP);
+        Vector4f currNdc = new Vector4f(currClip.x / currClip.w, currClip.y / currClip.w, currClip.z / currClip.w, 1.0f);
+        Vector4f reprojected = new Vector4f(currNdc).mul(currToPrev);
+        Vector4f expected = new Vector4f(world).mul(prevVP);
+
+        assertEquals(expected.x / expected.w, reprojected.x / reprojected.w, 1e-4f);
+        assertEquals(expected.y / expected.w, reprojected.y / reprojected.w, 1e-4f);
+        assertEquals(expected.z / expected.w, reprojected.z / reprojected.w, 1e-4f);
+    }
+
+    @Test
+    void writeVerticesUsesNativeLittleEndianOrderAfterDuplicate() {
+        ByteBuffer target = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder());
+        List<OpenGLShaderParams.TwoDVertex> verts = List.of(
+                new OpenGLShaderParams.TwoDVertex(new Vec3f(123.5f, 456.25f, 0.0f), new Vec2f(0.25f, 0.75f),
+                        new Colorf(1.0f, 0.5f, 0.25f, 1.0f), 7.0f, 3.0f));
+        VulkanRenderer.writeVerticesToBuffer(target, 0, verts, 11);
+
+        ByteBuffer raw = target.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(Float.floatToRawIntBits(123.5f), raw.getInt(0));
+        assertEquals(Float.floatToRawIntBits(456.25f), raw.getInt(4));
+        assertEquals(Float.floatToRawIntBits(0.25f), raw.getInt(12));
+        assertEquals(Float.floatToRawIntBits(3.0f), raw.getInt(40));
+    }
+
+    @Test
+    void topDownRectScalingMatchesFramebufferBounds() {
+        Recti vp = OpenGLRenderer.scaleToTopDownRect(new Recti(8, 8, 461, 345),
+                new Sizei(640, 480), new Sizei(1280, 960));
+        assertEquals(new Recti(16, 16, 922, 690), vp);
+
+        Recti vp1080 = OpenGLRenderer.scaleToTopDownRect(new Recti(8, 8, 461, 345),
+                new Sizei(640, 480), new Sizei(1440, 1080));
+        assertEquals(new Recti(18, 18, 1037, 776), vp1080);
+    }
+
+    @Test
+    void liveVulkanDrawsQuadAndScreenshot() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 960));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.Initialize();
+
+            renderer.BeginScene2D();
+            renderer.ResetUIClipRect();
+            renderer.ClearTarget();
+            Color green = new Color(0, 255, 0);
+            renderer.FillRect(new Recti(10, 20, 30, 40), green);
+            renderer.DrawTwodVerts();
+
+            RgbaImage screen = renderer.MakeFullScreenshot();
+            assertEquals(new Sizei(1280, 960), screen.size());
+            assertEquals(green, screen.get(40, 60));
+            assertEquals(new Color(0, 0, 0, 0), screen.get(0, 0));
+        } finally {
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    private static void writeLod(MemoryFileSystem fs, String path, Map<String, Blob> entries) {
+        LodInfo info = new LodInfo();
+        info.version = LodVersion.LOD_VERSION_MM7;
+        info.rootName = "data";
+        try (BlobOutputStream stream = new BlobOutputStream(blob -> fs.write(path, blob), path);
+                LodWriter writer = new LodWriter(stream, info)) {
+            entries.forEach(writer::write);
+        }
+    }
+}

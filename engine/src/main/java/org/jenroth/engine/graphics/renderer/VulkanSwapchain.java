@@ -1,0 +1,382 @@
+package org.jenroth.engine.graphics.renderer;
+
+import static org.lwjgl.system.MemoryStack.stackPush;
+import static org.lwjgl.vulkan.KHRSurface.*;
+import static org.lwjgl.vulkan.KHRSwapchain.*;
+import static org.lwjgl.vulkan.VK10.*;
+import static org.jenroth.engine.graphics.renderer.VulkanCheck.vkCheck;
+
+import java.nio.IntBuffer;
+import java.nio.LongBuffer;
+
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkAttachmentDescription;
+import org.lwjgl.vulkan.VkAttachmentReference;
+import org.lwjgl.vulkan.VkCommandBuffer;
+import org.lwjgl.vulkan.VkCommandBufferAllocateInfo;
+import org.lwjgl.vulkan.VkFenceCreateInfo;
+import org.lwjgl.vulkan.VkFramebufferCreateInfo;
+import org.lwjgl.vulkan.VkImageViewCreateInfo;
+import org.lwjgl.vulkan.VkRenderPassCreateInfo;
+import org.lwjgl.vulkan.VkSemaphoreCreateInfo;
+import org.lwjgl.vulkan.VkSubpassDependency;
+import org.lwjgl.vulkan.VkSubpassDescription;
+import org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR;
+import org.lwjgl.vulkan.VkSurfaceFormatKHR;
+import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR;
+
+/**
+ * Manages the Vulkan swapchain, swapchain image views, overlay render pass/framebuffers, and per-frame sync objects.
+ */
+final class VulkanSwapchain implements AutoCloseable {
+    static final int MAX_FRAMES_IN_FLIGHT = 2;
+
+    private final VulkanContext _ctx;
+    private long _swapchain = VK_NULL_HANDLE;
+    private int _format = VK_FORMAT_B8G8R8A8_UNORM;
+    private int _width = 0;
+    private int _height = 0;
+    private long[] _images = new long[0];
+    private long[] _imageViews = new long[0];
+    private int[] _imageLayouts = new int[0];
+    private long _overlayRenderPass = VK_NULL_HANDLE;
+    private long[] _framebuffers = new long[0];
+
+    private final long[] _imageAvailableSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
+    private final long[] _renderFinishedSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
+    private final long[] _inFlightFences = new long[MAX_FRAMES_IN_FLIGHT];
+    private final VkCommandBuffer[] _commandBuffers = new VkCommandBuffer[MAX_FRAMES_IN_FLIGHT];
+
+    private boolean _vsync;
+
+    VulkanSwapchain(VulkanContext ctx, int width, int height, boolean vsync) {
+        _ctx = ctx;
+        _vsync = vsync;
+        createSyncObjects();
+        recreate(width, height, vsync);
+    }
+
+    @Override
+    public void close() {
+        destroySwapchainResources();
+        if (_overlayRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(_ctx.device(), _overlayRenderPass, null);
+            _overlayRenderPass = VK_NULL_HANDLE;
+        }
+        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+            if (_imageAvailableSemaphores[i] != VK_NULL_HANDLE)
+                vkDestroySemaphore(_ctx.device(), _imageAvailableSemaphores[i], null);
+            if (_renderFinishedSemaphores[i] != VK_NULL_HANDLE)
+                vkDestroySemaphore(_ctx.device(), _renderFinishedSemaphores[i], null);
+            if (_inFlightFences[i] != VK_NULL_HANDLE)
+                vkDestroyFence(_ctx.device(), _inFlightFences[i], null);
+        }
+    }
+
+    void recreate(int requestedWidth, int requestedHeight, boolean vsync) {
+        vkDeviceWaitIdle(_ctx.device());
+        _vsync = vsync;
+        destroySwapchainResources();
+
+        try (MemoryStack stack = stackPush()) {
+            VkSurfaceCapabilitiesKHR caps = VkSurfaceCapabilitiesKHR.calloc(stack);
+            vkCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_ctx.physicalDevice(), _ctx.surface(), caps),
+                    "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+
+            VkSurfaceFormatKHR surfaceFormat = chooseSurfaceFormat(stack);
+            _format = surfaceFormat.format();
+            int colorSpace = surfaceFormat.colorSpace();
+
+            if (caps.currentExtent().width() != 0xFFFFFFFF) {
+                _width = caps.currentExtent().width();
+                _height = caps.currentExtent().height();
+            } else {
+                _width = Math.clamp(requestedWidth, caps.minImageExtent().width(), caps.maxImageExtent().width());
+                _height = Math.clamp(requestedHeight, caps.minImageExtent().height(), caps.maxImageExtent().height());
+            }
+            _width = Math.max(1, _width);
+            _height = Math.max(1, _height);
+
+            int minImages = caps.minImageCount() + 1;
+            if (caps.maxImageCount() > 0 && minImages > caps.maxImageCount())
+                minImages = caps.maxImageCount();
+
+            int presentMode = choosePresentMode(stack, _vsync);
+
+            int imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+            if ((caps.supportedUsageFlags() & VK_IMAGE_USAGE_TRANSFER_DST_BIT) == 0)
+                imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+
+            VkSwapchainCreateInfoKHR createInfo = VkSwapchainCreateInfoKHR.calloc(stack)
+                    .sType$Default()
+                    .surface(_ctx.surface())
+                    .minImageCount(minImages)
+                    .imageFormat(_format)
+                    .imageColorSpace(colorSpace)
+                    .imageArrayLayers(1)
+                    .imageUsage(imageUsage)
+                    .preTransform(caps.currentTransform())
+                    .compositeAlpha(chooseCompositeAlpha(caps.supportedCompositeAlpha()))
+                    .presentMode(presentMode)
+                    .clipped(true)
+                    .oldSwapchain(VK_NULL_HANDLE);
+            createInfo.imageExtent().set(_width, _height);
+
+            if (_ctx.graphicsQueueFamily() != _ctx.presentQueueFamily()) {
+                createInfo.imageSharingMode(VK_SHARING_MODE_CONCURRENT)
+                        .pQueueFamilyIndices(stack.ints(_ctx.graphicsQueueFamily(), _ctx.presentQueueFamily()));
+            } else {
+                createInfo.imageSharingMode(VK_SHARING_MODE_EXCLUSIVE);
+            }
+
+            LongBuffer pSwapchain = stack.mallocLong(1);
+            vkCheck(vkCreateSwapchainKHR(_ctx.device(), createInfo, null, pSwapchain), "vkCreateSwapchainKHR");
+            _swapchain = pSwapchain.get(0);
+
+            IntBuffer imageCount = stack.mallocInt(1);
+            vkCheck(vkGetSwapchainImagesKHR(_ctx.device(), _swapchain, imageCount, null), "vkGetSwapchainImagesKHR");
+            LongBuffer pImages = stack.mallocLong(imageCount.get(0));
+            vkCheck(vkGetSwapchainImagesKHR(_ctx.device(), _swapchain, imageCount, pImages), "vkGetSwapchainImagesKHR");
+
+            _images = new long[imageCount.get(0)];
+            _imageViews = new long[_images.length];
+            _imageLayouts = new int[_images.length];
+            for (int i = 0; i < _images.length; i++) {
+                _images[i] = pImages.get(i);
+                _imageLayouts[i] = VK_IMAGE_LAYOUT_UNDEFINED;
+
+                VkImageViewCreateInfo viewInfo = VkImageViewCreateInfo.calloc(stack)
+                        .sType$Default()
+                        .image(_images[i])
+                        .viewType(VK_IMAGE_VIEW_TYPE_2D)
+                        .format(_format);
+                viewInfo.subresourceRange()
+                        .aspectMask(VK_IMAGE_ASPECT_COLOR_BIT)
+                        .baseMipLevel(0)
+                        .levelCount(1)
+                        .baseArrayLayer(0)
+                        .layerCount(1);
+                LongBuffer pView = stack.mallocLong(1);
+                vkCheck(vkCreateImageView(_ctx.device(), viewInfo, null, pView), "vkCreateImageView");
+                _imageViews[i] = pView.get(0);
+            }
+
+            if (_overlayRenderPass == VK_NULL_HANDLE)
+                _overlayRenderPass = createOverlayRenderPass();
+            createFramebuffers();
+        }
+    }
+
+    long handle() {
+        return _swapchain;
+    }
+
+    int format() {
+        return _format;
+    }
+
+    int width() {
+        return _width;
+    }
+
+    int height() {
+        return _height;
+    }
+
+    boolean vsync() {
+        return _vsync;
+    }
+
+    long image(int index) {
+        return _images[index];
+    }
+
+    int imageLayout(int index) {
+        return _imageLayouts[index];
+    }
+
+    void setImageLayout(int index, int layout) {
+        _imageLayouts[index] = layout;
+    }
+
+    long overlayRenderPass() {
+        return _overlayRenderPass;
+    }
+
+    long framebuffer(int index) {
+        return _framebuffers[index];
+    }
+
+    long imageAvailableSemaphore(int frameIndex) {
+        return _imageAvailableSemaphores[frameIndex];
+    }
+
+    long renderFinishedSemaphore(int frameIndex) {
+        return _renderFinishedSemaphores[frameIndex];
+    }
+
+    long inFlightFence(int frameIndex) {
+        return _inFlightFences[frameIndex];
+    }
+
+    VkCommandBuffer commandBuffer(int frameIndex) {
+        return _commandBuffers[frameIndex];
+    }
+
+    private void destroySwapchainResources() {
+        for (long fb : _framebuffers)
+            if (fb != VK_NULL_HANDLE)
+                vkDestroyFramebuffer(_ctx.device(), fb, null);
+        _framebuffers = new long[0];
+
+        for (long view : _imageViews)
+            if (view != VK_NULL_HANDLE)
+                vkDestroyImageView(_ctx.device(), view, null);
+        _imageViews = new long[0];
+        _images = new long[0];
+        _imageLayouts = new int[0];
+
+        if (_swapchain != VK_NULL_HANDLE) {
+            vkDestroySwapchainKHR(_ctx.device(), _swapchain, null);
+            _swapchain = VK_NULL_HANDLE;
+        }
+    }
+
+    private void createSyncObjects() {
+        try (MemoryStack stack = stackPush()) {
+            VkSemaphoreCreateInfo semInfo = VkSemaphoreCreateInfo.calloc(stack).sType$Default();
+            VkFenceCreateInfo fenceInfo = VkFenceCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .flags(VK_FENCE_CREATE_SIGNALED_BIT);
+            LongBuffer pHandle = stack.mallocLong(1);
+
+            VkCommandBufferAllocateInfo cmdAlloc = VkCommandBufferAllocateInfo.calloc(stack)
+                    .sType$Default()
+                    .level(VK_COMMAND_BUFFER_LEVEL_PRIMARY)
+                    .commandPool(_ctx.commandPool())
+                    .commandBufferCount(MAX_FRAMES_IN_FLIGHT);
+            PointerBuffer pCmds = stack.mallocPointer(MAX_FRAMES_IN_FLIGHT);
+            vkCheck(vkAllocateCommandBuffers(_ctx.device(), cmdAlloc, pCmds), "vkAllocateCommandBuffers");
+
+            for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+                vkCheck(vkCreateSemaphore(_ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
+                _imageAvailableSemaphores[i] = pHandle.get(0);
+                vkCheck(vkCreateSemaphore(_ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
+                _renderFinishedSemaphores[i] = pHandle.get(0);
+                vkCheck(vkCreateFence(_ctx.device(), fenceInfo, null, pHandle), "vkCreateFence");
+                _inFlightFences[i] = pHandle.get(0);
+                _commandBuffers[i] = new VkCommandBuffer(pCmds.get(i), _ctx.device());
+            }
+        }
+    }
+
+    private long createOverlayRenderPass() {
+        try (MemoryStack stack = stackPush()) {
+            VkAttachmentDescription.Buffer color = VkAttachmentDescription.calloc(1, stack)
+                    .format(_format)
+                    .samples(VK_SAMPLE_COUNT_1_BIT)
+                    .loadOp(VK_ATTACHMENT_LOAD_OP_LOAD)
+                    .storeOp(VK_ATTACHMENT_STORE_OP_STORE)
+                    .stencilLoadOp(VK_ATTACHMENT_LOAD_OP_DONT_CARE)
+                    .stencilStoreOp(VK_ATTACHMENT_STORE_OP_DONT_CARE)
+                    .initialLayout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
+                    .finalLayout(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+
+            VkAttachmentReference.Buffer colorRef = VkAttachmentReference.calloc(1, stack)
+                    .attachment(0)
+                    .layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+
+            VkSubpassDescription.Buffer subpass = VkSubpassDescription.calloc(1, stack)
+                    .pipelineBindPoint(VK_PIPELINE_BIND_POINT_GRAPHICS)
+                    .colorAttachmentCount(1)
+                    .pColorAttachments(colorRef);
+
+            VkSubpassDependency.Buffer dep = VkSubpassDependency.calloc(1, stack)
+                    .srcSubpass(VK_SUBPASS_EXTERNAL)
+                    .dstSubpass(0)
+                    .srcStageMask(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT)
+                    .srcAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT)
+                    .dstStageMask(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)
+                    .dstAccessMask(VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+
+            VkRenderPassCreateInfo info = VkRenderPassCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .pAttachments(color)
+                    .pSubpasses(subpass)
+                    .pDependencies(dep);
+
+            LongBuffer pPass = stack.mallocLong(1);
+            vkCheck(vkCreateRenderPass(_ctx.device(), info, null, pPass), "vkCreateRenderPass(overlay)");
+            return pPass.get(0);
+        }
+    }
+
+    private void createFramebuffers() {
+        try (MemoryStack stack = stackPush()) {
+            _framebuffers = new long[_imageViews.length];
+            LongBuffer pFb = stack.mallocLong(1);
+            for (int i = 0; i < _imageViews.length; i++) {
+                VkFramebufferCreateInfo fbInfo = VkFramebufferCreateInfo.calloc(stack)
+                        .sType$Default()
+                        .renderPass(_overlayRenderPass)
+                        .pAttachments(stack.longs(_imageViews[i]))
+                        .width(_width)
+                        .height(_height)
+                        .layers(1);
+                vkCheck(vkCreateFramebuffer(_ctx.device(), fbInfo, null, pFb), "vkCreateFramebuffer(swapchain)");
+                _framebuffers[i] = pFb.get(0);
+            }
+        }
+    }
+
+    private VkSurfaceFormatKHR chooseSurfaceFormat(MemoryStack stack) {
+        IntBuffer count = stack.mallocInt(1);
+        vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(_ctx.physicalDevice(), _ctx.surface(), count, null),
+                "vkGetPhysicalDeviceSurfaceFormatsKHR");
+        VkSurfaceFormatKHR.Buffer formats = VkSurfaceFormatKHR.calloc(count.get(0), stack);
+        vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(_ctx.physicalDevice(), _ctx.surface(), count, formats),
+                "vkGetPhysicalDeviceSurfaceFormatsKHR");
+
+        for (int i = 0; i < count.get(0); i++) {
+            int f = formats.get(i).format();
+            if ((f == VK_FORMAT_B8G8R8A8_UNORM || f == VK_FORMAT_R8G8B8A8_UNORM)
+                    && formats.get(i).colorSpace() == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+                return formats.get(i);
+            }
+        }
+        return formats.get(0);
+    }
+
+    private static int chooseCompositeAlpha(int supported) {
+        if ((supported & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) != 0)
+            return VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+        if ((supported & VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR) != 0)
+            return VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
+        if ((supported & VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR) != 0)
+            return VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR;
+        return VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR;
+    }
+
+    private int choosePresentMode(MemoryStack stack, boolean vsync) {
+        if (vsync)
+            return VK_PRESENT_MODE_FIFO_KHR;
+
+        IntBuffer count = stack.mallocInt(1);
+        vkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(_ctx.physicalDevice(), _ctx.surface(), count, null),
+                "vkGetPhysicalDeviceSurfacePresentModesKHR");
+        IntBuffer modes = stack.mallocInt(count.get(0));
+        vkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(_ctx.physicalDevice(), _ctx.surface(), count, modes),
+                "vkGetPhysicalDeviceSurfacePresentModesKHR");
+
+        boolean immediate = false;
+        for (int i = 0; i < count.get(0); i++) {
+            int mode = modes.get(i);
+            if (mode == VK_PRESENT_MODE_MAILBOX_KHR)
+                return VK_PRESENT_MODE_MAILBOX_KHR;
+            if (mode == VK_PRESENT_MODE_IMMEDIATE_KHR)
+                immediate = true;
+        }
+        return immediate ? VK_PRESENT_MODE_IMMEDIATE_KHR : VK_PRESENT_MODE_FIFO_KHR;
+    }
+}

@@ -1,0 +1,135 @@
+package org.jenroth.engine.objects;
+
+import org.jenroth.utility.IntEnum;
+
+public enum SpeechId implements IntEnum {
+    SPEECH_NONE(0),
+    SPEECH_KILL_WEAK_ENEMY(1),
+    SPEECH_KILL_STRONG_ENEMY(2),
+    SPEECH_STORE_CLOSED(3),
+    SPEECH_TRAP_DISARMED(4),
+    SPEECH_TRAP_EXPLODED(5),
+    SPEECH_AVOID_DAMAGE(6),
+    SPEECH_ID_ITEM_WEAK(7),
+    SPEECH_ID_ITEM_STRONG(8),
+    SPEECH_ID_ITEM_FAIL(9),
+    SPEECH_REPAIR_SUCCESS(10),
+    SPEECH_REPAIR_FAIL(11),
+    SPEECH_SET_QUICK_SPELL(12),
+    SPEECH_CANT_REST_HERE(13),
+    SPEECH_SKILL_INCREASE(14),
+    SPEECH_NO_ROOM(15), // Only about the speaker's own pack, many voices say it in the first person ("My bags are full", "Je n'ai plus de place").
+    SPEECH_POTION_SUCCESS(16),
+    SPEECH_POTION_EXPLODE(17),
+    SPEECH_DOOR_LOCKED(18),
+    SPEECH_WONT_BUDGE(19),
+    SPEECH_CANT_LEARN_SPELL(20),
+    SPEECH_LEARN_SPELL(21),
+    SPEECH_GOOD_DAY(22),
+    SPEECH_GOOD_EVENING(23),
+    SPEECH_DAMAGED(24),
+    SPEECH_WEAK(25),
+    SPEECH_FEAR(26),
+    SPEECH_POISONED(27),
+    SPEECH_DISEASED(28),
+    SPEECH_INSANE(29),
+    SPEECH_CURSED(30),
+    SPEECH_DRUNK(31),
+    SPEECH_UNCONSCIOUS(32),
+    SPEECH_DEAD(33),
+    SPEECH_PETRIFIED(34),
+    SPEECH_ERADICATED(35),
+    SPEECH_DRINK_POTION(36),
+    SPEECH_READ_SCROLL(37),
+    SPEECH_NOT_ENOUGH_GOLD(38),
+    SPEECH_CANT_EQUIP(39),
+    SPEECH_ITEM_BROKEN(40),
+    SPEECH_SP_DRAINED(41),
+    SPEECH_AGING(42),
+    SPEECH_SPELL_FAILED(43),
+    SPEECH_DAMAGED_PARTY(44),
+    SPEECH_TIRED(45),
+    SPEECH_ENTER_DUNGEON(46),
+    SPEECH_LEAVE_DUNGEON(47),
+    SPEECH_BADLY_HURT(48),
+    SPEECH_CAST_SPELL(49),
+    SPEECH_SHOOT(50),
+    SPEECH_ATTACK_HIT(51),
+    SPEECH_ATTACK_MISS(52),
+    SPEECH_BEG(53),
+    SPEECH_BEG_FAIL(54),
+    SPEECH_THREAT(55),
+    SPEECH_THREAT_FAIL(56),
+    SPEECH_BRIBE(57),
+    SPEECH_BRIBE_FAIL(58),
+    SPEECH_NPC_DONT_TALK(59),
+    SPEECH_FOUND_ITEM(60),
+    SPEECH_HIRE_NPC(61),
+    SPEECH_62(62), // unknown
+    SPEECH_LOOK_UP(63),
+    SPEECH_LOOK_DOWN(64),
+    SPEECH_YELL(65),
+    SPEECH_FALLING(66),
+    SPEECH_PACKS_FULL(67), // Not a voice line, only the head-shake portrait.
+    SPEECH_TAVERN_DRINK(68),
+    SPEECH_TAVERN_GOT_DRUNK(69),
+    SPEECH_TAVERN_TIP(70),
+    SPEECH_TRAVEL_HORSE(71),
+    SPEECH_TRAVEL_BOAT(72),
+    SPEECH_SHOP_IDENTIFY(73),
+    SPEECH_SHOP_REPAIR(74),
+    SPEECH_ITEM_BUY(75),
+    SPEECH_ALREADY_INDENTIFIED(76),
+    SPEECH_ITEM_SOLD(77),
+    SPEECH_SKILL_LEARNED(78),
+    SPEECH_WRONG_SHOP(79),
+    SPEECH_SHOP_RUDE(80),
+    SPEECH_BANK_DEPOSIT(81),
+    SPEECH_TEMPLE_HEAL(82),
+    SPEECH_TEMPLE_DONATE(83),
+    SPEECH_HELLO_HOUSE(84),
+    SPEECH_SKILL_MASTERY_INC(85),
+    SPEECH_JOINED_GUILD(86),
+    SPEECH_LEVEL_UP(87),
+    SPEECH_88(88), // unknown
+    SPEECH_89(89), // unknown
+    SPEECH_90(90), // unknown
+    SPEECH_STAT_BONUS_INC(91),
+    SPEECH_STAT_BASE_INC(92),
+    SPEECH_QUEST_GOT(93),
+    SPEECH_94(94), // unknown
+    SPEECH_95(95), // unknown
+    SPEECH_AWARD_GOT(96), // award
+    SPEECH_97(97), // unknown
+    SPEECH_AFRAID_SILENT(98),
+    SPEECH_CHEATED_DEATH(99), // zombie/ death groan
+    SPEECH_IN_PRISON(100),
+    SPEECH_101(101), // unknown
+    SPEECH_PICK_ME(102),
+    SPEECH_AWAKEN(103),
+    SPEECH_ID_MONSTER_WEAK(104),
+    SPEECH_ID_MONSTER_STRONG(105),
+    SPEECH_ID_MONSTER_FAIL(106),
+    SPEECH_LAST_MAN_STANDING(107),
+    SPEECH_NOT_ENOUGH_FOOD(108),
+    SPEECH_DEATH_BLOW(109),
+    SPEECH_110(110); // unknown
+
+    public static final SpeechId SPEECH_FIRST = SPEECH_NONE;
+    public static final SpeechId SPEECH_LAST = SPEECH_110;
+
+    private final int _value;
+
+    SpeechId(int value) {
+        _value = value;
+    }
+
+    @Override
+    public int value() {
+        return _value;
+    }
+
+    public static SpeechId of(int value) {
+        return IntEnum.of(SpeechId.class, value);
+    }
+}

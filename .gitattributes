@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+*.png binary
+*.spv binary
+*.mm7 binary
+*.lod binary
+*.wav binary
+*.jar binary

@@ -1,0 +1,183 @@
+package org.jenroth.io;
+
+import static org.jenroth.library.serialization.CaseSensitivity.CASE_INSENSITIVE;
+
+import org.jenroth.library.serialization.EnumSerializer;
+import org.jenroth.utility.IntEnum;
+
+public enum InputAction implements IntEnum {
+    INPUT_ACTION_MOVE_FORWARD(0),
+    INPUT_ACTION_MOVE_BACKWARDS(1),
+    INPUT_ACTION_TURN_LEFT(2),
+    INPUT_ACTION_TURN_RIGHT(3),
+    INPUT_ACTION_YELL(4),
+    INPUT_ACTION_JUMP(5),
+    INPUT_ACTION_TOGGLE_TURN_BASED(6),
+    INPUT_ACTION_QUICK_CAST(7),
+    INPUT_ACTION_ATTACK(8),
+    INPUT_ACTION_INTERACT(9),
+    INPUT_ACTION_OPEN_SPELLBOOK(10),
+    INPUT_ACTION_PASS(11),
+    INPUT_ACTION_NEXT_CHAR(12),
+    INPUT_ACTION_OPEN_QUESTS(13),
+    INPUT_ACTION_OPEN_QUICK_REFERENCE(14),
+    INPUT_ACTION_REST(15),
+    INPUT_ACTION_OPEN_CALENDAR(16),
+    INPUT_ACTION_OPEN_AUTONOTES(17),
+    INPUT_ACTION_OPEN_MAP(18),
+    INPUT_ACTION_TOGGLE_ALWAYS_RUN(19),
+    INPUT_ACTION_LOOK_UP(20),
+    INPUT_ACTION_LOOK_DOWN(21),
+    INPUT_ACTION_CENTER_VIEW(22),
+    INPUT_ACTION_ZOOM_IN(23),
+    INPUT_ACTION_ZOOM_OUT(24),
+    INPUT_ACTION_FLY_UP(25),
+    INPUT_ACTION_FLY_DOWN(26),
+    INPUT_ACTION_FLY_LAND(27),
+
+    INPUT_ACTION_STRAFE_LEFT(28),
+    INPUT_ACTION_STRAFE_RIGHT(29),
+    INPUT_ACTION_QUICK_SAVE(30),
+    INPUT_ACTION_QUICK_LOAD(31),
+    INPUT_ACTION_OPEN_HISTORY(32),
+    INPUT_ACTION_OPEN_STATS(33),
+    INPUT_ACTION_OPEN_SKILLS(34),
+    INPUT_ACTION_OPEN_INVENTORY(35),
+    INPUT_ACTION_OPEN_AWARDS(36),
+    INPUT_ACTION_NEW_GAME(37),
+    INPUT_ACTION_SAVE_GAME(38),
+    INPUT_ACTION_LOAD_GAME(39),
+    INPUT_ACTION_EXIT_GAME(40),
+    INPUT_ACTION_BACK_TO_GAME(41),
+    INPUT_ACTION_OPEN_CONTROLS(42),
+    INPUT_ACTION_OPEN_OPTIONS(43),
+    INPUT_ACTION_SHOW_CREDITS(44),
+    INPUT_ACTION_PARTY_CREATION_CLEAR(45),
+    INPUT_ACTION_PARTY_CREATION_DONE(46),
+    INPUT_ACTION_PARTY_CREATION_DEC(47),
+    INPUT_ACTION_PARTY_CREATION_INC(48),
+    INPUT_ACTION_TRANSITION_YES(49),
+    INPUT_ACTION_TRANSITION_NO(50),
+    INPUT_ACTION_REST_HEAL(51),
+    INPUT_ACTION_REST_WAIT_TILL_DAWN(52),
+    INPUT_ACTION_REST_WAIT_1_HOUR(53),
+    INPUT_ACTION_REST_WAIT_5_MINUTES(54),
+    INPUT_ACTION_TAKE_SCREENSHOT(55),
+    INPUT_ACTION_OPEN_CONSOLE(56),
+    INPUT_ACTION_SELECT_CHAR_1(57),
+    INPUT_ACTION_SELECT_CHAR_2(58),
+    INPUT_ACTION_SELECT_CHAR_3(59),
+    INPUT_ACTION_SELECT_CHAR_4(60),
+    INPUT_ACTION_SELECT_NPC_1(61),
+    INPUT_ACTION_SELECT_NPC_2(62),
+    INPUT_ACTION_DIALOG_UP(63),
+    INPUT_ACTION_DIALOG_DOWN(64),
+    INPUT_ACTION_DIALOG_LEFT(65),
+    INPUT_ACTION_DIALOG_RIGHT(66),
+    INPUT_ACTION_DIALOG_PRESS(67),
+    INPUT_ACTION_ESCAPE(68),
+    INPUT_ACTION_TOGGLE_MOUSE_LOOK(69),
+    INPUT_ACTION_TOGGLE_WINDOW_MODE(70),
+
+    INPUT_ACTION_ARCOMAGE_PLAY_CARD(71),
+    INPUT_ACTION_ARCOMAGE_DISCARD(72),
+    INPUT_ACTION_ARCOMAGE_LEFT(73),
+    INPUT_ACTION_ARCOMAGE_RIGHT(74),
+
+    INPUT_ACTION_INVALID(-1);
+
+    public static final InputAction INPUT_ACTION_FIRST_VALID = INPUT_ACTION_MOVE_FORWARD;
+    public static final InputAction INPUT_ACTION_LAST_VALID = INPUT_ACTION_ARCOMAGE_RIGHT;
+    public static final InputAction INPUT_ACTION_FIRST_CONFIGURABLE = INPUT_ACTION_MOVE_FORWARD; // Configurable from the game options menu.
+    public static final InputAction INPUT_ACTION_LAST_CONFIGURABLE = INPUT_ACTION_FLY_LAND;
+
+    public static final EnumSerializer<InputAction> SERIALIZER =
+            EnumSerializer.builder(InputAction.class, CASE_INSENSITIVE)
+                .add(INPUT_ACTION_MOVE_FORWARD, "FORWARD")
+                .add(INPUT_ACTION_MOVE_BACKWARDS, "BACKWARD")
+                .add(INPUT_ACTION_TURN_LEFT, "LEFT")
+                .add(INPUT_ACTION_TURN_RIGHT, "RIGHT")
+                .add(INPUT_ACTION_YELL, "YELL")
+                .add(INPUT_ACTION_JUMP, "JUMP")
+                .add(INPUT_ACTION_TOGGLE_TURN_BASED, "COMBAT")
+                .add(INPUT_ACTION_QUICK_CAST, "CAST READY")
+                .add(INPUT_ACTION_ATTACK, "ATTACK")
+                .add(INPUT_ACTION_INTERACT, "TRIGGER")
+                .add(INPUT_ACTION_OPEN_SPELLBOOK, "CAST")
+                .add(INPUT_ACTION_PASS, "PASS")
+                .add(INPUT_ACTION_NEXT_CHAR, "CHAR CYCLE")
+                .add(INPUT_ACTION_OPEN_QUESTS, "QUEST")
+                .add(INPUT_ACTION_OPEN_QUICK_REFERENCE, "QUICK REF")
+                .add(INPUT_ACTION_REST, "REST")
+                .add(INPUT_ACTION_OPEN_CALENDAR, "TIME/CAL")
+                .add(INPUT_ACTION_OPEN_AUTONOTES, "AUTONOTES")
+                .add(INPUT_ACTION_OPEN_MAP, "MAP BOOK")
+                .add(INPUT_ACTION_TOGGLE_ALWAYS_RUN, "ALWAYS RUN")
+                .add(INPUT_ACTION_LOOK_UP, "LOOK UP")
+                .add(INPUT_ACTION_LOOK_DOWN, "LOOK DOWN")
+                .add(INPUT_ACTION_CENTER_VIEW, "CTR VIEW")
+                .add(INPUT_ACTION_ZOOM_IN, "ZOOM IN")
+                .add(INPUT_ACTION_ZOOM_OUT, "ZOOM OUT")
+                .add(INPUT_ACTION_FLY_UP, "FLY UP")
+                .add(INPUT_ACTION_FLY_DOWN, "FLY DOWN")
+                .add(INPUT_ACTION_FLY_LAND, "LAND")
+                .add(INPUT_ACTION_STRAFE_LEFT, "STRAFE LEFT")
+                .add(INPUT_ACTION_STRAFE_RIGHT, "STRAFE RIGHT")
+                .add(INPUT_ACTION_QUICK_SAVE, "QUICK SAVE")
+                .add(INPUT_ACTION_QUICK_LOAD, "QUICK LOAD")
+                .add(INPUT_ACTION_OPEN_HISTORY, "HISTORY")
+                .add(INPUT_ACTION_OPEN_STATS, "STATS")
+                .add(INPUT_ACTION_OPEN_SKILLS, "SKILLS")
+                .add(INPUT_ACTION_OPEN_AWARDS, "INVENTORY")
+                .add(INPUT_ACTION_OPEN_INVENTORY, "AWARDS")
+                .add(INPUT_ACTION_NEW_GAME, "NEW GAME")
+                .add(INPUT_ACTION_SAVE_GAME, "SAVE GAME")
+                .add(INPUT_ACTION_LOAD_GAME, "Load GAME")
+                .add(INPUT_ACTION_EXIT_GAME, "EXIT GAME")
+                .add(INPUT_ACTION_BACK_TO_GAME, "RETURN TO GAME")
+                .add(INPUT_ACTION_OPEN_CONTROLS, "CONTROLS")
+                .add(INPUT_ACTION_OPEN_OPTIONS, "OPTIONS")
+                .add(INPUT_ACTION_SHOW_CREDITS, "CREDITS")
+                .add(INPUT_ACTION_PARTY_CREATION_CLEAR, "CLEAR")
+                .add(INPUT_ACTION_PARTY_CREATION_DONE, "RETURN")
+                .add(INPUT_ACTION_PARTY_CREATION_DEC, "MINUS")
+                .add(INPUT_ACTION_PARTY_CREATION_INC, "PLUS")
+                .add(INPUT_ACTION_TRANSITION_YES, "YES")
+                .add(INPUT_ACTION_TRANSITION_NO, "NO")
+                .add(INPUT_ACTION_REST_HEAL, "REST 8 HOURS")
+                .add(INPUT_ACTION_REST_WAIT_TILL_DAWN, "WAIT TILL DAWN")
+                .add(INPUT_ACTION_REST_WAIT_1_HOUR, "WAIT 1 HOUR")
+                .add(INPUT_ACTION_REST_WAIT_5_MINUTES, "WAIT 5 MINUTES")
+                .add(INPUT_ACTION_TAKE_SCREENSHOT, "SCREENSHOT")
+                .add(INPUT_ACTION_OPEN_CONSOLE, "CONSOLE")
+                .add(INPUT_ACTION_SELECT_CHAR_1, "CHAR 1")
+                .add(INPUT_ACTION_SELECT_CHAR_2, "CHAR 2")
+                .add(INPUT_ACTION_SELECT_CHAR_3, "CHAR 3")
+                .add(INPUT_ACTION_SELECT_CHAR_4, "CHAR 4")
+                .add(INPUT_ACTION_SELECT_NPC_1, "NPC 1")
+                .add(INPUT_ACTION_SELECT_NPC_2, "NPC 2")
+                .add(INPUT_ACTION_DIALOG_UP, "DIALOG UP")
+                .add(INPUT_ACTION_DIALOG_DOWN, "DIALOG DOWN")
+                .add(INPUT_ACTION_DIALOG_LEFT, "DIALOG LEFT")
+                .add(INPUT_ACTION_DIALOG_RIGHT, "DIALOG RIGHT")
+                .add(INPUT_ACTION_DIALOG_PRESS, "DIALOG SELECT")
+                .add(INPUT_ACTION_ESCAPE, "ESCAPE")
+                .add(INPUT_ACTION_TOGGLE_MOUSE_LOOK, "TOGGLE MOUSE LOOK")
+                .add(INPUT_ACTION_TOGGLE_WINDOW_MODE, "TOGGLE WINDOW MODE")
+                .register();
+
+    private final int _value;
+
+    InputAction(int value) {
+        _value = value;
+    }
+
+    @Override
+    public int value() {
+        return _value;
+    }
+
+    public static InputAction of(int value) {
+        return IntEnum.of(InputAction.class, value);
+    }
+}

@@ -1,0 +1,34 @@
+# Maven build outputs
+target/
+target-*/
+*.class
+
+# JVM & crash artifacts
+hs_err_pid*.log
+core.*
+*.hprof
+
+# IDE & editor files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local runtime files (portable mode)
+/jenroth.ini
+/logs/
+/screenshots/
+/saves/
+/.portable
+
+# The root .gitignore patterns must not swallow Java packages such as build or debug.
+!**/src/**

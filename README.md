@@ -1,0 +1,87 @@
+# Jenroth
+
+Jenroth is a Java 25 reimplementation of the *Might and Magic VII: For Blood and Honor* game engine, derived from [OpenEnroth](https://github.com/OpenEnroth/OpenEnroth).
+
+> **Note:** Jenroth does **not** include original *Might and Magic VII* game assets. You must supply a licensed copy of the game data files to play.
+
+## Features
+
+- **Vulkan 1.1+ renderer** (default) with full 4:3 high-resolution 3D rendering (`1280×960` default, `F11` borderless fullscreen toggle) and an **OpenGL 4.1 / OpenGL ES 3.2** fallback.
+- **FSR 3 Native AA** (`fsr3_native_aa`, enabled by default) — in-engine Vulkan 1.1 fragment-shader implementation using 8-sample Halton(2,3) jitter, depth-reprojected YCoCg variance-clipped temporal accumulation, and AMD FidelityFX RCAS sharpening (`fsr3_sharpness`).
+- **Live GPU texture upscaling** (`texture_upscaling`, enabled by default) — real-time AMD EASU-inspired edge-directed anisotropic Lanczos2 upscaling with LOD-aware mipmap blending and palette-aware alpha-weighted sprite reconstruction.
+- **LuaJIT scripting & ImGui overlays** for developer tools and debugging.
+- **FFmpeg video playback** (via Bytedeco) and **OpenAL audio**.
+
+## Requirements
+
+- **JDK 25+**
+- **Maven 3.9+**
+- **GPU** with Vulkan 1.1+ (or OpenGL 4.1 / OpenGL ES 3.2) support
+- **Original *Might and Magic VII* game data**
+- *(Optional)* `glslc` if you modify Vulkan GLSL shaders under `engine/src/main/resources/shaders/vulkan/`
+
+## Building
+
+```bash
+mvn package
+```
+
+To build and install all modules into your local Maven repository:
+
+```bash
+mvn install
+```
+
+## Running
+
+```bash
+java -ea -jar app/target/jenroth-app-0.1.0-SNAPSHOT.jar
+```
+
+You can pass the MM7 data folder explicitly or via environment variable:
+
+```bash
+java -ea -jar app/target/jenroth-app-0.1.0-SNAPSHOT.jar --data-path /path/to/mm7
+# or
+JENROTH_MM7_PATH=/path/to/mm7 java -ea -jar app/target/jenroth-app-0.1.0-SNAPSHOT.jar
+```
+
+Press **F11** in-game to toggle borderless fullscreen mode.
+
+## Configuration & User Data
+
+Default user data locations:
+
+- **Linux:** `~/.jenroth`
+- **Windows:** `%USERPROFILE%\Saved Games\Jenroth`
+- **macOS:** `~/Library/Application Support/Jenroth`
+
+Settings are stored in `jenroth.ini` (created on first exit). Key `[graphics]` options:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `renderer` | `Vulkan` | `Vulkan`, `OpenGL`, or `OpenGLES` |
+| `fsr3_native_aa` | `true` | Enable FSR 3 Native AA on Vulkan |
+| `fsr3_sharpness` | `0.5` | RCAS sharpening strength (`0.0` – `1.0`) |
+| `texture_upscaling` | `true` | Enable live GPU edge-directed texture upscaling on Vulkan |
+| `vsync` | `false` | Vertical sync |
+| `fps_limit` | `60` | Frame rate cap (`0` for unlimited) |
+
+## Module Layout
+
+| Module | Description |
+| --- | --- |
+| `utility` | Core math, streams, memory, strings, and OS helpers |
+| `library` | File systems, config, serialization, logging, LOD/image/sound formats, platform interfaces |
+| `platform-lwjgl` | SDL3/LWJGL platform implementation (windowing, input, Vulkan surface, OpenGL context) |
+| `core` | Shared time and core engine types |
+| `engine` | Game engine, GUI, renderer (`VulkanRenderer` / `OpenGLRenderer`), media, audio, scripting |
+| `app` | Runnable launcher (`org.jenroth.app.Jenroth`) |
+| `tools` | CLI utilities (`LodTool`, `CodeGen`) |
+| `game-tests` | Integration and trace test harness |
+
+## License
+
+Jenroth is licensed under the **GNU Lesser General Public License v3.0** — see [LICENSE](LICENSE).
+
+*Might and Magic VII* and all associated game assets are the property of their respective copyright holders.
