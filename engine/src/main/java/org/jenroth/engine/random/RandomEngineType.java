@@ -18,15 +18,15 @@ public enum RandomEngineType implements IntEnum {
                 .add(RANDOM_ENGINE_SEQUENTIAL, "sequential")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     RandomEngineType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static RandomEngineType of(int value) {

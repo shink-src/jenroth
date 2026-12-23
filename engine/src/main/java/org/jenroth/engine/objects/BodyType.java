@@ -16,15 +16,15 @@ public enum BodyType implements IntEnum {
     public static final BodyType BODY_TYPE_FIRST = BODY_TYPE_HUMAN_MALE;
     public static final BodyType BODY_TYPE_LAST = BODY_TYPE_DWARF_FEMALE;
 
-    private final int _value;
+    private final int value;
 
     BodyType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static BodyType of(int value) {

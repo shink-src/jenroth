@@ -7,15 +7,15 @@ public enum WindowInputStatus implements IntEnum {
     WINDOW_INPUT_IN_PROGRESS(1),
     WINDOW_INPUT_CONFIRMED(2);
 
-    private final int _value;
+    private final int value;
 
     WindowInputStatus(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static WindowInputStatus of(int value) {

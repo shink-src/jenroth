@@ -22,7 +22,7 @@ class SegmentTest {
     }
 
     @Test
-    void Iteration() {
+    void iteration() {
         int counter = 0;
         for (Index ignored : Segment.of(Index.AA, Index.CC))
             counter++;
@@ -40,7 +40,7 @@ class SegmentTest {
     }
 
     @Test
-    void Contains() {
+    void contains() {
         Segment<Integer> seg = Segment.of(0, 2);
 
         assertFalse(seg.contains(-1));
@@ -51,7 +51,7 @@ class SegmentTest {
     }
 
     @Test
-    void Constexpr() {
+    void constexpr() {
         Segment<Integer> seg = Segment.of(0, 2);
         boolean b = seg.contains(1);
 
@@ -59,7 +59,7 @@ class SegmentTest {
     }
 
     @Test
-    void Empty() {
+    void empty() {
         Segment<Integer> emptySegment = Segment.empty();
 
         assertFalse(emptySegment.contains(0));
@@ -70,7 +70,7 @@ class SegmentTest {
     }
 
     @Test
-    void Size() {
+    void size() {
         Segment<Integer> segment = Segment.of(1, 3);
         assertEquals(3, segment.size());
     }

@@ -1,7 +1,7 @@
 package org.jenroth.application;
 
 import static org.jenroth.engine.resources.EngineFileSystem.ufs;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import java.util.List;
 
@@ -27,8 +27,8 @@ import org.jenroth.utility.system.DirectoryEntry;
  * there's little point in doing so.
  */
 public class GameTraceHandler implements PlatformEventFilter, PlatformApplicationAware {
-    private final Installation _installation = new Installation();
-    private boolean _waitingForKeyRelease = false;
+    private final Installation installation = new Installation();
+    private boolean waitingForKeyRelease = false;
 
     @Override
     public List<PlatformEventType> eventTypes() {
@@ -37,16 +37,16 @@ public class GameTraceHandler implements PlatformEventFilter, PlatformApplicatio
 
     @Override
     public boolean keyPressEvent(PlatformKeyEvent event) {
-        if (isTriggerKey(event) && _waitingForKeyRelease) {
+        if (isTriggerKey(event) && waitingForKeyRelease) {
             if (event.isAutoRepeat) {
                 return true; // Ignore auto-repeats
             } else {
-                _waitingForKeyRelease = false; // Looks like we've missed the key release.
+                waitingForKeyRelease = false; // Looks like we've missed the key release.
             }
         }
 
         if (isTriggerKeySequence(event)) {
-            _waitingForKeyRelease = true;
+            waitingForKeyRelease = true;
 
             component(EngineControlComponent.class).runControlRoutine(game -> {
                 EngineTraceRecorder tracer = component(EngineTraceRecorder.class);
@@ -59,7 +59,7 @@ public class GameTraceHandler implements PlatformEventFilter, PlatformApplicatio
 
                     ufs.write(tracePath, recording.trace());
                     ufs.write(savePath, recording.save());
-                    MM_INFO("Trace saved to {} and {}", ufs.displayPath(tracePath), ufs.displayPath(savePath));
+                    mmInfo("Trace saved to {} and {}", ufs.displayPath(tracePath), ufs.displayPath(savePath));
                 } else {
                     tracer.startRecording(game, new Blob());
                 }
@@ -72,8 +72,8 @@ public class GameTraceHandler implements PlatformEventFilter, PlatformApplicatio
 
     @Override
     public boolean keyReleaseEvent(PlatformKeyEvent event) {
-        if (isTriggerKey(event) && _waitingForKeyRelease) {
-            _waitingForKeyRelease = false;
+        if (isTriggerKey(event) && waitingForKeyRelease) {
+            waitingForKeyRelease = false;
 
             // We didn't pass the key press down, so don't pass the key release down either, even if it was released
             // after the mods, and thus isTriggerKeySequence(event) is false at this point.
@@ -85,7 +85,7 @@ public class GameTraceHandler implements PlatformEventFilter, PlatformApplicatio
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     /**

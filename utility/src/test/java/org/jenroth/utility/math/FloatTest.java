@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class FloatTest {
     @Test
-    void Fuzzy() {
+    void fuzzy() {
         assertTrue(FloatUtils.fuzzyIsNull(0.000001f));
         assertFalse(FloatUtils.fuzzyIsNull(0.0001f));
 

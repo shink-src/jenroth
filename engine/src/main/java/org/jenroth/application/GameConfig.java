@@ -109,7 +109,7 @@ public final class GameConfig extends Config {
 
         // TODO(captainurist): move all Trace* options into a separate section.
 
-        public final ConfigEntry<Integer> TraceFrameTimeMs = new ConfigEntry<>(this, "trace_frame_time_ms", 100, Debug::ValidateFrameTime,
+        public final ConfigEntry<Integer> TraceFrameTimeMs = new ConfigEntry<>(this, "trace_frame_time_ms", 100, Debug::validateFrameTime,
             "Number of milliseconds per frame when recording game traces.");
 
         public final ConfigEntry<RandomEngineType> TraceRandomEngine = new ConfigEntry<>(this, "trace_random_engine",
@@ -128,18 +128,18 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> OverrideBuiltInResources = new ConfigEntry<>(this, "override_built_in_resources", false,
             "Allow overriding built-in game resources (shaders and scripts) with files in game data folder.");
 
-        public final ConfigEntry<Integer> FloorChecksEps = new ConfigEntry<>(this, "floor_checks_eps", 3, Debug::ValidateFloorChecksEps,
+        public final ConfigEntry<Integer> FloorChecksEps = new ConfigEntry<>(this, "floor_checks_eps", 3, Debug::validateFloorChecksEps,
             "Maximum allowed slack for point-inside-a-polygon checks when calculating floor z level. "
             + "This is needed because there are actual holes in level geometry sometimes, up to several units wide.");
 
         public final ConfigEntry<Boolean> NoPartyActorCollisions = new ConfigEntry<>(this, "no_party_actor_collisions", false,
             "Disable collisions between the party and monsters on the map. Mainly useful for debugging and tests.");
 
-        private static int ValidateFrameTime(int frameTime) {
+        private static int validateFrameTime(int frameTime) {
             return Math.max(frameTime, 1);
         }
 
-        private static int ValidateFloorChecksEps(int eps) {
+        private static int validateFloorChecksEps(int eps) {
             return Math.clamp(eps, 0, 10);
         }
     }
@@ -154,7 +154,7 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> AlternativeConditionPriorities = new ConfigEntry<>(this, "alternative_condition_priorities", true,
             "Use condition priorities from Grayface patches (e.g. Zombie has the lowest priority).");
 
-        public final ConfigEntry<Integer> ArtifactLimit = new ConfigEntry<>(this, "artifact_limit", 13, Gameplay::ValidateArtifactLimit,
+        public final ConfigEntry<Integer> ArtifactLimit = new ConfigEntry<>(this, "artifact_limit", 13, Gameplay::validateArtifactLimit,
             "Max number of artifacts that the game can generate as loot in any one playthrough. Use 0 for unlimited.");
 
         public final ConfigEntry<Integer> ChestTryPlaceItems = new ConfigEntry<>(this, "chest_try_place_items", 2,
@@ -167,45 +167,45 @@ public final class GameConfig extends Config {
             "Gravity strength, the higher the more gravity, 0 disables gravity completely.");
 
         public final ConfigEntry<Integer> KeyboardInteractionDepth = new ConfigEntry<>(this, "keyboard_interaction_depth", 512,
-            Gameplay::ValidateInteractionDepth,
+            Gameplay::validateInteractionDepth,
             "Maximum range for item pickup / opening chests / activating levers / etc "
             + "with a keyboard (by pressing the interaction key, see keybindings.event_trigger).");
 
         public final ConfigEntry<Integer> MouseInteractionDepth = new ConfigEntry<>(this, "mouse_interaction_depth", 512,
-            Gameplay::ValidateInteractionDepth,
+            Gameplay::validateInteractionDepth,
             "Maximum range for item pickup / opening chests / activating levers / etc with a mouse.");
 
         public final ConfigEntry<Integer> MouseInfoDepthIndoor = new ConfigEntry<>(this, "mouse_info_depth_indoor", 16192,
-            Gameplay::ValidateInteractionDepth,
+            Gameplay::validateInteractionDepth,
             "Maximum range at which right clicking on a monster produces a popup indoors. "
             + "Status bar tips on mouse over use the same depth.");
 
         public final ConfigEntry<Integer> MouseInfoDepthOutdoor = new ConfigEntry<>(this, "mouse_info_depth_outdoor", 12800,
-            Gameplay::ValidateInteractionDepth,
+            Gameplay::validateInteractionDepth,
             "Maximum range at which right clicking on a monster produces a popup outdoors. "
             + "Default value is 12800 = 25 * 512, 25 map cells. "
             + "Status bar tips on mouse over use the same depth.");
 
         public final ConfigEntry<Integer> RangedAttackDepth = new ConfigEntry<>(this, "ranged_attack_depth", 5120,
-            Gameplay::ValidateRangedAttackDepth,
+            Gameplay::validateRangedAttackDepth,
             "Max depth for ranged attacks and ranged spells. "
             + "It's impossible to target monsters that are further away than this value.");
 
-        public final ConfigEntry<Integer> MassSpellDepth = new ConfigEntry<>(this, "mass_spell_depth", 4096, Gameplay::ValidateRangedAttackDepth,
+        public final ConfigEntry<Integer> MassSpellDepth = new ConfigEntry<>(this, "mass_spell_depth", 4096, Gameplay::validateRangedAttackDepth,
             "Max depth for mass spells, the ones that hit every monster in the viewport - Inferno, Turn Undead, "
             + "Mass Fear, Dispel Magic, Prismatic Light and Souldrinker. Vanilla used 4096 for all of them except "
             + "Souldrinker, which reached to the mouse info depth of 12800 outdoors and 16192 indoors.");
 
-        public final ConfigEntry<Integer> MinRecoveryMelee = new ConfigEntry<>(this, "minimum_recovery_melee", 30, Gameplay::ValidateRecovery,
+        public final ConfigEntry<Integer> MinRecoveryMelee = new ConfigEntry<>(this, "minimum_recovery_melee", 30, Gameplay::validateRecovery,
             "Minimum recovery time for melee weapons. Was 30 in vanilla.");
 
-        public final ConfigEntry<Integer> MinRecoveryRanged = new ConfigEntry<>(this, "minimum_recovery_ranged", 5, Gameplay::ValidateRecovery,
+        public final ConfigEntry<Integer> MinRecoveryRanged = new ConfigEntry<>(this, "minimum_recovery_ranged", 5, Gameplay::validateRecovery,
             "Minimum recovery time for ranged weapons. Was 0 in vanilla, 5 in GrayFace patches.");
 
-        public final ConfigEntry<Integer> MinRecoveryBlasters = new ConfigEntry<>(this, "minimum_recovery_blasters", 5, Gameplay::ValidateRecovery,
+        public final ConfigEntry<Integer> MinRecoveryBlasters = new ConfigEntry<>(this, "minimum_recovery_blasters", 5, Gameplay::validateRecovery,
             "Minimum recovery time for blasters. Was 0 in vanilla, 5 in Grayface patches.");
 
-        public final ConfigEntry<Integer> MaxFlightHeight = new ConfigEntry<>(this, "max_flight_height", 4000, Gameplay::ValidateMaxFlightHeight,
+        public final ConfigEntry<Integer> MaxFlightHeight = new ConfigEntry<>(this, "max_flight_height", 4000, Gameplay::validateMaxFlightHeight,
             "Maximum height for the fly spell.");
 
         public final ConfigEntry<Integer> NewGameFood = new ConfigEntry<>(this, "new_game_food", 7,
@@ -223,12 +223,12 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Integer> PartyWalkSpeed = new ConfigEntry<>(this, "party_walk_speed", 384,
             "Party walk speed.");
 
-        public final ConfigEntry<Integer> AoeDamageDistance = new ConfigEntry<>(this, "aoe_damage_distance", 512, Gameplay::ValidateAoeDistance,
+        public final ConfigEntry<Integer> AoeDamageDistance = new ConfigEntry<>(this, "aoe_damage_distance", 512, Gameplay::validateAoeDistance,
             "Distance from point of impact of harmful AOE spell. "
             + "Characters and monsters will suffer damage if they are close to point of impact by this value.");
 
         public final ConfigEntry<Integer> ShrinkRayAoeDistance = new ConfigEntry<>(this, "shrink_ray_aoe_distance", 256,
-            Gameplay::ValidateAoeDistance,
+            Gameplay::validateAoeDistance,
             "Distance from point of impact of Shrinking Ray cast at GM mastery. "
             + "Monsters will be affected by this spell if they are close to point of impact by this value.");
 
@@ -245,11 +245,11 @@ public final class GameConfig extends Config {
             + "Spell description says that mana is drained every 20 minutes, but in vanilla, it was every 5 minutes.");
 
         public final ConfigEntry<Float> SpellFailureRecoveryMod = new ConfigEntry<>(this, "spell_failure_recovery_mod", 0.5f,
-            Gameplay::ValidateSpellFailureRecoveryMod,
+            Gameplay::validateSpellFailureRecoveryMod,
             "Recovery time modifier when spell casting ended in failure for the reason where spell cannot be cast at all in current context. "
             + "Context include situation where outdoor spell is casted indoor or targeted spell is casted with no characters on screen.");
 
-        public final ConfigEntry<Integer> QuickSavesCount = new ConfigEntry<>(this, "quick_saves_count", 4, Gameplay::ValidateQuickSaveCount,
+        public final ConfigEntry<Integer> QuickSavesCount = new ConfigEntry<>(this, "quick_saves_count", 4, Gameplay::validateQuickSaveCount,
             "How many quick saves have currently been used."
             + "This will rotate back to 0 when 5 saves has been reached.");
 
@@ -260,10 +260,10 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Float> SpawnCountMultiplier = new ConfigEntry<>(this, "spawn_count_multiplier", 1.0f,
             "Multiplication factor for how many enemies are spawned over original.");
 
-        public final ConfigEntry<Integer> MaxActors = new ConfigEntry<>(this, "max_actors", 500, Gameplay::ValidateMaxActors,
+        public final ConfigEntry<Integer> MaxActors = new ConfigEntry<>(this, "max_actors", 500, Gameplay::validateMaxActors,
             "Limit to how many total actors are possible on a map.");
 
-        public final ConfigEntry<Integer> MaxActiveAIActors = new ConfigEntry<>(this, "max_active_ai_actors", 30, Gameplay::ValidateMaxActiveAIActors,
+        public final ConfigEntry<Integer> MaxActiveAIActors = new ConfigEntry<>(this, "max_active_ai_actors", 30, Gameplay::validateMaxActiveAIActors,
             "Limit to how many actors can be in full AI state at once.");
 
         public final ConfigEntry<Boolean> RegenStacking = new ConfigEntry<>(this, "regen_stacking", true,
@@ -292,52 +292,52 @@ public final class GameConfig extends Config {
             "Regeneration never lowers HP or SP that is above the maximum, it only stops adding. "
             + "In vanilla the next regeneration tick snaps such values down to the maximum.");
 
-        private static int ValidateMaxFlightHeight(int max_flight_height) {
+        private static int validateMaxFlightHeight(int max_flight_height) {
             if (max_flight_height <= 0 || max_flight_height > 16192)
                 return 4000;
 
             return max_flight_height;
         }
 
-        private static int ValidateArtifactLimit(int artifact_limit) {
+        private static int validateArtifactLimit(int artifact_limit) {
             if (artifact_limit < 0)
                 return 0;
 
             return artifact_limit;
         }
 
-        private static int ValidateInteractionDepth(int depth) {
+        private static int validateInteractionDepth(int depth) {
             return Math.clamp(depth, 64, 16192);
         }
 
-        private static int ValidateRangedAttackDepth(int depth) {
+        private static int validateRangedAttackDepth(int depth) {
             return Math.clamp(depth, 64, 16192);
         }
 
-        private static int ValidateAoeDistance(int depth) {
+        private static int validateAoeDistance(int depth) {
             return Math.clamp(depth, 64, 16192);
         }
 
-        private static float ValidateSpellFailureRecoveryMod(float mod) {
+        private static float validateSpellFailureRecoveryMod(float mod) {
             return Math.clamp(mod, 0.0f, 1.0f);
         }
 
-        private static int ValidateRecovery(int recovery) {
+        private static int validateRecovery(int recovery) {
             if (recovery < 0)
                 return 0;
 
             return recovery;
         }
 
-        private static int ValidateQuickSaveCount(int num) {
+        private static int validateQuickSaveCount(int num) {
             return Math.clamp(num, 0, 4);
         }
 
-        private static int ValidateMaxActors(int num) {
+        private static int validateMaxActors(int num) {
             return Math.clamp(num, 500, 5000);
         }
 
-        private static int ValidateMaxActiveAIActors(int num) {
+        private static int validateMaxActiveAIActors(int num) {
             return Math.clamp(num, 30, 500);
         }
     }
@@ -449,7 +449,7 @@ public final class GameConfig extends Config {
 
         public final ConfigEntry<Integer> FPSLimit = new ConfigEntry<>(this, "fps_limit", 60, "FPS limit. Use 0 for unlimited.");
 
-        public final ConfigEntry<Integer> Gamma = new ConfigEntry<>(this, "gamma", 4, Graphics::ValidateGamma, "Gamma level, can be used to adjust brightness.");
+        public final ConfigEntry<Integer> Gamma = new ConfigEntry<>(this, "gamma", 4, Graphics::validateGamma, "Gamma level, can be used to adjust brightness.");
 
         public final ConfigEntry<Integer> HouseMovieX1 = new ConfigEntry<>(this, "house_movie_x1", 8, "Viewport top-left offset for in-house movies.");
         public final ConfigEntry<Integer> HouseMovieY1 = new ConfigEntry<>(this, "house_movie_y1", 8, "Viewport top-left offset for in-house movies.");
@@ -457,7 +457,7 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Integer> HouseMovieX2 = new ConfigEntry<>(this, "house_movie_x2", 172, "Viewport bottom-right offset for in-house movies.");
         public final ConfigEntry<Integer> HouseMovieY2 = new ConfigEntry<>(this, "house_movie_y2", 128, "Viewport bottom-right offset for in-house movies.");
 
-        public final ConfigEntry<Integer> MaxVisibleSectors = new ConfigEntry<>(this, "maxvisiblesectors", 10, Graphics::ValidateMaxSectors, "Max number of BSP sectors to display.");
+        public final ConfigEntry<Integer> MaxVisibleSectors = new ConfigEntry<>(this, "maxvisiblesectors", 10, Graphics::validateMaxSectors, "Max number of BSP sectors to display.");
 
         public final ConfigEntry<Boolean> SeasonsChange = new ConfigEntry<>(this, "seasons_change", true,
             "Allow changing trees/ground depending on current season (originally was only used in MM6).");
@@ -469,10 +469,10 @@ public final class GameConfig extends Config {
             "Enable vanilla's monster coloring method from hardware mode. "
             + "Where monsters look as if a bucket of paint was thrown at them.");
 
-        public final ConfigEntry<Integer> TorchlightDistance = new ConfigEntry<>(this, "torchlight_distance", 800, Graphics::ValidateTorchlight,
+        public final ConfigEntry<Integer> TorchlightDistance = new ConfigEntry<>(this, "torchlight_distance", 800, Graphics::validateTorchlight,
             "Torchlight distance per power level. Use 0 to disable torchlight.");
 
-        public final ConfigEntry<Integer> TorchlightFlicker = new ConfigEntry<>(this, "torchlight_flicker", 0, Graphics::ValidateTorchlight,
+        public final ConfigEntry<Integer> TorchlightFlicker = new ConfigEntry<>(this, "torchlight_flicker", 0, Graphics::validateTorchlight,
             "Torchlight lighting flicker effect distance. Use 0 to disable flicker.");
 
         public final ConfigEntry<Boolean> VSync = new ConfigEntry<>(this, "vsync", false, "Enable synchronization of framerate with monitor vertical refresh rate.");
@@ -483,11 +483,11 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Integer> ViewPortX2 = new ConfigEntry<>(this, "viewport_x2", 172, "Viewport bottom-right offset.");
         public final ConfigEntry<Integer> ViewPortY2 = new ConfigEntry<>(this, "viewport_y2", 128, "Viewport bottom-right offset.");
 
-        public final ConfigEntry<Integer> RenderWidth = new ConfigEntry<>(this, "render_width", 640, Graphics::ValidateRenderWidth, "Internal rendered resolution width");
-        public final ConfigEntry<Integer> RenderHeight = new ConfigEntry<>(this, "render_height", 480, Graphics::ValidateRenderHeight, "Internal rendered resolution height");
+        public final ConfigEntry<Integer> RenderWidth = new ConfigEntry<>(this, "render_width", 640, Graphics::validateRenderWidth, "Internal rendered resolution width");
+        public final ConfigEntry<Integer> RenderHeight = new ConfigEntry<>(this, "render_height", 480, Graphics::validateRenderHeight, "Internal rendered resolution height");
 
         // TODO(captainurist): #enum, will need to support cycleIncrement for enums entries.
-        public final ConfigEntry<Integer> RenderFilter = new ConfigEntry<>(this, "render_filter", 2, Graphics::ValidateRenderFilter,
+        public final ConfigEntry<Integer> RenderFilter = new ConfigEntry<>(this, "render_filter", 2, Graphics::validateRenderFilter,
             "Filtering method when scaling rendered framebuffer to window dimensions if they differ."
             + " 0 - disabled (render dimensions will always match window dimensions), 1 - linear filter, 2 - nearest filter");
 
@@ -495,7 +495,7 @@ public final class GameConfig extends Config {
             "Enable FSR 3 Native AA (temporal anti-aliasing with sub-pixel jitter and RCAS sharpening) for 3D rendering.");
 
         public final ConfigEntry<Float> Fsr3Sharpness = new ConfigEntry<>(this, "fsr3_sharpness", 0.5f,
-            Graphics::ValidateFsr3Sharpness,
+            Graphics::validateFsr3Sharpness,
             "RCAS sharpening strength for FSR 3 Native AA, from 0.0 (none) to 1.0 (maximum).");
 
         public final ConfigEntry<Boolean> TextureUpscaling = new ConfigEntry<>(this, "texture_upscaling", true,
@@ -511,7 +511,7 @@ public final class GameConfig extends Config {
             + "VK_KHR_ray_query support. Takes precedence over ray_tracing when both are enabled.");
 
         public final ConfigEntry<Integer> PathTracingBounces = new ConfigEntry<>(this, "path_tracing_bounces", 3,
-            Graphics::ValidatePathTracingBounces,
+            Graphics::validatePathTracingBounces,
             "Maximum light bounces per path when path_tracing is enabled (1 to 6).");
 
         public final ConfigEntry<Boolean> PathTracingDenoise = new ConfigEntry<>(this, "path_tracing_denoise", true,
@@ -531,44 +531,44 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> AddMoreLights = new ConfigEntry<>(this, "add_more_lights", true, "add light sources to pedestals/cauldrons/etc (as in MM8)");
         public final ConfigEntry<Integer> DefaultLightRadius = new ConfigEntry<>(this, "default_light_radius", 172, "Light radius of the additional lights.");
 
-        private static int ValidateGamma(int level) {
+        private static int validateGamma(int level) {
             return Math.clamp(level, 0, 9);
         }
 
-        private static int ValidateMaxSectors(int sectors) {
+        private static int validateMaxSectors(int sectors) {
             return Math.clamp(sectors, 1, 150);
         }
 
-        private static int ValidateTorchlight(int distance) {
+        private static int validateTorchlight(int distance) {
             if (distance < 0)
                 return 0;
 
             return distance;
         }
 
-        private static int ValidateRenderWidth(int dimension) {
+        private static int validateRenderWidth(int dimension) {
             if (dimension < 640)
                 return 640;
 
             return dimension;
         }
 
-        private static int ValidateRenderHeight(int dimension) {
+        private static int validateRenderHeight(int dimension) {
             if (dimension < 480)
                 return 480;
 
             return dimension;
         }
 
-        private static int ValidateRenderFilter(int filter) {
+        private static int validateRenderFilter(int filter) {
             return Math.clamp(filter, 0, 2);
         }
 
-        private static float ValidateFsr3Sharpness(float sharpness) {
+        private static float validateFsr3Sharpness(float sharpness) {
             return Math.clamp(sharpness, 0.0f, 1.0f);
         }
 
-        private static int ValidatePathTracingBounces(int bounces) {
+        private static int validatePathTracingBounces(int bounces) {
             return Math.clamp(bounces, 1, 6);
         }
     }
@@ -672,19 +672,19 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> ShowHits = new ConfigEntry<>(this, "show_hits", true, "Show HP status in status bar.");
 
         // TODO(captainurist): move to [audio]?
-        public final ConfigEntry<Integer> MusicLevel = new ConfigEntry<>(this, "music_level", 3, Settings::ValidateLevel, "Music volume level.");
+        public final ConfigEntry<Integer> MusicLevel = new ConfigEntry<>(this, "music_level", 3, Settings::validateLevel, "Music volume level.");
 
-        public final ConfigEntry<Integer> SoundLevel = new ConfigEntry<>(this, "sound_level", 4, Settings::ValidateLevel, "Sound volume level.");
+        public final ConfigEntry<Integer> SoundLevel = new ConfigEntry<>(this, "sound_level", 4, Settings::validateLevel, "Sound volume level.");
 
-        public final ConfigEntry<Integer> VoiceLevel = new ConfigEntry<>(this, "voice_level", 5, Settings::ValidateLevel, "Voice volume level.");
+        public final ConfigEntry<Integer> VoiceLevel = new ConfigEntry<>(this, "voice_level", 5, Settings::validateLevel, "Voice volume level.");
 
         public final ConfigEntry<Integer> ScreenshotNumber = new ConfigEntry<>(this, "screenshot_number", 0, "Last saved screenshot number.");
 
-        public final ConfigEntry<Integer> TurnSpeed = new ConfigEntry<>(this, "turn_speed", 0, Settings::ValidateTurnSpeed,
+        public final ConfigEntry<Integer> TurnSpeed = new ConfigEntry<>(this, "turn_speed", 0, Settings::validateTurnSpeed,
             "Discrete turn speed, use 0 for smooth, 16 for 64 degrees turn, 32 for 128 degrees turn, etc. "
             + "Only smooth is usable on modern machines.");
 
-        public final ConfigEntry<Integer> VerticalTurnSpeed = new ConfigEntry<>(this, "vertical_turn_speed", 25, Settings::ValidateVerticalTurnSpeed,
+        public final ConfigEntry<Integer> VerticalTurnSpeed = new ConfigEntry<>(this, "vertical_turn_speed", 25, Settings::validateVerticalTurnSpeed,
             "Discrete vertical turn speed.");
 
         // TODO(captainurist): move to [audio]?
@@ -699,29 +699,29 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> MouseLookEnabled = new ConfigEntry<>(this, "mouse_look_enabled", false,
             "Whether mouse look is enabled. Persisted between sessions.");
 
-        public final ConfigEntry<Integer> MinimapZoomIndoor = new ConfigEntry<>(this, "minimap_zoom_indoor", 1024, Settings::ValidateMinimapZoomIndoor,
+        public final ConfigEntry<Integer> MinimapZoomIndoor = new ConfigEntry<>(this, "minimap_zoom_indoor", 1024, Settings::validateMinimapZoomIndoor,
             "Minimap zoom in indoor maps, from 256 to 4096. Persisted between sessions.");
 
-        public final ConfigEntry<Integer> MinimapZoomOutdoor = new ConfigEntry<>(this, "minimap_zoom_outdoor", 512, Settings::ValidateMinimapZoomOutdoor,
+        public final ConfigEntry<Integer> MinimapZoomOutdoor = new ConfigEntry<>(this, "minimap_zoom_outdoor", 512, Settings::validateMinimapZoomOutdoor,
             "Minimap zoom in outdoor maps, from 512 to 2048. Persisted between sessions.");
 
-        private static int ValidateLevel(int level) {
+        private static int validateLevel(int level) {
             return Math.clamp(level, 0, 9);
         }
 
-        private static int ValidateVerticalTurnSpeed(int speed) {
+        private static int validateVerticalTurnSpeed(int speed) {
             return Math.clamp(speed, 1, 128);
         }
 
-        private static int ValidateTurnSpeed(int speed) {
+        private static int validateTurnSpeed(int speed) {
             return Math.clamp(speed, 0, 1024);
         }
 
-        private static int ValidateMinimapZoomIndoor(int zoom) {
+        private static int validateMinimapZoomIndoor(int zoom) {
             return Math.clamp(zoom, 256, 4096);
         }
 
-        private static int ValidateMinimapZoomOutdoor(int zoom) {
+        private static int validateMinimapZoomOutdoor(int zoom) {
             return Math.clamp(zoom, 512, 2048);
         }
     }
@@ -733,7 +733,7 @@ public final class GameConfig extends Config {
             super(config, "window");
         }
 
-        public final ConfigEntry<String> Title = new ConfigEntry<>(this, "title", "Jenroth", Window::ValidateTitle,
+        public final ConfigEntry<String> Title = new ConfigEntry<>(this, "title", "Jenroth", Window::validateTitle,
             "Game window title.");
 
         public final ConfigEntry<Integer> Display = new ConfigEntry<>(this, "display", 0,
@@ -743,16 +743,16 @@ public final class GameConfig extends Config {
         public final ConfigEntry<PlatformWindowMode> Mode = new ConfigEntry<>(this, "mode", PlatformWindowMode.WINDOW_MODE_WINDOWED,
             "Window mode, one of 'windowed', 'borderless', 'fullscreen' or 'fullscreen_borderless'.");
 
-        public final ConfigEntry<Integer> PositionX = new ConfigEntry<>(this, "position_x", -1, Window::ValidatePosition,
+        public final ConfigEntry<Integer> PositionX = new ConfigEntry<>(this, "position_x", -1, Window::validatePosition,
             "Game window x position in display coordinates. Use -1 for centered.");
 
-        public final ConfigEntry<Integer> PositionY = new ConfigEntry<>(this, "position_y", -1, Window::ValidatePosition,
+        public final ConfigEntry<Integer> PositionY = new ConfigEntry<>(this, "position_y", -1, Window::validatePosition,
             "Game window y position in display coordinates. Use -1 for centered.");
 
-        public final ConfigEntry<Integer> Width = new ConfigEntry<>(this, "width", 1280, Window::ValidateWidth,
+        public final ConfigEntry<Integer> Width = new ConfigEntry<>(this, "width", 1280, Window::validateWidth,
             "Window width.");
 
-        public final ConfigEntry<Integer> Height = new ConfigEntry<>(this, "height", 960, Window::ValidateHeight,
+        public final ConfigEntry<Integer> Height = new ConfigEntry<>(this, "height", 960, Window::validateHeight,
             "Window height.");
 
         public final ConfigEntry<Boolean> MouseGrab = new ConfigEntry<>(this, "mouse_grab", false,
@@ -764,28 +764,28 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> ReloadTex = new ConfigEntry<>(this, "reload_tex", true,
             "Reload texture assets if window is reinitialised.");
 
-        private static String ValidateTitle(String title) {
+        private static String validateTitle(String title) {
             if (title.isEmpty())
                 title = "Jenroth";
 
             return title;
         }
 
-        private static int ValidatePosition(int position) {
+        private static int validatePosition(int position) {
             if (position < -1)
                 return -1;
 
             return position;
         }
 
-        private static int ValidateWidth(int dimension) {
+        private static int validateWidth(int dimension) {
             if (dimension <= 0)
                 return 1280;
 
             return dimension;
         }
 
-        private static int ValidateHeight(int dimension) {
+        private static int validateHeight(int dimension) {
             if (dimension <= 0)
                 return 960;
 
@@ -796,7 +796,7 @@ public final class GameConfig extends Config {
     public final Window window = new Window(this);
 
     public static final class CheatCommands extends ConfigSection {
-        private final List<ConfigEntry<String>> _commandList = new ArrayList<>();
+        private final List<ConfigEntry<String>> commandList = new ArrayList<>();
 
         public CheatCommands(GameConfig config) {
             super(config, "cheat_commands");
@@ -806,13 +806,13 @@ public final class GameConfig extends Config {
             // without touching config or renumbering entries.
             final int maxNumberOfCommands = 40;
             for (int i = 0; i < maxNumberOfCommands; ++i)
-                _addCommand(i, "");
+                addCommand(i, "");
         }
 
-        private void _addCommand(int commandIndex, String defaultValue) {
+        private void addCommand(int commandIndex, String defaultValue) {
             String name = Format.format("command{:02}", commandIndex + 1);
             ConfigEntry<String> item = new ConfigEntry<>(this, name, defaultValue, Format.format("Cheat command #{}.", commandIndex + 1));
-            _commandList.add(item);
+            commandList.add(item);
         }
     }
 

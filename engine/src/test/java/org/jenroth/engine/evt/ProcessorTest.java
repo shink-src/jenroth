@@ -117,7 +117,7 @@ class ProcessorTest {
     }
 
     @Test
-    void RunEventWithoutScript() {
+    void runEventWithoutScript() {
         // Clicking something without an event, or with one that the map doesn't have, says that there's nothing here.
         assertEquals(EVT_TRANSITION_NONE, Processor.runEvent(new EvtContext(EVT_SOURCE_MAP, 0)));
         assertEquals(EVT_TRANSITION_NONE, Processor.runEvent(new EvtContext(EVT_SOURCE_MAP, 5)));
@@ -125,7 +125,7 @@ class ProcessorTest {
     }
 
     @Test
-    void HintsAndTopics() {
+    void hintsAndTopics() {
         EvtInstruction hint = instruction(EVENT_MouseOver, 0);
         hint.data.text_id = 3;
         deps.localEventMap.add(1, hint);
@@ -142,7 +142,7 @@ class ProcessorTest {
     }
 
     @Test
-    void MapEvents() {
+    void mapEvents() {
         // Loading a map runs its load events from the step after the trigger, timers fire when due and at most once per
         // 30 game seconds, and leaving the map runs its leave events and drops the timers.
         addCountingEvent(1, instruction(EVENT_OnMapReload, 0), 0);
@@ -178,7 +178,7 @@ class ProcessorTest {
     }
 
     @Test
-    void DecorationEvents() {
+    void decorationEvents() {
         // Event triggers fire for whatever their flags name that's within range.
         DecorationTable.pDecorationTable = new DecorationTable();
         DecorationData trigger = new DecorationData();
@@ -217,7 +217,7 @@ class ProcessorTest {
     }
 
     @Test
-    void TimerSchedules() {
+    void timerSchedules() {
         EvtInstruction interval = new EvtInstruction(EVENT_OnTimer);
         interval.data.timer_descr.alt_halfmin_interval = 2;
         interval.data.timer_descr.is_weekly = true; // The interval wins over the calendar flags.
@@ -236,7 +236,7 @@ class ProcessorTest {
     }
 
     @Test
-    void FirstAlarms() {
+    void firstAlarms() {
         Time enter = at(20, 0);
         Processor.EvtTimerSchedule interval = new Processor.EvtTimerSchedule(EVT_TIMER_INTERVAL, Duration.fromHours(1));
         Processor.EvtTimerSchedule daily = new Processor.EvtTimerSchedule(EVT_TIMER_DAILY, Duration.fromHours(6));
@@ -251,7 +251,7 @@ class ProcessorTest {
     }
 
     @Test
-    void NextAlarms() {
+    void nextAlarms() {
         Processor.EvtTimerSchedule interval = new Processor.EvtTimerSchedule(EVT_TIMER_INTERVAL, Duration.fromHours(1));
         Processor.EvtTimerSchedule daily = new Processor.EvtTimerSchedule(EVT_TIMER_DAILY, Duration.fromHours(6));
         Processor.EvtTimerSchedule weekly = new Processor.EvtTimerSchedule(EVT_TIMER_WEEKLY, new Duration());

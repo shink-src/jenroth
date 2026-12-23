@@ -40,10 +40,10 @@ import org.jenroth.utility.OeException;
 final class VulkanPipelines implements AutoCloseable {
     record PipelineBundle(long descriptorSetLayout, long pipelineLayout, long pipeline) {}
 
-    private final VulkanContext _ctx;
-    private final List<Long> _pipelines = new ArrayList<>();
-    private final List<Long> _pipelineLayouts = new ArrayList<>();
-    private final List<Long> _descriptorSetLayouts = new ArrayList<>();
+    private final VulkanContext ctx;
+    private final List<Long> pipelines = new ArrayList<>();
+    private final List<Long> pipelineLayouts = new ArrayList<>();
+    private final List<Long> descriptorSetLayouts = new ArrayList<>();
 
     final PipelineBundle terrain;
     final long terrainWireframe;
@@ -79,7 +79,7 @@ final class VulkanPipelines implements AutoCloseable {
 
     VulkanPipelines(VulkanContext ctx, long mainRenderPass, long postRenderPass, long overlayRenderPass,
             long ptGeomRenderPass, long svgfTemporalRenderPass, long svgfAtrousRenderPass) {
-        _ctx = ctx;
+        this.ctx = ctx;
 
         long ubo2ArrayLayout = createSetLayout(
                 new int[] {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -322,15 +322,15 @@ final class VulkanPipelines implements AutoCloseable {
 
     @Override
     public void close() {
-        for (long p : _pipelines)
-            vkDestroyPipeline(_ctx.device(), p, null);
-        _pipelines.clear();
-        for (long pl : _pipelineLayouts)
-            vkDestroyPipelineLayout(_ctx.device(), pl, null);
-        _pipelineLayouts.clear();
-        for (long dsl : _descriptorSetLayouts)
-            vkDestroyDescriptorSetLayout(_ctx.device(), dsl, null);
-        _descriptorSetLayouts.clear();
+        for (long p : pipelines)
+            vkDestroyPipeline(ctx.device(), p, null);
+        pipelines.clear();
+        for (long pl : pipelineLayouts)
+            vkDestroyPipelineLayout(ctx.device(), pl, null);
+        pipelineLayouts.clear();
+        for (long dsl : descriptorSetLayouts)
+            vkDestroyDescriptorSetLayout(ctx.device(), dsl, null);
+        descriptorSetLayouts.clear();
     }
 
     private enum BlendMode {
@@ -353,9 +353,9 @@ final class VulkanPipelines implements AutoCloseable {
                     .sType$Default()
                     .pBindings(bindings);
             LongBuffer pLayout = stack.mallocLong(1);
-            vkCheck(vkCreateDescriptorSetLayout(_ctx.device(), info, null, pLayout), "vkCreateDescriptorSetLayout");
+            vkCheck(vkCreateDescriptorSetLayout(ctx.device(), info, null, pLayout), "vkCreateDescriptorSetLayout");
             long layout = pLayout.get(0);
-            _descriptorSetLayouts.add(layout);
+            descriptorSetLayouts.add(layout);
             return layout;
         }
     }
@@ -374,9 +374,9 @@ final class VulkanPipelines implements AutoCloseable {
                     .pSetLayouts(stack.longs(setLayout))
                     .pPushConstantRanges(push);
             LongBuffer pLayout = stack.mallocLong(1);
-            vkCheck(vkCreatePipelineLayout(_ctx.device(), info, null, pLayout), "vkCreatePipelineLayout");
+            vkCheck(vkCreatePipelineLayout(ctx.device(), info, null, pLayout), "vkCreatePipelineLayout");
             long layout = pLayout.get(0);
-            _pipelineLayouts.add(layout);
+            pipelineLayouts.add(layout);
             return layout;
         }
     }
@@ -432,8 +432,8 @@ final class VulkanPipelines implements AutoCloseable {
             return buildGraphicsPipeline(stack, renderPass, pipelineLayout, vert, frag, vertexInput,
                     topology, polygonMode, cullMode, depthTest, depthWrite, blend, colorAttachmentCount);
         } finally {
-            vkDestroyShaderModule(_ctx.device(), vert, null);
-            vkDestroyShaderModule(_ctx.device(), frag, null);
+            vkDestroyShaderModule(ctx.device(), vert, null);
+            vkDestroyShaderModule(ctx.device(), frag, null);
         }
     }
 
@@ -452,8 +452,8 @@ final class VulkanPipelines implements AutoCloseable {
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE,
                     false, false, BlendMode.NONE, colorAttachmentCount);
         } finally {
-            vkDestroyShaderModule(_ctx.device(), vert, null);
-            vkDestroyShaderModule(_ctx.device(), frag, null);
+            vkDestroyShaderModule(ctx.device(), vert, null);
+            vkDestroyShaderModule(ctx.device(), frag, null);
         }
     }
 
@@ -478,8 +478,8 @@ final class VulkanPipelines implements AutoCloseable {
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE,
                     false, false, BlendMode.ALPHA, 1);
         } finally {
-            vkDestroyShaderModule(_ctx.device(), vert, null);
-            vkDestroyShaderModule(_ctx.device(), frag, null);
+            vkDestroyShaderModule(ctx.device(), vert, null);
+            vkDestroyShaderModule(ctx.device(), frag, null);
         }
     }
 
@@ -567,10 +567,10 @@ final class VulkanPipelines implements AutoCloseable {
                 .subpass(0);
 
         LongBuffer pPipeline = stack.mallocLong(1);
-        vkCheck(vkCreateGraphicsPipelines(_ctx.device(), VK_NULL_HANDLE, createInfo, null, pPipeline),
+        vkCheck(vkCreateGraphicsPipelines(ctx.device(), VK_NULL_HANDLE, createInfo, null, pPipeline),
                 "vkCreateGraphicsPipelines");
         long pipeline = pPipeline.get(0);
-        _pipelines.add(pipeline);
+        pipelines.add(pipeline);
         return pipeline;
     }
 
@@ -593,7 +593,7 @@ final class VulkanPipelines implements AutoCloseable {
                         .sType$Default()
                         .pCode(code);
                 LongBuffer pModule = stack.mallocLong(1);
-                vkCheck(vkCreateShaderModule(_ctx.device(), info, null, pModule),
+                vkCheck(vkCreateShaderModule(ctx.device(), info, null, pModule),
                         "vkCreateShaderModule(" + filename + ")");
                 return pModule.get(0);
             }

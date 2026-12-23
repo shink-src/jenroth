@@ -42,15 +42,15 @@ public enum ScreenType implements IntEnum {
 
     SCREEN_DEBUG(999);
 
-    private final int _value;
+    private final int value;
 
     ScreenType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ScreenType of(int value) {

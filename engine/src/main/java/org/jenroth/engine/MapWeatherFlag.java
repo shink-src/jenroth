@@ -10,15 +10,15 @@ import org.jenroth.utility.IntEnum;
 public enum MapWeatherFlag implements IntEnum {
     MAP_WEATHER_FOGGY(1);
 
-    private final int _value;
+    private final int value;
 
     MapWeatherFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MapWeatherFlag of(int value) {

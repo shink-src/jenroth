@@ -20,55 +20,55 @@ import org.lwjgl.vulkan.VkSubpassDescription;
  * and optional SVGF spatiotemporal wavelet denoiser G-buffer/history targets for path tracing.
  */
 final class VulkanOffscreenTarget implements AutoCloseable {
-    private final VulkanContext _ctx;
-    private final boolean _hasSvgf;
-    private int _width = 0;
-    private int _height = 0;
-    private final int _depthFormat;
+    private final VulkanContext ctx;
+    private final boolean hasSvgf;
+    private int width = 0;
+    private int height = 0;
+    private final int depthFormat;
 
-    private long _mainRenderPass = VK_NULL_HANDLE;
-    private long _postRenderPass = VK_NULL_HANDLE;
-    private long _ptGeomRenderPass = VK_NULL_HANDLE;
-    private long _svgfTemporalRenderPass = VK_NULL_HANDLE;
-    private long _svgfAtrousRenderPass = VK_NULL_HANDLE;
+    private long mainRenderPass = VK_NULL_HANDLE;
+    private long postRenderPass = VK_NULL_HANDLE;
+    private long ptGeomRenderPass = VK_NULL_HANDLE;
+    private long svgfTemporalRenderPass = VK_NULL_HANDLE;
+    private long svgfAtrousRenderPass = VK_NULL_HANDLE;
 
-    private VulkanContext.AllocatedImage _color;
-    private VulkanContext.AllocatedImage _depth;
-    private long _depthSampleView = VK_NULL_HANDLE;
-    private long _mainFramebuffer = VK_NULL_HANDLE;
-    private long _colorPostFramebuffer = VK_NULL_HANDLE;
+    private VulkanContext.AllocatedImage color;
+    private VulkanContext.AllocatedImage depth;
+    private long depthSampleView = VK_NULL_HANDLE;
+    private long mainFramebuffer = VK_NULL_HANDLE;
+    private long colorPostFramebuffer = VK_NULL_HANDLE;
 
-    private final VulkanContext.AllocatedImage[] _history = new VulkanContext.AllocatedImage[2];
-    private final long[] _historyFramebuffers = new long[2];
-    private int _historyWriteIndex = 0;
-    private boolean _historyValid = false;
+    private final VulkanContext.AllocatedImage[] history = new VulkanContext.AllocatedImage[2];
+    private final long[] historyFramebuffers = new long[2];
+    private int historyWriteIndex = 0;
+    private boolean historyValid = false;
 
     // SVGF path-tracing demodulated G-buffer & HDR wavelet ping-pong targets (RT-capable GPUs only).
-    private VulkanContext.AllocatedImage _ptIrradiance;
-    private VulkanContext.AllocatedImage _ptAlbedo;
-    private final VulkanContext.AllocatedImage[] _ptNormal = new VulkanContext.AllocatedImage[2];
-    private final VulkanContext.AllocatedImage[] _ptHistIrradiance = new VulkanContext.AllocatedImage[2];
-    private final VulkanContext.AllocatedImage[] _ptHistMoments = new VulkanContext.AllocatedImage[2];
-    private VulkanContext.AllocatedImage _ptDenoiseA;
-    private VulkanContext.AllocatedImage _ptDenoiseB;
+    private VulkanContext.AllocatedImage ptIrradiance;
+    private VulkanContext.AllocatedImage ptAlbedo;
+    private final VulkanContext.AllocatedImage[] ptNormal = new VulkanContext.AllocatedImage[2];
+    private final VulkanContext.AllocatedImage[] ptHistIrradiance = new VulkanContext.AllocatedImage[2];
+    private final VulkanContext.AllocatedImage[] ptHistMoments = new VulkanContext.AllocatedImage[2];
+    private VulkanContext.AllocatedImage ptDenoiseA;
+    private VulkanContext.AllocatedImage ptDenoiseB;
 
-    private final long[] _ptGeomFramebuffers = new long[2];
-    private final long[] _svgfTemporalFramebuffers = new long[2];
-    private long _svgfAtrousFramebufferA = VK_NULL_HANDLE;
-    private long _svgfAtrousFramebufferB = VK_NULL_HANDLE;
-    private int _ptHistoryWriteIndex = 0;
-    private boolean _ptHistoryValid = false;
+    private final long[] ptGeomFramebuffers = new long[2];
+    private final long[] svgfTemporalFramebuffers = new long[2];
+    private long svgfAtrousFramebufferA = VK_NULL_HANDLE;
+    private long svgfAtrousFramebufferB = VK_NULL_HANDLE;
+    private int ptHistoryWriteIndex = 0;
+    private boolean ptHistoryValid = false;
 
     VulkanOffscreenTarget(VulkanContext ctx, int width, int height) {
-        _ctx = ctx;
-        _hasSvgf = ctx.supportsRayTracing();
-        _depthFormat = ctx.findDepthFormat();
-        _mainRenderPass = createMainRenderPass();
-        _postRenderPass = createPostRenderPass();
-        if (_hasSvgf) {
-            _ptGeomRenderPass = createPtGeomRenderPass();
-            _svgfTemporalRenderPass = createSvgfTemporalRenderPass();
-            _svgfAtrousRenderPass = createSvgfAtrousRenderPass();
+        this.ctx = ctx;
+        hasSvgf = ctx.supportsRayTracing();
+        depthFormat = ctx.findDepthFormat();
+        mainRenderPass = createMainRenderPass();
+        postRenderPass = createPostRenderPass();
+        if (hasSvgf) {
+            ptGeomRenderPass = createPtGeomRenderPass();
+            svgfTemporalRenderPass = createSvgfTemporalRenderPass();
+            svgfAtrousRenderPass = createSvgfAtrousRenderPass();
         }
         recreate(width, height);
     }
@@ -76,25 +76,25 @@ final class VulkanOffscreenTarget implements AutoCloseable {
     @Override
     public void close() {
         destroyTargets();
-        if (_mainRenderPass != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(_ctx.device(), _mainRenderPass, null);
-            _mainRenderPass = VK_NULL_HANDLE;
+        if (mainRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(ctx.device(), mainRenderPass, null);
+            mainRenderPass = VK_NULL_HANDLE;
         }
-        if (_postRenderPass != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(_ctx.device(), _postRenderPass, null);
-            _postRenderPass = VK_NULL_HANDLE;
+        if (postRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(ctx.device(), postRenderPass, null);
+            postRenderPass = VK_NULL_HANDLE;
         }
-        if (_ptGeomRenderPass != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(_ctx.device(), _ptGeomRenderPass, null);
-            _ptGeomRenderPass = VK_NULL_HANDLE;
+        if (ptGeomRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(ctx.device(), ptGeomRenderPass, null);
+            ptGeomRenderPass = VK_NULL_HANDLE;
         }
-        if (_svgfTemporalRenderPass != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(_ctx.device(), _svgfTemporalRenderPass, null);
-            _svgfTemporalRenderPass = VK_NULL_HANDLE;
+        if (svgfTemporalRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(ctx.device(), svgfTemporalRenderPass, null);
+            svgfTemporalRenderPass = VK_NULL_HANDLE;
         }
-        if (_svgfAtrousRenderPass != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(_ctx.device(), _svgfAtrousRenderPass, null);
-            _svgfAtrousRenderPass = VK_NULL_HANDLE;
+        if (svgfAtrousRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(ctx.device(), svgfAtrousRenderPass, null);
+            svgfAtrousRenderPass = VK_NULL_HANDLE;
         }
     }
 
@@ -102,163 +102,163 @@ final class VulkanOffscreenTarget implements AutoCloseable {
         width = Math.max(1, width);
         height = Math.max(1, height);
         destroyTargets();
-        _width = width;
-        _height = height;
+        this.width = width;
+        this.height = height;
 
         int colorUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
                 | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-        _color = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, colorUsage,
+        color = ctx.createImage(width, height, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, colorUsage,
                 VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
 
         int depthUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-        int depthAspect = (_depthFormat == VK_FORMAT_D24_UNORM_S8_UINT || _depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT)
+        int depthAspect = (depthFormat == VK_FORMAT_D24_UNORM_S8_UINT || depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT)
                 ? (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)
                 : VK_IMAGE_ASPECT_DEPTH_BIT;
-        _depth = _ctx.createImage(width, height, 1, 1, _depthFormat, depthUsage,
+        depth = ctx.createImage(width, height, 1, 1, depthFormat, depthUsage,
                 depthAspect, VK_IMAGE_VIEW_TYPE_2D);
         // For sampling depth in shaders, we need a depth-only view when format has stencil.
         if (depthAspect != VK_IMAGE_ASPECT_DEPTH_BIT) {
-            _depthSampleView = createDepthOnlyView(_depth.image, _depthFormat);
+            depthSampleView = createDepthOnlyView(depth.image, depthFormat);
         } else {
-            _depthSampleView = _depth.view;
+            depthSampleView = depth.view;
         }
 
         for (int i = 0; i < 2; i++) {
-            _history[i] = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, colorUsage,
+            history[i] = ctx.createImage(width, height, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, colorUsage,
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
         }
 
         int svgfUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
                 | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-        if (_hasSvgf) {
-            _ptIrradiance = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
+        if (hasSvgf) {
+            ptIrradiance = ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
-            _ptAlbedo = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, svgfUsage,
+            ptAlbedo = ctx.createImage(width, height, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, svgfUsage,
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
             for (int i = 0; i < 2; i++) {
-                _ptNormal[i] = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
+                ptNormal[i] = ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
                         VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
-                _ptHistIrradiance[i] = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
+                ptHistIrradiance[i] = ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
                         VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
-                _ptHistMoments[i] = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
+                ptHistMoments[i] = ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
                         VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
             }
-            _ptDenoiseA = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
+            ptDenoiseA = ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
-            _ptDenoiseB = _ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
+            ptDenoiseB = ctx.createImage(width, height, 1, 1, VK_FORMAT_R16G16B16A16_SFLOAT, svgfUsage,
                     VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D);
         }
 
-        VkCommandBuffer cmd = _ctx.beginSingleTimeCommands();
-        VulkanContext.transitionImageLayout(cmd, _color.image, _color.format, VK_IMAGE_LAYOUT_UNDEFINED,
+        VkCommandBuffer cmd = ctx.beginSingleTimeCommands();
+        VulkanContext.transitionImageLayout(cmd, color.image, color.format, VK_IMAGE_LAYOUT_UNDEFINED,
                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0, 1, 0, 1, VK_IMAGE_ASPECT_COLOR_BIT);
-        _color.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        color.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
-        VulkanContext.transitionImageLayout(cmd, _depth.image, _depth.format, VK_IMAGE_LAYOUT_UNDEFINED,
+        VulkanContext.transitionImageLayout(cmd, depth.image, depth.format, VK_IMAGE_LAYOUT_UNDEFINED,
                 VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, 0, 1, 0, 1, depthAspect);
-        _depth.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        depth.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
         for (int i = 0; i < 2; i++) {
-            transitionToShaderRead(cmd, _history[i]);
+            transitionToShaderRead(cmd, history[i]);
         }
-        if (_hasSvgf) {
-            transitionToShaderRead(cmd, _ptIrradiance);
-            transitionToShaderRead(cmd, _ptAlbedo);
+        if (hasSvgf) {
+            transitionToShaderRead(cmd, ptIrradiance);
+            transitionToShaderRead(cmd, ptAlbedo);
             for (int i = 0; i < 2; i++) {
-                transitionToShaderRead(cmd, _ptNormal[i]);
-                transitionToShaderRead(cmd, _ptHistIrradiance[i]);
-                transitionToShaderRead(cmd, _ptHistMoments[i]);
+                transitionToShaderRead(cmd, ptNormal[i]);
+                transitionToShaderRead(cmd, ptHistIrradiance[i]);
+                transitionToShaderRead(cmd, ptHistMoments[i]);
             }
-            transitionToShaderRead(cmd, _ptDenoiseA);
-            transitionToShaderRead(cmd, _ptDenoiseB);
+            transitionToShaderRead(cmd, ptDenoiseA);
+            transitionToShaderRead(cmd, ptDenoiseB);
         }
-        _ctx.endSingleTimeCommands(cmd);
+        ctx.endSingleTimeCommands(cmd);
 
         try (MemoryStack stack = stackPush()) {
             LongBuffer pFb = stack.mallocLong(1);
             VkFramebufferCreateInfo mainFbInfo = VkFramebufferCreateInfo.calloc(stack)
                     .sType$Default()
-                    .renderPass(_mainRenderPass)
-                    .pAttachments(stack.longs(_color.view, _depth.view))
+                    .renderPass(mainRenderPass)
+                    .pAttachments(stack.longs(color.view, depth.view))
                     .width(width)
                     .height(height)
                     .layers(1);
-            vkCheck(vkCreateFramebuffer(_ctx.device(), mainFbInfo, null, pFb), "vkCreateFramebuffer(offscreen)");
-            _mainFramebuffer = pFb.get(0);
+            vkCheck(vkCreateFramebuffer(ctx.device(), mainFbInfo, null, pFb), "vkCreateFramebuffer(offscreen)");
+            mainFramebuffer = pFb.get(0);
 
             VkFramebufferCreateInfo colorFbInfo = VkFramebufferCreateInfo.calloc(stack)
                     .sType$Default()
-                    .renderPass(_postRenderPass)
-                    .pAttachments(stack.longs(_color.view))
+                    .renderPass(postRenderPass)
+                    .pAttachments(stack.longs(color.view))
                     .width(width)
                     .height(height)
                     .layers(1);
-            vkCheck(vkCreateFramebuffer(_ctx.device(), colorFbInfo, null, pFb), "vkCreateFramebuffer(rcas)");
-            _colorPostFramebuffer = pFb.get(0);
+            vkCheck(vkCreateFramebuffer(ctx.device(), colorFbInfo, null, pFb), "vkCreateFramebuffer(rcas)");
+            colorPostFramebuffer = pFb.get(0);
 
             for (int i = 0; i < 2; i++) {
                 VkFramebufferCreateInfo histFbInfo = VkFramebufferCreateInfo.calloc(stack)
                         .sType$Default()
-                        .renderPass(_postRenderPass)
-                        .pAttachments(stack.longs(_history[i].view))
+                        .renderPass(postRenderPass)
+                        .pAttachments(stack.longs(history[i].view))
                         .width(width)
                         .height(height)
                         .layers(1);
-                vkCheck(vkCreateFramebuffer(_ctx.device(), histFbInfo, null, pFb), "vkCreateFramebuffer(history)");
-                _historyFramebuffers[i] = pFb.get(0);
+                vkCheck(vkCreateFramebuffer(ctx.device(), histFbInfo, null, pFb), "vkCreateFramebuffer(history)");
+                historyFramebuffers[i] = pFb.get(0);
             }
 
-            if (_hasSvgf) {
+            if (hasSvgf) {
                 for (int i = 0; i < 2; i++) {
                     VkFramebufferCreateInfo ptGeomFb = VkFramebufferCreateInfo.calloc(stack)
                             .sType$Default()
-                            .renderPass(_ptGeomRenderPass)
-                            .pAttachments(stack.longs(_ptIrradiance.view, _ptAlbedo.view,
-                                    _ptNormal[i].view, _depth.view))
+                            .renderPass(ptGeomRenderPass)
+                            .pAttachments(stack.longs(ptIrradiance.view, ptAlbedo.view,
+                                    ptNormal[i].view, depth.view))
                             .width(width)
                             .height(height)
                             .layers(1);
-                    vkCheck(vkCreateFramebuffer(_ctx.device(), ptGeomFb, null, pFb), "vkCreateFramebuffer(ptGeom)");
-                    _ptGeomFramebuffers[i] = pFb.get(0);
+                    vkCheck(vkCreateFramebuffer(ctx.device(), ptGeomFb, null, pFb), "vkCreateFramebuffer(ptGeom)");
+                    ptGeomFramebuffers[i] = pFb.get(0);
 
                     VkFramebufferCreateInfo tempFb = VkFramebufferCreateInfo.calloc(stack)
                             .sType$Default()
-                            .renderPass(_svgfTemporalRenderPass)
-                            .pAttachments(stack.longs(_ptHistIrradiance[i].view, _ptHistMoments[i].view))
+                            .renderPass(svgfTemporalRenderPass)
+                            .pAttachments(stack.longs(ptHistIrradiance[i].view, ptHistMoments[i].view))
                             .width(width)
                             .height(height)
                             .layers(1);
-                    vkCheck(vkCreateFramebuffer(_ctx.device(), tempFb, null, pFb),
+                    vkCheck(vkCreateFramebuffer(ctx.device(), tempFb, null, pFb),
                             "vkCreateFramebuffer(svgfTemporal)");
-                    _svgfTemporalFramebuffers[i] = pFb.get(0);
+                    svgfTemporalFramebuffers[i] = pFb.get(0);
                 }
 
                 VkFramebufferCreateInfo atrousA = VkFramebufferCreateInfo.calloc(stack)
                         .sType$Default()
-                        .renderPass(_svgfAtrousRenderPass)
-                        .pAttachments(stack.longs(_ptDenoiseA.view))
+                        .renderPass(svgfAtrousRenderPass)
+                        .pAttachments(stack.longs(ptDenoiseA.view))
                         .width(width)
                         .height(height)
                         .layers(1);
-                vkCheck(vkCreateFramebuffer(_ctx.device(), atrousA, null, pFb), "vkCreateFramebuffer(svgfAtrousA)");
-                _svgfAtrousFramebufferA = pFb.get(0);
+                vkCheck(vkCreateFramebuffer(ctx.device(), atrousA, null, pFb), "vkCreateFramebuffer(svgfAtrousA)");
+                svgfAtrousFramebufferA = pFb.get(0);
 
                 VkFramebufferCreateInfo atrousB = VkFramebufferCreateInfo.calloc(stack)
                         .sType$Default()
-                        .renderPass(_svgfAtrousRenderPass)
-                        .pAttachments(stack.longs(_ptDenoiseB.view))
+                        .renderPass(svgfAtrousRenderPass)
+                        .pAttachments(stack.longs(ptDenoiseB.view))
                         .width(width)
                         .height(height)
                         .layers(1);
-                vkCheck(vkCreateFramebuffer(_ctx.device(), atrousB, null, pFb), "vkCreateFramebuffer(svgfAtrousB)");
-                _svgfAtrousFramebufferB = pFb.get(0);
+                vkCheck(vkCreateFramebuffer(ctx.device(), atrousB, null, pFb), "vkCreateFramebuffer(svgfAtrousB)");
+                svgfAtrousFramebufferB = pFb.get(0);
             }
         }
 
-        _historyValid = false;
-        _historyWriteIndex = 0;
+        historyValid = false;
+        historyWriteIndex = 0;
         resetPtHistory();
-        _ptHistoryWriteIndex = 0;
+        ptHistoryWriteIndex = 0;
     }
 
     private static void transitionToShaderRead(VkCommandBuffer cmd, VulkanContext.AllocatedImage img) {
@@ -268,213 +268,213 @@ final class VulkanOffscreenTarget implements AutoCloseable {
     }
 
     int width() {
-        return _width;
+        return width;
     }
 
     int height() {
-        return _height;
+        return height;
     }
 
     int depthFormat() {
-        return _depthFormat;
+        return depthFormat;
     }
 
     int depthAspectMask() {
-        return (_depthFormat == VK_FORMAT_D24_UNORM_S8_UINT || _depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT)
+        return (depthFormat == VK_FORMAT_D24_UNORM_S8_UINT || depthFormat == VK_FORMAT_D32_SFLOAT_S8_UINT)
                 ? (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)
                 : VK_IMAGE_ASPECT_DEPTH_BIT;
     }
 
     long mainRenderPass() {
-        return _mainRenderPass;
+        return mainRenderPass;
     }
 
     long postRenderPass() {
-        return _postRenderPass;
+        return postRenderPass;
     }
 
     long ptGeomRenderPass() {
-        return _ptGeomRenderPass;
+        return ptGeomRenderPass;
     }
 
     long svgfTemporalRenderPass() {
-        return _svgfTemporalRenderPass;
+        return svgfTemporalRenderPass;
     }
 
     long svgfAtrousRenderPass() {
-        return _svgfAtrousRenderPass;
+        return svgfAtrousRenderPass;
     }
 
     long mainFramebuffer() {
-        return _mainFramebuffer;
+        return mainFramebuffer;
     }
 
     long colorPostFramebuffer() {
-        return _colorPostFramebuffer;
+        return colorPostFramebuffer;
     }
 
     long ptGeomWriteFramebuffer() {
-        return _ptGeomFramebuffers[_ptHistoryWriteIndex];
+        return ptGeomFramebuffers[ptHistoryWriteIndex];
     }
 
     long svgfTemporalWriteFramebuffer() {
-        return _svgfTemporalFramebuffers[_ptHistoryWriteIndex];
+        return svgfTemporalFramebuffers[ptHistoryWriteIndex];
     }
 
     long svgfAtrousFramebufferA() {
-        return _svgfAtrousFramebufferA;
+        return svgfAtrousFramebufferA;
     }
 
     long svgfAtrousFramebufferB() {
-        return _svgfAtrousFramebufferB;
+        return svgfAtrousFramebufferB;
     }
 
     VulkanContext.AllocatedImage color() {
-        return _color;
+        return color;
     }
 
     VulkanContext.AllocatedImage depth() {
-        return _depth;
+        return depth;
     }
 
     long depthSampleView() {
-        return _depthSampleView;
+        return depthSampleView;
     }
 
     VulkanContext.AllocatedImage historyRead() {
-        return _history[1 - _historyWriteIndex];
+        return history[1 - historyWriteIndex];
     }
 
     VulkanContext.AllocatedImage historyWrite() {
-        return _history[_historyWriteIndex];
+        return history[historyWriteIndex];
     }
 
     long historyWriteFramebuffer() {
-        return _historyFramebuffers[_historyWriteIndex];
+        return historyFramebuffers[historyWriteIndex];
     }
 
     boolean isHistoryValid() {
-        return _historyValid;
+        return historyValid;
     }
 
     void markHistoryValidAndSwap() {
-        _historyValid = true;
-        _historyWriteIndex = 1 - _historyWriteIndex;
+        historyValid = true;
+        historyWriteIndex = 1 - historyWriteIndex;
     }
 
     void resetHistory() {
-        _historyValid = false;
+        historyValid = false;
     }
 
     VulkanContext.AllocatedImage ptIrradiance() {
-        return _ptIrradiance;
+        return ptIrradiance;
     }
 
     VulkanContext.AllocatedImage ptAlbedo() {
-        return _ptAlbedo;
+        return ptAlbedo;
     }
 
     VulkanContext.AllocatedImage ptNormalWrite() {
-        return _ptNormal[_ptHistoryWriteIndex];
+        return ptNormal[ptHistoryWriteIndex];
     }
 
     VulkanContext.AllocatedImage ptNormalRead() {
-        return _ptNormal[1 - _ptHistoryWriteIndex];
+        return ptNormal[1 - ptHistoryWriteIndex];
     }
 
     VulkanContext.AllocatedImage ptHistIrradianceWrite() {
-        return _ptHistIrradiance[_ptHistoryWriteIndex];
+        return ptHistIrradiance[ptHistoryWriteIndex];
     }
 
     VulkanContext.AllocatedImage ptHistIrradianceRead() {
-        return _ptHistIrradiance[1 - _ptHistoryWriteIndex];
+        return ptHistIrradiance[1 - ptHistoryWriteIndex];
     }
 
     VulkanContext.AllocatedImage ptHistMomentsWrite() {
-        return _ptHistMoments[_ptHistoryWriteIndex];
+        return ptHistMoments[ptHistoryWriteIndex];
     }
 
     VulkanContext.AllocatedImage ptHistMomentsRead() {
-        return _ptHistMoments[1 - _ptHistoryWriteIndex];
+        return ptHistMoments[1 - ptHistoryWriteIndex];
     }
 
     VulkanContext.AllocatedImage ptDenoiseA() {
-        return _ptDenoiseA;
+        return ptDenoiseA;
     }
 
     VulkanContext.AllocatedImage ptDenoiseB() {
-        return _ptDenoiseB;
+        return ptDenoiseB;
     }
 
     boolean isPtHistoryValid() {
-        return _ptHistoryValid;
+        return ptHistoryValid;
     }
 
     void markPtHistoryValidAndSwap() {
-        _ptHistoryValid = true;
-        _ptHistoryWriteIndex = 1 - _ptHistoryWriteIndex;
+        ptHistoryValid = true;
+        ptHistoryWriteIndex = 1 - ptHistoryWriteIndex;
     }
 
     void resetPtHistory() {
-        _ptHistoryValid = false;
+        ptHistoryValid = false;
     }
 
     private void destroyTargets() {
-        if (_mainFramebuffer != VK_NULL_HANDLE) {
-            vkDestroyFramebuffer(_ctx.device(), _mainFramebuffer, null);
-            _mainFramebuffer = VK_NULL_HANDLE;
+        if (mainFramebuffer != VK_NULL_HANDLE) {
+            vkDestroyFramebuffer(ctx.device(), mainFramebuffer, null);
+            mainFramebuffer = VK_NULL_HANDLE;
         }
-        if (_colorPostFramebuffer != VK_NULL_HANDLE) {
-            vkDestroyFramebuffer(_ctx.device(), _colorPostFramebuffer, null);
-            _colorPostFramebuffer = VK_NULL_HANDLE;
+        if (colorPostFramebuffer != VK_NULL_HANDLE) {
+            vkDestroyFramebuffer(ctx.device(), colorPostFramebuffer, null);
+            colorPostFramebuffer = VK_NULL_HANDLE;
         }
-        if (_svgfAtrousFramebufferA != VK_NULL_HANDLE) {
-            vkDestroyFramebuffer(_ctx.device(), _svgfAtrousFramebufferA, null);
-            _svgfAtrousFramebufferA = VK_NULL_HANDLE;
+        if (svgfAtrousFramebufferA != VK_NULL_HANDLE) {
+            vkDestroyFramebuffer(ctx.device(), svgfAtrousFramebufferA, null);
+            svgfAtrousFramebufferA = VK_NULL_HANDLE;
         }
-        if (_svgfAtrousFramebufferB != VK_NULL_HANDLE) {
-            vkDestroyFramebuffer(_ctx.device(), _svgfAtrousFramebufferB, null);
-            _svgfAtrousFramebufferB = VK_NULL_HANDLE;
+        if (svgfAtrousFramebufferB != VK_NULL_HANDLE) {
+            vkDestroyFramebuffer(ctx.device(), svgfAtrousFramebufferB, null);
+            svgfAtrousFramebufferB = VK_NULL_HANDLE;
         }
         for (int i = 0; i < 2; i++) {
-            if (_historyFramebuffers[i] != VK_NULL_HANDLE) {
-                vkDestroyFramebuffer(_ctx.device(), _historyFramebuffers[i], null);
-                _historyFramebuffers[i] = VK_NULL_HANDLE;
+            if (historyFramebuffers[i] != VK_NULL_HANDLE) {
+                vkDestroyFramebuffer(ctx.device(), historyFramebuffers[i], null);
+                historyFramebuffers[i] = VK_NULL_HANDLE;
             }
-            if (_ptGeomFramebuffers[i] != VK_NULL_HANDLE) {
-                vkDestroyFramebuffer(_ctx.device(), _ptGeomFramebuffers[i], null);
-                _ptGeomFramebuffers[i] = VK_NULL_HANDLE;
+            if (ptGeomFramebuffers[i] != VK_NULL_HANDLE) {
+                vkDestroyFramebuffer(ctx.device(), ptGeomFramebuffers[i], null);
+                ptGeomFramebuffers[i] = VK_NULL_HANDLE;
             }
-            if (_svgfTemporalFramebuffers[i] != VK_NULL_HANDLE) {
-                vkDestroyFramebuffer(_ctx.device(), _svgfTemporalFramebuffers[i], null);
-                _svgfTemporalFramebuffers[i] = VK_NULL_HANDLE;
+            if (svgfTemporalFramebuffers[i] != VK_NULL_HANDLE) {
+                vkDestroyFramebuffer(ctx.device(), svgfTemporalFramebuffers[i], null);
+                svgfTemporalFramebuffers[i] = VK_NULL_HANDLE;
             }
-            _ctx.destroyImage(_history[i]);
-            _history[i] = null;
-            _ctx.destroyImage(_ptNormal[i]);
-            _ptNormal[i] = null;
-            _ctx.destroyImage(_ptHistIrradiance[i]);
-            _ptHistIrradiance[i] = null;
-            _ctx.destroyImage(_ptHistMoments[i]);
-            _ptHistMoments[i] = null;
+            ctx.destroyImage(history[i]);
+            history[i] = null;
+            ctx.destroyImage(ptNormal[i]);
+            ptNormal[i] = null;
+            ctx.destroyImage(ptHistIrradiance[i]);
+            ptHistIrradiance[i] = null;
+            ctx.destroyImage(ptHistMoments[i]);
+            ptHistMoments[i] = null;
         }
-        _ctx.destroyImage(_ptIrradiance);
-        _ptIrradiance = null;
-        _ctx.destroyImage(_ptAlbedo);
-        _ptAlbedo = null;
-        _ctx.destroyImage(_ptDenoiseA);
-        _ptDenoiseA = null;
-        _ctx.destroyImage(_ptDenoiseB);
-        _ptDenoiseB = null;
+        ctx.destroyImage(ptIrradiance);
+        ptIrradiance = null;
+        ctx.destroyImage(ptAlbedo);
+        ptAlbedo = null;
+        ctx.destroyImage(ptDenoiseA);
+        ptDenoiseA = null;
+        ctx.destroyImage(ptDenoiseB);
+        ptDenoiseB = null;
 
-        if (_depthSampleView != VK_NULL_HANDLE && _depth != null && _depthSampleView != _depth.view) {
-            vkDestroyImageView(_ctx.device(), _depthSampleView, null);
+        if (depthSampleView != VK_NULL_HANDLE && depth != null && depthSampleView != depth.view) {
+            vkDestroyImageView(ctx.device(), depthSampleView, null);
         }
-        _depthSampleView = VK_NULL_HANDLE;
-        _ctx.destroyImage(_depth);
-        _depth = null;
-        _ctx.destroyImage(_color);
-        _color = null;
+        depthSampleView = VK_NULL_HANDLE;
+        ctx.destroyImage(depth);
+        depth = null;
+        ctx.destroyImage(color);
+        color = null;
     }
 
     private long createDepthOnlyView(long image, int format) {
@@ -491,7 +491,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
                     .baseArrayLayer(0)
                     .layerCount(1);
             LongBuffer pView = stack.mallocLong(1);
-            vkCheck(vkCreateImageView(_ctx.device(), viewInfo, null, pView), "vkCreateImageView(depthSample)");
+            vkCheck(vkCreateImageView(ctx.device(), viewInfo, null, pView), "vkCreateImageView(depthSample)");
             return pView.get(0);
         }
     }
@@ -501,7 +501,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
             VkAttachmentDescription.Buffer attachments = VkAttachmentDescription.calloc(2, stack);
             initColorAttachment(attachments.get(0), VK_FORMAT_R8G8B8A8_UNORM);
             attachments.get(1)
-                    .format(_depthFormat)
+                    .format(depthFormat)
                     .samples(VK_SAMPLE_COUNT_1_BIT)
                     .loadOp(VK_ATTACHMENT_LOAD_OP_LOAD)
                     .storeOp(VK_ATTACHMENT_STORE_OP_STORE)
@@ -542,7 +542,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
                     .pSubpasses(subpass)
                     .pDependencies(dep);
             LongBuffer pPass = stack.mallocLong(1);
-            vkCheck(vkCreateRenderPass(_ctx.device(), info, null, pPass), "vkCreateRenderPass(main)");
+            vkCheck(vkCreateRenderPass(ctx.device(), info, null, pPass), "vkCreateRenderPass(main)");
             return pPass.get(0);
         }
     }
@@ -554,7 +554,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
             initColorAttachment(attachments.get(1), VK_FORMAT_R8G8B8A8_UNORM);
             initColorAttachment(attachments.get(2), VK_FORMAT_R16G16B16A16_SFLOAT);
             attachments.get(3)
-                    .format(_depthFormat)
+                    .format(depthFormat)
                     .samples(VK_SAMPLE_COUNT_1_BIT)
                     .loadOp(VK_ATTACHMENT_LOAD_OP_LOAD)
                     .storeOp(VK_ATTACHMENT_STORE_OP_STORE)
@@ -596,7 +596,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
                     .pSubpasses(subpass)
                     .pDependencies(dep);
             LongBuffer pPass = stack.mallocLong(1);
-            vkCheck(vkCreateRenderPass(_ctx.device(), info, null, pPass), "vkCreateRenderPass(ptGeom)");
+            vkCheck(vkCreateRenderPass(ctx.device(), info, null, pPass), "vkCreateRenderPass(ptGeom)");
             return pPass.get(0);
         }
     }
@@ -623,7 +623,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
                     .pSubpasses(subpass)
                     .pDependencies(dep);
             LongBuffer pPass = stack.mallocLong(1);
-            vkCheck(vkCreateRenderPass(_ctx.device(), info, null, pPass), "vkCreateRenderPass(svgfTemporal)");
+            vkCheck(vkCreateRenderPass(ctx.device(), info, null, pPass), "vkCreateRenderPass(svgfTemporal)");
             return pPass.get(0);
         }
     }
@@ -657,7 +657,7 @@ final class VulkanOffscreenTarget implements AutoCloseable {
                     .pSubpasses(subpass)
                     .pDependencies(dep);
             LongBuffer pPass = stack.mallocLong(1);
-            vkCheck(vkCreateRenderPass(_ctx.device(), info, null, pPass), label);
+            vkCheck(vkCreateRenderPass(ctx.device(), info, null, pPass), label);
             return pPass.get(0);
         }
     }

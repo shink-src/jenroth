@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.jenroth.library.logger.LogLevel.LOG_INFO;
-import static org.jenroth.library.logger.Logger.MM_DEBUG;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmDebug;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import java.util.List;
 
@@ -19,8 +19,8 @@ class LogStarterTest {
         MemoryFileSystem fs = new MemoryFileSystem("ramfs");
 
         try (LogStarter starter = new LogStarter()) {
-            MM_DEBUG("too detailed");
-            MM_INFO("buffered");
+            mmDebug("too detailed");
+            mmInfo("buffered");
             starter.initialize(fs, LOG_INFO);
         }
 

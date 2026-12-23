@@ -27,7 +27,7 @@ import org.jenroth.utility.system.OePath;
  * a POSIX file system.
  */
 public class MaskingFileSystem extends ProxyFileSystem {
-    private final FileSystemTrie<Boolean> _masks = new FileSystemTrie<>();
+    private final FileSystemTrie<Boolean> masks = new FileSystemTrie<>();
 
     public MaskingFileSystem(FileSystem base) {
         super(base);
@@ -50,19 +50,19 @@ public class MaskingFileSystem extends ProxyFileSystem {
     }
 
     public void clearMasks() {
-        _masks.clear();
+        masks.clear();
     }
 
     private void mask(NormalPath path) {
         assert path.isAccessible();
-        _masks.insertOrAssign(path, true);
+        masks.insertOrAssign(path, true);
     }
 
     private boolean unmask(NormalPath path) {
         if (!path.isAccessible())
             return false; // mask asserts that its path is accessible, so this one was never masked.
 
-        FileSystemTrieNode<Boolean> node = _masks.find(path);
+        FileSystemTrieNode<Boolean> node = masks.find(path);
         if (node == null || !node.hasValue() || !node.value())
             return false; // Can only unmask what was previously masked.
         node.setValue(false);
@@ -70,7 +70,7 @@ public class MaskingFileSystem extends ProxyFileSystem {
     }
 
     private boolean isMasked(NormalPathView path) {
-        FileSystemTrieNode<Boolean> node = _masks.root();
+        FileSystemTrieNode<Boolean> node = masks.root();
 
         for (OePath.Segment segment : path.split()) {
             if (node.hasValue() && node.value())
@@ -85,21 +85,21 @@ public class MaskingFileSystem extends ProxyFileSystem {
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
+    protected boolean doExists(NormalPathView path) {
         if (isMasked(path))
             return false;
-        return super._exists(path);
+        return super.doExists(path);
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         if (isMasked(path))
             return FileStat.INVALID;
-        return super._stat(path);
+        return super.doStat(path);
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         if (isMasked(path)) {
             if (path.isEmpty()) {
                 return; // Pretend root exists even if it was masked.
@@ -108,9 +108,9 @@ public class MaskingFileSystem extends ProxyFileSystem {
             }
         }
 
-        super._ls(path, entries);
+        super.doLs(path, entries);
 
-        FileSystemTrieNode<Boolean> node = _masks.find(path);
+        FileSystemTrieNode<Boolean> node = masks.find(path);
         if (node != null) {
             entries.removeIf(entry -> {
                 FileSystemTrieNode<Boolean> child = node.child(entry.name());
@@ -120,44 +120,44 @@ public class MaskingFileSystem extends ProxyFileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         if (isMasked(path))
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_DOESNT_EXIST, path);
-        return super._read(path);
+        return super.doRead(path);
     }
 
     @Override
-    protected void _write(NormalPathView path, Blob data) {
+    protected void doWrite(NormalPathView path, Blob data) {
         if (isMasked(path))
             throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_PATH_NOT_WRITEABLE, path);
-        super._write(path, data);
+        super.doWrite(path, data);
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         if (isMasked(path))
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_DOESNT_EXIST, path);
-        return super._openForReading(path);
+        return super.doOpenForReading(path);
     }
 
     @Override
-    protected OutputStream _openForWriting(NormalPathView path) {
+    protected OutputStream doOpenForWriting(NormalPathView path) {
         if (isMasked(path))
             throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_PATH_NOT_WRITEABLE, path);
-        return super._openForWriting(path);
+        return super.doOpenForWriting(path);
     }
 
     @Override
-    protected boolean _remove(NormalPathView path) {
+    protected boolean doRemove(NormalPathView path) {
         if (isMasked(path))
             return false;
-        return super._remove(path);
+        return super.doRemove(path);
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
+    protected String doDisplayPath(NormalPathView path) {
         if (isMasked(path))
             return "masked://" + path.displayString();
-        return super._displayPath(path);
+        return super.doDisplayPath(path);
     }
 }

@@ -21,7 +21,7 @@ import org.jenroth.utility.system.FileType;
 
 class MergingFileSystemTest {
     @Test
-    void Empty() {
+    void empty() {
         MergingFileSystem fs = new MergingFileSystem(List.of());
 
         assertTrue(fs.exists(""));
@@ -35,7 +35,7 @@ class MergingFileSystemTest {
     }
 
     @Test
-    void SimpleMerge() {
+    void simpleMerge() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a/b", Blob.fromString("B"));
 
@@ -54,7 +54,7 @@ class MergingFileSystemTest {
     }
 
     @Test
-    void ShrodingerMaxxxing() {
+    void shrodingerMaxxxing() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a/b/c", Blob.fromString("C"));
 
@@ -93,7 +93,7 @@ class MergingFileSystemTest {
     }
 
     @Test
-    void DisplayPathForExistingDir() {
+    void displayPathForExistingDir() {
         MemoryFileSystem fs0 = new MemoryFileSystem("fs0");
         MemoryFileSystem fs1 = new MemoryFileSystem("fs1");
         fs1.write("a/b", Blob.fromString("B"));

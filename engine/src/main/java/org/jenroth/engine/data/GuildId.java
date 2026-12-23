@@ -18,15 +18,15 @@ public enum GuildId implements IntEnum {
     public static final GuildId GUILD_FIRST = GUILD_OF_ELEMENTS;
     public static final GuildId GUILD_LAST = GUILD_OF_DARK;
 
-    private final int _value;
+    private final int value;
 
     GuildId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static GuildId of(int value) {

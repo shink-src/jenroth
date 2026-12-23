@@ -18,12 +18,16 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
 import org.jenroth.application.GameConfig;
+import org.jenroth.core.time.Duration;
 import org.jenroth.engine.Engine;
 import org.jenroth.engine.EngineGlobals;
 import org.jenroth.engine.SpellFxRenderer;
 import org.jenroth.engine.graphics.DecalBuilder;
 import org.jenroth.engine.graphics.ParticleEngine;
 import org.jenroth.engine.graphics.Vis;
+import org.jenroth.engine.objects.AIState;
+import org.jenroth.engine.objects.Actor;
+import org.jenroth.engine.objects.ActorBuff;
 import org.jenroth.engine.resources.EngineFileSystem;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.color.Colorf;
@@ -33,7 +37,6 @@ import org.jenroth.library.filesystem.mounting.MountingFileSystem;
 import org.jenroth.library.geometry.Recti;
 import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2f;
-import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
 import org.jenroth.library.image.Palette;
 import org.jenroth.library.image.RgbaImage;
@@ -324,16 +327,16 @@ class VulkanRendererTest {
             renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
                     new Vis());
             Renderer.render = renderer;
-            renderer.Initialize();
+            renderer.initialize();
 
-            renderer.BeginScene2D();
-            renderer.ResetUIClipRect();
-            renderer.ClearTarget();
+            renderer.beginScene2D();
+            renderer.resetUIClipRect();
+            renderer.clearTarget();
             Color green = new Color(0, 255, 0);
-            renderer.FillRect(new Recti(10, 20, 30, 40), green);
-            renderer.DrawTwodVerts();
+            renderer.fillRect(new Recti(10, 20, 30, 40), green);
+            renderer.drawTwodVerts();
 
-            RgbaImage screen = renderer.MakeFullScreenshot();
+            RgbaImage screen = renderer.makeFullScreenshot();
             assertEquals(new Sizei(1280, 960), screen.size());
             assertEquals(green, screen.get(40, 60));
             assertEquals(new Color(0, 0, 0, 0), screen.get(0, 0));
@@ -391,7 +394,7 @@ class VulkanRendererTest {
             renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
                     new Vis());
             Renderer.render = renderer;
-            renderer.Initialize();
+            renderer.initialize();
             assumeTrue(renderer.isRayTracingSupported(), "GPU/driver does not support VK_KHR_ray_query");
 
             assertTrue(renderer.isRayTracingActive());
@@ -416,14 +419,14 @@ class VulkanRendererTest {
             assertNotEquals(0L, scene.triBuffer());
             assertEquals(64L, scene.triBufferSize());
 
-            renderer.BeginScene2D();
-            renderer.ResetUIClipRect();
-            renderer.ClearTarget();
+            renderer.beginScene2D();
+            renderer.resetUIClipRect();
+            renderer.clearTarget();
             Color blue = new Color(0, 128, 255);
-            renderer.FillRect(new Recti(10, 20, 30, 40), blue);
-            renderer.DrawTwodVerts();
+            renderer.fillRect(new Recti(10, 20, 30, 40), blue);
+            renderer.drawTwodVerts();
 
-            RgbaImage screen = renderer.MakeFullScreenshot();
+            RgbaImage screen = renderer.makeFullScreenshot();
             assertEquals(blue, screen.get(40, 60));
         } finally {
             if (renderer != null)
@@ -480,7 +483,7 @@ class VulkanRendererTest {
             renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
                     new Vis());
             Renderer.render = renderer;
-            renderer.Initialize();
+            renderer.initialize();
             assumeTrue(renderer.isRayTracingSupported(), "GPU/driver does not support VK_KHR_ray_query");
 
             assertTrue(renderer.isPathTracingActive());
@@ -499,15 +502,179 @@ class VulkanRendererTest {
             assertNotEquals(0L, scene.triBuffer());
             assertEquals(64L, scene.triBufferSize());
 
-            renderer.BeginScene2D();
-            renderer.ResetUIClipRect();
-            renderer.ClearTarget();
+            renderer.beginScene2D();
+            renderer.resetUIClipRect();
+            renderer.clearTarget();
             Color amber = new Color(255, 160, 32);
-            renderer.FillRect(new Recti(10, 20, 30, 40), amber);
-            renderer.DrawTwodVerts();
+            renderer.fillRect(new Recti(10, 20, 30, 40), amber);
+            renderer.drawTwodVerts();
 
-            RgbaImage screen = renderer.MakeFullScreenshot();
+            RgbaImage screen = renderer.makeFullScreenshot();
             assertEquals(amber, screen.get(40, 60));
+        } finally {
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    @Test
+    void actorShadowProxyFiltersStatesAndAppliesScaling() {
+        VulkanRayTracing.ProxyMesh mesh = VulkanRayTracing.buildActorProxyMesh();
+        assertEquals(100, mesh.triangleCount());
+        assertEquals(mesh.triangleCount() * 9, mesh.positions().length);
+        assertEquals(mesh.triangleCount() * 3, mesh.normals().length);
+        for (int i = 0; i < mesh.triangleCount(); i++) {
+            float nx = mesh.normals()[i * 3];
+            float ny = mesh.normals()[i * 3 + 1];
+            float nz = mesh.normals()[i * 3 + 2];
+            float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            assertEquals(1.0f, len, 1e-4f);
+            for (int v = 0; v < 3; v++) {
+                float z = mesh.positions()[i * 9 + v * 3 + 2];
+                assertTrue(z >= 0.02f - 1e-5f && z <= 1.0f + 1e-5f, "z out of range: " + z);
+            }
+        }
+
+        Actor npc = new Actor();
+        npc.aiState = AIState.Standing;
+        npc.pos = new Vec3f(10.0f, 20.0f, 30.0f);
+        npc.radius = 24;
+        npc.height = 100;
+
+        Actor enemy = new Actor();
+        enemy.aiState = AIState.Pursuing;
+        enemy.pos = new Vec3f(50.0f, 60.0f, 0.0f);
+        enemy.radius = 30;
+        enemy.height = 120;
+        enemy.buffs.get(ActorBuff.ACTOR_BUFF_SHRINK).power = 2;
+        enemy.buffs.get(ActorBuff.ACTOR_BUFF_SHRINK).expireTime =
+                org.jenroth.core.time.Time.fromTicks(1000);
+
+        Actor dead = new Actor();
+        dead.aiState = AIState.Dead;
+        dead.pos = new Vec3f(0.0f, 0.0f, 0.0f);
+        dead.radius = 20;
+        dead.height = 100;
+
+        Actor dying = new Actor();
+        dying.aiState = AIState.Dying;
+        dying.pos = new Vec3f(5.0f, 5.0f, 5.0f);
+        dying.radius = 20;
+        dying.height = 100;
+        dying.currentActionLength = Duration.fromTicks(100);
+        dying.currentActionTime = Duration.fromTicks(50);
+
+        Actor removed = new Actor();
+        removed.aiState = AIState.Removed;
+        Actor disabled = new Actor();
+        disabled.aiState = AIState.Disabled;
+        Actor materializing = new Actor();
+        materializing.aiState = AIState.Materializing;
+
+        List<VulkanRayTracing.ActorShadowProxy> proxies = VulkanRayTracing.collectActorShadowProxies(
+                List.of(npc, enemy, dead, dying, removed, disabled, materializing));
+        assertEquals(4, proxies.size());
+
+        // NPC (Standing)
+        assertEquals(10.0f, proxies.get(0).x());
+        assertEquals(24.0f, proxies.get(0).radius());
+        assertEquals(100.0f, proxies.get(0).height());
+
+        // Enemy (Pursuing + Shrink power 2)
+        assertEquals(15.0f, proxies.get(1).radius(), 1e-4f);
+        assertEquals(60.0f, proxies.get(1).height(), 1e-4f);
+
+        // Dead corpse
+        assertEquals(22.0f, proxies.get(2).radius(), 1e-4f);
+        assertEquals(14.0f, proxies.get(2).height(), 1e-4f);
+
+        // Dying at 50%
+        assertEquals(21.0f, proxies.get(3).radius(), 1e-4f);
+        assertEquals(57.0f, proxies.get(3).height(), 1e-4f);
+
+        long h1 = VulkanRayTracing.computeActorHash(proxies);
+        assertEquals(h1, VulkanRayTracing.computeActorHash(proxies));
+        npc.pos = new Vec3f(11.0f, 20.0f, 30.0f);
+        long h2 = VulkanRayTracing.computeActorHash(
+                VulkanRayTracing.collectActorShadowProxies(List.of(npc, enemy, dead, dying)));
+        assertNotEquals(h1, h2);
+    }
+
+    @Test
+    void liveVulkanActorShadowProxyTlasBuilds() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 960));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            config.graphics.RayTracing.setValue(true);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.initialize();
+            assumeTrue(renderer.isRayTracingSupported(), "GPU/driver does not support VK_KHR_ray_query");
+
+            Actor npc = new Actor();
+            npc.aiState = AIState.Standing;
+            npc.pos = new Vec3f(0.0f, 0.0f, 0.0f);
+            npc.radius = 28;
+            npc.height = 110;
+
+            Actor enemy = new Actor();
+            enemy.aiState = AIState.Pursuing;
+            enemy.pos = new Vec3f(80.0f, 40.0f, 0.0f);
+            enemy.radius = 36;
+            enemy.height = 130;
+
+            float[] positions = {
+                -200.0f, -200.0f, 0.0f, 200.0f, -200.0f, 0.0f, 0.0f, 200.0f, 0.0f
+            };
+            float[] normals = {0.0f, 0.0f, 1.0f};
+            float[] albedos = {0.5f, 0.6f, 0.4f};
+
+            VulkanRayTracing rt = renderer.rayTracing();
+            VulkanRayTracing.SceneHandle scene = rt.buildTestSceneWithActors(
+                    positions, normals, albedos, List.of(npc, enemy));
+            assertNotEquals(0L, scene.tlasHandle());
+            assertNotEquals(0L, scene.triBuffer());
+            assertEquals((1 + 100) * 32L, scene.triBufferSize());
         } finally {
             if (renderer != null)
                 renderer.close();

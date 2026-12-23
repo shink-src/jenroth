@@ -6,11 +6,11 @@ import org.jenroth.utility.Segment;
 
 public final class CharacterConditions {
     /** Game time when condition has started. Zero means that the character doesn't have a condition. */
-    private final IndexedArray<Condition, Time> _times =
+    private final IndexedArray<Condition, Time> times =
             IndexedArray.filled(Segment.of(Condition.CONDITION_FIRST, Condition.CONDITION_LAST), Time::new);
 
     public boolean has(Condition condition) {
-        return _times.get(condition).isValid();
+        return times.get(condition).isValid();
     }
 
     public boolean hasAny(Condition... conditions) {
@@ -25,25 +25,25 @@ public final class CharacterConditions {
     }
 
     public void reset(Condition condition) {
-        _times.set(condition, new Time());
+        times.set(condition, new Time());
     }
 
     public void resetAll() {
-        _times.fill(new Time());
+        times.fill(new Time());
     }
 
     public void set(Condition condition, Time time) {
-        _times.set(condition, time);
+        times.set(condition, time);
     }
 
     public Time get(Condition condition) {
-        return _times.get(condition);
+        return times.get(condition);
     }
 
     public CharacterConditions copy() {
         CharacterConditions result = new CharacterConditions();
-        for (Condition condition : _times.indices())
-            result._times.set(condition, _times.get(condition));
+        for (Condition condition : times.indices())
+            result.times.set(condition, times.get(condition));
         return result;
     }
 }

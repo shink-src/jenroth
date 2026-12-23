@@ -14,7 +14,7 @@ import org.jenroth.utility.system.FileType;
 
 class MaskingFileSystemTest {
     @Test
-    void SimpleMasks() {
+    void simpleMasks() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a/b/c/d", new Blob());
         fs0.write("a/b/c/e", new Blob());
@@ -49,7 +49,7 @@ class MaskingFileSystemTest {
     }
 
     @Test
-    void PersistentMasking() {
+    void persistentMasking() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         MaskingFileSystem fs1 = new MaskingFileSystem(fs0);
 
@@ -60,7 +60,7 @@ class MaskingFileSystemTest {
     }
 
     @Test
-    void UnmaskInaccessiblePath() {
+    void unmaskInaccessiblePath() {
         // Unmasking "/a" leaves "a" masked.
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a", new Blob());

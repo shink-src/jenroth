@@ -8,20 +8,20 @@ import org.jenroth.engine.EngineCall;
 import org.jenroth.engine.EngineCallObserver;
 
 final class TestCallObserver implements EngineCallObserver {
-    private boolean _enabled = false;
-    private final Map<EngineCall, AccessibleVector<Object>> _records = new EnumMap<>(EngineCall.class);
+    private boolean enabled = false;
+    private final Map<EngineCall, AccessibleVector<Object>> records = new EnumMap<>(EngineCall.class);
 
     void reset() {
-        _enabled = false;
-        _records.clear();
+        enabled = false;
+        records.clear();
     }
 
     boolean isEnabled() {
-        return _enabled;
+        return enabled;
     }
 
     void setEnabled(boolean enabled) {
-        _enabled = enabled;
+        this.enabled = enabled;
     }
 
     /**
@@ -32,21 +32,21 @@ final class TestCallObserver implements EngineCallObserver {
      */
     @SuppressWarnings("unchecked")
     <T> Supplier<AccessibleVector<T>> record(EngineCall call) {
-        assert !_records.containsKey(call) : "Are you creating the same tape twice?";
+        assert !records.containsKey(call) : "Are you creating the same tape twice?";
 
-        _records.put(call, new AccessibleVector<>());
+        records.put(call, new AccessibleVector<>());
 
         return () -> {
-            AccessibleVector<T> result = (AccessibleVector<T>) _records.get(call);
-            _records.put(call, new AccessibleVector<>());
+            AccessibleVector<T> result = (AccessibleVector<T>) records.get(call);
+            records.put(call, new AccessibleVector<>());
             return result;
         };
     }
 
     @Override
     public void notify(EngineCall call, Object data) {
-        AccessibleVector<Object> record = _records.get(call);
-        if (_enabled && record != null)
+        AccessibleVector<Object> record = records.get(call);
+        if (enabled && record != null)
             record.add(data);
     }
 }

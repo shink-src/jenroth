@@ -118,15 +118,15 @@ public enum SpeechId implements IntEnum {
     public static final SpeechId SPEECH_FIRST = SPEECH_NONE;
     public static final SpeechId SPEECH_LAST = SPEECH_110;
 
-    private final int _value;
+    private final int value;
 
     SpeechId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SpeechId of(int value) {

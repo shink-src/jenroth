@@ -25,7 +25,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void Empty() {
+    void empty() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         LowercaseFileSystem fs = new LowercaseFileSystem(fs0);
 
@@ -35,7 +35,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void ExistsStatUppercase() {
+    void existsStatUppercase() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("A.bin", new Blob());
 
@@ -46,7 +46,7 @@ class LowercaseFileSystemTest {
 
     @Test
     @SuppressWarnings("try") // The scoped folder only needs to exist while the block runs.
-    void KeepEmptyFolders() {
+    void keepEmptyFolders() {
         try (ScopedTestFolder tmp = new ScopedTestFolder("tmp_dir")) {
             NativeFileSystem fs0 = new NativeFileSystem("tmp_dir");
             fs0.write("a/b/c.bin", new Blob());
@@ -69,7 +69,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void DropEmptyFolders() {
+    void dropEmptyFolders() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a/b/c.bin", new Blob());
         fs0.write("a/c/b.bin", new Blob());
@@ -87,7 +87,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void Conflict() {
+    void conflict() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("A.bin", new Blob());
         fs0.write("a.bin", new Blob());
@@ -108,7 +108,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void ConflictFolders() {
+    void conflictFolders() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a/1", new Blob());
         fs0.write("A/1", new Blob());
@@ -122,7 +122,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void Lowercase() {
+    void lowercase() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("A.bin", Blob.fromString("123"));
         fs0.write("a/B/C/1.bin", Blob.fromString("321"));
@@ -135,7 +135,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void Shenanigans() {
+    void shenanigans() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("A/A/A.bin", Blob.fromString("123"));
 
@@ -152,7 +152,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void Write() {
+    void write() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("B/B.bin", Blob.fromString("B"));
 
@@ -170,7 +170,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void PruneRemove() {
+    void pruneRemove() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("a/a", new Blob());
 
@@ -183,7 +183,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void WriteUppercase() {
+    void writeUppercase() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         LowercaseFileSystem fs = new LowercaseFileSystem(fs0);
 
@@ -192,7 +192,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void RemoveRepeatedly() {
+    void removeRepeatedly() {
         MemoryFileSystem fs0 = new MemoryFileSystem("");
         fs0.write("A", Blob.fromString("A"));
 
@@ -208,7 +208,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void DisplayPath() {
+    void displayPath() {
         MemoryFileSystem fs0 = new MemoryFileSystem("ram");
         fs0.write("A/A", Blob.fromString("A"));
 
@@ -229,7 +229,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void RemoveDeep() {
+    void removeDeep() {
         MemoryFileSystem fs0 = new MemoryFileSystem("ram");
         fs0.write("A/B/0", Blob.fromString("0"));
         fs0.write("A/B/1", Blob.fromString("1"));
@@ -246,7 +246,7 @@ class LowercaseFileSystemTest {
     }
 
     @Test
-    void DirectoryRemovedFromBase() {
+    void directoryRemovedFromBase() {
         // Calls under a directory removed from the base after its parent was listed should treat the directory as
         // empty.
         MemoryFileSystem base = new MemoryFileSystem("ram");

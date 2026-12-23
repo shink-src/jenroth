@@ -3,7 +3,7 @@ package org.jenroth.engine.components.trace;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.random.EngineRandom.grng;
 import static org.jenroth.engine.resources.EngineFileSystem.ufs;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import org.jenroth.core.trace.EventTrace;
 import org.jenroth.engine.components.control.EngineController;
@@ -39,11 +39,11 @@ import org.jenroth.utility.memory.Blob;
  * start both trace playback and trace recording by loading the same save.
  */
 public class EngineTraceRecorder implements PlatformApplicationAware {
-    private final Installation _installation = new Installation();
-    private Blob _savedGame = new Blob();
-    private EventTrace _trace;
-    private ConfigPatch _configSnapshot;
-    private Runnable _fsRollback;
+    private final Installation installation = new Installation();
+    private Blob savedGame = new Blob();
+    private EventTrace trace;
+    private ConfigPatch configSnapshot;
+    private Runnable fsRollback;
 
     /**
      * Starts trace recording. This method needs to be called from the control thread, see
@@ -56,9 +56,9 @@ public class EngineTraceRecorder implements PlatformApplicationAware {
     public void startRecording(EngineController game, Blob savedGame) {
         assert !isRecording();
 
-        _savedGame = Blob.share(savedGame);
-        _trace = new EventTrace();
-        _configSnapshot = ConfigPatch.fromConfig(engine.config);
+        this.savedGame = Blob.share(savedGame);
+        trace = new EventTrace();
+        configSnapshot = ConfigPatch.fromConfig(engine.config);
 
         game.resizeWindow(640, 480);
         game.tick();
@@ -66,9 +66,9 @@ public class EngineTraceRecorder implements PlatformApplicationAware {
         int frameTimeMs = engine.config.debug.TraceFrameTimeMs.value();
         RandomEngineType rngType = engine.config.debug.TraceRandomEngine.value();
 
-        if (_savedGame.isEmpty())
-            _savedGame = game.saveGame();
-        _trace.header.saveFileSize = _savedGame.size();
+        if (this.savedGame.isEmpty())
+            this.savedGame = game.saveGame();
+        trace.header.saveFileSize = this.savedGame.size();
 
         // Reset all pressed buttons. It's important to do this before loading the game b/c game loading peeks into
         // pressed buttons and does all kinds of weird stuff.
@@ -77,21 +77,21 @@ public class EngineTraceRecorder implements PlatformApplicationAware {
         engine.config.graphics.FPSLimit.setValue(0);
         game.goToMainMenu(); // This might call into a random engine.
         component(EngineDeterministicComponent.class).restart(frameTimeMs, rngType);
-        game.loadGame(_savedGame);
-        _trace.header.afterLoadRandomState = grng.peek(1024 * 1024);
+        game.loadGame(this.savedGame);
+        trace.header.afterLoadRandomState = grng.peek(1024 * 1024);
         component(EngineDeterministicComponent.class).restart(frameTimeMs, rngType);
 
-        _trace.header.startState = EngineTraceStateAccessor.makeGameState();
-        _trace.header.config = EngineTraceStateAccessor.prepareForRecording(engine.config);
+        trace.header.startState = EngineTraceStateAccessor.makeGameState();
+        trace.header.config = EngineTraceStateAccessor.prepareForRecording(engine.config);
 
         // Same as in EngineTracePlayer - replace user fs with a filesystem that only has the current save.
         MemoryFileSystem ramFs = new MemoryFileSystem("ramfs");
-        ramFs.write("saves/!!!save.mm7", _savedGame);
-        _fsRollback = swapUserFileSystem(ramFs);
+        ramFs.write("saves/!!!save.mm7", this.savedGame);
+        fsRollback = swapUserFileSystem(ramFs);
 
         component(EngineTraceSimpleRecorder.class).startRecording();
 
-        MM_INFO("Tracing started.");
+        mmInfo("Tracing started.");
     }
 
     /**
@@ -105,18 +105,18 @@ public class EngineTraceRecorder implements PlatformApplicationAware {
         assert isRecording();
 
         try {
-            _trace.events = component(EngineTraceSimpleRecorder.class).finishRecording();
-            _trace.header.endState = EngineTraceStateAccessor.makeGameState();
-            return new EngineTraceRecording(_savedGame, EventTrace.toJsonBlob(_trace));
+            trace.events = component(EngineTraceSimpleRecorder.class).finishRecording();
+            trace.header.endState = EngineTraceStateAccessor.makeGameState();
+            return new EngineTraceRecording(savedGame, EventTrace.toJsonBlob(trace));
         } finally {
-            if (_fsRollback != null)
-                _fsRollback.run();
-            _fsRollback = null;
-            _savedGame = new Blob();
-            _trace = null;
+            if (fsRollback != null)
+                fsRollback.run();
+            fsRollback = null;
+            savedGame = new Blob();
+            trace = null;
             component(EngineDeterministicComponent.class).finish();
-            _configSnapshot.apply(engine.config); // Roll back all config changes.
-            _configSnapshot = null;
+            configSnapshot.apply(engine.config); // Roll back all config changes.
+            configSnapshot = null;
         }
     }
 
@@ -126,12 +126,12 @@ public class EngineTraceRecorder implements PlatformApplicationAware {
      *                                      recording state.
      */
     public boolean isRecording() {
-        return _trace != null;
+        return trace != null;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     static Runnable swapUserFileSystem(FileSystem fs) {

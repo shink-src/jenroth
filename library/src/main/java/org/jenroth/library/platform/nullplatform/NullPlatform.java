@@ -9,20 +9,20 @@ import org.jenroth.library.platform.PlatformGamepad;
 import org.jenroth.library.platform.PlatformWindow;
 
 public class NullPlatform implements Platform {
-    private final NullPlatformSharedState _state;
+    private final NullPlatformSharedState state;
 
     public NullPlatform(NullPlatformOptions options) {
-        _state = new NullPlatformSharedState(options);
+        state = new NullPlatformSharedState(options);
     }
 
     @Override
     public PlatformWindow createWindow() {
-        return new NullWindow(_state);
+        return new NullWindow(state);
     }
 
     @Override
     public PlatformEventLoop createEventLoop() {
-        return new NullEventLoop(_state);
+        return new NullEventLoop(state);
     }
 
     @Override
@@ -32,17 +32,17 @@ public class NullPlatform implements Platform {
 
     @Override
     public void setCursorShown(boolean cursorShown) {
-        _state.cursorShown = cursorShown;
+        state.cursorShown = cursorShown;
     }
 
     @Override
     public boolean isCursorShown() {
-        return _state.cursorShown;
+        return state.cursorShown;
     }
 
     @Override
     public List<Recti> displayGeometries() {
-        return List.copyOf(_state.options.displayGeometries);
+        return List.copyOf(state.options.displayGeometries);
     }
 
     @Override

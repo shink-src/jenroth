@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.jenroth.application.GameConfig;
 import org.jenroth.engine.Engine;
 import org.jenroth.engine.MapId;
-import org.jenroth.engine.Mm7_data;
+import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.Party;
 import org.jenroth.engine.tables.NPCData;
 import org.jenroth.engine.tables.NPCStats;
@@ -22,18 +22,18 @@ import org.jenroth.engine.tables.NpcFlag;
 import org.jenroth.utility.Flags;
 
 class NPCTest {
-    private Party _savedParty;
+    private Party savedParty;
 
     @BeforeEach
     void setUp() {
-        _savedParty = Party.pParty;
+        savedParty = Party.pParty;
         NPCStats.pNPCStats = new NPCStats();
     }
 
     @AfterEach
     void tearDown() {
         NPCStats.pNPCStats = null;
-        Party.pParty = _savedParty;
+        Party.pParty = savedParty;
         Engine.engine = null;
     }
 
@@ -50,23 +50,23 @@ class NPCTest {
         pNPCStats.uNumNewNPCs = 100;
 
         FlatHirelings buf = new FlatHirelings();
-        buf.Prepare();
+        buf.prepare();
 
-        assertEquals(2, buf.Size());
-        assertFalse(buf.IsFollower(0));
-        assertSame(Party.pParty.pHirelings[1], buf.Get(0));
-        assertSame(Party.pParty.pHirelingsSacrifice[1], buf.GetSacrificeStatus(0));
-        assertTrue(buf.IsFollower(1));
-        assertSame(margaret, buf.Get(1));
-        assertNull(buf.GetSacrificeStatus(1));
+        assertEquals(2, buf.size());
+        assertFalse(buf.isFollower(0));
+        assertSame(Party.pParty.pHirelings[1], buf.get(0));
+        assertSame(Party.pParty.pHirelingsSacrifice[1], buf.getSacrificeStatus(0));
+        assertTrue(buf.isFollower(1));
+        assertSame(margaret, buf.get(1));
+        assertNull(buf.getSacrificeStatus(1));
 
-        assertTrue(NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_GUIDE));
-        assertTrue(NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_PATHFINDER));
-        Mm7_data.uDefaultTravelTime_ByFoot = 5;
+        assertTrue(NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_GUIDE));
+        assertTrue(NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_PATHFINDER));
+        Mm7Data.uDefaultTravelTime_ByFoot = 5;
         assertEquals(1, Party.getTravelTime()); // The guide saves a day and the pathfinder three.
-        Mm7_data.uDefaultTravelTime_ByFoot = 0;
+        Mm7Data.uDefaultTravelTime_ByFoot = 0;
         Engine.engine._currentLoadedMapId = MapId.MAP_SHOALS;
-        assertFalse(NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_GUIDE));
+        assertFalse(NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_GUIDE));
     }
 
     @Test
@@ -84,8 +84,8 @@ class NPCTest {
             pNPCTopics[407].pTopic = "Topic";
             pNPCStats.pProfessions.get(NpcProfession.NPC_PROFESSION_COOK).pActionText = "Cook";
 
-            assertEquals("Cook", NPC.GetProfessionActionText(NpcProfession.NPC_PROFESSION_COOK));
-            assertEquals("Topic", NPC.GetProfessionActionText(NpcProfession.NPC_PROFESSION_SAGE));
+            assertEquals("Cook", NPC.getProfessionActionText(NpcProfession.NPC_PROFESSION_COOK));
+            assertEquals("Topic", NPC.getProfessionActionText(NpcProfession.NPC_PROFESSION_SAGE));
         } finally {
             pNPCTopics[407].pTopic = previous;
         }

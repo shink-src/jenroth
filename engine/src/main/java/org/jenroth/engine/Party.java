@@ -2,9 +2,9 @@ package org.jenroth.engine;
 
 import static org.jenroth.core.time.Time.gameStartingTime;
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Mm7_data.debug_non_combat_recovery_mul;
-import static org.jenroth.engine.Mm7_data.flt_debugrecmod3;
-import static org.jenroth.engine.Mm7_data.uDefaultTravelTime_ByFoot;
+import static org.jenroth.engine.Mm7Data.debug_non_combat_recovery_mul;
+import static org.jenroth.engine.Mm7Data.flt_debugrecmod3;
+import static org.jenroth.engine.Mm7Data.uDefaultTravelTime_ByFoot;
 import static org.jenroth.engine.PartyAlignment.PartyAlignment_Neutral;
 import static org.jenroth.engine.PartyBuff.*;
 import static org.jenroth.engine.PartyFlag.*;
@@ -17,7 +17,7 @@ import static org.jenroth.engine.objects.Attribute.*;
 import static org.jenroth.engine.objects.CharacterClass.*;
 import static org.jenroth.engine.objects.Condition.*;
 import static org.jenroth.engine.objects.ItemId.*;
-import static org.jenroth.engine.objects.NPC.CheckHiredNPCSpeciality;
+import static org.jenroth.engine.objects.NPC.checkHiredNPCSpeciality;
 import static org.jenroth.engine.objects.NpcProfession.*;
 import static org.jenroth.engine.objects.PortraitId.*;
 import static org.jenroth.engine.objects.Skill.*;
@@ -29,7 +29,7 @@ import static org.jenroth.engine.tables.PortraitFrameTable.pPortraitFrameTable;
 import static org.jenroth.engine.turnengine.TurnEngine.pTurnEngine;
 import static org.jenroth.gui.GUIWindow.current_character_screen_window;
 import static org.jenroth.io.Mouse.mouse;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import java.util.ArrayList;
@@ -74,7 +74,7 @@ import org.jenroth.engine.tables.NPCSacrificeStatus;
 import org.jenroth.gui.GUIWindow;
 import org.jenroth.gui.UIMessageType;
 import org.jenroth.gui.WindowType;
-import org.jenroth.gui.ui.GUIWindow_Rest;
+import org.jenroth.gui.ui.GUIWindowRest;
 import org.jenroth.gui.ui.RestType;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
@@ -153,7 +153,7 @@ public class Party {
     public int uNumArcomageWins = 0;
     public int uNumArcomageLoses = 0;
     public boolean bTurnBasedModeOn = false;
-    public Flags<PARTY_FLAG_2> uFlags2 = Flags.none();
+    public Flags<PartyFlag2> uFlags2 = Flags.none();
     public PartyAlignment alignment = PartyAlignment_Neutral;
     public IndexedArray<PartyBuff, SpellBuff> pPartyBuffs =
             IndexedArray.filled(Segment.of(PARTY_BUFF_FIRST, PARTY_BUFF_LAST), SpellBuff::new);
@@ -193,7 +193,7 @@ public class Party {
     /** Was at offset 0xAE3368 in vanilla, we moved it into Party in OE. */
     public boolean[] playerAlreadyPicked = new boolean[4];
 
-    private int _activeCharacterIndex = -1;
+    private int activeCharacterIndex = -1;
 
     private static IndexedArray<HouseId, Item[]> houseItems(HouseId first, HouseId last) {
         return IndexedArray.filled(Segment.of(first, last, HouseId::of),
@@ -208,7 +208,7 @@ public class Party {
 
     // inlined
     //----- (mm6c::004858D0) --------------------------------------------------
-    public void Zero() {
+    public void zero() {
         zeroFromConfig();
         zeroState();
         takeHoldingItem();
@@ -220,7 +220,7 @@ public class Party {
         walkSpeed = engine.config.gameplay.PartyWalkSpeed.value();
     }
 
-    /** The part of {@link #Zero} that doesn't depend on the config and the mouse cursor. */
+    /** The part of {@link #zero} that doesn't depend on the config and the mouse cursor. */
     public void zeroState() {
         radius = 37;
         _yawGranularity = 25;
@@ -276,21 +276,21 @@ public class Party {
         uFlags2 = Flags.none();
         alignment = PartyAlignment_Neutral;
         for (SpellBuff buff : pPartyBuffs)
-            buff.Reset();
-        pPickedItem.Reset();
+            buff.reset();
+        pPickedItem.reset();
         uFlags = Flags.none();
 
         for (Item[] items : standartItemsInShops)
             for (Item item : items)
-                item.Reset();
+                item.reset();
 
         for (Item[] items : specialItemsInShops)
             for (Item item : items)
-                item.Reset();
+                item.reset();
 
         for (Item[] items : spellBooksInGuilds)
             for (Item item : items)
-                item.Reset();
+                item.reset();
 
         pHireling1Name = "";
         pHireling2Name = "";
@@ -305,7 +305,7 @@ public class Party {
 
         // Characters
         for (OeCharacter player : pCharacters)
-            player.Zero();
+            player.zero();
 
         // hirelings
         for (int i = 0; i < pHirelings.length; i++)
@@ -318,7 +318,7 @@ public class Party {
 
     public void resetCharacterEmotions() {
         for (OeCharacter player : pCharacters) {
-            Condition condition = player.GetMajorConditionIdx();
+            Condition condition = player.getMajorConditionIdx();
             if (condition == CONDITION_GOOD || condition == CONDITION_ZOMBIE) {
                 player.portraitTimeLength = Duration.fromTicks(32);
                 player.portrait = PORTRAIT_NORMAL;
@@ -333,12 +333,12 @@ public class Party {
     //----- (004909F4) --------------------------------------------------------
     public void updateCharactersAndHirelingsEmotions() {
         if (pParty.cNonHireFollowers < 0)
-            pParty.CountHirelings();
+            pParty.countHirelings();
 
         for (OeCharacter player : pCharacters) {
             player.portraitTimePassed = player.portraitTimePassed.plus(animTimer.dt());
 
-            Condition condition = player.GetMajorConditionIdx();
+            Condition condition = player.getMajorConditionIdx();
             if (condition == CONDITION_GOOD || condition == CONDITION_ZOMBIE) {
                 if (player.portrait == PORTRAIT_TALK)
                     player.talkAnimation.update(animTimer.dt());
@@ -407,7 +407,7 @@ public class Party {
                 pHirelings[i] = new NPCData();
                 pHirelingsSacrifice[i] = new NPCSacrificeStatus();
                 pParty.hirelingScrollPosition = 0;
-                pParty.CountHirelings();
+                pParty.countHirelings();
             }
         }
     }
@@ -415,12 +415,12 @@ public class Party {
     //----- (00490D02) --------------------------------------------------------
     public void restAndHeal() {
         for (SpellBuff buff : pParty.pPartyBuffs)
-            buff.Reset();
+            buff.reset();
 
         for (int id = 0; id < pCharacters.length; ++id) {
             OeCharacter player = pParty.pCharacters[id];
             for (SpellBuff buff : player.pCharacterBuffs)
-                buff.Reset();
+                buff.reset();
 
             player.resetTempBonuses();
             if (player.conditions.hasAny(CONDITION_DEAD, CONDITION_PETRIFIED, CONDITION_ERADICATED))
@@ -433,16 +433,16 @@ public class Party {
             player.conditions.reset(CONDITION_WEAK);
 
             player.timeToRecovery = new Duration();
-            player.health = player.GetMaxHealth();
-            player.mana = player.GetMaxMana();
+            player.health = player.getMaxHealth();
+            player.mana = player.getMaxMana();
             if (player.classType == CLASS_LICH) {
                 boolean haveVesselsSoul = false;
                 for (InventoryEntry jar : player.inventory.entries(ITEM_QUEST_LICH_JAR_FULL))
                     if (jar.get().lichJarCharacterIndex == id)
                         haveVesselsSoul = true;
                 if (!haveVesselsSoul) {
-                    player.health = player.GetMaxHealth() / 2;
-                    player.mana = player.GetMaxMana() / 2;
+                    player.health = player.getMaxHealth() / 2;
+                    player.mana = player.getMaxMana() / 2;
                 }
             }
 
@@ -507,8 +507,8 @@ public class Party {
             }
 
             character.portraitTimePassed = new Duration();
-            character.health = character.GetMaxHealth();
-            character.mana = character.GetMaxMana();
+            character.health = character.getMaxHealth();
+            character.mana = character.getMaxMana();
         }
     }
 
@@ -531,15 +531,15 @@ public class Party {
     }
 
     //----- (004917CE) --------------------------------------------------------
-    public void Reset() {
-        Zero();
+    public void reset() {
+        zero();
 
         eyeLevel = engine.config.gameplay.PartyEyeLevel.value();
         uNumGold = engine.config.gameplay.NewGameGold.value();
         uNumFoodRations = engine.config.gameplay.NewGameFood.value();
 
         alignment = PartyAlignment_Neutral;
-        GUIWindow.SetUserInterface(alignment);
+        GUIWindow.setUserInterface(alignment);
 
         playing_time = gameStartingTime;
         last_regenerated = gameStartingTime;
@@ -547,38 +547,38 @@ public class Party {
 
         bTurnBasedModeOn = false;
 
-        _activeCharacterIndex = 0;
+        activeCharacterIndex = 0;
 
-        pCharacters[0].ChangeClass(CLASS_KNIGHT);
+        pCharacters[0].changeClass(CLASS_KNIGHT);
         pCharacters[0].uCurrentFace = 17;
         pCharacters[0].uPrevVoiceID = 17;
         pCharacters[0].uVoiceID = 17;
-        pCharacters[0].SetInitialStats();
-        pCharacters[0].uSex = pCharacters[0].GetSexByVoice();
+        pCharacters[0].setInitialStats();
+        pCharacters[0].uSex = pCharacters[0].getSexByVoice();
         pCharacters[0].name = Localization.localization.str(LstrId.LSTR_NAME_ZOLTAN);
 
-        pCharacters[1].ChangeClass(CLASS_THIEF);
+        pCharacters[1].changeClass(CLASS_THIEF);
         pCharacters[1].uCurrentFace = 3;
         pCharacters[1].uPrevVoiceID = 3;
         pCharacters[1].uVoiceID = 3;
-        pCharacters[1].SetInitialStats();
-        pCharacters[1].uSex = pCharacters[1].GetSexByVoice();
+        pCharacters[1].setInitialStats();
+        pCharacters[1].uSex = pCharacters[1].getSexByVoice();
         pCharacters[1].name = Localization.localization.str(LstrId.LSTR_NAME_RODERICK);
 
-        pCharacters[2].ChangeClass(CLASS_CLERIC);
+        pCharacters[2].changeClass(CLASS_CLERIC);
         pCharacters[2].uCurrentFace = 14;
         pCharacters[2].uPrevVoiceID = 14;
         pCharacters[2].uVoiceID = 14;
-        pCharacters[2].SetInitialStats();
-        pCharacters[2].uSex = pCharacters[3].GetSexByVoice(); // As in vanilla, the sorcerer's voice.
+        pCharacters[2].setInitialStats();
+        pCharacters[2].uSex = pCharacters[3].getSexByVoice(); // As in vanilla, the sorcerer's voice.
         pCharacters[2].name = Localization.localization.str(LstrId.LSTR_NAME_SERENA);
 
-        pCharacters[3].ChangeClass(CLASS_SORCERER);
+        pCharacters[3].changeClass(CLASS_SORCERER);
         pCharacters[3].uCurrentFace = 10;
         pCharacters[3].uPrevVoiceID = 10;
         pCharacters[3].uVoiceID = 10;
-        pCharacters[3].SetInitialStats();
-        pCharacters[3].uSex = pCharacters[3].GetSexByVoice();
+        pCharacters[3].setInitialStats();
+        pCharacters[3].uSex = pCharacters[3].getSexByVoice();
         pCharacters[3].name = Localization.localization.str(LstrId.LSTR_NAME_ALEXIS);
 
         for (OeCharacter player : pCharacters) {
@@ -586,7 +586,7 @@ public class Party {
             player.conditions.resetAll();
 
             for (SpellBuff buff : player.pCharacterBuffs)
-                buff.Reset();
+                buff.reset();
 
             player.portrait = PORTRAIT_NORMAL;
             player.portraitTimePassed = new Duration();
@@ -594,7 +594,7 @@ public class Party {
         }
 
         for (SpellBuff buff : pPartyBuffs)
-            buff.Reset();
+            buff.reset();
 
         current_character_screen_window = WindowType.WINDOW_CHARACTER_STATS; // default character ui - stats
         uFlags = Flags.none();
@@ -616,7 +616,7 @@ public class Party {
     }
 
     //----- (00491BF9) --------------------------------------------------------
-    public void ResetPosMiscAndSpellBuffs() {
+    public void resetPosMiscAndSpellBuffs() {
         pos = new Vec3f();
         velocity = new Vec3f();
         uFallStartZ = 0;
@@ -631,9 +631,9 @@ public class Party {
 
         for (OeCharacter player : pCharacters)
             for (SpellBuff buff : player.pCharacterBuffs)
-                buff.Reset();
+                buff.reset();
         for (SpellBuff buff : pPartyBuffs)
-            buff.Reset();
+            buff.reset();
     }
 
     //----- (00493244) --------------------------------------------------------
@@ -654,7 +654,7 @@ public class Party {
 
         placeHeldItemInInventoryOrDrop();
         pPickedItem.assign(item);
-        mouse.SetCursorBitmapFromItemID(pPickedItem.itemId);
+        mouse.setCursorBitmapFromItemID(pPickedItem.itemId);
         mouse.pickedItemOffset = offset;
     }
 
@@ -665,8 +665,8 @@ public class Party {
     public Item takeHoldingItem() {
         Item result = pPickedItem.copy();
 
-        pPickedItem.Reset();
-        mouse.SetCursorImage("MICON1");
+        pPickedItem.reset();
+        mouse.setCursorImage("MICON1");
         mouse.pickedItemOffset = new Vec2i();
         return result;
     }
@@ -674,8 +674,8 @@ public class Party {
     /** Makes the first character that can act the active one. */
     public void setActiveToFirstCanAct() { // added to fix some nzi problems entering shops
         for (int i = 0; i < pCharacters.length; ++i) {
-            if (pCharacters[i].CanAct()) {
-                _activeCharacterIndex = i;
+            if (pCharacters[i].canAct()) {
+                activeCharacterIndex = i;
                 return;
             }
         }
@@ -690,18 +690,18 @@ public class Party {
     //----- (0049370F) --------------------------------------------------------
     public void switchToNextActiveCharacter() {
         // avoid switching away from char that can act
-        if (hasActiveCharacter() && pCharacters[_activeCharacterIndex].CanAct()
-                && pCharacters[_activeCharacterIndex].timeToRecovery.compareTo(new Duration()) <= 0)
+        if (hasActiveCharacter() && pCharacters[activeCharacterIndex].canAct()
+                && pCharacters[activeCharacterIndex].timeToRecovery.compareTo(new Duration()) <= 0)
             return;
 
         if (pParty.bTurnBasedModeOn) {
             // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
             if (pTurnEngine.turn_stage != TurnEngineStep.TE_ATTACK
                     || pTurnEngine.pQueue.get(0).uPackedID.type() != ObjectType.OBJECT_Character
-                    || !pCharacters[pTurnEngine.pQueue.get(0).uPackedID.id()].CanAct()) {
-                _activeCharacterIndex = -1;
+                    || !pCharacters[pTurnEngine.pQueue.get(0).uPackedID.id()].canAct()) {
+                activeCharacterIndex = -1;
             } else {
-                _activeCharacterIndex = pTurnEngine.pQueue.get(0).uPackedID.id();
+                activeCharacterIndex = pTurnEngine.pQueue.get(0).uPackedID.id();
             }
             return;
         }
@@ -711,14 +711,14 @@ public class Party {
             Arrays.fill(playerAlreadyPicked, false);
 
         for (int i = 0; i < pCharacters.length; i++) {
-            if (!pCharacters[i].CanAct()
+            if (!pCharacters[i].canAct()
                     || pCharacters[i].timeToRecovery.compareTo(new Duration()) > 0) {
                 playerAlreadyPicked[i] = true;
             } else if (!playerAlreadyPicked[i]) {
                 playerAlreadyPicked[i] = true;
                 if (i > 0) { // TODO(_) check if this condition really should be here. it is
                     // equal to the original source but still seems kind of weird
-                    _activeCharacterIndex = i;
+                    activeCharacterIndex = i;
                     return;
                 }
                 break;
@@ -728,22 +728,22 @@ public class Party {
         int selectedChar = -1;
         int highestSpeed = 0;
         for (int i = 0; i < pCharacters.length; i++) {
-            if (pCharacters[i].CanAct() && !pCharacters[i].timeToRecovery.isNonZero()) {
+            if (pCharacters[i].canAct() && !pCharacters[i].timeToRecovery.isNonZero()) {
                 if (selectedChar == -1 || pCharacters[i]._statBonuses.get(ATTRIBUTE_SPEED) > highestSpeed) {
                     highestSpeed = pCharacters[i]._statBonuses.get(ATTRIBUTE_SPEED);
                     selectedChar = i;
                 }
             }
         }
-        _activeCharacterIndex = selectedChar;
+        activeCharacterIndex = selectedChar;
     }
 
     //----- (00497FC5) --------------------------------------------------------
     public boolean checkPartyPerceptionAgainstCurrentMap() {
         int maxPerception = 0;
         for (OeCharacter player : pCharacters) {
-            if (player.CanAct()) {
-                int playerPerception = player.GetPerception();
+            if (player.canAct()) {
+                int playerPerception = player.getPerception();
                 if (playerPerception > maxPerception)
                     maxPerception = playerPerception;
             }
@@ -757,22 +757,22 @@ public class Party {
     public int canActCount() {
         int result = 0;
         for (OeCharacter character : pCharacters)
-            result += character.CanAct() ? 1 : 0;
+            result += character.canAct() ? 1 : 0;
         return result;
     }
 
     //----- (0048C6F6) --------------------------------------------------------
     public boolean addItemToParty(Item pItem, boolean isSilent) {
         if (pItemTable.items.get(pItem.itemId).identifyAndRepairDifficulty == 0)
-            pItem.SetIdentified();
+            pItem.setIdentified();
 
         if (!pItemTable.items.get(pItem.itemId).iconName.isEmpty()) {
-            int playerId = hasActiveCharacter() ? pParty._activeCharacterIndex : 0;
+            int playerId = hasActiveCharacter() ? pParty.activeCharacterIndex : 0;
             for (int i = 0; i < pCharacters.length; i++, playerId++) {
                 if (playerId >= pCharacters.length)
                     playerId = 0;
                 if (pCharacters[playerId].inventory.tryAdd(pItem).isValid()) {
-                    pItem.Reset();
+                    pItem.reset();
                     if (!isSilent) {
                         pAudioPlayer.playUISound(SoundId.SOUND_gold01);
                         pCharacters[playerId].playReaction(SpeechId.SPEECH_FOUND_ITEM);
@@ -782,7 +782,7 @@ public class Party {
                 }
             }
         } else {
-            MM_WARNING("Invalid picture_name detected ::addItem()");
+            mmWarning("Invalid picture_name detected ::addItem()");
         }
         return false;
     }
@@ -793,29 +793,29 @@ public class Party {
 
     //----- (0043AD34) --------------------------------------------------------
     public void yell() {
-        if (pParty.pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).Active())
-            pParty.pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).Reset();
+        if (pParty.pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).active())
+            pParty.pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).reset();
 
         if (!pParty.bTurnBasedModeOn) {
             for (int i = 0; i < pActors.size(); i++) {
                 Actor actor = pActors.get(i);
-                if (actor.CanAct()
+                if (actor.canAct()
                         && actor.monsterInfo.hostilityType != MonsterHostility.HOSTILITY_LONG
                         && actor.monsterInfo.movementType != MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
                     if (actor.pos.minus(pParty.pos).length() < 512)
-                        Actor.AI_Flee(i, Pid.character(0), new Duration(), null);
+                        Actor.aiFlee(i, Pid.character(0), new Duration(), null);
                 }
             }
         }
     }
 
     //----- (0044A56A) --------------------------------------------------------
-    public int CountHirelings() { // non hired followers
+    public int countHirelings() { // non hired followers
         cNonHireFollowers = 0;
 
         for (int i = 0; i < pNPCStats.uNumNewNPCs; ++i) {
             NPCData npc = pNPCStats.pNPCData[i];
-            if (npc.Hired() && !npc.name.equals(pHirelings[0].name) && !npc.name.equals(pHirelings[1].name))
+            if (npc.hired() && !npc.name.equals(pHirelings[0].name) && !npc.name.equals(pHirelings[1].name))
                 ++cNonHireFollowers;
         }
 
@@ -823,7 +823,7 @@ public class Party {
     }
 
     //----- (004269A2) --------------------------------------------------------
-    public void GivePartyExp(int pEXPNum) {
+    public void givePartyExp(int pEXPNum) {
         if (pEXPNum > 0) {
             // Count active characters
             int pActivePlayerCount = 0;
@@ -846,19 +846,19 @@ public class Party {
     }
 
     //----- (0047752B) --------------------------------------------------------
-    public int GetPartyReputation() {
+    public int getPartyReputation() {
         LocationInfo ddm_dlv = currentLocationInfo();
 
         int npcRep = 0;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_PIRATE))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_PIRATE))
             npcRep += 5;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_BURGLAR))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_BURGLAR))
             npcRep += 5;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_GYPSY))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_GYPSY))
             npcRep += 5;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_DUPER))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_DUPER))
             npcRep += 5;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_FALLEN_WIZARD))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_FALLEN_WIZARD))
             npcRep += 5;
         return npcRep + ddm_dlv.reputation;
     }
@@ -875,18 +875,18 @@ public class Party {
             status = Localization.localization.format(LstrId.LSTR_YOU_FOUND_LU_GOLD, amount);
         } else {
             FlatHirelings buf = new FlatHirelings();
-            buf.Prepare();
+            buf.prepare();
 
-            for (int i = 0; i < buf.Size(); i++) {
-                NpcProfession prof = buf.Get(i).profession;
+            for (int i = 0; i < buf.size(); i++) {
+                NpcProfession prof = buf.get(i).profession;
                 if (prof != NPC_PROFESSION_NONE)
-                    hirelingSalaries += pNPCStats.pProfessions.get(prof).uHirePrice;
+                    hirelingSalaries = (int) (hirelingSalaries + pNPCStats.pProfessions.get(prof).uHirePrice);
             }
-            if (CheckHiredNPCSpeciality(NPC_PROFESSION_FACTOR))
+            if (checkHiredNPCSpeciality(NPC_PROFESSION_FACTOR))
                 goldToGain += 10 * goldToGain / 100;
-            if (CheckHiredNPCSpeciality(NPC_PROFESSION_BANKER))
+            if (checkHiredNPCSpeciality(NPC_PROFESSION_BANKER))
                 goldToGain += 20 * goldToGain / 100;
-            if (CheckHiredNPCSpeciality(NPC_PROFESSION_PIRATE))
+            if (checkHiredNPCSpeciality(NPC_PROFESSION_PIRATE))
                 goldToGain += 10 * goldToGain / 100;
             if (hirelingSalaries != 0) {
                 hirelingSalaries = goldToGain * hirelingSalaries / 100 / 100;
@@ -898,7 +898,7 @@ public class Party {
                 status = Localization.localization.format(LstrId.LSTR_YOU_FOUND_LU_GOLD, amount);
             }
         }
-        AddGold(goldToGain - hirelingSalaries);
+        addGold(goldToGain - hirelingSalaries);
         if (!status.isEmpty())
             engine._statusBar.setEvent(status);
     }
@@ -921,7 +921,7 @@ public class Party {
 
         SpriteObject sprite = new SpriteObject();
         sprite.spriteId = pItemTable.items.get(pPickedItem.itemId).spriteId;
-        sprite.uObjectDescID = pObjectTable.ObjectIDByItemID(sprite.spriteId);
+        sprite.uObjectDescID = pObjectTable.objectIDByItemID(sprite.spriteId);
         sprite.spell_caster_pid = new Pid(ObjectType.OBJECT_Character, 0);
         sprite.vPosition = pos.plus(new Vec3f(0, 0, eyeLevel));
         sprite.uFacing = 0;
@@ -929,12 +929,12 @@ public class Party {
         sprite.uSectorID = pBLVRenderParams.uPartyEyeSectorID;
         sprite.timeSinceCreated = new Duration();
         sprite.containing_item = pPickedItem.copy();
-        sprite.Create(_viewYaw, 184, 200, 0);
+        sprite.create(_viewYaw, 184, 200, 0);
 
         pParty.takeHoldingItem();
     }
 
-    public int GetGold() {
+    public int getGold() {
         if (engine.config.debug.InfiniteGold.value())
             return 99999;
 
@@ -942,7 +942,7 @@ public class Party {
     }
 
     //----- (00492B70) --------------------------------------------------------
-    public void SetGold(int amount, boolean silent) {
+    public void setGold(int amount, boolean silent) {
         if (amount < 0)
             amount = 0;
 
@@ -952,24 +952,24 @@ public class Party {
             pAudioPlayer.playUISound(SoundId.SOUND_gold01);
     }
 
-    public void SetGold(int amount) {
-        SetGold(amount, false);
+    public void setGold(int amount) {
+        setGold(amount, false);
     }
 
-    public void AddGold(int amount) {
-        SetGold(GetGold() + amount);
+    public void addGold(int amount) {
+        setGold(getGold() + amount);
     }
 
     //----- (00492BB6) --------------------------------------------------------
-    public void TakeGold(int amount, boolean silent) {
-        SetGold(GetGold() - amount, silent);
+    public void takeGold(int amount, boolean silent) {
+        setGold(getGold() - amount, silent);
     }
 
-    public void TakeGold(int amount) {
-        TakeGold(amount, false);
+    public void takeGold(int amount) {
+        takeGold(amount, false);
     }
 
-    public int GetFood() {
+    public int getFood() {
         if (engine.config.debug.InfiniteFood.value())
             return 99999;
 
@@ -977,7 +977,7 @@ public class Party {
     }
 
     //----- (00492AD5) --------------------------------------------------------
-    public void SetFood(int amount) {
+    public void setFood(int amount) {
         if (amount > 65535) {
             amount = 65535;
         } else if (amount < 0) {
@@ -988,51 +988,51 @@ public class Party {
     }
 
     //----- (00492B03) --------------------------------------------------------
-    public void TakeFood(int amount) {
-        SetFood(GetFood() - amount);
+    public void takeFood(int amount) {
+        setFood(getFood() - amount);
     }
 
     //----- (00492B42) --------------------------------------------------------
-    public void GiveFood(int amount) {
-        SetFood(GetFood() + amount);
+    public void giveFood(int amount) {
+        setFood(getFood() + amount);
     }
 
-    public int GetBankGold() {
+    public int getBankGold() {
         return uNumGoldInBank;
     }
 
-    public void SetBankGold(int amount) {
+    public void setBankGold(int amount) {
         if (amount < 0)
             amount = 0;
 
         uNumGoldInBank = amount;
     }
 
-    public void AddBankGold(int amount) {
-        SetBankGold(GetBankGold() + amount);
+    public void addBankGold(int amount) {
+        setBankGold(getBankGold() + amount);
     }
 
-    public void TakeBankGold(int amount) {
-        SetBankGold(GetBankGold() - amount);
+    public void takeBankGold(int amount) {
+        setBankGold(getBankGold() - amount);
     }
 
-    public int GetFine() {
+    public int getFine() {
         return uFine;
     }
 
-    public void SetFine(int amount) {
+    public void setFine(int amount) {
         if (amount < 0)
             amount = 0;
 
         uFine = amount;
     }
 
-    public void AddFine(int amount) {
-        SetFine(GetFine() + amount);
+    public void addFine(int amount) {
+        setFine(getFine() + amount);
     }
 
-    public void TakeFine(int amount) {
-        SetFine(GetFine() - amount);
+    public void takeFine(int amount) {
+        setFine(getFine() - amount);
     }
 
     /** Perform resting activity within current frame. Used to simulate party resting through time. */
@@ -1041,22 +1041,22 @@ public class Party {
         // Game time is 30x real time, so this rests ~6 game hours per realtime second.
         Duration restTick = gameTimer.dt().times(12 * 64);
 
-        if (GUIWindow_Rest.remainingRestTime.ticks() < restTick.ticks())
-            restTick = GUIWindow_Rest.remainingRestTime;
+        if (GUIWindowRest.remainingRestTime.ticks() < restTick.ticks())
+            restTick = GUIWindowRest.remainingRestTime;
 
         if (restTick.isNonZero()) {
             restAndHeal(restTick);
-            GUIWindow_Rest.remainingRestTime = GUIWindow_Rest.remainingRestTime.minus(restTick);
-            assert GUIWindow_Rest.remainingRestTime.ticks() >= 0;
-            OutdoorLocation.LoadActualSkyFrame();
+            GUIWindowRest.remainingRestTime = GUIWindowRest.remainingRestTime.minus(restTick);
+            assert GUIWindowRest.remainingRestTime.ticks() >= 0;
+            OutdoorLocation.loadActualSkyFrame();
         }
 
-        if (!GUIWindow_Rest.remainingRestTime.isNonZero()) {
-            if (GUIWindow_Rest.currentRestType == RestType.REST_HEAL) {
+        if (!GUIWindowRest.remainingRestTime.isNonZero()) {
+            if (GUIWindowRest.currentRestType == RestType.REST_HEAL) {
                 // Close rest screen when healing is done. Resting type is reset on Escape processing.
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
-            } else if (GUIWindow_Rest.currentRestType == RestType.REST_WAIT) {
-                GUIWindow_Rest.currentRestType = RestType.REST_NONE;
+            } else if (GUIWindowRest.currentRestType == RestType.REST_WAIT) {
+                GUIWindowRest.currentRestType = RestType.REST_NONE;
             }
         }
     }
@@ -1070,67 +1070,67 @@ public class Party {
         for (OeCharacter player : pParty.pCharacters) { // receive falling damage
             if (!player.wearsEnchantedItem(ItemEnchantment.ITEM_ENCHANTMENT_OF_FEATHER_FALLING)
                     && !player.wearsItem(ITEM_ARTIFACT_HERMES_SANDALS)) {
-                player.receiveDamage((int) ((long) distance * (player.GetMaxHealth() / 10) / 256),
+                player.receiveDamage((int) ((long) distance * (player.getMaxHealth() / 10) / 256),
                         DamageType.DAMAGE_PHYSICAL);
-                Duration bonus = Duration.fromTicks(20 - player.GetParameterBonus(player.GetActualEndurance()));
-                player.SetRecoveryTime(bonus.times(debug_non_combat_recovery_mul).times(flt_debugrecmod3));
+                Duration bonus = Duration.fromTicks(20 - player.getParameterBonus(player.getActualEndurance()));
+                player.setRecoveryTime(bonus.times(debug_non_combat_recovery_mul).times(flt_debugrecmod3));
             }
         }
     }
 
     public boolean wizardEyeActive() {
-        return pPartyBuffs.get(PARTY_BUFF_WIZARD_EYE).Active();
+        return pPartyBuffs.get(PARTY_BUFF_WIZARD_EYE).active();
     }
 
     public Mastery wizardEyeSkillLevel() {
         return pPartyBuffs.get(PARTY_BUFF_WIZARD_EYE).skillMastery;
     }
 
-    public boolean TorchlightActive() {
-        return pPartyBuffs.get(PARTY_BUFF_TORCHLIGHT).Active();
+    public boolean torchlightActive() {
+        return pPartyBuffs.get(PARTY_BUFF_TORCHLIGHT).active();
     }
 
-    public boolean FlyActive() {
-        return pPartyBuffs.get(PARTY_BUFF_FLY).Active();
+    public boolean flyActive() {
+        return pPartyBuffs.get(PARTY_BUFF_FLY).active();
     }
 
-    public boolean WaterWalkActive() {
-        return pPartyBuffs.get(PARTY_BUFF_WATER_WALK).Active();
+    public boolean waterWalkActive() {
+        return pPartyBuffs.get(PARTY_BUFF_WATER_WALK).active();
     }
 
-    public boolean ImmolationActive() {
-        return pPartyBuffs.get(PARTY_BUFF_IMMOLATION).Active();
+    public boolean immolationActive() {
+        return pPartyBuffs.get(PARTY_BUFF_IMMOLATION).active();
     }
 
-    public Mastery ImmolationSkillLevel() {
+    public Mastery immolationSkillLevel() {
         return pPartyBuffs.get(PARTY_BUFF_IMMOLATION).skillMastery;
     }
 
-    public boolean FeatherFallActive() {
-        return pPartyBuffs.get(PARTY_BUFF_FEATHER_FALL).Active();
+    public boolean featherFallActive() {
+        return pPartyBuffs.get(PARTY_BUFF_FEATHER_FALL).active();
     }
 
-    public boolean Invisible() {
-        return pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).Active();
+    public boolean invisible() {
+        return pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).active();
     }
 
-    public boolean GetRedAlert() {
+    public boolean getRedAlert() {
         return uFlags.has(PARTY_FLAG_ALERT_RED);
     }
 
-    public void SetRedAlert() {
+    public void setRedAlert() {
         uFlags = uFlags.with(PARTY_FLAG_ALERT_RED);
     }
 
-    public boolean GetYellowAlert() {
+    public boolean getYellowAlert() {
         return uFlags.has(PARTY_FLAG_ALERT_YELLOW);
     }
 
-    public void SetYellowAlert() {
+    public void setYellowAlert() {
         uFlags = uFlags.with(PARTY_FLAG_ALERT_YELLOW);
     }
 
-    public boolean GetRedOrYellowAlert() {
+    public boolean getRedOrYellowAlert() {
         return uFlags.hasAny(PARTY_FLAG_ALERT_RED_OR_YELLOW);
     }
 
@@ -1162,7 +1162,7 @@ public class Party {
     public int getRandomActiveCharacterId(RandomEngine rng) {
         List<Integer> activeCharacters = new ArrayList<>();
         for (int i = 0; i < pCharacters.length; i++)
-            if (pCharacters[i].CanAct())
+            if (pCharacters[i].canAct())
                 activeCharacters.add(i);
         if (!activeCharacters.isEmpty())
             return activeCharacters.get(rng.random(activeCharacters.size()));
@@ -1182,7 +1182,7 @@ public class Party {
         throw new AssertionError("Character is not in the party");
     }
 
-    public Time GetPlayingTime() {
+    public Time getPlayingTime() {
         return playing_time;
     }
 
@@ -1232,7 +1232,7 @@ public class Party {
         if (_delayedReactionTimer.isNonZero()) {
             Duration remaining = _delayedReactionTimer.minus(animTimer.dt());
             _delayedReactionTimer = remaining.compareTo(new Duration()) > 0 ? remaining : new Duration();
-            if (!_delayedReactionTimer.isNonZero() && pCharacters[_delayedReactionCharacterId].CanAct())
+            if (!_delayedReactionTimer.isNonZero() && pCharacters[_delayedReactionCharacterId].canAct())
                 pCharacters[_delayedReactionCharacterId].playReaction(_delayedReactionSpeech);
         }
     }
@@ -1243,7 +1243,7 @@ public class Party {
      */
     public int activeCharacterIndex() {
         assert hasActiveCharacter();
-        return _activeCharacterIndex;
+        return activeCharacterIndex;
     }
 
     /**
@@ -1252,19 +1252,19 @@ public class Party {
      */
     public void setActiveCharacterIndex(int index) {
         assert index >= -1 && index < pCharacters.length;
-        _activeCharacterIndex = index;
+        activeCharacterIndex = index;
     }
 
     public boolean hasActiveCharacter() {
-        return _activeCharacterIndex >= 0;
+        return activeCharacterIndex >= 0;
     }
 
     public OeCharacter activeCharacter() {
         assert hasActiveCharacter();
-        return pCharacters[_activeCharacterIndex];
+        return pCharacters[activeCharacterIndex];
     }
 
-    public static boolean TestPartyQuestBit(QuestBit bit) {
+    public static boolean testPartyQuestBit(QuestBit bit) {
         return pParty._questBits.test(bit);
     }
 
@@ -1274,11 +1274,11 @@ public class Party {
      * @param restTime                  Resting time.
      */
     //----- (004938D1) --------------------------------------------------------
-    public static void Rest(Duration restTime) {
+    public static void rest(Duration restTime) {
         if (restTime.compareTo(Duration.fromHours(4)) > 0)
-            Actor.InitializeActors();
+            Actor.initializeActors();
 
-        Engine._494035_timed_effects__water_walking_damage__etc(restTime);
+        Engine.timedEffectsWaterWalkingDamageEtc(restTime);
     }
 
     /**
@@ -1293,7 +1293,7 @@ public class Party {
         pParty.pHirelings[0].hasUsedAbility = 0;
         pParty.pHirelings[1].hasUsedAbility = 0;
 
-        CivilTime time = pParty.GetPlayingTime().toCivilTime();
+        CivilTime time = pParty.getPlayingTime().toCivilTime();
 
         pParty.uCurrentTimeSecond = time.second();
         pParty.uCurrentMinute = time.minute();
@@ -1317,13 +1317,13 @@ public class Party {
     //----- (00444D80) --------------------------------------------------------
     public static int getTravelTime() {
         int new_travel_time = uDefaultTravelTime_ByFoot;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_GUIDE))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_GUIDE))
             --new_travel_time;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_TRACKER))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_TRACKER))
             new_travel_time -= 2;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_PATHFINDER))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_PATHFINDER))
             new_travel_time -= 3;
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_EXPLORER))
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_EXPLORER))
             --new_travel_time;
         if (new_travel_time < 1)
             new_travel_time = 1;

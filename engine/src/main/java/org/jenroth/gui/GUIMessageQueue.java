@@ -7,27 +7,27 @@ public class GUIMessageQueue {
         private static final GUIMessage INVALID = new GUIMessage(UIMessageType.UIMSG_Invalid, 0, 0);
     }
 
-    private ArrayDeque<GUIMessage> _currentFrameQueue = new ArrayDeque<>();
-    private ArrayDeque<GUIMessage> _nextFrameQueue = new ArrayDeque<>();
+    private ArrayDeque<GUIMessage> currentFrameQueue = new ArrayDeque<>();
+    private ArrayDeque<GUIMessage> nextFrameQueue = new ArrayDeque<>();
 
     public boolean haveMessages() {
-        return !_currentFrameQueue.isEmpty();
+        return !currentFrameQueue.isEmpty();
     }
 
     public void clear() {
-        _currentFrameQueue.clear();
+        currentFrameQueue.clear();
     }
 
     public void clearAll() {
-        _currentFrameQueue.clear();
-        _nextFrameQueue.clear();
+        currentFrameQueue.clear();
+        nextFrameQueue.clear();
     }
 
     public void swapFrames() {
-        ArrayDeque<GUIMessage> tmp = _nextFrameQueue;
-        _nextFrameQueue = _currentFrameQueue;
-        _currentFrameQueue = tmp;
-        assert _nextFrameQueue.isEmpty();
+        ArrayDeque<GUIMessage> tmp = nextFrameQueue;
+        nextFrameQueue = currentFrameQueue;
+        currentFrameQueue = tmp;
+        assert nextFrameQueue.isEmpty();
     }
 
     public void addMessageCurrentFrame(UIMessageType msg) {
@@ -39,7 +39,7 @@ public class GUIMessageQueue {
     }
 
     public void addMessageCurrentFrame(UIMessageType msg, int param, int param2) {
-        _currentFrameQueue.add(new GUIMessage(msg, param, param2));
+        currentFrameQueue.add(new GUIMessage(msg, param, param2));
     }
 
     public void addMessageNextFrame(UIMessageType msg) {
@@ -51,7 +51,7 @@ public class GUIMessageQueue {
     }
 
     public void addMessageNextFrame(UIMessageType msg, int param, int param2) {
-        _nextFrameQueue.add(new GUIMessage(msg, param, param2));
+        nextFrameQueue.add(new GUIMessage(msg, param, param2));
     }
 
     /**
@@ -59,12 +59,12 @@ public class GUIMessageQueue {
      *                                      or a {@code UIMSG_Invalid} message if there are none.
      */
     public GUIMessage popMessage() {
-        GUIMessage result = _currentFrameQueue.poll();
+        GUIMessage result = currentFrameQueue.poll();
         return result != null ? result : GUIMessage.INVALID;
     }
 
     public GUIMessage peekMessage() {
-        GUIMessage result = _currentFrameQueue.peek();
+        GUIMessage result = currentFrameQueue.peek();
         return result != null ? result : GUIMessage.INVALID;
     }
 }

@@ -29,15 +29,15 @@ import imgui.type.ImInt;
  * Lightweight ImGui renderer targeting the Vulkan swapchain overlay render pass.
  */
 final class VulkanImGui implements AutoCloseable {
-    private final VulkanContext _ctx;
-    private final VulkanPipelines _pipelines;
-    private VulkanContext.AllocatedImage _fontImage;
-    private long _lastTimeNs = System.nanoTime();
-    private boolean _initialized = false;
+    private final VulkanContext ctx;
+    private final VulkanPipelines pipelines;
+    private VulkanContext.AllocatedImage fontImage;
+    private long lastTimeNs = System.nanoTime();
+    private boolean initialized = false;
 
     VulkanImGui(VulkanContext ctx, VulkanPipelines pipelines) {
-        _ctx = ctx;
-        _pipelines = pipelines;
+        this.ctx = ctx;
+        this.pipelines = pipelines;
         init();
     }
 
@@ -95,19 +95,19 @@ final class VulkanImGui implements AutoCloseable {
         ByteBuffer pixels = io.getFonts().getTexDataAsRGBA32(w, h);
         RgbaImage atlas = RgbaImage.uninitialized(w.get(), h.get());
         pixels.duplicate().order(ByteOrder.nativeOrder()).asIntBuffer().get(atlas.pixels());
-        _fontImage = _ctx.createTexture2D(atlas);
-        io.getFonts().setTexID(_fontImage.view);
-        _initialized = true;
+        fontImage = ctx.createTexture2D(atlas);
+        io.getFonts().setTexID(fontImage.view);
+        initialized = true;
     }
 
     @Override
     public void close() {
-        if (!_initialized)
+        if (!initialized)
             return;
-        _ctx.destroyImage(_fontImage);
-        _fontImage = null;
+        ctx.destroyImage(fontImage);
+        fontImage = null;
         ImGui.destroyContext();
-        _initialized = false;
+        initialized = false;
     }
 
     void newFrame(int displayWidth, int displayHeight) {
@@ -115,8 +115,8 @@ final class VulkanImGui implements AutoCloseable {
         io.setDisplaySize(Math.max(1, displayWidth), Math.max(1, displayHeight));
         io.setDisplayFramebufferScale(1.0f, 1.0f);
         long now = System.nanoTime();
-        float dt = Math.max(1.0f / 1000.0f, (now - _lastTimeNs) / 1_000_000_000.0f);
-        _lastTimeNs = now;
+        float dt = Math.max(1.0f / 1000.0f, (now - lastTimeNs) / 1_000_000_000.0f);
+        lastTimeNs = now;
         io.setDeltaTime(dt);
         ImGui.newFrame();
     }
@@ -136,7 +136,7 @@ final class VulkanImGui implements AutoCloseable {
             vkCmdBeginRenderPass(cmd, begin, VK_SUBPASS_CONTENTS_INLINE);
 
             if (drawData != null && drawData.getCmdListsCount() > 0) {
-                vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.imgui.pipeline());
+                vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.imgui.pipeline());
 
                 VkViewport.Buffer viewport = VkViewport.calloc(1, stack)
                         .x(0.0f).y(0.0f).width((float) fbW).height((float) fbH)
@@ -148,13 +148,13 @@ final class VulkanImGui implements AutoCloseable {
                 float transX = -1.0f - drawData.getDisplayPosX() * scaleX;
                 float transY = -1.0f - drawData.getDisplayPosY() * scaleY;
                 FloatBuffer pc = stack.floats(scaleX, scaleY, transX, transY);
-                vkCmdPushConstants(cmd, _pipelines.imgui.pipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, pc);
+                vkCmdPushConstants(cmd, pipelines.imgui.pipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, pc);
 
-                long fontSet = arena.allocateDescriptorSet(_pipelines.imgui.descriptorSetLayout());
+                long fontSet = arena.allocateDescriptorSet(pipelines.imgui.descriptorSetLayout());
                 VkDescriptorImageInfo.Buffer imgInfo = VkDescriptorImageInfo.calloc(1, stack)
                         .imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                        .imageView(_fontImage.view)
-                        .sampler(_ctx.linearClampSampler());
+                        .imageView(fontImage.view)
+                        .sampler(ctx.linearClampSampler());
                 VkWriteDescriptorSet.Buffer write = VkWriteDescriptorSet.calloc(1, stack)
                         .sType$Default()
                         .dstSet(fontSet)
@@ -162,8 +162,8 @@ final class VulkanImGui implements AutoCloseable {
                         .descriptorCount(1)
                         .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
                         .pImageInfo(imgInfo);
-                vkUpdateDescriptorSets(_ctx.device(), write, null);
-                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.imgui.pipelineLayout(), 0,
+                vkUpdateDescriptorSets(ctx.device(), write, null);
+                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.imgui.pipelineLayout(), 0,
                         stack.longs(fontSet), null);
 
                 float clipOffX = drawData.getDisplayPosX();

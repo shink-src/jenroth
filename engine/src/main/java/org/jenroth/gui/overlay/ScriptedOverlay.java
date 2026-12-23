@@ -1,7 +1,7 @@
 package org.jenroth.gui.overlay;
 
-import static org.jenroth.library.logger.Logger.MM_ERROR_IN;
-import static org.jenroth.library.logger.Logger.MM_WARNING_IN;
+import static org.jenroth.library.logger.Logger.mmErrorIn;
+import static org.jenroth.library.logger.Logger.mmWarningIn;
 
 import org.jenroth.scripting.ScriptingSystem;
 
@@ -12,10 +12,10 @@ import party.iroiro.luajava.LuaException;
 public final class ScriptedOverlay implements Overlay {
     private static final int NO_REFERENCE = -1;
 
-    private final String _name;
-    private final Lua _lua;
-    private int _closeFunctionReference;
-    private int _updateFunctionReference;
+    private final String name;
+    private final Lua lua;
+    private int closeFunctionReference;
+    private int updateFunctionReference;
 
     /**
      * Calls the {@code init} function.
@@ -25,10 +25,10 @@ public final class ScriptedOverlay implements Overlay {
      * @param tableIndex                    Absolute stack index of the overlay table.
      */
     public ScriptedOverlay(String name, Lua lua, int tableIndex) {
-        _name = name;
-        _lua = lua.getMainState(); // The caller can be a coroutine that dies before the overlay does.
-        _closeFunctionReference = reference(lua, tableIndex, "close");
-        _updateFunctionReference = reference(lua, tableIndex, "update");
+        this.name = name;
+        this.lua = lua.getMainState(); // The caller can be a coroutine that dies before the overlay does.
+        closeFunctionReference = reference(lua, tableIndex, "close");
+        updateFunctionReference = reference(lua, tableIndex, "update");
 
         lua.getField(tableIndex, "init");
         if (lua.isFunction(-1)) {
@@ -41,16 +41,16 @@ public final class ScriptedOverlay implements Overlay {
 
     @Override
     public void update() {
-        call(_updateFunctionReference);
+        call(updateFunctionReference);
     }
 
     @Override
     public void close() {
-        call(_closeFunctionReference);
-        unreference(_closeFunctionReference);
-        unreference(_updateFunctionReference);
-        _closeFunctionReference = NO_REFERENCE;
-        _updateFunctionReference = NO_REFERENCE;
+        call(closeFunctionReference);
+        unreference(closeFunctionReference);
+        unreference(updateFunctionReference);
+        closeFunctionReference = NO_REFERENCE;
+        updateFunctionReference = NO_REFERENCE;
     }
 
     private int reference(Lua lua, int tableIndex, String functionName) {
@@ -65,15 +65,15 @@ public final class ScriptedOverlay implements Overlay {
 
     private void unreference(int reference) {
         if (reference != NO_REFERENCE)
-            _lua.unref(reference);
+            lua.unref(reference);
     }
 
     private void call(int reference) {
         if (reference == NO_REFERENCE)
             return;
 
-        _lua.refGet(reference);
-        call(_lua);
+        lua.refGet(reference);
+        call(lua);
     }
 
     /** Calls the function on top of the stack with no arguments, and pops it. */
@@ -91,7 +91,7 @@ public final class ScriptedOverlay implements Overlay {
                 lua.pCall(0, 0);
             }
         } catch (LuaException e) {
-            MM_ERROR_IN(ScriptingSystem.SCRIPTING_LOG_CATEGORY, "An error in the Scripted Overlay {}: {}", _name,
+            mmErrorIn(ScriptingSystem.SCRIPTING_LOG_CATEGORY, "An error in the Scripted Overlay {}: {}", name,
                     e.getMessage());
         } finally {
             lua.setTop(top);
@@ -99,7 +99,7 @@ public final class ScriptedOverlay implements Overlay {
     }
 
     private void logMissingFunctionWarning(String functionName) {
-        MM_WARNING_IN(ScriptingSystem.SCRIPTING_LOG_CATEGORY, "Missing [{}] function for the Scripted Overlay: {}",
-                functionName, _name);
+        mmWarningIn(ScriptingSystem.SCRIPTING_LOG_CATEGORY, "Missing [{}] function for the Scripted Overlay: {}",
+                functionName, name);
     }
 }

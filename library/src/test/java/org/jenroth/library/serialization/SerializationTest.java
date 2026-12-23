@@ -42,15 +42,15 @@ class SerializationTest {
 
         UNSERIALIZABLE(0x11111111);
 
-        private final int _value;
+        private final int value;
 
         TestEnum(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
 
         static final EnumSerializer<TestEnum> SERIALIZER = EnumSerializer.builder(TestEnum.class, CASE_SENSITIVE)
@@ -73,7 +73,7 @@ class SerializationTest {
     }
 
     @Test
-    void Standard() {
+    void standard() {
         assertEquals(0, fromString(Integer.class, Serialization.toString(0)));
         assertEquals(Integer.MAX_VALUE, fromString(int.class, Serialization.toString(Integer.MAX_VALUE)));
         assertEquals(Integer.MIN_VALUE, fromString(int.class, Serialization.toString(Integer.MIN_VALUE)));
@@ -102,7 +102,7 @@ class SerializationTest {
     }
 
     @Test
-    void Enum() {
+    void enumMethod() {
         FlagsSerializer<TestEnum> flags = TestEnum.FLAGS_SERIALIZER;
 
         assertEquals(VALUE_1, fromString(TestEnum.class, Serialization.toString(VALUE_1)));
@@ -127,7 +127,7 @@ class SerializationTest {
     }
 
     @Test
-    void EnumMultiString() {
+    void enumMultiString() {
         FlagsSerializer<TestEnum> flags = TestEnum.FLAGS_SERIALIZER;
 
         assertEquals(FLAGS_00FF, fromString(TestEnum.class, "FIRST"));
@@ -155,7 +155,7 @@ class SerializationTest {
     }
 
     @Test
-    void CaseInsensitiveEnumWithNamespace() {
+    void caseInsensitiveEnumWithNamespace() {
         EnumSerializer<TestEnum2> serializer = EnumSerializer.builder(TestEnum2.class, CASE_INSENSITIVE)
                 .add(TEST_0, "TEST_0")
                 .add(TEST_1, "TEST_1")
@@ -186,15 +186,15 @@ class SerializationTest {
         BROKEN_FLAG_2(2),
         BROKEN_FLAG_3(3);
 
-        private final int _value;
+        private final int value;
 
         BrokenFlag1(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
     }
 
@@ -217,7 +217,7 @@ class SerializationTest {
     }
 
     @Test
-    void BrokenFlags() {
+    void brokenFlags() {
         assertFalse(EnumSerializer.builder(BrokenFlag0.class, CASE_SENSITIVE)
                 .add(BrokenFlag0.BROKEN_FLAG_123, "0")
                 .build().isUsableWithFlags());
@@ -242,22 +242,22 @@ class SerializationTest {
         MAGIC_E(4),
         MAGIC_OUT_OF_RANGE(256);
 
-        private final int _value;
+        private final int value;
 
         MagicEnum(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
 
         static final EnumSerializer<MagicEnum> SERIALIZER = EnumSerializer.magic(MagicEnum.class);
     }
 
     @Test
-    void MagicEnum() {
+    void magicEnum() {
         assertEquals("MAGIC_A", Serialization.toString(MagicEnum.MAGIC_A));
         assertEquals(MagicEnum.MAGIC_B,
                 fromString(MagicEnum.class, Serialization.toString(MagicEnum.MAGIC_B)));

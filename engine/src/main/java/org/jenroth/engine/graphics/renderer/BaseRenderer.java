@@ -7,7 +7,7 @@ import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLeve
 import static org.jenroth.engine.graphics.Viewport.pViewport;
 import static org.jenroth.engine.objects.Actor.pActors;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
+import static org.jenroth.library.logger.Logger.mmTrace;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,7 +17,7 @@ import java.util.List;
 import org.jenroth.application.GameConfig;
 import org.jenroth.engine.LevelType;
 import org.jenroth.engine.Pid;
-import org.jenroth.engine.SpellFX_Billboard;
+import org.jenroth.engine.SpellFxBillboard;
 import org.jenroth.engine.SpellFxRenderer;
 import org.jenroth.engine.graphics.BillboardFlag;
 import org.jenroth.engine.graphics.DecalBuilder;
@@ -50,11 +50,11 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
-    public void Initialize() {
+    public void initialize() {
         updateRenderDimensions();
     }
 
-    protected int NextBillboardIndex() {
+    protected int nextBillboardIndex() {
         if (uNumBillboardsToDrawD3D >= MAX_BILLBOARDS_D3D)
             return 0;
 
@@ -64,25 +64,25 @@ public abstract class BaseRenderer extends Renderer {
         return index;
     }
 
-    protected void SortBillboards() {
+    protected void sortBillboards() {
         // we need to loop over all billboards from farthest to nearest
         Arrays.sort(pSortedBillboardRenderListD3D, 0, uNumBillboardsToDrawD3D,
                 Comparator.comparingInt((RenderBillboardD3D billboard) -> billboard.view_space_z));
     }
 
     @Override
-    public void TransformBillboards() {
+    public void transformBillboards() {
         for (int i = 0; i < Renderer.uNumBillboardsToDraw; ++i) {
             RenderBillboard p = pBillboardRenderList[i];
             if (p.sprite != null) {
-                TransformBillboard(p, i);
+                transformBillboard(p, i);
             } else {
-                MM_TRACE("Billboard with no sprite!");
+                mmTrace("Billboard with no sprite!");
             }
         }
     }
 
-    static Color BlendColors(Color a1, Color a2) {
+    static Color blendColors(Color a1, Color a2) {
         int alpha = (a1.a() * a2.a() + 127) / 255;
         int blue = (a1.b() * a2.b() + 127) / 255;
         int green = (a1.g() * a2.g() + 127) / 255;
@@ -90,18 +90,18 @@ public abstract class BaseRenderer extends Renderer {
         return new Color(red, green, blue, alpha);
     }
 
-    protected void TransformBillboard(RenderBillboard pBillboard, int parent) {
+    protected void transformBillboard(RenderBillboard pBillboard, int parent) {
         GraphicsImage sprite = pBillboard.sprite;
         assert sprite != null;
 
-        int billboard_index = NextBillboardIndex();
+        int billboard_index = nextBillboardIndex();
         RenderBillboardD3D billboard = pBillboardRenderListD3D[billboard_index];
 
         float scr_proj_x = pBillboard.screenspace_projection_factor.x();
         float scr_proj_y = pBillboard.screenspace_projection_factor.y();
 
         int dimming_level = pBillboard.dimming_level;
-        Color diffuse = GetActorTintColor(dimming_level, pBillboard);
+        Color diffuse = getActorTintColor(dimming_level, pBillboard);
 
         boolean opaquetest;
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
@@ -111,7 +111,7 @@ public abstract class BaseRenderer extends Renderer {
         }
 
         if (config.graphics.Tinting.value() && (pBillboard.sTintColor.c32() & 0x00FFFFFF) != 0) {
-            diffuse = BlendColors(pBillboard.sTintColor, diffuse);
+            diffuse = blendColors(pBillboard.sTintColor, diffuse);
             if (opaquetest)
                 diffuse = new Color(diffuse.r() / 2, diffuse.g() / 2, diffuse.b() / 2, 0);
         }
@@ -161,7 +161,7 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
-    public boolean AddBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
+    public boolean addBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
             Flags<BillboardFlag> flags, Pid id, int sector) {
         assert sprite != null; // TODO(pskelton): replace with a warning and return false.
 
@@ -201,8 +201,8 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
-    public void MakeParticleBillboardAndPush(Particle p) {
-        int billboard_index = NextBillboardIndex();
+    public void makeParticleBillboardAndPush(Particle p) {
+        int billboard_index = nextBillboardIndex();
         RenderBillboardD3D billboard = pBillboardRenderListD3D[billboard_index];
 
         billboard.opacity = RenderBillboardD3D.OpacityType.Opaque_1;
@@ -224,7 +224,7 @@ public abstract class BaseRenderer extends Renderer {
 
     //----- (004A4CC9) ---------------------------------------
     @Override
-    public void BillboardSphereSpellFX(SpellFX_Billboard a1, Color diffuse) {
+    public void billboardSphereSpellFX(SpellFxBillboard a1, Color diffuse) {
         // fireball / implosion sphere
         // TODO(pskelton): could draw in 3d rather than convert to billboard for ogl
 
@@ -241,7 +241,7 @@ public abstract class BaseRenderer extends Renderer {
         }
         float view_space_L2 = a1.field_104[index].pos.length();
 
-        RenderBillboardD3D billboard = pBillboardRenderListD3D[NextBillboardIndex()];
+        RenderBillboardD3D billboard = pBillboardRenderListD3D[nextBillboardIndex()];
         billboard.sParentBillboardID = -1;
         billboard.opacity = RenderBillboardD3D.OpacityType.Opaque_2;
         billboard.texture = null;
@@ -260,27 +260,27 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
-    public void DrawMonsterPortrait(Recti rc, SpriteFrame Portrait, int Y_Offset) {
+    public void drawMonsterPortrait(Recti rc, SpriteFrame Portrait, int Y_Offset) {
         Recti rct = new Recti(rc.x() + 64 - Portrait.sprites[0].width() / 2, rc.y() + Y_Offset,
                 Portrait.sprites[0].width(), Portrait.sprites[0].height());
 
-        SetUIClipRect(rc);
-        DrawImage(Portrait.sprites[0], rct, Portrait.paletteId);
-        ResetUIClipRect();
+        setUIClipRect(rc);
+        drawImage(Portrait.sprites[0], rct, Portrait.paletteId);
+        resetUIClipRect();
     }
 
     @Override
-    public void DrawSpecialEffectsQuad(GraphicsImage texture, int palette) {
+    public void drawSpecialEffectsQuad(GraphicsImage texture, int palette) {
         // TODO(captainurist): Old code used BR - TL (one less than actual width/height), preserving that behavior.
         Recti targetrect = new Recti(pViewport.x(), pViewport.y(), pViewport.w() - 1, pViewport.h() - 1);
-        DrawImage(texture, targetrect, palette, colorTable.MediumGrey);
+        drawImage(texture, targetrect, palette, colorTable.MediumGrey);
     }
 
     @Override
-    public void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
-        DoRenderBillboards_D3D();
-        engine.draw_debug_outlines();
-        spell_fx_renderer.RenderSpecialEffects();
+    public void drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene() {
+        doRenderBillboardsD3d();
+        engine.drawDebugOutlines();
+        spell_fx_renderer.renderSpecialEffects();
     }
 
     // TODO: should this be combined / moved out of render
@@ -302,7 +302,7 @@ public abstract class BaseRenderer extends Renderer {
                             && actor.aiState != AIState.Removed
                             && actor.aiState != AIState.Disabled
                             && actor.aiState != AIState.Materializing) {
-                        if (vis.DoesRayIntersectBillboard((float) pDepth, i))
+                        if (vis.doesRayIntersectBillboard((float) pDepth, i))
                             foundActors.add(actor);
                     }
                 }
@@ -312,27 +312,27 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
-    public boolean Reinitialize(boolean firstInit) {
+    public boolean reinitialize(boolean firstInit) {
         updateRenderDimensions();
         return true;
     }
 
     @Override
-    public Sizei GetRenderDimensions() {
+    public Sizei getRenderDimensions() {
         return outputRender;
     }
 
     @Override
-    public Sizei GetPresentDimensions() {
+    public Sizei getPresentDimensions() {
         return outputPresent;
     }
 
     @Override
-    public Vec2i MapToRender(Vec2i position) {
-        float renW = GetRenderDimensions().w();
-        float renH = GetRenderDimensions().h();
-        float prW = GetPresentDimensions().w();
-        float prH = GetPresentDimensions().h();
+    public Vec2i mapToRender(Vec2i position) {
+        float renW = getRenderDimensions().w();
+        float renH = getRenderDimensions().h();
+        float prW = getPresentDimensions().w();
+        float prH = getPresentDimensions().h();
         if (renW == prW && renH == prH)
             return position;
 
@@ -344,11 +344,11 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
-    public Vec2i MapToPresent(Vec2i position) {
-        float renW = GetRenderDimensions().w();
-        float renH = GetRenderDimensions().h();
-        float prW = GetPresentDimensions().w();
-        float prH = GetPresentDimensions().h();
+    public Vec2i mapToPresent(Vec2i position) {
+        float renW = getRenderDimensions().w();
+        float renH = getRenderDimensions().h();
+        float prW = getPresentDimensions().w();
+        float prH = getPresentDimensions().h();
         if (renW == prW && renH == prH)
             return position;
 
@@ -397,13 +397,13 @@ public abstract class BaseRenderer extends Renderer {
      * @return                              Camera projection of {@code pos}, or {@code null} if it is clipped.
      */
     private static ViewProjection projectToViewport(Vec3f pos) {
-        Vec3f viewspace = pCamera3D.ViewClip(pos);
+        Vec3f viewspace = pCamera3D.viewClip(pos);
         if (viewspace == null)
             return null;
-        return new ViewProjection(viewspace, pCamera3D.Project(viewspace), pCamera3D.ViewPlaneDistPixels);
+        return new ViewProjection(viewspace, pCamera3D.project(viewspace), pCamera3D.ViewPlaneDistPixels);
     }
 
-    private static Color GetActorTintColor(int dimming_level, RenderBillboard pBillboard) {
-        return Lighting.GetActorTintColor(dimming_level, 0, pBillboard.view_space_z, 0, pBillboard);
+    private static Color getActorTintColor(int dimming_level, RenderBillboard pBillboard) {
+        return Lighting.getActorTintColor(dimming_level, 0, pBillboard.view_space_z, 0, pBillboard);
     }
 }

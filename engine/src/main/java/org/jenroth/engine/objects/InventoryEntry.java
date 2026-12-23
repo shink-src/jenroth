@@ -9,46 +9,46 @@ import org.jenroth.library.geometry.Recti;
  * with {@link #isValid()}.
  */
 public final class InventoryEntry {
-    private final Inventory _inventory;
-    private final int _index;
+    private final Inventory inventory;
+    private final int index;
 
     public InventoryEntry() {
-        _inventory = null;
-        _index = -1;
+        inventory = null;
+        index = -1;
     }
 
     InventoryEntry(Inventory inventory, int index) {
         assert inventory != null;
         assert index >= 0 && index < inventory.capacity();
-        _inventory = inventory;
-        _index = index;
+        this.inventory = inventory;
+        this.index = index;
     }
 
     public boolean isValid() {
-        return _inventory != null && _inventory.recordItem(_index).itemId != ItemId.ITEM_NULL;
+        return inventory != null && inventory.recordItem(index).itemId != ItemId.ITEM_NULL;
     }
 
     public Item get() {
-        return isValid() ? _inventory.recordItem(_index) : null;
+        return isValid() ? inventory.recordItem(index) : null;
     }
 
     public InventoryZone zone() {
-        return isValid() ? _inventory.recordZone(_index) : InventoryZone.INVENTORY_ZONE_INVALID;
+        return isValid() ? inventory.recordZone(index) : InventoryZone.INVENTORY_ZONE_INVALID;
     }
 
     public Recti geometry() {
-        return isValid() ? _inventory.recordGeometry(_index) : new Recti();
+        return isValid() ? inventory.recordGeometry(index) : new Recti();
     }
 
     public ItemSlot slot() {
-        return isValid() ? _inventory.recordSlot(_index) : ItemSlot.ITEM_SLOT_INVALID;
+        return isValid() ? inventory.recordSlot(index) : ItemSlot.ITEM_SLOT_INVALID;
     }
 
     public int index() {
-        return _index;
+        return index;
     }
 
     Inventory inventory() {
-        return _inventory;
+        return inventory;
     }
 }

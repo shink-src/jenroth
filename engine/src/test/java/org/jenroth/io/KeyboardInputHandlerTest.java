@@ -51,42 +51,42 @@ public class KeyboardInputHandlerTest {
         }
     }
 
-    private final FakeDeps _deps = new FakeDeps();
-    private final KeyboardController _controller = new KeyboardController();
-    private final KeyboardControllerTest.QueueEventLoop _loop =
-            new KeyboardControllerTest.QueueEventLoop(_controller);
-    private Engine _oldEngine;
-    private Party _oldParty;
-    private Timer _oldTimer;
-    private Mouse _oldMouse;
-    private KeyboardActionMapping _mapping;
-    private KeyboardInputHandler _handler;
+    private final FakeDeps deps = new FakeDeps();
+    private final KeyboardController controller = new KeyboardController();
+    private final KeyboardControllerTest.QueueEventLoop loop =
+            new KeyboardControllerTest.QueueEventLoop(controller);
+    private Engine oldEngine;
+    private Party oldParty;
+    private Timer oldTimer;
+    private Mouse oldMouse;
+    private KeyboardActionMapping mapping;
+    private KeyboardInputHandler handler;
 
     @BeforeEach
     public void setUp() {
-        _oldEngine = Engine.engine;
-        _oldParty = pParty;
-        _oldTimer = Timer.gameTimer;
-        _oldMouse = Mouse.mouse;
+        oldEngine = Engine.engine;
+        oldParty = pParty;
+        oldTimer = Timer.gameTimer;
+        oldMouse = Mouse.mouse;
 
         Engine.engine = new Engine(new GameConfig());
         Engine.engine.config.settings.AlwaysRun.setValue(false);
         Party.pParty = new Party();
-        pPartyActionQueue.Reset();
+        pPartyActionQueue.reset();
         Timer.gameTimer = new Timer();
         setPaused(false);
         Mouse.mouse = new Mouse(new MouseDeps() {});
-        _mapping = new KeyboardActionMapping(Engine.engine.config);
-        _handler = new KeyboardInputHandler(_controller, _mapping, _deps);
+        mapping = new KeyboardActionMapping(Engine.engine.config);
+        handler = new KeyboardInputHandler(controller, mapping, deps);
     }
 
     @AfterEach
     public void tearDown() {
-        pPartyActionQueue.Reset();
-        Engine.engine = _oldEngine;
-        Party.pParty = _oldParty;
-        Timer.gameTimer = _oldTimer;
-        Mouse.mouse = _oldMouse;
+        pPartyActionQueue.reset();
+        Engine.engine = oldEngine;
+        Party.pParty = oldParty;
+        Timer.gameTimer = oldTimer;
+        Mouse.mouse = oldMouse;
     }
 
     private static void setPaused(boolean paused) {
@@ -95,17 +95,17 @@ public class KeyboardInputHandlerTest {
     }
 
     private void press(InputAction action) {
-        _loop.push(PlatformEventType.EVENT_KEY_PRESS, _mapping.keyFor(action));
+        loop.push(PlatformEventType.EVENT_KEY_PRESS, mapping.keyFor(action));
     }
 
     private void frame() {
-        _controller.processMessages(null);
-        _handler.GenerateInputActions();
+        controller.processMessages(null);
+        handler.generateInputActions();
     }
 
     private List<PartyAction> drainQueue() {
         List<PartyAction> result = new ArrayList<>();
-        for (PartyAction action; (action = pPartyActionQueue.Next()) != PartyAction.PARTY_INVALID; )
+        for (PartyAction action; (action = pPartyActionQueue.next()) != PartyAction.PARTY_INVALID; )
             result.add(action);
         return result;
     }
@@ -117,7 +117,7 @@ public class KeyboardInputHandlerTest {
         frame();
         assertEquals(List.of(PartyAction.PARTY_WalkForward, PartyAction.PARTY_WalkForward), drainQueue());
 
-        _loop.push(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_SHIFT);
+        loop.push(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_SHIFT);
         frame();
         assertEquals(List.of(PartyAction.PARTY_RunForward), drainQueue());
 
@@ -138,7 +138,7 @@ public class KeyboardInputHandlerTest {
     public void controlTurnsTurningIntoStrafing() {
         press(InputAction.INPUT_ACTION_TURN_LEFT);
         frame();
-        _loop.push(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_CONTROL);
+        loop.push(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_CONTROL);
         frame();
         assertEquals(List.of(PartyAction.PARTY_TurnLeft, PartyAction.PARTY_StrafeLeft), drainQueue());
     }
@@ -147,13 +147,13 @@ public class KeyboardInputHandlerTest {
     public void heldKeyRepeatsAfterADelay() {
         press(InputAction.INPUT_ACTION_ATTACK);
         frame();
-        assertEquals(1, _deps.messages.size());
+        assertEquals(1, deps.messages.size());
         frame(); // 250ms held.
-        assertEquals(1, _deps.messages.size());
+        assertEquals(1, deps.messages.size());
         frame(); // 500ms held.
         frame();
         assertEquals(List.of(UIMessageType.UIMSG_Attack, UIMessageType.UIMSG_Attack, UIMessageType.UIMSG_Attack),
-                _deps.messages);
+                deps.messages);
     }
 
     @Test
@@ -163,48 +163,48 @@ public class KeyboardInputHandlerTest {
         press(InputAction.INPUT_ACTION_MOVE_FORWARD);
         press(InputAction.INPUT_ACTION_INTERACT);
         frame();
-        assertEquals(List.of(UIMessageType.UIMSG_Game_Action), _deps.messages);
+        assertEquals(List.of(UIMessageType.UIMSG_Game_Action), deps.messages);
         assertEquals(List.of(), drainQueue());
     }
 
     @Test
     public void textInput() {
         List<WindowInputStatus> statuses = new ArrayList<>();
-        assertFalse(_handler.ProcessTextInput(PlatformKey.KEY_CHAR, 'a'));
+        assertFalse(handler.processTextInput(PlatformKey.KEY_CHAR, 'a'));
 
-        _handler.StartTextInput(TextInputType.TEXT_INPUT_TEXT, 3, statuses::add);
-        _handler.ProcessTextInput(PlatformKey.KEY_CHAR, 'a');
-        _handler.ProcessTextInput(PlatformKey.KEY_SPACE, -1);
-        _handler.ProcessTextInput(PlatformKey.KEY_CHAR, 'b');
-        _handler.ProcessTextInput(PlatformKey.KEY_CHAR, 'c'); // Over the length limit.
-        assertEquals("a b", _handler.GetTextInput());
-        _handler.ProcessTextInput(PlatformKey.KEY_BACKSPACE, -1);
-        assertTrue(_handler.ProcessTextInput(PlatformKey.KEY_RETURN, -1));
-        assertEquals("a ", _handler.GetTextInput());
-        assertFalse(_handler.ProcessTextInput(PlatformKey.KEY_CHAR, 'd'));
+        handler.startTextInput(TextInputType.TEXT_INPUT_TEXT, 3, statuses::add);
+        handler.processTextInput(PlatformKey.KEY_CHAR, 'a');
+        handler.processTextInput(PlatformKey.KEY_SPACE, -1);
+        handler.processTextInput(PlatformKey.KEY_CHAR, 'b');
+        handler.processTextInput(PlatformKey.KEY_CHAR, 'c'); // Over the length limit.
+        assertEquals("a b", handler.getTextInput());
+        handler.processTextInput(PlatformKey.KEY_BACKSPACE, -1);
+        assertTrue(handler.processTextInput(PlatformKey.KEY_RETURN, -1));
+        assertEquals("a ", handler.getTextInput());
+        assertFalse(handler.processTextInput(PlatformKey.KEY_CHAR, 'd'));
 
-        _handler.EndTextInput(status -> {}); // Another window.
-        assertEquals("a ", _handler.GetTextInput());
-        _handler.EndTextInput();
-        assertEquals("", _handler.GetTextInput());
+        handler.endTextInput(status -> {}); // Another window.
+        assertEquals("a ", handler.getTextInput());
+        handler.endTextInput();
+        assertEquals("", handler.getTextInput());
         assertEquals(List.of(WindowInputStatus.WINDOW_INPUT_IN_PROGRESS, WindowInputStatus.WINDOW_INPUT_CONFIRMED,
                 WindowInputStatus.WINDOW_INPUT_NONE), statuses);
     }
 
     @Test
     public void numberInputTakesDigitsOnly() {
-        _handler.StartTextInput(TextInputType.TEXT_INPUT_NUMBER, 10, null);
+        handler.startTextInput(TextInputType.TEXT_INPUT_NUMBER, 10, null);
         for (char c : "1a 2".toCharArray())
-            _handler.ProcessTextInput(c == ' ' ? PlatformKey.KEY_SPACE : PlatformKey.KEY_CHAR, c);
-        assertEquals("12", _handler.GetTextInput());
+            handler.processTextInput(c == ' ' ? PlatformKey.KEY_SPACE : PlatformKey.KEY_CHAR, c);
+        assertEquals("12", handler.getTextInput());
     }
 
     @Test
     public void keyBindingTakesTheNextKey() {
-        _deps.binding = InputAction.INPUT_ACTION_JUMP;
-        assertTrue(_handler.ProcessTextInput(PlatformKey.KEY_CHAR, 'x'));
-        assertEquals(PlatformKey.KEY_NONE, _handler.LastPressedKey());
-        assertTrue(_handler.ProcessTextInput(PlatformKey.KEY_F5, -1));
-        assertEquals(PlatformKey.KEY_F5, _handler.LastPressedKey());
+        deps.binding = InputAction.INPUT_ACTION_JUMP;
+        assertTrue(handler.processTextInput(PlatformKey.KEY_CHAR, 'x'));
+        assertEquals(PlatformKey.KEY_NONE, handler.lastPressedKey());
+        assertTrue(handler.processTextInput(PlatformKey.KEY_F5, -1));
+        assertEquals(PlatformKey.KEY_F5, handler.lastPressedKey());
     }
 }

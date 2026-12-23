@@ -17,47 +17,47 @@ import org.jenroth.utility.string.Transformations;
 final class EnumSerializationTable {
     private record EnumString(long value, String string) {}
 
-    private final CaseSensitivity _caseSensitivity;
-    private final Map<Long, String> _stringByEnum = new HashMap<>();
-    private final Map<String, Long> _enumByString = new HashMap<>();
-    private final List<EnumString> _sortedEnumStrings = new ArrayList<>();
+    private final CaseSensitivity caseSensitivity;
+    private final Map<Long, String> stringByEnum = new HashMap<>();
+    private final Map<String, Long> enumByString = new HashMap<>();
+    private final List<EnumString> sortedEnumStrings = new ArrayList<>();
 
     EnumSerializationTable(CaseSensitivity caseSensitivity) {
-        _caseSensitivity = caseSensitivity;
+        this.caseSensitivity = caseSensitivity;
     }
 
     void insert(long value, String name) {
-        if (!_stringByEnum.containsKey(value)) {
-            _sortedEnumStrings.add(new EnumString(value, name));
-            _stringByEnum.put(value, name);
+        if (!stringByEnum.containsKey(value)) {
+            sortedEnumStrings.add(new EnumString(value, name));
+            stringByEnum.put(value, name);
         }
 
-        String storedName = _caseSensitivity == CaseSensitivity.CASE_INSENSITIVE ? Ascii.toLower(name) : name;
+        String storedName = caseSensitivity == CaseSensitivity.CASE_INSENSITIVE ? Ascii.toLower(name) : name;
 
-        assert !_enumByString.containsKey(storedName) : "Duplicate enum string " + name;
-        _enumByString.put(storedName, value);
+        assert !enumByString.containsKey(storedName) : "Duplicate enum string " + name;
+        enumByString.put(storedName, value);
     }
 
     void polish() {
-        _sortedEnumStrings.sort(Comparator.comparing(EnumString::value, Long::compareUnsigned));
+        sortedEnumStrings.sort(Comparator.comparing(EnumString::value, Long::compareUnsigned));
     }
 
     Optional<String> trySerialize(long value) {
-        return Optional.ofNullable(_stringByEnum.get(value));
+        return Optional.ofNullable(stringByEnum.get(value));
     }
 
     OptionalLong tryDeserialize(String string) {
-        Long result = _enumByString.get(
-                _caseSensitivity == CaseSensitivity.CASE_INSENSITIVE ? Ascii.toLower(string) : string);
+        Long result = enumByString.get(
+                caseSensitivity == CaseSensitivity.CASE_INSENSITIVE ? Ascii.toLower(string) : string);
         return result == null ? OptionalLong.empty() : OptionalLong.of(result);
     }
 
     boolean isUsableWithFlags() {
-        Long zero = _enumByString.get("0");
+        Long zero = enumByString.get("0");
         if (zero != null && zero != 0)
             return false;
 
-        for (EnumString entry : _sortedEnumStrings)
+        for (EnumString entry : sortedEnumStrings)
             if (entry.string.indexOf('|') >= 0 || entry.string.indexOf(' ') >= 0)
                 return false;
 
@@ -66,7 +66,7 @@ final class EnumSerializationTable {
 
     Optional<String> trySerializeFlags(long value) {
         // First check if it's a single value.
-        String single = _stringByEnum.get(value);
+        String single = stringByEnum.get(value);
         if (single != null)
             return Optional.of(single);
 
@@ -78,7 +78,7 @@ final class EnumSerializationTable {
         // Then just go bit by bit.
         StringBuilder result = new StringBuilder();
         long accumulated = 0;
-        for (EnumString entry : _sortedEnumStrings) {
+        for (EnumString entry : sortedEnumStrings) {
             long bit = entry.value;
             if ((value & bit) != bit || (accumulated & bit) == bit)
                 continue; // Not in value, or already accumulated.

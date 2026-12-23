@@ -27,47 +27,47 @@ public final class LodToolOptions {
                 + "\n"
                 + "Paths can point into archives, as in 'data/games.lod/d.odm'.\n");
 
-        app.set_help_flag("-h,--help", "Print help and exit.");
-        app.require_subcommand();
+        app.setHelpFlag("-h,--help", "Print help and exit.");
+        app.requireSubcommand();
 
         CliApp ls = result.addSubcommand(app, "ls", "List an archive.", Subcommand.SUBCOMMAND_LS);
-        ls.add_option("ARCHIVE", OePath.class, value -> result.path = value, "Path to an archive.")
-                .required().option_text(" ");
+        ls.addOption("ARCHIVE", OePath.class, value -> result.path = value, "Path to an archive.")
+                .required().optionText(" ");
 
         CliApp cat = result.addSubcommand(app, "cat", "Write a file to stdout, decompressing it.",
                 Subcommand.SUBCOMMAND_CAT);
-        cat.add_flag("--raw", value -> result.raw = value, "Don't decompress.");
-        cat.add_option("PATH", OePath.class, value -> result.path = value, "Path to a file.")
-                .required().option_text(" ");
+        cat.addFlag("--raw", value -> result.raw = value, "Don't decompress.");
+        cat.addOption("PATH", OePath.class, value -> result.path = value, "Path to a file.")
+                .required().optionText(" ");
 
         CliApp extract = result.addSubcommand(app, "extract", "Extract an archive, decompressing its entries.",
                 Subcommand.SUBCOMMAND_EXTRACT);
-        extract.add_flag("--raw", value -> result.raw = value, "Don't decompress.");
-        extract.add_option("ARCHIVE", OePath.class, value -> result.path = value,
-                "Path to a LOD, VID or SND archive.").required().option_text(" ");
-        extract.add_option("OUTPUT", OePath.class, value -> result.output = value,
-                "Directory to extract to, created if needed.").required().option_text(" ");
+        extract.addFlag("--raw", value -> result.raw = value, "Don't decompress.");
+        extract.addOption("ARCHIVE", OePath.class, value -> result.path = value,
+                "Path to a LOD, VID or SND archive.").required().optionText(" ");
+        extract.addOption("OUTPUT", OePath.class, value -> result.output = value,
+                "Directory to extract to, created if needed.").required().optionText(" ");
 
         CliApp convert = result.addSubcommand(app, "convert",
                 "Convert a file into a format given by the output extension, only png is supported.",
                 Subcommand.SUBCOMMAND_CONVERT);
-        convert.add_option("--palettes-lod-path", OePath.class, value -> result.palettesLodPath = value,
+        convert.addOption("--palettes-lod-path", OePath.class, value -> result.palettesLodPath = value,
                 "Path to bitmaps.lod to use for sprite palettes.")
-                .check(CliValidator.ExistingFile).option_text("PATH");
-        convert.add_option("PATH", OePath.class, value -> result.path = value,
-                "Path to an image, a sprite, a palette or a font.").required().option_text(" ");
-        convert.add_option("OUTPUT", OePath.class, value -> result.output = value, "Path to the output file.")
-                .required().option_text(" ");
+                .check(CliValidator.ExistingFile).optionText("PATH");
+        convert.addOption("PATH", OePath.class, value -> result.path = value,
+                "Path to an image, a sprite, a palette or a font.").required().optionText(" ");
+        convert.addOption("OUTPUT", OePath.class, value -> result.output = value, "Path to the output file.")
+                .required().optionText(" ");
 
         CliApp magic = result.addSubcommand(app, "magic", "Print the format of a file.", Subcommand.SUBCOMMAND_MAGIC);
-        magic.add_option("PATH", OePath.class, value -> result.path = value, "Path to a file.")
-                .required().option_text(" ");
+        magic.addOption("PATH", OePath.class, value -> result.path = value, "Path to a file.")
+                .required().optionText(" ");
 
         result.helpPrinted = app.parse(args);
         return result;
     }
 
     private CliApp addSubcommand(CliApp app, String name, String description, Subcommand value) {
-        return app.<Subcommand>add_subcommand(name, description, target -> subcommand = target, value).fallthrough();
+        return app.<Subcommand>addSubcommand(name, description, target -> subcommand = target, value).fallthrough();
     }
 }

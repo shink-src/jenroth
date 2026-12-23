@@ -34,8 +34,8 @@ import org.jenroth.library.geometry.Vec2i;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.Engine.uGameState;
 import static org.jenroth.engine.random.EngineRandom.grng;
-import static org.jenroth.engine.Mm7_data.uPlayerCreationUI_NameEditCharacter;
-import static org.jenroth.engine.Mm7_data.uPlayerCreationUI_SelectedCharacter;
+import static org.jenroth.engine.Mm7Data.uPlayerCreationUI_NameEditCharacter;
+import static org.jenroth.engine.Mm7Data.uPlayerCreationUI_SelectedCharacter;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
 import static org.jenroth.engine.Timer.gameTimer;
@@ -48,13 +48,13 @@ import static org.jenroth.engine.objects.ItemEnumFunctions.allLevel1Reagents;
 import static org.jenroth.engine.spells.SpellEnumFunctions.allMagicSchools;
 import static org.jenroth.engine.tables.ItemTable.pItemTable;
 import static org.jenroth.engine.tables.NPCStats.pNPCStats;
-import static org.jenroth.gui.GUIWindow.GUI_UpdateWindows;
-import static org.jenroth.gui.GUIWindow.GetCurrentMenuID;
-import static org.jenroth.gui.GUIWindow.SetCurrentMenuID;
+import static org.jenroth.gui.GUIWindow.guiUpdateWindows;
+import static org.jenroth.gui.GUIWindow.getCurrentMenuID;
+import static org.jenroth.gui.GUIWindow.setCurrentMenuID;
 import static org.jenroth.gui.GUIWindow.pGUIWindow_CurrentMenu;
 import static org.jenroth.gui.GuiDeps.deps;
 import static org.jenroth.gui.UIMessageType.UIMSG_ChangeGameState;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
+import static org.jenroth.library.logger.Logger.mmError;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 public final class UIPartyCreation {
@@ -94,7 +94,7 @@ public final class UIPartyCreation {
     /**
      * @return                              Whether every character in the party has exactly four skills.
      */
-    public static boolean PlayerCreation_Choose4Skills() {
+    public static boolean playerCreationChoose4Skills() {
         for (OeCharacter character : pParty.pCharacters) {
             int skills_count = 0;
             for (Skill i : allVisibleSkills())
@@ -108,7 +108,7 @@ public final class UIPartyCreation {
         return true;
     }
 
-    private static void CreateParty_EventLoop() {
+    private static void createPartyEventLoop() {
         OeCharacter[] pPlayer = pParty.pCharacters;
         while (engine._messageQueue.haveMessages()) {
             GUIMessageQueue.GUIMessage message = engine._messageQueue.popMessage();
@@ -121,21 +121,21 @@ public final class UIPartyCreation {
                     pAudioPlayer.playUISound(SOUND_SelectingANewCharacter);
                 }
                 case UIMSG_PlayerCreation_VoicePrev -> {
-                    Sex sex = pPlayer[param].GetSexByVoice();
+                    Sex sex = pPlayer[param].getSexByVoice();
                     do {
                         if (pPlayer[param].uVoiceID == 0) {
                             pPlayer[param].uVoiceID = 19;
                         } else {
                             --pPlayer[param].uVoiceID;
                         }
-                    } while (pPlayer[param].GetSexByVoice() != sex);
+                    } while (pPlayer[param].getSexByVoice() != sex);
                     clickAndSpeak(pCreationUI_BtnPressLeft2[param], param);
                 }
                 case UIMSG_PlayerCreation_VoiceNext -> {
-                    Sex sex = pPlayer[param].GetSexByVoice();
+                    Sex sex = pPlayer[param].getSexByVoice();
                     do {
                         pPlayer[param].uVoiceID = (pPlayer[param].uVoiceID + 1) % 20;
-                    } while (pPlayer[param].GetSexByVoice() != sex);
+                    } while (pPlayer[param].getSexByVoice() != sex);
                     clickAndSpeak(pCreationUI_BtnPressRight2[param], param);
                 }
                 case UIMSG_PlayerCreation_FacePrev -> {
@@ -145,9 +145,9 @@ public final class UIPartyCreation {
                         pPlayer[param].uCurrentFace -= 1;
                     }
                     pPlayer[param].uVoiceID = pPlayer[param].uCurrentFace;
-                    pPlayer[param].SetInitialStats();
-                    pPlayer[param].SetSexByVoice();
-                    pPlayer[param].RandomizeName();
+                    pPlayer[param].setInitialStats();
+                    pPlayer[param].setSexByVoice();
+                    pPlayer[param].randomizeName();
                     selectCharacter(param);
                     clickAndSpeak(pCreationUI_BtnPressLeft[param], param);
                 }
@@ -155,38 +155,38 @@ public final class UIPartyCreation {
                     int v20 = (byte) (pPlayer[param].uCurrentFace + 1) % 20;
                     pPlayer[param].uCurrentFace = v20;
                     pPlayer[param].uVoiceID = v20;
-                    pPlayer[param].SetInitialStats();
-                    pPlayer[param].SetSexByVoice();
-                    pPlayer[param].RandomizeName();
+                    pPlayer[param].setInitialStats();
+                    pPlayer[param].setSexByVoice();
+                    pPlayer[param].randomizeName();
                     selectCharacter(param);
                     clickAndSpeak(pCreationUI_BtnPressRight[param], param);
                 }
                 case UIMSG_PlayerCreationClickPlus -> {
                     new OnButtonClick(new Vec2i(613, 393), new Sizei(0, 0), pPlayerCreationUI_BtnPlus, "", false);
-                    pPlayer[uPlayerCreationUI_SelectedCharacter].IncreaseAttribute(
+                    pPlayer[uPlayerCreationUI_SelectedCharacter].increaseAttribute(
                             Attribute.of((menu.pCurrentPosActiveItem - menu.pStartingPosActiveItem) % 7));
                     pAudioPlayer.playUISound(SOUND_ClickMinus);
                 }
                 case UIMSG_PlayerCreationClickMinus -> {
                     new OnButtonClick(new Vec2i(523, 393), new Sizei(0, 0), pPlayerCreationUI_BtnMinus, "", false);
-                    pPlayer[uPlayerCreationUI_SelectedCharacter].DecreaseAttribute(
+                    pPlayer[uPlayerCreationUI_SelectedCharacter].decreaseAttribute(
                             Attribute.of((menu.pCurrentPosActiveItem - menu.pStartingPosActiveItem) % 7));
                     pAudioPlayer.playUISound(SOUND_ClickPlus);
                 }
                 case UIMSG_PlayerCreationSelectActiveSkill -> {
                     OeCharacter selected = pPlayer[uPlayerCreationUI_SelectedCharacter];
-                    if (selected.GetSkillIdxByOrder(3) == Skill.SKILL_INVALID)
-                        selected.pActiveSkills.set(selected.GetSkillIdxByOrder(param + 4), CombinedSkillValue.novice());
+                    if (selected.getSkillIdxByOrder(3) == Skill.SKILL_INVALID)
+                        selected.pActiveSkills.set(selected.getSkillIdxByOrder(param + 4), CombinedSkillValue.novice());
                     pAudioPlayer.playUISound(SOUND_ClickSkill);
                 }
                 case UIMSG_PlayerCreationSelectClass -> {
-                    pPlayer[uPlayerCreationUI_SelectedCharacter].ChangeClass(CharacterClass.of(param));
+                    pPlayer[uPlayerCreationUI_SelectedCharacter].changeClass(CharacterClass.of(param));
                     pAudioPlayer.playUISound(SOUND_SelectingANewCharacter);
                 }
                 case UIMSG_PlayerCreationClickOK -> {
                     new OnButtonClick(new Vec2i(580, 431), new Sizei(0, 0), pPlayerCreationUI_BtnOK);
-                    if (OeCharacter.CharacterCreation_GetUnspentAttributePointCount() != 0
-                            || !PlayerCreation_Choose4Skills()) {
+                    if (OeCharacter.characterCreationGetUnspentAttributePointCount() != 0
+                            || !playerCreationChoose4Skills()) {
                         // show message for 4 seconds
                         errorMessageExpireTime = animTimer.time().plus(Duration.fromRealtimeSeconds(4));
                     } else {
@@ -195,32 +195,32 @@ public final class UIPartyCreation {
                 }
                 case UIMSG_PlayerCreationClickReset -> {
                     new OnButtonClick(new Vec2i(527, 431), new Sizei(0, 0), pPlayerCreationUI_BtnReset);
-                    pParty.Reset();
+                    pParty.reset();
                 }
                 case UIMSG_PlayerCreationRemoveUpSkill -> {
                     selectAttributeColumn(param);
-                    if (pPlayer[param].GetSkillIdxByOrder(2) != Skill.SKILL_INVALID)
-                        pPlayer[param].pActiveSkills.set(pPlayer[param].GetSkillIdxByOrder(2),
+                    if (pPlayer[param].getSkillIdxByOrder(2) != Skill.SKILL_INVALID)
+                        pPlayer[param].pActiveSkills.set(pPlayer[param].getSkillIdxByOrder(2),
                                 CombinedSkillValue.none());
                 }
                 case UIMSG_PlayerCreationRemoveDownSkill -> {
                     selectAttributeColumn(param);
-                    if (pPlayer[param].GetSkillIdxByOrder(3) != Skill.SKILL_INVALID)
-                        pPlayer[param].pActiveSkills.set(pPlayer[param].GetSkillIdxByOrder(3),
+                    if (pPlayer[param].getSkillIdxByOrder(3) != Skill.SKILL_INVALID)
+                        pPlayer[param].pActiveSkills.set(pPlayer[param].getSkillIdxByOrder(3),
                                 CombinedSkillValue.none());
                 }
                 case UIMSG_PlayerCreationChangeName -> {
                     pAudioPlayer.playUISound(SOUND_ClickSkill);
                     uPlayerCreationUI_NameEditCharacter = param;
-                    deps.StartTextInput(TextInputType.TEXT_INPUT_TEXT, 15, pGUIWindow_CurrentMenu);
+                    deps.startTextInput(TextInputType.TEXT_INPUT_TEXT, 15, pGUIWindow_CurrentMenu);
                 }
                 case UIMSG_Escape -> {
                     if (!EngineGlobals.engineFlags.has(EngineFlag.ENGINE_ESCAPE_ENABLED))
                         break;
-                    if (GetCurrentMenuID() == MenuType.MENU_MAIN
-                            || GetCurrentMenuID() == MenuType.MENU_MMT_MAIN_MENU
-                            || GetCurrentMenuID() == MenuType.MENU_CREATEPARTY
-                            || GetCurrentMenuID() == MenuType.MENU_NAMEPANELESC) {
+                    if (getCurrentMenuID() == MenuType.MENU_MAIN
+                            || getCurrentMenuID() == MenuType.MENU_MMT_MAIN_MENU
+                            || getCurrentMenuID() == MenuType.MENU_CREATEPARTY
+                            || getCurrentMenuID() == MenuType.MENU_NAMEPANELESC) {
                         engine._messageQueue.addMessageCurrentFrame(UIMSG_ChangeGameState, 0, 0);
                     }
                 }
@@ -254,15 +254,15 @@ public final class UIPartyCreation {
      *
      * @return                              Whether a party was created, {@code false} if the player left.
      */
-    public static boolean PartyCreationUI_Loop() {
-        pAudioPlayer.MusicStop();
+    public static boolean partyCreationUILoop() {
+        pAudioPlayer.musicStop();
         gameTimer.setPaused(true);
 
         // This call is here b/c otherwise Character::timeToRecovery will be overwritten in the main loop from the
         // turn-based queue if we're currently in turn-based combat.
-        deps.TurnEngine_End(false);
+        deps.turnEngineEnd(false);
 
-        pParty.Reset();
+        pParty.reset();
         pParty.createDefaultParty();
 
         for (int i = 0; i < pNPCStats.pNPCData.length; i++)
@@ -270,49 +270,49 @@ public final class UIPartyCreation {
         pNPCStats.pGroups = pNPCStats.pOriginalGroups.clone();
         pNPCStats.pNPCData[3].flags = pNPCStats.pNPCData[3].flags.with(NpcFlag.NPC_HIRED); // Lady Margaret.
 
-        pGUIWindow_CurrentMenu = GUIWindow.replace(pGUIWindow_CurrentMenu, new GUIWindow_PartyCreation());
-        return !PartyCreationUI_LoopInternal();
+        pGUIWindow_CurrentMenu = GUIWindow.replace(pGUIWindow_CurrentMenu, new GUIWindowPartyCreation());
+        return !partyCreationUILoopInternal();
     }
 
     //----- (00497526) --------------------------------------------------------
-    private static boolean PartyCreationUI_LoopInternal() {
+    private static boolean partyCreationUILoopInternal() {
         Item item = new Item();
         boolean party_not_creation_flag;
 
         party_not_creation_flag = false;
 
         pGUIWindow_CurrentMenu.keyboard_input_status = WindowInputStatus.WINDOW_INPUT_NONE;
-        SetCurrentMenuID(MenuType.MENU_CREATEPARTY);
-        while (GetCurrentMenuID() == MenuType.MENU_CREATEPARTY) {
+        setCurrentMenuID(MenuType.MENU_CREATEPARTY);
+        while (getCurrentMenuID() == MenuType.MENU_CREATEPARTY) {
             if (EngineGlobals.messageLoopWithWait())
                 continue;
 
             animTimer.tick(); // This one is used for animations.
 
-            CreateParty_EventLoop();
-            render.BeginScene2D();
-            GUI_UpdateWindows();
-            render.Present();
+            createPartyEventLoop();
+            render.beginScene2D();
+            guiUpdateWindows();
+            render.present();
             if (uGameState == GameState.GAME_FINISHED) { // if click Esc in PlayerCreation Window
                 party_not_creation_flag = true;
-                SetCurrentMenuID(MenuType.MENU_MAIN);
+                setCurrentMenuID(MenuType.MENU_MAIN);
                 continue;
             }
             if (uGameState == GameState.GAME_STATE_STARTING_NEW_GAME) { // if click OK in PlayerCreation Window
                 uGameState = GameState.GAME_STATE_PLAYING;
-                SetCurrentMenuID(MenuType.MENU_NEWGAME);
+                setCurrentMenuID(MenuType.MENU_NEWGAME);
             }
         }
 
         pGUIWindow_CurrentMenu = GUIWindow.release(pGUIWindow_CurrentMenu);
 
-        item.Reset();
+        item.reset();
         for (int i = 0; i < 4; ++i) {
             OeCharacter character = pParty.pCharacters[i];
             if (character.classType == CharacterClass.CLASS_KNIGHT)
                 character.sResMagicBase = 10;
             // TODO(pskelton): why just CHARACTER_BUFF_RESIST_WATER?
-            character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_RESIST_WATER).Reset();
+            character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_RESIST_WATER).reset();
             for (MagicSchool page : allMagicSchools()) {
                 if (character.pActiveSkills.get(skillForMagicSchool(page)).exists()) {
                     character.lastOpenedSpellbookPage = page;
@@ -322,8 +322,8 @@ public final class UIPartyCreation {
             pItemTable.generateItem(ItemTreasureLevel.ITEM_TREASURE_LEVEL_2, RandomItemType.RANDOM_ITEM_RING, item);
             character.inventory.add(item);
 
-            character.health = character.GetMaxHealth();
-            character.mana = character.GetMaxMana();
+            character.health = character.getMaxHealth();
+            character.mana = character.getMaxMana();
             for (Skill j : allSkills()) {
                 if (!character.pActiveSkills.get(j).exists())
                     continue;
@@ -331,7 +331,7 @@ public final class UIPartyCreation {
                 addStartingEquipment(character, j);
 
                 for (InventoryEntry entry : character.inventory.entries())
-                    entry.get().SetIdentified();
+                    entry.get().setIdentified();
             }
         }
 
@@ -348,7 +348,7 @@ public final class UIPartyCreation {
             case SKILL_SPEAR -> addItem(character, ItemId.ITEM_CRUDE_SPEAR);
             case SKILL_BOW -> addItem(character, ItemId.ITEM_CROSSBOW);
             case SKILL_MACE -> addItem(character, ItemId.ITEM_MACE);
-            case SKILL_BLASTER -> MM_ERROR("No blasters at startup :p");
+            case SKILL_BLASTER -> mmError("No blasters at startup :p");
             case SKILL_SHIELD -> addItem(character, ItemId.ITEM_WOODEN_BUCKLER);
             case SKILL_LEATHER -> addItem(character, ItemId.ITEM_LEATHER_ARMOR);
             case SKILL_CHAIN -> addItem(character, ItemId.ITEM_CHAIN_MAIL);
@@ -381,8 +381,8 @@ public final class UIPartyCreation {
                 addItem(character, ItemId.ITEM_SPELLBOOK_HEAL);
                 character.bHaveSpell.set(SpellId.SPELL_BODY_CURE_WEAKNESS, true);
             }
-            case SKILL_LIGHT, SKILL_DARK -> MM_ERROR("No light/dark magic at startup");
-            case SKILL_DIPLOMACY -> MM_ERROR("No diplomacy in mm7 (yet)");
+            case SKILL_LIGHT, SKILL_DARK -> mmError("No light/dark magic at startup");
+            case SKILL_DIPLOMACY -> mmError("No diplomacy in mm7 (yet)");
             case SKILL_ITEM_ID, SKILL_REPAIR, SKILL_MEDITATION, SKILL_PERCEPTION, SKILL_TRAP_DISARM,
                     SKILL_LEARNING -> {
                 addItem(character, ItemId.ITEM_POTION_BOTTLE);

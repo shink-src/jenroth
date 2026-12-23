@@ -38,7 +38,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void Write() {
+    void write() {
         OePath tmpfile = tmp("tmp_test.txt");
         String tmpfilecontent = "1234\n";
 
@@ -58,7 +58,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void FlushMidStream() {
+    void flushMidStream() {
         OePath tmpfile = tmp("tmp_flush_test.txt");
 
         FileOutputStream out = new FileOutputStream(tmpfile);
@@ -74,7 +74,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void LargeWriteBypassesBuffer() {
+    void largeWriteBypassesBuffer() {
         // Use a small buffer so that a large write goes through the direct-write path in _overflow.
         OePath tmpfile = tmp("tmp_largewrite_test.txt");
 
@@ -87,7 +87,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void MixedSmallAndLargeWrites() {
+    void mixedSmallAndLargeWrites() {
         OePath tmpfile = tmp("tmp_mixed_test.txt");
 
         FileOutputStream out = new FileOutputStream(tmpfile, 64);
@@ -110,7 +110,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void CloseIdempotent() {
+    void closeIdempotent() {
         OePath tmpfile = tmp("tmp_closeidem_test.txt");
 
         FileOutputStream out = new FileOutputStream(tmpfile);
@@ -122,7 +122,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         OePath tmpfile = tmp("tmp_reopen_test.txt");
 
         FileOutputStream out = new FileOutputStream(tmpfile);
@@ -137,7 +137,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void ReopenWhileOpen() {
+    void reopenWhileOpen() {
         // Reopening an open stream should flush the first file, and write the second one with the new buffer size.
         OePath tmpfile1 = tmp("tmp_reopen_open1_test.txt");
         OePath tmpfile2 = tmp("tmp_reopen_open2_test.txt");
@@ -154,7 +154,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void FailedReopen() {
+    void failedReopen() {
         // A reopen that fails should leave the stream closed.
         FileOutputStream out = new FileOutputStream(tmp("tmp_failed_reopen_test.txt"));
         assertThrowsMessage(() -> out.open(tmp("no_such_dir/tmp_failed_reopen_test.txt")), "no_such_dir");
@@ -163,7 +163,7 @@ class FileOutputStreamTest {
 
     @Test
     @EnabledOnOs(OS.LINUX) // Only Linux has /dev/full, which fails every write.
-    void FailedClose() {
+    void failedClose() {
         // A close that fails should still close the stream.
         FileOutputStream out = new FileOutputStream("/dev/full");
         out.write("abc"); // Fits into the buffer, so the write fails only at the close.
@@ -173,7 +173,7 @@ class FileOutputStreamTest {
 
     @Test
     @EnabledOnOs(OS.LINUX)
-    void WriteAfterFailedWrite() {
+    void writeAfterFailedWrite() {
         // After a failed write, writes that reach the file and the close should throw without trying to write again.
         FileOutputStream out = new FileOutputStream(OePath.of("/dev/full"), 64);
         out.write("abc");
@@ -187,14 +187,14 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void PositionStartsAtZero() {
+    void positionStartsAtZero() {
         FileOutputStream out = new FileOutputStream(tmp("tmp_pos_start_test.txt"));
         assertEquals(0, out.position());
         out.close();
     }
 
     @Test
-    void PositionAdvancesOnWrite() {
+    void positionAdvancesOnWrite() {
         FileOutputStream out = new FileOutputStream(tmp("tmp_pos_write_test.txt"));
         out.write("hello");
         assertEquals(5, out.position());
@@ -204,7 +204,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void PositionAfterFlush() {
+    void positionAfterFlush() {
         FileOutputStream out = new FileOutputStream(tmp("tmp_pos_flush_test.txt"));
         out.write("hello");
         out.flush();
@@ -215,7 +215,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void PositionAfterLargeWrite() {
+    void positionAfterLargeWrite() {
         FileOutputStream out = new FileOutputStream(tmp("tmp_pos_large_test.txt"), 64);
         out.write("x".repeat(1024));
         assertEquals(1024, out.position());
@@ -223,7 +223,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void DestructorFlushesBuffer() {
+    void destructorFlushesBuffer() {
         OePath tmpfile = tmp("tmp_dtor_flush_test.txt");
 
         try (FileOutputStream out = new FileOutputStream(tmpfile)) {
@@ -234,7 +234,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void PositionResetsOnReopen() {
+    void positionResetsOnReopen() {
         OePath tmpfile = tmp("tmp_pos_reopen_test.txt");
 
         FileOutputStream out = new FileOutputStream(tmpfile);
@@ -248,7 +248,7 @@ class FileOutputStreamTest {
     }
 
     @Test
-    void WriteInPlace() {
+    void writeInPlace() {
         // writeInPlace mixed with plain writes should write the data into the file unchanged.
         String data = alphabetTestData(10000);
         OePath tmpfile = tmp("tmp_writeinplace_test.txt");

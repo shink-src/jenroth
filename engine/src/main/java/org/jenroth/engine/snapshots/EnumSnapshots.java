@@ -2,8 +2,8 @@ package org.jenroth.engine.snapshots;
 
 import static org.jenroth.engine.data.TileVariant.*;
 import static org.jenroth.engine.data.Tileset.*;
-import static org.jenroth.engine.snapshots.TileVariant_MM7.Values.*;
-import static org.jenroth.engine.snapshots.Tileset_MM7.Values.*;
+import static org.jenroth.engine.snapshots.TileVariantMm7.Values.*;
+import static org.jenroth.engine.snapshots.TilesetMm7.Values.*;
 
 import org.jenroth.engine.data.TileVariant;
 import org.jenroth.engine.data.Tileset;
@@ -11,7 +11,7 @@ import org.jenroth.engine.data.Tileset;
 public final class EnumSnapshots {
     private EnumSnapshots() {}
 
-    public static TileVariant reconstruct(TileVariant_MM7 src, boolean isRoad, String name) {
+    public static TileVariant reconstruct(TileVariantMm7 src, boolean isRoad, String name) {
         if (isRoad) {
             return switch (src.value()) {
                 case TILE_VARIANT_MM7_BASE1_NSEW -> TILE_VARIANT_ROAD_N_S_E_W;
@@ -73,7 +73,7 @@ public final class EnumSnapshots {
         }
     }
 
-    public static Tileset reconstruct(Tileset_MM7 src) {
+    public static Tileset reconstruct(TilesetMm7 src) {
         return switch (src.value()) {
             case TILESET_MM7_INVALID -> TILESET_INVALID;
             case TILESET_MM7_GRASS -> TILESET_GRASS;

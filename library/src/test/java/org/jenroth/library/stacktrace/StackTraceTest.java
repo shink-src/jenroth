@@ -170,15 +170,15 @@ class StackTraceTest {
     }
 
     @Test
-    void FunctionNamesAreResolved() {
+    void functionNamesAreResolved() {
         String trace = stackTraceMarkerFunction();
 
         assertHasFrame(trace, 1, "stackTraceMarkerFunction");
-        assertContains(trace, "FunctionNamesAreResolved");
+        assertContains(trace, "functionNamesAreResolved");
     }
 
     @Test
-    void CrashHandlerNamesTheCrashingFunction() throws Exception {
+    void crashHandlerNamesTheCrashingFunction() throws Exception {
         String output = crash("crash");
 
         assertHasFrame(output, 0, "stackTraceCrashingFunction");
@@ -186,7 +186,7 @@ class StackTraceTest {
     }
 
     @Test
-    void CrashOnAnotherThreadIsTraced() throws Exception {
+    void crashOnAnotherThreadIsTraced() throws Exception {
         String output = crash("thread");
 
         // A worker's stack ends at the thread entry, so main being absent is what says we traced the thread that
@@ -196,7 +196,7 @@ class StackTraceTest {
     }
 
     @Test
-    void NullFunctionCallIsTraced() throws Exception {
+    void nullFunctionCallIsTraced() throws Exception {
         String output = crash("nullCall");
 
         assertHasFrame(output, 0, "stackTraceNullCallFunction");
@@ -204,7 +204,7 @@ class StackTraceTest {
     }
 
     @Test
-    void DivisionByZeroIsTraced() throws Exception {
+    void divisionByZeroIsTraced() throws Exception {
         String output = crash("division");
 
         assertHasFrame(output, 0, "stackTraceDivisionFunction");
@@ -212,7 +212,7 @@ class StackTraceTest {
     }
 
     @Test
-    void StackOverflowIsTraced() throws Exception {
+    void stackOverflowIsTraced() throws Exception {
         String output = crash("overflow");
 
         assertHasFrame(output, 0, "stackTraceOverflowFunction");
@@ -220,7 +220,7 @@ class StackTraceTest {
     }
 
     @Test
-    void CrashCallbackRunsAfterTheTrace() throws Exception {
+    void crashCallbackRunsAfterTheTrace() throws Exception {
         String output = crash("callback");
 
         int tracePos = output.indexOf("stackTraceCrashingFunction");
@@ -229,7 +229,7 @@ class StackTraceTest {
     }
 
     @Test
-    void AssertIsTraced() throws Exception {
+    void assertIsTraced() throws Exception {
         String output = crash("assert");
 
         assertContains(output, "AssertionError");
@@ -237,7 +237,7 @@ class StackTraceTest {
     }
 
     @Test
-    void TerminateIsTraced() throws Exception {
+    void terminateIsTraced() throws Exception {
         String output = crash("terminate");
 
         assertContains(output, "IllegalStateException: Nothing catches this.");
@@ -245,7 +245,7 @@ class StackTraceTest {
     }
 
     @Test
-    void AbortIsTraced() throws Exception {
+    void abortIsTraced() throws Exception {
         assumeFalse(StackTraceOnCrash.isRunningUnderRosetta()); // SIGABRT is left at its default under Rosetta.
 
         String output = crashNatively("abort");
@@ -256,7 +256,7 @@ class StackTraceTest {
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void PureVirtualCallIsTraced() throws Exception {
+    void pureVirtualCallIsTraced() throws Exception {
         String output = crashNatively("pureCall");
 
         assertContains(output, "Crashed because of pure virtual function call");
@@ -265,7 +265,7 @@ class StackTraceTest {
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void InvalidParameterIsTraced() throws Exception {
+    void invalidParameterIsTraced() throws Exception {
         String output = crashNatively("invalidParameter");
 
         assertContains(output, "Crashed because of invalid parameter passed to a CRT function");
@@ -273,7 +273,7 @@ class StackTraceTest {
     }
 
     @Test
-    void BadTargetCallIsReportedByTheJvm() throws Exception {
+    void badTargetCallIsReportedByTheJvm() throws Exception {
         String output = crashNatively("badTarget");
 
         assertContains(output, "A fatal error has been detected");
@@ -282,7 +282,7 @@ class StackTraceTest {
 
     @Test
     @EnabledOnOs(value = {OS.LINUX, OS.MAC}, architectures = {"amd64", "x86_64"})
-    void BuiltinTrapIsReportedByTheJvm() throws Exception {
+    void builtinTrapIsReportedByTheJvm() throws Exception {
         String output = crashNatively("trap");
 
         assertContains(output, "SIGILL");
@@ -291,7 +291,7 @@ class StackTraceTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void FatalSignalIsTraced() throws Exception {
+    void fatalSignalIsTraced() throws Exception {
         String output = crashNatively("signal");
 
         assertContains(output, "Crashed because of SIGXCPU");

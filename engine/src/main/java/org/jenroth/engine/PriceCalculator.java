@@ -104,7 +104,7 @@ public final class PriceCalculator {
      */
     //----- (004B8102) --------------------------------------------------------
     public static int itemSellingPriceForPlayer(OeCharacter player, Item item, float priceMultiplier) {
-        int realValue = item.GetValue();
+        int realValue = item.getValue();
         int result = (int) ((realValue / (priceMultiplier + 2.0)) + realValue * playerMerchant(player) / 100.0);
 
         if (realValue != 0) {
@@ -129,7 +129,7 @@ public final class PriceCalculator {
      */
     //----- (004B807C) --------------------------------------------------------
     public static int templeHealingCostForPlayer(OeCharacter player, float priceMultiplier) {
-        Condition conditionIdx = player.GetMajorConditionIdx(); // get worst condition
+        Condition conditionIdx = player.getMajorConditionIdx(); // get worst condition
         int conditionTimeMultiplier = 1;
         int baseConditionMultiplier = 1; // condition good unless otherwise, base price for health and mana
 
@@ -140,12 +140,12 @@ public final class PriceCalculator {
                 baseConditionMultiplier = 10; // erad
             }
 
-            conditionTimeMultiplier = player.GetConditionDaysPassed(conditionIdx);
+            conditionTimeMultiplier = player.getConditionDaysPassed(conditionIdx);
         } else if (conditionIdx.value() < CONDITION_DEAD.value()) {
             // get worst afflicted time of any other condition
             for (int i = 0; i <= 13; i++)
                 conditionTimeMultiplier =
-                        Math.max(conditionTimeMultiplier, player.GetConditionDaysPassed(Condition.of(i)));
+                        Math.max(conditionTimeMultiplier, player.getConditionDaysPassed(Condition.of(i)));
         }
 
         int result = (int) ((double) conditionTimeMultiplier * baseConditionMultiplier * priceMultiplier);
@@ -160,12 +160,12 @@ public final class PriceCalculator {
     //----- (004911F3) --------------------------------------------------------
     public static int playerMerchant(OeCharacter player) {
         CombinedSkillValue merchantSkill = player.getActualSkillValue(Skill.SKILL_MERCHANT);
-        int multiplier = player.GetMultiplierForSkillLevel(Skill.SKILL_MERCHANT, 1, 2, 3, 5);
+        int multiplier = player.getMultiplierForSkillLevel(Skill.SKILL_MERCHANT, 1, 2, 3, 5);
 
         if (merchantSkill.mastery() == Mastery.MASTERY_GRANDMASTER) // gm merchant
             return 100;
 
-        int rep = pParty.GetPartyReputation();
+        int rep = pParty.getPartyReputation();
         int bonus = multiplier * merchantSkill.level();
 
         if (bonus == 0) // no skill so trading on rep alone

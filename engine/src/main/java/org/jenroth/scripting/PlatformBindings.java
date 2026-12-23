@@ -9,10 +9,10 @@ import party.iroiro.luajava.Lua;
 
 /** {@code require "bindings.platform"}. */
 public final class PlatformBindings implements IBindings {
-    private final PlatformApplication _platformApplication;
+    private final PlatformApplication platformApplication;
 
     public PlatformBindings(PlatformApplication platformApplication) {
-        _platformApplication = platformApplication;
+        this.platformApplication = platformApplication;
     }
 
     @Override
@@ -20,7 +20,7 @@ public final class PlatformBindings implements IBindings {
         lua.newTable();
         lua.newTable();
         setFunction(lua, "dimensions", state -> {
-            Sizei size = _platformApplication.window().size();
+            Sizei size = platformApplication.window().size();
             state.push(size.w());
             state.push(size.h());
             return 2;

@@ -2,8 +2,8 @@ package org.jenroth.application.startup;
 
 import static org.jenroth.engine.resources.EngineFileSystem.dfs;
 import static org.jenroth.engine.resources.EngineFileSystem.ufs;
-import static org.jenroth.library.logger.Logger.MM_CRITICAL;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmCritical;
+import static org.jenroth.library.logger.Logger.mmInfo;
 import static org.jenroth.utility.system.FileType.FILE_REGULAR;
 
 import java.util.List;
@@ -63,146 +63,146 @@ import org.jenroth.utility.system.OePath;
 public final class GameStarter implements AutoCloseable {
     private static final String configName = "jenroth.ini";
 
-    private final GameStarterOptions _options;
-    private final FileSystemStarter _fsStarter = new FileSystemStarter();
-    private final LogStarter _logStarter = new LogStarter();
-    private GameConfig _config;
-    private Platform _platform;
-    private PlatformApplication _application;
-    private Renderer _renderer;
-    private OverlaySystem _overlaySystem;
-    private Engine _engine;
-    private Game _game;
-    private ScriptingSystem _scriptingSystem;
+    private final GameStarterOptions options;
+    private final FileSystemStarter fsStarter = new FileSystemStarter();
+    private final LogStarter logStarter = new LogStarter();
+    private GameConfig config;
+    private Platform platform;
+    private PlatformApplication application;
+    private Renderer renderer;
+    private OverlaySystem overlaySystem;
+    private Engine engine;
+    private Game game;
+    private ScriptingSystem scriptingSystem;
 
     public GameStarter(GameStarterOptions options) {
-        _options = options;
+        this.options = options;
 
         // Note: basic logging is initialized in LogStarter constructor, so it's safe to log here.
-        Engine.LogEngineBuildInfo();
+        Engine.logEngineBuildInfo();
 
         try {
             initialize();
         } catch (RuntimeException e) {
-            MM_CRITICAL("Terminated with exception: {}", e.getMessage());
+            mmCritical("Terminated with exception: {}", e.getMessage());
             close();
             throw e;
         }
     }
 
     public PlatformApplication application() {
-        return _application;
+        return application;
     }
 
     public GameConfig config() {
-        return _config;
+        return config;
     }
 
     private void initialize() {
         Environment environment = Environment.createStandardEnvironment();
 
-        resolveUserPath(environment, _options);
-        _fsStarter.initUserFs(_options.ramFsUserData, _options.userPath);
-        MM_INFO("Using user path '{}'.", ufs.displayPath(""));
+        resolveUserPath(environment, options);
+        fsStarter.initUserFs(options.ramFsUserData, options.userPath);
+        mmInfo("Using user path '{}'.", ufs.displayPath(""));
 
-        _config = new GameConfig();
+        config = new GameConfig();
         if (ufs.exists(configName)) {
             try (InputStream stream = ufs.openForReading(configName)) {
-                _config.load(stream);
+                config.load(stream);
             }
-            MM_INFO("Configuration file '{}' loaded!", ufs.displayPath(configName));
+            mmInfo("Configuration file '{}' loaded!", ufs.displayPath(configName));
         } else {
-            _config.reset();
-            MM_INFO("Could not read configuration file '{}'! Loaded default configuration instead!",
+            config.reset();
+            mmInfo("Could not read configuration file '{}'! Loaded default configuration instead!",
                     ufs.displayPath(configName));
         }
-        MM_INFO("Built in resource override is {}.",
-                _config.debug.OverrideBuiltInResources.value() ? "enabled" : "disabled");
+        mmInfo("Built in resource override is {}.",
+                config.debug.OverrideBuiltInResources.value() ? "enabled" : "disabled");
 
-        if (_options.quickStart) {
-            _config.graphics.GenerateTiles.setValue(false);
-            _config.graphics.Saturation.setValue(1.0f);
-            _config.graphics.Lightness.setValue(1.0f);
+        if (options.quickStart) {
+            config.graphics.GenerateTiles.setValue(false);
+            config.graphics.Saturation.setValue(1.0f);
+            config.graphics.Lightness.setValue(1.0f);
         }
 
         // Finish logger init now that we have user fs and know the desired log level.
-        _logStarter.initialize(ufs, _options.logLevel != null ? _options.logLevel : _config.debug.LogLevel.value());
+        logStarter.initialize(ufs, options.logLevel != null ? options.logLevel : config.debug.LogLevel.value());
 
         // TODO(captainurist): actually move datapath to config?
-        resolveDataPath(environment, _options);
-        _fsStarter.initDataFs(_options.dataPath, _config.debug.OverrideBuiltInResources.value());
-        MM_INFO("Using data path '{}'.", _options.dataPath); // dfs.displayPath("") would show "embedded://...".
+        resolveDataPath(environment, options);
+        fsStarter.initDataFs(options.dataPath, config.debug.OverrideBuiltInResources.value());
+        mmInfo("Using data path '{}'.", options.dataPath); // dfs.displayPath("") would show "embedded://...".
 
         // We don't migrate anything but saves.
-        if (!_options.ramFsUserData && !_options.dataPath.normalized().equals(_options.userPath.normalized()))
+        if (!options.ramFsUserData && !options.dataPath.normalized().equals(options.userPath.normalized()))
             migrateSaves();
 
-        _platform = _options.headless
+        platform = options.headless
                 ? new NullPlatform(new NullPlatformOptions())
                 : Platform.createStandardPlatform();
 
         // OpenAL is only configurable through env variables. Without this game tests on CI macos hang on init.
-        if (_options.headless)
+        if (options.headless)
             environment.setenv("ALSOFT_DRIVERS", "null");
 
-        failOnInvalidPath(_options.dataPath, _platform);
+        failOnInvalidPath(options.dataPath, platform);
 
         createApplication();
 
         // Init main window. Should happen before the renderer init, which depends on window dimensions & mode.
-        _application.component(GameWindowHandler.class).UpdateWindowFromConfig(_config);
+        application.component(GameWindowHandler.class).updateWindowFromConfig(config);
 
         // Init renderer.
         RendererType rendererType =
-                _options.headless ? RendererType.RENDERER_NULL : _config.graphics.Renderer.value();
-        _renderer = RendererFactory.createRenderer(rendererType, _config);
-        Renderer.render = _renderer;
-        _renderer.Initialize();
+                options.headless ? RendererType.RENDERER_NULL : config.graphics.Renderer.value();
+        renderer = RendererFactory.createRenderer(rendererType, config);
+        Renderer.render = renderer;
+        renderer.initialize();
 
         // Init overlays.
-        _overlaySystem = new OverlaySystem(_renderer, _application);
+        overlaySystem = new OverlaySystem(renderer, application);
 
         // Init io.
-        KeyboardActionMapping.keyboardActionMapping = new KeyboardActionMapping(_config);
+        KeyboardActionMapping.keyboardActionMapping = new KeyboardActionMapping(config);
         KeyboardInputHandler.keyboardInputHandler = new KeyboardInputHandler(
-                _application.component(KeyboardController.class), KeyboardActionMapping.keyboardActionMapping);
-        Mouse.mouse = EngineIocContainer.ResolveMouse();
+                application.component(KeyboardController.class), KeyboardActionMapping.keyboardActionMapping);
+        Mouse.mouse = EngineIocContainer.resolveMouse();
 
         // Init engine.
-        _engine = new Engine(_config, _overlaySystem);
-        Engine.engine = _engine;
-        _engine.Initialize();
+        engine = new Engine(config, overlaySystem);
+        Engine.engine = engine;
+        engine.initialize();
 
-        _game = new Game(_application);
+        game = new Game(application);
         initScripting();
     }
 
     private void initScripting() {
-        _scriptingSystem = new ScriptingSystem("scripts", "init.lua", _application, _logStarter.rootSink(), dfs);
-        _scriptingSystem.addBindings("log", new LoggerBindings());
-        _scriptingSystem.addBindings("game", new GameBindings());
-        _scriptingSystem.addBindings("config", new ConfigBindings(_config));
-        _scriptingSystem.addBindings("platform", new PlatformBindings(_application));
-        _scriptingSystem.addBindings("input", new InputBindings());
-        _scriptingSystem.addBindings("overlay", new OverlayBindings(_overlaySystem));
-        _scriptingSystem.addBindings("audio", new AudioBindings());
-        _scriptingSystem.addBindings("renderer", new RendererBindings());
-        _scriptingSystem.executeEntryPoint();
+        scriptingSystem = new ScriptingSystem("scripts", "init.lua", application, logStarter.rootSink(), dfs);
+        scriptingSystem.addBindings("log", new LoggerBindings());
+        scriptingSystem.addBindings("game", new GameBindings());
+        scriptingSystem.addBindings("config", new ConfigBindings(config));
+        scriptingSystem.addBindings("platform", new PlatformBindings(application));
+        scriptingSystem.addBindings("input", new InputBindings());
+        scriptingSystem.addBindings("overlay", new OverlayBindings(overlaySystem));
+        scriptingSystem.addBindings("audio", new AudioBindings());
+        scriptingSystem.addBindings("renderer", new RendererBindings());
+        scriptingSystem.executeEntryPoint();
     }
 
     private void createApplication() {
-        boolean vulkan = !_options.headless && _config.graphics.Renderer.value() == RendererType.RENDERER_VULKAN;
-        _application = new PlatformApplication(_platform, vulkan);
-        EngineGlobals.application = _application;
-        EngineGlobals.platform = _application.platform();
-        EngineGlobals.eventLoop = _application.eventLoop();
-        EngineGlobals.window = _application.window();
-        EngineGlobals.eventHandler = _application.eventHandler();
-        EngineGlobals.openGLContext = _application.openGLContext(); // OK to store even if not yet initialized.
+        boolean vulkan = !options.headless && config.graphics.Renderer.value() == RendererType.RENDERER_VULKAN;
+        application = new PlatformApplication(platform, vulkan);
+        EngineGlobals.application = application;
+        EngineGlobals.platform = application.platform();
+        EngineGlobals.eventLoop = application.eventLoop();
+        EngineGlobals.window = application.window();
+        EngineGlobals.eventHandler = application.eventHandler();
+        EngineGlobals.openGLContext = application.openGLContext(); // OK to store even if not yet initialized.
 
         // On linux the only way to set window icon is through an API call.
         if (System.getProperty("os.name").startsWith("Linux"))
-            _application.window().setIcon(Png.decode(dfs.read("images/Jenroth.png")));
+            application.window().setIcon(Png.decode(dfs.read("images/Jenroth.png")));
 
         // Notes:
         // 1. Component installed last will be the 1st in the processing chain.
@@ -214,42 +214,42 @@ public final class GameStarter implements AutoCloseable {
         // 4. KeyboardController should be placed after GameWindowHandler.
         // 5. GameTraceHandler should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest
         //    menu.
-        _application.installComponent(new EngineControlComponent());
-        _application.installComponent(new EngineTraceSimpleRecorder());
-        _application.installComponent(new EngineTraceSimplePlayer());
-        _application.installComponent(new EngineDeterministicComponent());
-        _application.installComponent(new EngineTraceRecorder());
-        _application.installComponent(new EngineTracePlayer());
-        _application.installComponent(new EngineRandomComponent());
-        _application.installComponent(new KeyboardController());
-        _application.installComponent(new GameWindowHandler());
-        _application.installComponent(new GameTraceHandler());
-        _application.component(EngineRandomComponent.class).setTracing(_options.tracingRng);
+        application.installComponent(new EngineControlComponent());
+        application.installComponent(new EngineTraceSimpleRecorder());
+        application.installComponent(new EngineTraceSimplePlayer());
+        application.installComponent(new EngineDeterministicComponent());
+        application.installComponent(new EngineTraceRecorder());
+        application.installComponent(new EngineTracePlayer());
+        application.installComponent(new EngineRandomComponent());
+        application.installComponent(new KeyboardController());
+        application.installComponent(new GameWindowHandler());
+        application.installComponent(new GameTraceHandler());
+        application.component(EngineRandomComponent.class).setTracing(options.tracingRng);
     }
 
     @Override
     public void close() {
-        if (_application != null) {
-            if (_application.components().contains(EngineControlComponent.class))
-                _application.removeComponent(EngineControlComponent.class).close(); // Join the control thread first.
+        if (application != null) {
+            if (application.components().contains(EngineControlComponent.class))
+                application.removeComponent(EngineControlComponent.class).close(); // Join the control thread first.
 
-            _game = null;
-            if (_engine != null) {
-                _engine.close();
-                _engine = null;
+            game = null;
+            if (engine != null) {
+                engine.close();
+                engine = null;
                 Engine.engine = null;
             }
-            if (_overlaySystem != null) {
-                _overlaySystem.close();
-                _overlaySystem = null;
+            if (overlaySystem != null) {
+                overlaySystem.close();
+                overlaySystem = null;
             }
-            if (_scriptingSystem != null) {
-                _scriptingSystem.close();
-                _scriptingSystem = null;
+            if (scriptingSystem != null) {
+                scriptingSystem.close();
+                scriptingSystem = null;
             }
-            if (_renderer != null) {
-                _renderer.close();
-                _renderer = null;
+            if (renderer != null) {
+                renderer.close();
+                renderer = null;
                 Renderer.render = null;
             }
 
@@ -259,33 +259,33 @@ public final class GameStarter implements AutoCloseable {
             EngineGlobals.window = null;
             EngineGlobals.eventHandler = null;
             EngineGlobals.openGLContext = null;
-            _application.close();
-            _application = null;
+            application.close();
+            application = null;
         }
 
-        if (_platform != null) {
-            _platform.close();
-            _platform = null;
+        if (platform != null) {
+            platform.close();
+            platform = null;
         }
 
-        _logStarter.close(); // Writes into the user fs, so has to be closed before it.
-        _fsStarter.close();
+        logStarter.close(); // Writes into the user fs, so has to be closed before it.
+        fsStarter.close();
     }
 
     /**
      * Runs the game until it exits, then saves the config.
      */
     public void run() {
-        if (_options.exitAfterStart)
-            _application.component(EngineControlComponent.class).runControlRoutine(EngineController::exitGame);
+        if (options.exitAfterStart)
+            application.component(EngineControlComponent.class).runControlRoutine(EngineController::exitGame);
 
-        _game.run();
+        game.run();
 
-        _application.component(GameWindowHandler.class).UpdateConfigFromWindow(_config);
+        application.component(GameWindowHandler.class).updateConfigFromWindow(config);
         try (OutputStream stream = ufs.openForWriting(configName)) {
-            _config.save(stream);
+            config.save(stream);
         }
-        MM_INFO("Configuration file '{}' saved!", ufs.displayPath(configName));
+        mmInfo("Configuration file '{}' saved!", ufs.displayPath(configName));
     }
 
     /**
@@ -294,13 +294,13 @@ public final class GameStarter implements AutoCloseable {
      * @param controlRoutine                Routine to run on the control thread once the game is up.
      */
     public void runInstrumented(Consumer<EngineController> controlRoutine) {
-        assert !_options.exitAfterStart;
+        assert !options.exitAfterStart;
 
         // Instrumentation implies that we'll be running traces, either hand-crafted, or from files. So calling
         // prepareForPlayback here makes sense. This also disables intro videos.
-        EngineTraceStateAccessor.prepareForPlayback(_config, new ConfigPatch());
+        EngineTraceStateAccessor.prepareForPlayback(config, new ConfigPatch());
 
-        _application.component(EngineControlComponent.class).runControlRoutine(game -> {
+        application.component(EngineControlComponent.class).runControlRoutine(game -> {
             game.tick(10); // Let the game thread initialize everything.
 
             controlRoutine.accept(game);
@@ -328,15 +328,15 @@ public final class GameStarter implements AutoCloseable {
         for (int i = 0; i < candidates.size(); i++) {
             OePath candidate = candidates.get(i);
             if (!Fs.exists(candidate)) {
-                MM_INFO("Data path #{} ('{}') doesn't exist.", i + 1, candidate);
+                mmInfo("Data path #{} ('{}') doesn't exist.", i + 1, candidate);
                 continue;
             }
 
             Optional<String> missingFile = PathResolver.validateMm7Path(candidate);
             if (missingFile.isPresent()) {
-                MM_INFO("Data path #{} ('{}') is missing file '{}'.", i + 1, candidate, missingFile.get());
+                mmInfo("Data path #{} ('{}') is missing file '{}'.", i + 1, candidate, missingFile.get());
             } else {
-                MM_INFO("Data path #{} ('{}') is OK!", i + 1, candidate);
+                mmInfo("Data path #{} ('{}') is OK!", i + 1, candidate);
                 options.dataPath = candidate;
                 break;
             }
@@ -359,18 +359,18 @@ public final class GameStarter implements AutoCloseable {
     }
 
     static void migrateSaves() {
-        MM_INFO("Migrating save files from '{}' to '{}'...", dfs.displayPath("saves"), ufs.displayPath("saves"));
+        mmInfo("Migrating save files from '{}' to '{}'...", dfs.displayPath("saves"), ufs.displayPath("saves"));
 
         if (ufs.exists("saves") && !ufs.ls("saves").isEmpty()) {
-            MM_INFO("    Target saves directory is not empty, skipping saves migration.");
+            mmInfo("    Target saves directory is not empty, skipping saves migration.");
         } else if (!dfs.exists("saves")) {
-            MM_INFO("    No save files to migrate.");
+            mmInfo("    No save files to migrate.");
         } else {
             for (DirectoryEntry entry : dfs.ls("saves")) {
                 if (entry.type() == FILE_REGULAR) {
                     String path = "saves/" + entry.name();
                     ufs.write(path, dfs.read(path));
-                    MM_INFO("    Copied '{}'.", entry.name());
+                    mmInfo("    Copied '{}'.", entry.name());
                 }
             }
         }

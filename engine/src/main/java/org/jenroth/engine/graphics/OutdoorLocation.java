@@ -45,11 +45,11 @@ import org.jenroth.engine.objects.SpriteId;
 import org.jenroth.engine.objects.SpriteObject;
 import org.jenroth.engine.resources.LOD;
 import org.jenroth.engine.snapshots.CompositeSnapshots;
-import org.jenroth.engine.snapshots.OutdoorDelta_MM7;
-import org.jenroth.engine.snapshots.OutdoorLocation_MM7;
+import org.jenroth.engine.snapshots.OutdoorDeltaMm7;
+import org.jenroth.engine.snapshots.OutdoorLocationMm7;
 import org.jenroth.engine.spells.SpellBuff;
 import org.jenroth.engine.turnengine.TurnEngineStep;
-import org.jenroth.gui.ui.GUIWindow_Travel;
+import org.jenroth.gui.ui.GUIWindowTravel;
 import org.jenroth.library.binary.BinaryReadable;
 import org.jenroth.library.binary.BlobSerialization;
 import org.jenroth.library.color.Color;
@@ -71,20 +71,20 @@ import java.util.Objects;
 import java.util.Set;
 
 import static org.jenroth.engine.AssetsManager.assets;
-import static org.jenroth.engine.Engine.GetGravityStrength;
+import static org.jenroth.engine.Engine.getGravityStrength;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.EngineGlobals.engineFlags;
 import static org.jenroth.engine.MapId.*;
 import static org.jenroth.engine.MapStartPoint.*;
-import static org.jenroth.engine.Mm7_data._4E94D0_light_type;
-import static org.jenroth.engine.Mm7_data._4E94D3_light_type;
-import static org.jenroth.engine.Mm7_data.debug_turn_based_monster_movespeed_mul;
-import static org.jenroth.engine.Mm7_data.fBackwardWalkSpeedMultiplier;
-import static org.jenroth.engine.Mm7_data.fTurnSpeedMultiplier;
-import static org.jenroth.engine.Mm7_data.fWalkSpeedMultiplier;
-import static org.jenroth.engine.Mm7_data.maxPartyAxisDistance;
-import static org.jenroth.engine.Mm7_data.uDefaultTravelTime_ByFoot;
-import static org.jenroth.engine.Mm7_data.uSpriteID_Spell11;
+import static org.jenroth.engine.Mm7Data._4E94D0_light_type;
+import static org.jenroth.engine.Mm7Data._4E94D3_light_type;
+import static org.jenroth.engine.Mm7Data.debug_turn_based_monster_movespeed_mul;
+import static org.jenroth.engine.Mm7Data.fBackwardWalkSpeedMultiplier;
+import static org.jenroth.engine.Mm7Data.fTurnSpeedMultiplier;
+import static org.jenroth.engine.Mm7Data.fWalkSpeedMultiplier;
+import static org.jenroth.engine.Mm7Data.maxPartyAxisDistance;
+import static org.jenroth.engine.Mm7Data.uDefaultTravelTime_ByFoot;
+import static org.jenroth.engine.Mm7Data.uSpriteID_Spell11;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Party.pPartyActionQueue;
 import static org.jenroth.engine.Timer.animTimer;
@@ -94,20 +94,20 @@ import static org.jenroth.engine.data.TileEnumFunctions.walkSoundForTileset;
 import static org.jenroth.engine.evt.EvtSource.EVT_SOURCE_MAP;
 import static org.jenroth.engine.graphics.BspRenderer.pBspRenderer;
 import static org.jenroth.engine.graphics.Camera3D.pCamera3D;
-import static org.jenroth.engine.graphics.Collisions.ProcessActorCollisionsODM;
-import static org.jenroth.engine.graphics.Collisions.ProcessPartyCollisionsODM;
+import static org.jenroth.engine.graphics.Collisions.processActorCollisionsODM;
+import static org.jenroth.engine.graphics.Collisions.processPartyCollisionsODM;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_PRESSURE_PLATE;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_XY_PLANE;
 import static org.jenroth.engine.graphics.Lighting.pMobileLightsStack;
 import static org.jenroth.engine.graphics.Lighting.pStationaryLightsStack;
-import static org.jenroth.engine.graphics.LocationFunctions.GetAlertStatus;
+import static org.jenroth.engine.graphics.LocationFunctions.getAlertStatus;
 import static org.jenroth.engine.graphics.LocationFunctions.floorChecksEps;
 import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLevelType;
 import static org.jenroth.engine.graphics.ParticleEngine.trail_particle_generator;
 import static org.jenroth.engine.graphics.SpriteEnumFunctions.billboardFlagsForSprite;
 import static org.jenroth.engine.graphics.SpriteFrameTable.pSpriteFrameTable;
 import static org.jenroth.engine.graphics.Viewport.viewparams;
-import static org.jenroth.engine.graphics.Vis.IsCylinderInFrustum;
+import static org.jenroth.engine.graphics.Vis.isCylinderInFrustum;
 import static org.jenroth.engine.graphics.Weather.pWeather;
 import static org.jenroth.engine.graphics.renderer.Renderer.SkyBillboard;
 import static org.jenroth.engine.graphics.renderer.Renderer.pBillboardRenderList;
@@ -128,9 +128,9 @@ import static org.jenroth.gui.GUIProgressBar.pGameLoadingUI_ProgressBar;
 import static org.jenroth.gui.GUIWindow.pDialogueWindow;
 import static org.jenroth.gui.GUIWindow.replace;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmError;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 import static org.jenroth.utility.math.TrigTableLookup.TrigLUT;
 
@@ -256,39 +256,39 @@ public class OutdoorLocation {
     public OutdoorLocation(GameConfig config) {
         config.graphics.SeasonsChange.addListener(this, seasonsChange -> {
             pTerrain.changeSeason(seasonsChange ? pParty.uCurrentMonth : 6);
-            render.ReleaseTerrain();
+            render.releaseTerrain();
         });
     }
 
     // int New_SKY_NIGHT_ID;
 
     //----- (0047A59E) --------------------------------------------------------
-    public void ExecDraw() {
+    public void execDraw() {
         if (pParty.uCurrentMinute != pOutdoor.uLastSunlightUpdateMinute)
-            pOutdoor.UpdateSunlightVectors();
+            pOutdoor.updateSunlightVectors();
 
-        pOutdoor.UpdateFog();
+        pOutdoor.updateFog();
 
-        SkyBillboard.CalcSkyFrustumVec(1, 0, 0, 0, 1, 0); // sky box frustum
-        render.DrawOutdoorSky();
-        render.DrawOutdoorTerrain();
-        render.DrawOutdoorBuildings();
+        SkyBillboard.calcSkyFrustumVec(1, 0, 0, 0, 1, 0); // sky box frustum
+        render.drawOutdoorSky();
+        render.drawOutdoorTerrain();
+        render.drawOutdoorBuildings();
 
         // TODO(pskelton): consider order of drawing / lighting
         pMobileLightsStack.uNumLightsActive = 0;
         pStationaryLightsStack.uNumLightsActive = 0;
-        engine.StackPartyTorchLight();
+        engine.stackPartyTorchLight();
 
-        UpdateDiscoveredArea(OutdoorTerrain.worldToGrid(pParty.pos));
+        updateDiscoveredArea(OutdoorTerrain.worldToGrid(pParty.pos));
 
         uNumBillboardsToDraw = 0;
 
-        PrepareActorsDrawList();
+        prepareActorsDrawList();
 
-        PrepareDecorationsRenderList_ODM();
+        prepareDecorationsRenderListOdm();
 
-        DrawSpriteObjects();
-        render.TransformBillboards();
+        drawSpriteObjects();
+        render.transformBillboards();
 
         // temp hack to show snow every third day in winter
         switch (pParty.uCurrentMonth) {
@@ -300,7 +300,7 @@ public class OutdoorLocation {
     // TODO: move to actors?
     //  combined with IndoorLocation::PrepareActorRenderList_BLV() (0043FDED) ----
     //----- (0047B42C) --------------------------------------------------------
-    public void PrepareActorsDrawList() {
+    public void prepareActorsDrawList() {
         for (int i = 0; i < pActors.size(); ++i) {
             Actor actor = pActors.get(i);
             actor.attributes = actor.attributes.without(ActorAttribute.ACTOR_VISIBLE);
@@ -308,7 +308,7 @@ public class OutdoorLocation {
                 continue;
 
             if (uNumBillboardsToDraw >= pBillboardRenderList.length) {
-                MM_WARNING("Billboards Full");
+                mmWarning("Billboards Full");
                 return;
             }
 
@@ -323,7 +323,7 @@ public class OutdoorLocation {
                 }
                 if (!onlist)
                     continue;
-            } else if (!IsCylinderInFrustum(actor.pos, actor.radius)) {
+            } else if (!isCylinderInFrustum(actor.pos, actor.radius)) {
                 continue;
             }
 
@@ -339,8 +339,8 @@ public class OutdoorLocation {
                         .plus(pParty.bTurnBasedModeOn ? animTimer.time() : gameTimer.time());
             }
 
-            boolean isStoned = actor.buffs.get(ActorBuff.ACTOR_BUFF_STONED).Active();
-            if (isStoned || actor.buffs.get(ActorBuff.ACTOR_BUFF_PARALYZED).Active())
+            boolean isStoned = actor.buffs.get(ActorBuff.ACTOR_BUFF_STONED).active();
+            if (isStoned || actor.buffs.get(ActorBuff.ACTOR_BUFF_PARALYZED).active())
                 Cur_Action_Time = new Duration();
 
             float z = actor.pos.z();
@@ -352,7 +352,7 @@ public class OutdoorLocation {
                     z += (float) Math.floor(actor.height * 0.5f + 0.5f);
                 } else {
                     v49 = true;
-                    spell_fx_renderer._4A7F74((int) actor.pos.x(), (int) actor.pos.y(), (int) z);
+                    spell_fx_renderer.fn4a7f74((int) actor.pos.x(), (int) actor.pos.y(), (int) z);
                     float v4 = (float) ((1.0 - (double) actor.currentActionTime.ticks() /
                             (double) actor.currentActionLength.ticks()) * (double) (2 * actor.height));
                     z -= (float) Math.floor(v4 + 0.5f);
@@ -364,12 +364,12 @@ public class OutdoorLocation {
 
             SpriteFrame frame;
             if (actor.aiState == AIState.Materializing && !v49) {
-                frame = pSpriteFrameTable.GetFrame(uSpriteID_Spell11, Cur_Action_Time);
+                frame = pSpriteFrameTable.getFrame(uSpriteID_Spell11, Cur_Action_Time);
             } else if (actor.aiState == AIState.Rising) {
-                frame = pSpriteFrameTable.GetFrameReversed(actor.spriteIds.get(actor.currentActionAnimation),
+                frame = pSpriteFrameTable.getFrameReversed(actor.spriteIds.get(actor.currentActionAnimation),
                         Cur_Action_Time);
             } else {
-                frame = pSpriteFrameTable.GetFrame(actor.spriteIds.get(actor.currentActionAnimation),
+                frame = pSpriteFrameTable.getFrame(actor.spriteIds.get(actor.currentActionAnimation),
                         Cur_Action_Time);
             }
 
@@ -378,7 +378,7 @@ public class OutdoorLocation {
                 continue;
 
             if (frame.glowRadius != 0) {
-                pMobileLightsStack.AddLight(posMod, actor.sectorId, frame.glowRadius, colorTable.White,
+                pMobileLightsStack.addLight(posMod, actor.sectorId, frame.glowRadius, colorTable.White,
                         (byte) _4E94D3_light_type);
             }
 
@@ -388,13 +388,13 @@ public class OutdoorLocation {
 
             float scaleY = frame.scale;
             SpellBuff shrink = actor.buffs.get(ActorBuff.ACTOR_BUFF_SHRINK);
-            if (shrink.Active() && shrink.power > 0) {
+            if (shrink.active() && shrink.power > 0) {
                 scaleY /= shrink.power;
             } else if (actor.massDistortionTime.isNonZero()) {
-                scaleY *= spell_fx_renderer._4A806F_get_mass_distortion_value(actor);
+                scaleY *= spell_fx_renderer.getMassDistortionValue(actor);
             }
 
-            if (render.AddBillboardIfVisible(frame.sprites[Sprite_Octant], frame.paletteId, posMod,
+            if (render.addBillboardIfVisible(frame.sprites[Sprite_Octant], frame.paletteId, posMod,
                     new Vec2f(frame.scale, scaleY), flags, new Pid(ObjectType.OBJECT_Actor, i), actor.sectorId)) {
                 actor.attributes = actor.attributes.with(ActorAttribute.ACTOR_VISIBLE);
                 pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor =
@@ -403,21 +403,21 @@ public class OutdoorLocation {
         }
     }
 
-    public void PrepareDecorationsRenderList_ODM() {
+    public void prepareDecorationsRenderListOdm() {
         for (int i = 0; i < pLevelDecorations.size(); ++i) {
             LevelDecoration decoration = pLevelDecorations.get(i);
 
             if (uNumBillboardsToDraw >= pBillboardRenderList.length) {
-                MM_WARNING("Billboards Full");
+                mmWarning("Billboards Full");
                 return;
             }
 
             // view cull
-            if (!IsCylinderInFrustum(decoration.vPosition, 512.0f))
+            if (!isCylinderInFrustum(decoration.vPosition, 512.0f))
                 continue;
 
             if ((decoration.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_OBELISK_CHEST) &&
-                    !decoration.IsObeliskChestActive()) ||
+                    !decoration.isObeliskChestActive()) ||
                     decoration.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_INVISIBLE))
                 continue;
 
@@ -433,10 +433,10 @@ public class OutdoorLocation {
 
             Duration v6 = animTimer.time().plus(
                     Duration.fromTicks(Math.abs((long) (decoration.vPosition.x() + decoration.vPosition.y()))));
-            SpriteFrame frame = pSpriteFrameTable.GetFrame(decor_desc.uSpriteID, v6);
+            SpriteFrame frame = pSpriteFrameTable.getFrame(decor_desc.uSpriteID, v6);
 
             if (engine.config.graphics.SeasonsChange.value())
-                frame = SpriteFrameTable.LevelDecorationChangeSeason(decor_desc, v6, pParty.uCurrentMonth);
+                frame = SpriteFrameTable.levelDecorationChangeSeason(decor_desc, v6, pParty.uCurrentMonth);
 
             if (frame == null || frame.textureName.equals("null") || frame.sprites[0] == null)
                 continue;
@@ -459,22 +459,22 @@ public class OutdoorLocation {
                     if (color.equals(new Color(0, 0, 0)))
                         color = defaultLightColor;
                 }
-                pStationaryLightsStack.AddLight(
+                pStationaryLightsStack.addLight(
                         decoration.vPosition.plus(new Vec3f(0, 0, decor_desc.uDecorationHeight / 2)), 0,
                         (short) frame.glowRadius, color, (byte) _4E94D0_light_type);
             }
 
-            render.AddBillboardIfVisible(frame.sprites[v13], frame.paletteId, decoration.vPosition,
+            render.addBillboardIfVisible(frame.sprites[v13], frame.paletteId, decoration.vPosition,
                     new Vec2f(frame.scale, frame.scale), Flags.none(), new Pid(ObjectType.OBJECT_Decoration, i));
         }
     }
 
-    public void DrawSpriteObjects() {
+    public void drawSpriteObjects() {
         for (int i = 0; i < pSpriteObjects.size(); ++i) {
             SpriteObject object = pSpriteObjects.get(i);
 
             if (uNumBillboardsToDraw >= pBillboardRenderList.length) {
-                MM_WARNING("Billboards Full");
+                mmWarning("Billboards Full");
                 break;
             }
 
@@ -482,7 +482,7 @@ public class OutdoorLocation {
             if (object.uObjectDescID == 0)
                 continue; // item probably pciked up
 
-            if (!object.HasSprite())
+            if (!object.hasSprite())
                 continue;
 
             // view culling
@@ -496,13 +496,13 @@ public class OutdoorLocation {
                 }
                 if (!onlist)
                     continue;
-            } else if (!IsCylinderInFrustum(object.vPosition, 512.0f)) {
+            } else if (!isCylinderInFrustum(object.vPosition, 512.0f)) {
                 continue;
             }
 
             // render as sprite
             int spriteId = object.spriteId.value();
-            if (!spell_fx_renderer.RenderAsSprite(object) &&
+            if (!spell_fx_renderer.renderAsSprite(object) &&
                     !((spriteId < SpriteId.SPRITE_SPELL_FIRE_TORCH_LIGHT.value() || spriteId >= 10000) &&
                             (spriteId < SpriteId.SPRITE_PROJECTILE_AIR_BOLT.value() ||
                                     spriteId >= SpriteId.SPRITE_OBJECT_EXPLODE.value()) &&
@@ -512,7 +512,7 @@ public class OutdoorLocation {
 
             SpriteFrame frame = object.spriteFrame();
             if (frame.spriteName.equals("null") || frame.textureName.equals("null")) {
-                MM_TRACE("Trying to draw sprite with null frame");
+                mmTrace("Trying to draw sprite with null frame");
                 continue;
             }
 
@@ -524,7 +524,7 @@ public class OutdoorLocation {
 
             GraphicsImage texture = frame.sprites[octant];
             if (texture == null) {
-                MM_TRACE("Trying to draw sprite with missing octant texture");
+                mmTrace("Trying to draw sprite with missing octant texture");
                 continue;
             }
 
@@ -537,23 +537,23 @@ public class OutdoorLocation {
             // set sprite lighting
             Flags<BillboardFlag> setflags = billboardFlagsForSprite(frame.flags, octant);
 
-            int lightradius = (int) (frame.glowRadius * object.field_22_glow_radius_multiplier);
-            Color color = object.GetParticleTrailColor();
+            int lightradius = frame.glowRadius * object.field_22_glow_radius_multiplier;
+            Color color = object.getParticleTrailColor();
             color = new Color(color.r() == 0 ? 0xFF : color.r(), color.g() == 0 ? 0xFF : color.g(),
                     color.b() == 0 ? 0xFF : color.b(), color.a());
             if (lightradius != 0) {
-                pMobileLightsStack.AddLight(object.vPosition, object.uSectorID, lightradius, color,
+                pMobileLightsStack.addLight(object.vPosition, object.uSectorID, lightradius, color,
                         (byte) _4E94D3_light_type);
             }
 
-            if (render.AddBillboardIfVisible(texture, frame.paletteId, posMod, new Vec2f(frame.scale, frame.scale),
+            if (render.addBillboardIfVisible(texture, frame.paletteId, posMod, new Vec2f(frame.scale, frame.scale),
                     setflags, new Pid(ObjectType.OBJECT_Sprite, i), object.uSectorID))
                 object.uAttributes = object.uAttributes.with(SpriteAttribute.SPRITE_VISIBLE);
         }
     }
 
     //----- (0047CDE2) --------------------------------------------------------
-    public void CreateDebugLocation() {
+    public void createDebugLocation() {
         pTerrain.createDebugTerrain();
         // Drop model views before clearing their backing storage.
         pBModels.clear();
@@ -568,7 +568,7 @@ public class OutdoorLocation {
     }
 
     //----- (0047CF9C) --------------------------------------------------------
-    public void Release() {
+    public void release() {
         sky_texture_filename = "sky043";
 
         pBModels.clear();
@@ -578,7 +578,7 @@ public class OutdoorLocation {
         pFaceIDLIST.clear();
 
         // free shader data for outdoor location
-        render.ReleaseTerrain();
+        render.releaseTerrain();
 
         assets.evict(viewparams.location_minimap);
         viewparams.location_minimap = null;
@@ -588,12 +588,12 @@ public class OutdoorLocation {
     /**
      * @return                              Whether the location was respawned.
      */
-    public boolean Load(String filename, int days_played, int respawn_interval_days) {
+    public boolean load(String filename, int days_played, int respawn_interval_days) {
         String minimap_filename = filename.substring(0, filename.length() - 4);
         viewparams.location_minimap = assets.getIcon(minimap_filename);
 
         String odm_filename = filename.substring(0, filename.length() - 4) + ".odm";
-        OutdoorLocation_MM7 location = loadGeometry(odm_filename);
+        OutdoorLocationMm7 location = loadGeometry(odm_filename);
 
         String ddm_filename = filename.substring(0, filename.length() - 4) + ".ddm";
         DeltaRespawn respawn = loadDelta(location, ddm_filename, days_played, respawn_interval_days);
@@ -627,9 +627,9 @@ public class OutdoorLocation {
         return respawn.respawnTimed() || respawn.respawnInitial();
     }
 
-    private OutdoorLocation_MM7 loadGeometry(String odm_filename) {
-        OutdoorLocation_MM7 location = BlobSerialization.deserialize(
-                LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(odm_filename)), OutdoorLocation_MM7::read);
+    private OutdoorLocationMm7 loadGeometry(String odm_filename) {
+        OutdoorLocationMm7 location = BlobSerialization.deserialize(
+                LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(odm_filename)), OutdoorLocationMm7::read);
         CompositeSnapshots.reconstruct(location, this);
         return location;
     }
@@ -637,12 +637,12 @@ public class OutdoorLocation {
     record DeltaRespawn(boolean respawnInitial, boolean respawnTimed) {}
 
     // Applies the saved delta of the level, or the one from games.lod if the level is to be respawned.
-    DeltaRespawn loadDelta(OutdoorLocation_MM7 location, String ddm_filename, int days_played,
+    DeltaRespawn loadDelta(OutdoorLocationMm7 location, String ddm_filename, int days_played,
             int respawn_interval_days) {
         boolean respawnInitial = false; // Perform initial location respawn?
         boolean respawnTimed = false; // Perform timed location respawn?
-        BinaryReadable<OutdoorDelta_MM7> deltaType = reader -> OutdoorDelta_MM7.read(reader, location);
-        OutdoorDelta_MM7 delta = new OutdoorDelta_MM7();
+        BinaryReadable<OutdoorDeltaMm7> deltaType = reader -> OutdoorDeltaMm7.read(reader, location);
+        OutdoorDeltaMm7 delta = new OutdoorDeltaMm7();
         Blob blob = LodFormats.decodeMaybeCompressed(
                 Objects.requireNonNull(SaveLoad.pMapDeltas.get(ddm_filename), ddm_filename));
         if (!blob.isEmpty()) {
@@ -670,7 +670,7 @@ public class OutdoorLocation {
                 if (!respawnInitial && days_played - delta.header.info.lastRespawnDay >= respawn_interval_days)
                     respawnTimed = true;
             } catch (OeException e) {
-                MM_ERROR("Failed to load '{}', respawning location: {}", ddm_filename, e.getMessage());
+                mmError("Failed to load '{}', respawning location: {}", ddm_filename, e.getMessage());
                 respawnInitial = true;
             }
         }
@@ -681,7 +681,7 @@ public class OutdoorLocation {
             delta = BlobSerialization.deserialize(
                     LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(ddm_filename)), deltaType);
         } else if (respawnTimed) {
-            OutdoorDelta_MM7 saved = delta;
+            OutdoorDeltaMm7 saved = delta;
             delta = BlobSerialization.deserialize(
                     LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(ddm_filename)), deltaType);
             delta.header = saved.header;
@@ -694,7 +694,7 @@ public class OutdoorLocation {
     }
 
     //----- (0047EF60) --------------------------------------------------------
-    public int UpdateDiscoveredArea(Vec2i gridPos) {
+    public int updateDiscoveredArea(Vec2i gridPos) {
         for (int i = -10; i < 10; i++) {
             int currYpos = gridPos.y() + i - 20;
             for (int j = -10; j < 10; j++) {
@@ -702,9 +702,11 @@ public class OutdoorLocation {
                 int distanceSquared = i * i + j * j;
                 if (distanceSquared <= 100 && currYpos >= 0 && currYpos <= 87 && currXpos >= 0 && currXpos <= 87) {
                     int v13 = 1 << (7 - currXpos % 8);
-                    uPartiallyRevealedCellOnMap[currYpos][currXpos / 8] |= v13;
+                    uPartiallyRevealedCellOnMap[currYpos][currXpos / 8] =
+                            (byte) (uPartiallyRevealedCellOnMap[currYpos][currXpos / 8] | v13);
                     if (distanceSquared <= 49)
-                        uFullyRevealedCellOnMap[currYpos][currXpos / 8] |= v13;
+                        uFullyRevealedCellOnMap[currYpos][currXpos / 8] =
+                                (byte) (uFullyRevealedCellOnMap[currYpos][currXpos / 8] | v13);
                 }
             }
         }
@@ -712,7 +714,7 @@ public class OutdoorLocation {
     }
 
     //----- (0047F04C) --------------------------------------------------------
-    public boolean IsMapCellFullyRevealed(int x_pos, int y_pos) {
+    public boolean isMapCellFullyRevealed(int x_pos, int y_pos) {
         if (x_pos < 0 || x_pos >= 88 || y_pos < 0 || y_pos >= 88) {
             return false;
         } else {
@@ -721,7 +723,7 @@ public class OutdoorLocation {
     }
 
     //----- (0047F097) --------------------------------------------------------
-    public boolean IsMapCellPartiallyRevealed(int x_pos, int y_pos) {
+    public boolean isMapCellPartiallyRevealed(int x_pos, int y_pos) {
         if (x_pos < 0 || x_pos >= 88 || y_pos < 0 || y_pos >= 88) {
             return false;
         } else {
@@ -730,7 +732,7 @@ public class OutdoorLocation {
     }
 
     //----- (0047F138) --------------------------------------------------------
-    public boolean PrepareDecorations() {
+    public boolean prepareDecorations() {
         int v1 = 0;
 
         decorationsWithSound.clear();
@@ -745,7 +747,7 @@ public class OutdoorLocation {
             if (engine._currentLoadedMapId == MAP_EVENMORN_ISLAND && decor.uCog == 20)
                 decor.uFlags = decor.uFlags.with(LevelDecorationFlag.LEVEL_DECORATION_OBELISK_CHEST);
             if (decor.uEventID == 0) {
-                if (decor.IsInteractive()) {
+                if (decor.isInteractive()) {
                     if (v1 < 124) {
                         decor.eventVarId = (short) v1;
                         if (engine._persistentVariables.decorVars[v1++] == 0)
@@ -755,12 +757,12 @@ public class OutdoorLocation {
             }
         }
 
-        pGameLoadingUI_ProgressBar.Progress();
+        pGameLoadingUI_ProgressBar.progress();
         return true;
     }
 
     //----- (0047F2D3) --------------------------------------------------------
-    public boolean InitalizeActors(MapId a1) {
+    public boolean initalizeActors(MapId a1) {
         boolean alert_status = false;
         for (Actor actor : pActors) {
             if (!actor.attributes.has(ActorAttribute.ACTOR_UNKNOW7)) {
@@ -775,11 +777,11 @@ public class OutdoorLocation {
                 resetActor(actor);
             } else {
                 disableActor(actor);
-                alert_status = GetAlertStatus();
+                alert_status = getAlertStatus();
             }
         }
 
-        pGameLoadingUI_ProgressBar.Progress();
+        pGameLoadingUI_ProgressBar.progress();
         return true;
     }
 
@@ -792,9 +794,9 @@ public class OutdoorLocation {
                 (actor.hp == 0 || actor.monsterInfo.hp == 0))
             actor.aiState = AIState.Dead;
         actor.velocity = new Vec3f();
-        actor.UpdateAnimation();
+        actor.updateAnimation();
         actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
-        actor.PrepareSprites(0);
+        actor.prepareSprites(0);
     }
 
     private static void disableActor(Actor actor) {
@@ -803,7 +805,7 @@ public class OutdoorLocation {
     }
 
     //----- (00488E23) --------------------------------------------------------
-    public double GetFogDensityByTime() {
+    public double getFogDensityByTime() {
         if (pParty.uCurrentHour < 5) { // Night.
             pWeather.bNight = true;
             return 60.0 * 0.016666668;
@@ -823,17 +825,17 @@ public class OutdoorLocation {
     }
 
     //----- (00488F5C) --------------------------------------------------------
-    public InitializeResult Initialize(String filename, int days_played, int respawn_interval_days) {
-        decal_builder.Reset(false);
-        engine.particle_engine.ResetParticles();
+    public InitializeResult initialize(String filename, int days_played, int respawn_interval_days) {
+        decal_builder.reset(false);
+        engine.particle_engine.resetParticles();
 
         if (!filename.isEmpty()) {
-            Release();
+            release();
 
-            boolean respawned = Load(filename, days_played, respawn_interval_days);
+            boolean respawned = load(filename, days_played, respawn_interval_days);
 
             if (MapEnumFunctions.isMapUnderwater(engine._currentLoadedMapId))
-                SetUnderwaterFog();
+                setUnderwaterFog();
 
             return new InitializeResult(true, respawned);
         }
@@ -908,7 +910,7 @@ public class OutdoorLocation {
     }
 
     //----- (004892E6) --------------------------------------------------------
-    public void UpdateSunlightVectors() {
+    public void updateSunlightVectors() {
         if (pParty.uCurrentHour >= 5 && pParty.uCurrentHour < 21) {
             int minutes = pParty.uCurrentMinute + 60 * (pParty.uCurrentHour - 5);
 
@@ -922,12 +924,12 @@ public class OutdoorLocation {
     }
 
     //----- (004893C1) --------------------------------------------------------
-    public void UpdateFog() {
-        fFogDensity = (float) GetFogDensityByTime();
+    public void updateFog() {
+        fFogDensity = (float) getFogDensityByTime();
     }
 
     public int getNumFoodRequiredToRestInCurrentPos(Vec3f pos) {
-        ODMFloorLevel floor = ODM_GetFloorLevel(pos);
+        ODMFloorLevel floor = odmGetFloorLevel(pos);
         if (pParty.isAirborne() || floor.faceId() != -1 || floor.onWater())
             return 2;
 
@@ -935,7 +937,7 @@ public class OutdoorLocation {
     }
 
     //----- (00489487) --------------------------------------------------------
-    public void SetFog() {
+    public void setFog() {
         MapId map_id = engine._currentLoadedMapId;
         if (map_id == MAP_INVALID || map_id == MAP_CELESTE || map_id == MAP_PIT || map_id.value() > MAP_SHOALS.value())
             return;
@@ -961,27 +963,27 @@ public class OutdoorLocation {
         }
 
         if (MapEnumFunctions.isMapUnderwater(map_id))
-            SetUnderwaterFog();
+            setUnderwaterFog();
     }
 
     //----- (00464851) --------------------------------------------------------
-    public void SetUnderwaterFog() {
+    public void setUnderwaterFog() {
         weather.fogWeakDistance = 50;
         weather.fogStrongDistance = 2000;
         // day_fogrange_3 = 25000;
     }
 
     //----- (00441CFF) --------------------------------------------------------
-    public void Draw() {
-        pOutdoor.ExecDraw();
+    public void draw() {
+        pOutdoor.execDraw();
 
-        engine.DrawParticles();
+        engine.drawParticles();
         // Weather is drawn once a frame by Engine::DrawGUI, a second call doubles the snow speed.
-        trail_particle_generator.UpdateParticles();
+        trail_particle_generator.updateParticles();
     }
 
     //----- (00436A40) --------------------------------------------------------
-    public double GetPolygonMaxZ(RenderVertexSoft[] pVertex, int unumverts) {
+    public double getPolygonMaxZ(RenderVertexSoft[] pVertex, int unumverts) {
         float result = Float.MIN_VALUE;
         for (int i = 0; i < unumverts; i++) {
             if (pVertex[i].vWorldPosition.z() > result)
@@ -991,7 +993,7 @@ public class OutdoorLocation {
     }
 
     //----- (00436A6D) --------------------------------------------------------
-    public double GetPolygonMinZ(RenderVertexSoft[] pVertices, int unumverts) {
+    public double getPolygonMinZ(RenderVertexSoft[] pVertices, int unumverts) {
         float result = Float.MAX_VALUE;
         for (int i = 0; i < unumverts; i++) {
             if (pVertices[i].vWorldPosition.z() < result)
@@ -1001,7 +1003,7 @@ public class OutdoorLocation {
     }
 
     //----- (0041F54A) --------------------------------------------------------
-    public static void LoadActualSkyFrame() {
+    public static void loadActualSkyFrame() {
         assets.evict(rest_ui_sky_frame_current);
 
         rest_ui_sky_frame_current = assets.getIcon(
@@ -1014,13 +1016,13 @@ public class OutdoorLocation {
     }
 
     //----- (0046BE0A) --------------------------------------------------------
-    public static void ODM_UpdateUserInputAndOther() {
-        ODM_ProcessPartyActions();
+    public static void odmUpdateUserInputAndOther() {
+        odmProcessPartyActions();
 
         if (pParty.pos.x() < -maxPartyAxisDistance || pParty.pos.x() > maxPartyAxisDistance ||
                 pParty.pos.y() < -maxPartyAxisDistance || pParty.pos.y() > maxPartyAxisDistance) {
             MapDestination destination = pOutdoor.getTravelDestination((int) pParty.pos.x(), (int) pParty.pos.y());
-            if (!engine.IsUnderwater() && (pParty.isAirborne() ||
+            if (!engine.isUnderwater() && (pParty.isAirborne() ||
                     pParty.uFlags.has(PartyFlag.PARTY_FLAG_STANDING_ON_WATER) ||
                     pParty.uFlags.has(PartyFlag.PARTY_FLAG_WATER_DAMAGE) ||
                     pParty.uFlags.has(PartyFlag.PARTY_FLAG_BURNING) || pParty.bFlying != 0) ||
@@ -1028,14 +1030,14 @@ public class OutdoorLocation {
                 pParty.pos = new Vec3f(Math.clamp(pParty.pos.x(), -maxPartyAxisDistance, maxPartyAxisDistance),
                         Math.clamp(pParty.pos.y(), -maxPartyAxisDistance, maxPartyAxisDistance), pParty.pos.z());
             } else {
-                pDialogueWindow = replace(pDialogueWindow, new GUIWindow_Travel()); // TravelUI_Load();
+                pDialogueWindow = replace(pDialogueWindow, new GUIWindowTravel()); // TravelUI_Load();
             }
         }
 
-        UpdateActors_ODM();
+        updateActorsOdm();
     }
 
-    public static ODMFloorLevel ODM_GetFloorLevel(Vec3f pos) {
+    public static ODMFloorLevel odmGetFloorLevel(Vec3f pos) {
         int[] current_Face_id = new int[20]; // dword_721110
         float[] odm_floor_level = new float[20];
         current_Face_id[0] = -1;
@@ -1053,7 +1055,7 @@ public class OutdoorLocation {
 
             for (int faceId : model.faces) {
                 BLVFace face = pOutdoor.faces.get(faceId);
-                if (face.Ethereal())
+                if (face.ethereal())
                     continue;
 
                 if (face.vertexIds.length == 0)
@@ -1066,7 +1068,7 @@ public class OutdoorLocation {
                 if (!face.boundingBox.containsXY(pos.x(), pos.y()))
                     continue;
 
-                if (!face.Contains(pos, model.index, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
+                if (!face.contains(pos, model.index, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
                     continue;
 
                 int floor_level;
@@ -1112,7 +1114,7 @@ public class OutdoorLocation {
         return new ODMFloorLevel(z, isOnWater, faceId);
     }
 
-    public static CeilingHeight GetCeilingHeight(int Party_X, int Party_Y, int Party_ZHeight) {
+    public static CeilingHeight getCeilingHeight(int Party_X, int Party_Y, int Party_ZHeight) {
         int[] face_indices = new int[20];
         int[] ceiling_height_level = new int[20];
         face_indices[0] = -1;
@@ -1126,7 +1128,7 @@ public class OutdoorLocation {
 
             for (int faceId : model.faces) {
                 BLVFace face = pOutdoor.faces.get(faceId);
-                if (face.Ethereal())
+                if (face.ethereal())
                     continue;
 
                 if (face.polygonType != PolygonType.POLYGON_Ceiling
@@ -1137,7 +1139,7 @@ public class OutdoorLocation {
                     continue;
 
                 Vec3f pos = new Vec3f(Party_X, Party_Y, 0);
-                if (!face.Contains(pos, model.index, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
+                if (!face.contains(pos, model.index, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
                     continue;
 
                 if (ceiling_count >= 20)
@@ -1178,7 +1180,7 @@ public class OutdoorLocation {
     }
 
     //----- (004706C6) --------------------------------------------------------
-    public static void UpdateActors_ODM() {
+    public static void updateActorsOdm() {
         if (engine.config.debug.NoActors.value())
             return; // uNumActors = 0;
 
@@ -1193,11 +1195,11 @@ public class OutdoorLocation {
             actor.sectorId = 0;
 
             boolean uIsFlying = actor.monsterInfo.flying;
-            if (!actor.CanAct())
+            if (!actor.canAct())
                 uIsFlying = false;
 
             boolean Slope_High = pOutdoor.pTerrain.isSlopeTooHighByPos(actor.pos);
-            ODMFloorLevel floor = ODM_GetFloorLevel(actor.pos);
+            ODMFloorLevel floor = odmGetFloorLevel(actor.pos);
             float Floor_Level = floor.z();
             boolean uIsOnWater = floor.onWater();
             boolean Actor_On_Terrain = floor.faceId() == -1;
@@ -1212,7 +1214,7 @@ public class OutdoorLocation {
                             if (engine.config.graphics.BloodSplats.value()) {
                                 float splatRadius =
                                         actor.radius * engine.config.graphics.BloodSplatsMultiplier.value();
-                                engine.decal_builder.AddBloodsplat(
+                                engine.decal_builder.addBloodsplat(
                                         new Vec3f(actor.pos.x(), actor.pos.y(), Floor_Level + 30), colorTable.Red,
                                         splatRadius);
                             }
@@ -1230,7 +1232,7 @@ public class OutdoorLocation {
             // MOVEMENT
             if (actor.currentActionAnimation == ActorAnimation.ANIM_Walking) {
                 int Actor_Speed = actor.moveSpeed;
-                if (actor.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).Active())
+                if (actor.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).active())
                     Actor_Speed = (int) (Actor_Speed * 0.5);
                 if (actor.aiState == AIState.Fleeing || actor.aiState == AIState.Pursuing)
                     Actor_Speed *= 2;
@@ -1262,7 +1264,7 @@ public class OutdoorLocation {
                 if (Slope_High && !uIsAboveFloor && Actor_On_Terrain) {
                     actor.pos = actor.pos.withZ(Floor_Level);
                     Vec3f Terrain_Norm = pOutdoor.pTerrain.normalByPos(actor.pos);
-                    int Gravity = GetGravityStrength();
+                    int Gravity = getGravityStrength();
 
                     // TODO(pskelton): common gravity code extract
                     actor.velocity = actor.velocity.withZ(
@@ -1274,21 +1276,21 @@ public class OutdoorLocation {
                 }
             } else {
                 actor.velocity = actor.velocity.withZ(
-                        actor.velocity.z() - gameTimer.dt().ticks() * GetGravityStrength());
+                        actor.velocity.z() - gameTimer.dt().ticks() * getGravityStrength());
             }
 
             // ARMAGEDDON PANIC
             // TODO(captainurist): the push is a fixed amount per frame for a fixed number of frames, so how far the
             // actors fly depends on the frame rate. Armageddon should give them an acceleration that's applied over
             // frame time.
-            if (pParty.armageddon_timer.isNonZero() && actor.CanBeDamaged() && pParty.armageddonForceCount > 0) {
+            if (pParty.armageddon_timer.isNonZero() && actor.canBeDamaged() && pParty.armageddonForceCount > 0) {
                 float dx = grng.random(100) - 50;
                 float dy = grng.random(100) - 50;
                 float dz = grng.random(100) - 20;
                 actor.velocity = actor.velocity.plus(new Vec3f(dx, dy, dz));
                 actor.aiState = AIState.InPain;
                 actor.yawAngle = (actor.yawAngle + grng.random(32) - 16) & 0xFFFF;
-                actor.UpdateAnimation();
+                actor.updateAnimation();
             }
 
             // TODO(pskelton): this cancels out the above - is this intended
@@ -1297,7 +1299,7 @@ public class OutdoorLocation {
                 actor.velocity = new Vec3f(0, 0, actor.velocity.z());
 
             // COLLISIONS
-            ProcessActorCollisionsODM(actor, uIsFlying);
+            processActorCollisionsODM(actor, uIsFlying);
 
             // WATER TILE CHECKING
             if (!Water_Walk)
@@ -1311,7 +1313,7 @@ public class OutdoorLocation {
         boolean tile2IsLand = !pOutdoor.pTerrain.isWaterByPos(actor.pos.plus(actor.velocity));
         if (!uIsFlying && tile1IsLand && !tile2IsLand) {
             // approaching water - turn away
-            if (actor.CanAct()) {
+            if (actor.canAct()) {
                 actor.yawAngle = (actor.yawAngle - 32) & 0xFFFF;
                 actor.currentActionTime = new Duration();
                 actor.currentActionLength = Duration.fromTicks(128);
@@ -1328,7 +1330,7 @@ public class OutdoorLocation {
                     tileTestLand = !pOutdoor.pTerrain.isWaterByGrid(new Vec2i(i, j));
                     if (tileTestLand) { // found land
                         Vec2i target = OutdoorTerrain.gridToWorld(new Vec2i(i, j));
-                        if (actor.CanAct()) { // head to land
+                        if (actor.canAct()) { // head to land
                             actor.yawAngle = TrigLUT.atan2((int) (target.x() - actor.pos.x()),
                                     (int) (target.y() - actor.pos.y()));
                             actor.currentActionTime = new Duration();
@@ -1350,24 +1352,24 @@ public class OutdoorLocation {
     }
 
     //----- (00473893) --------------------------------------------------------
-    public static void ODM_ProcessPartyActions() {
+    public static void odmProcessPartyActions() {
         boolean waterWalkActive = false;
         pParty.uFlags = pParty.uFlags.without(PartyFlag.PARTY_FLAG_STANDING_ON_WATER);
-        if (pParty.WaterWalkActive()) {
+        if (pParty.waterWalkActive()) {
             waterWalkActive = true;
             SpellBuff waterWalk = pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_WATER_WALK);
             if (!waterWalk.isGM && pParty.pCharacters[waterWalk.caster].mana <= 0)
                 waterWalkActive = false;
         }
 
-        ODMFloorLevel floor = ODM_GetFloorLevel(pParty.pos);
+        ODMFloorLevel floor = odmGetFloorLevel(pParty.pos);
         float floorZ = floor.z();
         int floorFaceId = floor.faceId();
         boolean partyIsOnWater = floor.onWater();
         boolean partyNotOnModel = floorFaceId == -1;
         int currentGroundLevel = (int) (floorZ + 1);
 
-        boolean partyHasFeatherFall = pParty.FeatherFallActive() ||
+        boolean partyHasFeatherFall = pParty.featherFallActive() ||
                 pParty.wearsItem(ItemId.ITEM_ARTIFACT_LADYS_ESCORT) ||
                 pParty.uFlags.has(PartyFlag.PARTY_FLAG_LANDING) || pParty.uFlags.has(PartyFlag.PARTY_FLAG_JUMPING);
         if (partyHasFeatherFall)
@@ -1379,7 +1381,7 @@ public class OutdoorLocation {
         int ceilingHeight = -1;
 
         if (pParty.bFlying != 0) {
-            CeilingHeight ceiling = GetCeilingHeight((int) pParty.pos.x(), (int) pParty.pos.y(),
+            CeilingHeight ceiling = getCeilingHeight((int) pParty.pos.x(), (int) pParty.pos.y(),
                     (int) (pParty.pos.z() + pParty.height));
             ceilingHeight = ceiling.height();
             ceilingFaceID = ceiling.faceId();
@@ -1398,7 +1400,7 @@ public class OutdoorLocation {
         boolean partyCloseToGround = pParty.pos.z() - currentGroundLevel <= 32;
 
         // check if we should be flying
-        if (!engine.IsUnderwater() && !pParty.FlyActive()) {
+        if (!engine.isUnderwater() && !pParty.flyActive()) {
             pParty.bFlying = 0;
             pParty.uFlags = pParty.uFlags.without(PartyFlag.PARTY_FLAG_LANDING);
         }
@@ -1436,9 +1438,9 @@ public class OutdoorLocation {
         long dturn = gameTimer.dt().ticks() * pParty._yawRotationSpeed * TrigTableLookup.uIntegerPi / 180 /
                 Duration.TICKS_PER_REALTIME_SECOND;
         while (pPartyActionQueue.uNumActions != 0) {
-            switch (pPartyActionQueue.Next()) {
+            switch (pPartyActionQueue.next()) {
                 case PARTY_FlyUp -> {
-                    if (!pParty.FlyActive() && !engine.IsUnderwater())
+                    if (!pParty.flyActive() && !engine.isUnderwater())
                         break;
 
                     pParty.bFlying = 0;
@@ -1567,7 +1569,7 @@ public class OutdoorLocation {
 
         // Behaviour divergence from vanilla - now treat landing process as flying down for consistency
         if (pParty.uFlags.has(PartyFlag.PARTY_FLAG_LANDING) || flyDown) {
-            if (pParty.FlyActive() || engine.IsUnderwater()) {
+            if (pParty.flyActive() || engine.isUnderwater()) {
                 pParty.bFlying = 0;
                 if (canKeepFlying()) {
                     partyOldFlightZ = (int) pParty.pos.z();
@@ -1611,7 +1613,7 @@ public class OutdoorLocation {
 
         if (partyNotTouchingFloor && pParty.bFlying == 0) { // add gravity
             partyInputSpeed = partyInputSpeed.withZ(
-                    partyInputSpeed.z() + -2.0f * gameTimer.dt().ticks() * GetGravityStrength());
+                    partyInputSpeed.z() + -2.0f * gameTimer.dt().ticks() * getGravityStrength());
         } else if (!partyNotTouchingFloor) {
             if (floorFaceId == -1) {
                 // rolling down the hill
@@ -1622,7 +1624,7 @@ public class OutdoorLocation {
                 if (partyAtHighSlope) {
                     Vec3f v98 = pOutdoor.pTerrain.normalByPos(partyNewPos);
                     partyInputSpeed = partyInputSpeed.withZ(
-                            partyInputSpeed.z() + (8 * -(gameTimer.dt().ticks() * GetGravityStrength())));
+                            partyInputSpeed.z() + (8 * -(gameTimer.dt().ticks() * getGravityStrength())));
                     float dotp = Math.abs(partyInputSpeed.dot(v98));
                     partyInputSpeed = partyInputSpeed.plus(v98.times(dotp));
                 }
@@ -1630,16 +1632,16 @@ public class OutdoorLocation {
         }
 
         if (partyNotTouchingFloor) {
-            if (!engine.IsUnderwater() && partyInputSpeed.z() <= 0) {
+            if (!engine.isUnderwater() && partyInputSpeed.z() <= 0) {
                 if (partyInputSpeed.z() < -500 && pParty.bFlying == 0 &&
                         pParty.pos.z() - currentGroundLevel > 1000 &&
-                        !pParty.FeatherFallActive() &&
+                        !pParty.featherFallActive() &&
                         !(pParty.uFlags.has(PartyFlag.PARTY_FLAG_LANDING) ||
                                 pParty.uFlags.has(PartyFlag.PARTY_FLAG_JUMPING))) { // falling scream
                     for (OeCharacter character : pParty.pCharacters)
                         if (!character.wearsEnchantedItem(ItemEnchantment.ITEM_ENCHANTMENT_OF_FEATHER_FALLING) &&
                                 !character.wearsItem(ItemId.ITEM_ARTIFACT_HERMES_SANDALS) &&
-                                character.CanAct())
+                                character.canAct())
                             character.playReaction(SpeechId.SPEECH_FALLING);
                 }
             }
@@ -1653,11 +1655,11 @@ public class OutdoorLocation {
         float savedZSpeed = partyInputSpeed.z();
         // horizontal
         partyInputSpeed = partyInputSpeed.withZ(0);
-        Collisions.PartyCollisionResultODM collision = ProcessPartyCollisionsODM(partyNewPos, partyInputSpeed,
+        Collisions.PartyCollisionResultODM collision = processPartyCollisionsODM(partyNewPos, partyInputSpeed,
                 floorFaceId, partyNotOnModel, partyHasHitModel, triggerID);
         // vertical - only when horizonal motion hasnt caused height gain
         if (collision.partyNewPos().z() <= pParty.pos.z()) {
-            collision = ProcessPartyCollisionsODM(collision.partyNewPos(), new Vec3f(0, 0, savedZSpeed),
+            collision = processPartyCollisionsODM(collision.partyNewPos(), new Vec3f(0, 0, savedZSpeed),
                     collision.floorFaceId(), collision.partyNotOnModel(), collision.partyHasHitModel(),
                     collision.triggerID());
         }
@@ -1749,7 +1751,7 @@ public class OutdoorLocation {
         }
 
         // new ground level
-        ODMFloorLevel newFloor = ODM_GetFloorLevel(partyNewPos);
+        ODMFloorLevel newFloor = odmGetFloorLevel(partyNewPos);
         partyIsOnWater = newFloor.onWater();
         floorFaceId = newFloor.faceId();
         float newGroundLevel = newFloor.z() + 1;
@@ -1777,7 +1779,7 @@ public class OutdoorLocation {
                     pParty.pos = pParty.pos.withZ(newGroundLevel);
                 if (pParty.uFallStartZ - partyNewPos.z() > 512 && !partyHasFeatherFall &&
                         (partyNewPos.z() <= newGroundLevel || partyHasHitModel) &&
-                        !engine.IsUnderwater()) {
+                        !engine.isUnderwater()) {
                     if (pParty.uFlags.has(PartyFlag.PARTY_FLAG_LANDING) ||
                             pParty.uFlags.has(PartyFlag.PARTY_FLAG_JUMPING)) {
                         clearLandingAndJumping();
@@ -1813,7 +1815,7 @@ public class OutdoorLocation {
                     // - stop sound if delta < 8
                     if (!partyNotTouchingFloor || partyCloseToGround) {
                         boolean isModelWalk = !partyNotOnModel && pParty.floor_face_id != -1 &&
-                                pOutdoor.faces.get(pParty.floor_face_id).Visible();
+                                pOutdoor.faces.get(pParty.floor_face_id).visible();
                         SoundId sound = SoundId.SOUND_Invalid;
                         if (partyIsRunning) {
                             if (walkDelta >= 4) {
@@ -1844,7 +1846,7 @@ public class OutdoorLocation {
     }
 
     private static boolean canKeepFlying() {
-        if (engine.IsUnderwater())
+        if (engine.isUnderwater())
             return true;
         SpellBuff fly = pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_FLY);
         return fly.isGM || pParty.pCharacters[fly.caster].mana > 0 || engine.config.debug.AllMagic.value();
@@ -1880,15 +1882,15 @@ public class OutdoorLocation {
      * @offset 0x4610AA
      */
     public static void loadAndPrepareODM(MapId mapid, boolean bLoading) {
-        pGameLoadingUI_ProgressBar.Reset(8);
+        pGameLoadingUI_ProgressBar.reset(8);
         uCurrentlyLoadedLevelType = LevelType.LEVEL_OUTDOOR;
 
         loadAndPrepareODMInternal(mapid);
         if (!bLoading)
             engine._pendingTransition.resolvePlacement().ifPresent(PartyPlacement::placeParty);
 
-        viewparams._443365();
-        AudioPlayer.PlayLevelMusic();
+        viewparams.fn443365();
+        AudioPlayer.playLevelMusic();
 
         // level decoration sound
         for (int decorIdx : decorationsWithSound) {
@@ -1906,44 +1908,44 @@ public class OutdoorLocation {
         assert MapEnumFunctions.isMapOutdoor(mapid);
 
         pWeather.bRenderSnow = false;
-        GetAlertStatus(); // Result unused.
+        getAlertStatus(); // Result unused.
         pParty._delayedReactionTimer = new Duration();
         MapData mapData = pMapTable.pInfos.get(mapid);
 
         pOutdoor.weather.flags = pOutdoor.weather.flags.without(MapWeatherFlag.MAP_WEATHER_FOGGY);
-        boolean outdoor_was_respawned = pOutdoor.Initialize(mapData.fileName,
-                (int) (pParty.GetPlayingTime().toDays() + 1), (int) mapData.respawnIntervalDays).respawned();
+        boolean outdoor_was_respawned = pOutdoor.initialize(mapData.fileName,
+                pParty.getPlayingTime().toDays() + 1, (int) mapData.respawnIntervalDays).respawned();
 
         if (!engineFlags.has(EngineFlag.ENGINE_LOADING_SAVEGAME)) {
-            Actor.InitializeActors();
-            SpriteObject.InitializeSpriteObjects();
+            Actor.initializeActors();
+            SpriteObject.initializeSpriteObjects();
         }
         engineFlags = engineFlags.without(EngineFlag.ENGINE_LOADING_SAVEGAME);
 
         if (outdoor_was_respawned) {
             for (SpawnPoint spawn : pOutdoor.pSpawnPoints) {
                 if (spawn.type == ObjectType.OBJECT_Actor) {
-                    Actor.SpawnEncounter(mapData, spawn);
+                    Actor.spawnEncounter(mapData, spawn);
                 } else {
-                    IndoorLocation.SpawnRandomTreasure(mapData, spawn);
+                    IndoorLocation.spawnRandomTreasure(mapData, spawn);
                 }
             }
-            LevelDecoration.RespawnGlobalDecorations();
+            LevelDecoration.respawnGlobalDecorations();
         }
-        pOutdoor.PrepareDecorations();
+        pOutdoor.prepareDecorations();
         SpriteObject.arrangeSpriteObjects();
-        pGameLoadingUI_ProgressBar.Progress();
-        pOutdoor.InitalizeActors(mapid);
-        pWeather.Initialize();
+        pGameLoadingUI_ProgressBar.progress();
+        pOutdoor.initalizeActors(mapid);
+        pWeather.initialize();
         pCamera3D._viewYaw = pParty._viewYaw;
         pCamera3D._viewPitch = pParty._viewPitch;
-        pOutdoor.UpdateSunlightVectors();
+        pOutdoor.updateSunlightVectors();
     }
 
-    public static Color GetLevelFogColor() {
+    public static Color getLevelFogColor() {
         assert uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR;
 
-        if (engine.IsUnderwater())
+        if (engine.isUnderwater())
             return colorTable.Eucalyptus;
 
         if (pOutdoor.weather.flags.has(MapWeatherFlag.MAP_WEATHER_FOGGY)) {

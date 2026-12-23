@@ -24,7 +24,7 @@ import org.jenroth.utility.system.OePath;
 @SuppressWarnings("try") // Scoped test files only need to exist while the block runs.
 class NativeFileSystemTest {
     @Test
-    void LsRoot() {
+    void lsRoot() {
         // Make sure passing empty paths works as intended.
         try (ScopedTestFile tmp = new ScopedTestFile("1.txt", "")) {
             NativeFileSystem fs1 = new NativeFileSystem(Fs.cwd());
@@ -40,7 +40,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void LsFile() {
+    void lsFile() {
         // Make sure ls() throws when called on a file.
         try (ScopedTestFile tmp = new ScopedTestFile("1.txt", "")) {
             NativeFileSystem fs = new NativeFileSystem(Fs.cwd());
@@ -50,7 +50,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void LsNonExistent() {
+    void lsNonExistent() {
         // Make sure ls() throws when called on a folder that doesn't exist.
         NativeFileSystem fs = new NativeFileSystem(Fs.cwd());
         FileSystemException e = assertThrows(FileSystemException.class, () -> fs.ls("this_dir_doesnt_exist"));
@@ -58,7 +58,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void ExistsRoot() {
+    void existsRoot() {
         // Make sure exists("") works as intented.
         NativeFileSystem fs1 = new NativeFileSystem(Fs.cwd());
         assertTrue(fs1.exists(""));
@@ -73,7 +73,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void StatRoot() {
+    void statRoot() {
         // Make sure stat("") works as intented.
         NativeFileSystem fs1 = new NativeFileSystem(Fs.cwd());
         assertEquals(FileType.FILE_DIRECTORY, fs1.stat("").type());
@@ -88,7 +88,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void ReadRootAsFile() {
+    void readRootAsFile() {
         // Root is always assumed to be a dir, we can't read it as a file even if it IS a file.
         try (ScopedTestFile tmp = new ScopedTestFile("1.txt", "")) {
             NativeFileSystem fs = new NativeFileSystem("1.txt");
@@ -97,14 +97,14 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void WriteRootAsFile() {
+    void writeRootAsFile() {
         // Root is always assumed to be a dir, we can't write it as a file if it doesn't exist.
         NativeFileSystem fs = new NativeFileSystem("1.txt");
         assertThrows(RuntimeException.class, () -> fs.write("", new Blob()));
     }
 
     @Test
-    void WriteCreatesDirs() {
+    void writeCreatesDirs() {
         // Writing creates the missing directories, the root included.
         try (ScopedTestFolder dir = new ScopedTestFolder("tmp_dfs_dir")) {
             NativeFileSystem fs = new NativeFileSystem("tmp_dfs_dir/root");
@@ -120,7 +120,7 @@ class NativeFileSystemTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void LsHidesBackslashNames() {
+    void lsHidesBackslashNames() {
         // A backslash is an ordinary character in a POSIX file name, but a separator in a FileSystem path.
         try (ScopedTestFolder dir = new ScopedTestFolder("tmp_dfs_backslash");
              ScopedTestFile tmp = new ScopedTestFile("tmp_dfs_backslash/a\\b.txt", "")) {
@@ -130,7 +130,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void DisplayPathSymmetry() {
+    void displayPathSymmetry() {
         try (ScopedTestFile tmp = new ScopedTestFile("1.txt", "")) {
             NativeFileSystem fs = new NativeFileSystem(Fs.cwd());
             Blob blob = fs.read("1.txt");
@@ -143,7 +143,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void DotDotStaysInside() {
+    void dotDotStaysInside() {
         // ".." stops at the root, so "../1.txt" and "../2.txt" are read and written inside "a", not next to it.
         try (ScopedTestFolder tmp = new ScopedTestFolder("tmp_dfs_dotdot");
              ScopedTestFolder tmp2 = new ScopedTestFolder("tmp_dfs_dotdot/a");
@@ -160,7 +160,7 @@ class NativeFileSystemTest {
     }
 
     @Test
-    void DisplayPathOfRoot() {
+    void displayPathOfRoot() {
         // The root displays as the root directory itself, with no trailing separator.
         NativeFileSystem fs = new NativeFileSystem(Fs.cwd());
 

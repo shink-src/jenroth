@@ -12,15 +12,15 @@ public enum ArenaLevel implements IntEnum {
     public static final ArenaLevel ARENA_LEVEL_FIRST_VALID = ARENA_LEVEL_PAGE;
     public static final ArenaLevel ARENA_LEVEL_LAST_VALID = ARENA_LEVEL_LORD;
 
-    private final int _value;
+    private final int value;
 
     ArenaLevel(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ArenaLevel of(int value) {

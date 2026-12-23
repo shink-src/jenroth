@@ -25,20 +25,20 @@ import org.jenroth.engine.tables.ItemTable;
 import org.jenroth.engine.tables.NPCStats;
 
 class PriceCalculatorTest {
-    private Party _savedParty;
-    private OutdoorLocation _savedOutdoor;
-    private LevelType _savedLevelType;
+    private Party savedParty;
+    private OutdoorLocation savedOutdoor;
+    private LevelType savedLevelType;
     private OeCharacter character;
 
     @BeforeEach
     void setUp() {
         Engine.engine = new Engine(new GameConfig());
-        _savedParty = Party.pParty;
+        savedParty = Party.pParty;
         Party.pParty = new Party();
         NPCStats.pNPCStats = new NPCStats();
         ItemTable.pItemTable = new ItemTable();
-        _savedOutdoor = OutdoorLocation.pOutdoor;
-        _savedLevelType = LocationFunctions.uCurrentlyLoadedLevelType;
+        savedOutdoor = OutdoorLocation.pOutdoor;
+        savedLevelType = LocationFunctions.uCurrentlyLoadedLevelType;
         OutdoorLocation.pOutdoor = new OutdoorLocation();
         LocationFunctions.uCurrentlyLoadedLevelType = LevelType.LEVEL_OUTDOOR;
         character = pParty.pCharacters[0];
@@ -46,11 +46,11 @@ class PriceCalculatorTest {
 
     @AfterEach
     void tearDown() {
-        LocationFunctions.uCurrentlyLoadedLevelType = _savedLevelType;
-        OutdoorLocation.pOutdoor = _savedOutdoor;
+        LocationFunctions.uCurrentlyLoadedLevelType = savedLevelType;
+        OutdoorLocation.pOutdoor = savedOutdoor;
         ItemTable.pItemTable = null;
         NPCStats.pNPCStats = null;
-        Party.pParty = _savedParty;
+        Party.pParty = savedParty;
         Engine.engine = null;
     }
 
@@ -75,17 +75,17 @@ class PriceCalculatorTest {
         assertEquals(100, PriceCalculator.itemSellingPriceForPlayer(character, sword, 2.0f));
         assertEquals(100, PriceCalculator.itemBuyingPriceForPlayer(character, 100, 2.0f));
 
-        sword.SetBroken();
+        sword.setBroken();
         assertEquals(1, PriceCalculator.itemSellingPriceForPlayer(character, sword, 2.0f));
     }
 
     @Test
     void templeChargesByHowLongTheConditionLasted() {
         pParty.playing_time = Time.fromHours(1);
-        character.conditions.set(CONDITION_PETRIFIED, pParty.GetPlayingTime());
+        character.conditions.set(CONDITION_PETRIFIED, pParty.getPlayingTime());
         assertEquals(5 * 3, PriceCalculator.templeHealingCostForPlayer(character, 3.0f));
 
-        character.conditions.set(CONDITION_ERADICATED, pParty.GetPlayingTime());
+        character.conditions.set(CONDITION_ERADICATED, pParty.getPlayingTime());
         pParty.playing_time = pParty.playing_time.plus(Duration.fromDays(3));
         assertEquals(10 * 4 * 3, PriceCalculator.templeHealingCostForPlayer(character, 3.0f));
     }

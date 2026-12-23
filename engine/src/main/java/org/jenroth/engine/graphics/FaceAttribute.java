@@ -80,15 +80,15 @@ public enum FaceAttribute implements IntEnum {
                 .add(FACE_IsPicked, "HasData") // TODO(captainurist): the two names disagree, find out which one is right.
                 .register();
 
-    private final int _value;
+    private final int value;
 
     FaceAttribute(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static FaceAttribute of(int value) {

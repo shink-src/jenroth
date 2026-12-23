@@ -18,7 +18,7 @@ public class BloodsplatContainer {
     }
 
     //----- (0043B6EF) --------------------------------------------------------
-    public void AddBloodsplat(Vec3f pos, float radius, Color color) {
+    public void addBloodsplat(Vec3f pos, float radius, Color color) {
         // this adds to store of bloodsplats to apply
         Bloodsplat splat = pBloodsplats_to_apply[uNumBloodsplats];
         splat.pos = pos;

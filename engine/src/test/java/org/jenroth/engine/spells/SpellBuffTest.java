@@ -12,26 +12,26 @@ class SpellBuffTest {
     @Test
     void shorterBuffDoesNotReplaceLongerOne() {
         SpellBuff buff = new SpellBuff();
-        assertFalse(buff.Active());
+        assertFalse(buff.active());
 
-        assertTrue(buff.Apply(Time.fromHours(2), Mastery.MASTERY_NOVICE, 1, 0, 0));
-        assertFalse(buff.Apply(Time.fromHours(1), Mastery.MASTERY_EXPERT, 2, 0, 1));
+        assertTrue(buff.apply(Time.fromHours(2), Mastery.MASTERY_NOVICE, 1, 0, 0));
+        assertFalse(buff.apply(Time.fromHours(1), Mastery.MASTERY_EXPERT, 2, 0, 1));
         assertEquals(1, buff.power);
-        assertTrue(buff.Apply(Time.fromHours(2), Mastery.MASTERY_EXPERT, 3, 0, 1));
+        assertTrue(buff.apply(Time.fromHours(2), Mastery.MASTERY_EXPERT, 3, 0, 1));
         assertEquals(3, buff.power);
     }
 
     @Test
     void expiredBuffStaysActiveUntilReset() {
         SpellBuff buff = new SpellBuff();
-        buff.Apply(Time.fromHours(1), Mastery.MASTERY_NOVICE, 1, 0, -1);
+        buff.apply(Time.fromHours(1), Mastery.MASTERY_NOVICE, 1, 0, -1);
 
         assertFalse(buff.isExpired(Time.fromHours(1)));
         assertTrue(buff.isExpired(Time.fromHours(2)));
-        assertTrue(buff.Active());
+        assertTrue(buff.active());
 
-        buff.Reset();
-        assertFalse(buff.Active());
+        buff.reset();
+        assertFalse(buff.active());
         assertFalse(buff.isExpired(Time.fromHours(2)));
     }
 }

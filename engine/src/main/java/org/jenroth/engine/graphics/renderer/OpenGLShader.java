@@ -15,13 +15,9 @@ import static org.jenroth.engine.graphics.renderer.Gl.glGetUniformLocation;
 import static org.jenroth.engine.graphics.renderer.Gl.glIsShader;
 import static org.jenroth.engine.graphics.renderer.Gl.glLinkProgram;
 import static org.jenroth.engine.graphics.renderer.Gl.glShaderSource;
-import static org.jenroth.engine.graphics.renderer.Gl.glUniform1f;
-import static org.jenroth.engine.graphics.renderer.Gl.glUniform1i;
-import static org.jenroth.engine.graphics.renderer.Gl.glUniform3f;
-import static org.jenroth.engine.graphics.renderer.Gl.glUniformMatrix4fv;
 import static org.jenroth.engine.graphics.renderer.Gl.glUseProgram;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmError;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -37,11 +33,11 @@ import org.jenroth.utility.string.Format;
  * <p>Code derived from: https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/shader.h
  */
 public final class OpenGLShader implements AutoCloseable {
-    private int _id = 0;
-    private String _paths = "";
+    private int id = 0;
+    private String paths = "";
 
     public boolean isValid() {
-        return _id != 0;
+        return id != 0;
     }
 
     /**
@@ -75,23 +71,23 @@ public final class OpenGLShader implements AutoCloseable {
 
         String errors = compileErrors(result);
         if (!errors.isEmpty()) {
-            MM_ERROR("Could not link shader program '{}+{}':\n{}", vertSource.displayPath(), fragSource.displayPath(),
+            mmError("Could not link shader program '{}+{}':\n{}", vertSource.displayPath(), fragSource.displayPath(),
                     errors);
             glDeleteProgram(result);
             return false;
         }
 
-        _id = result;
-        _paths = Format.format("{}+{}", vertSource.displayPath(), fragSource.displayPath());
+        id = result;
+        paths = Format.format("{}+{}", vertSource.displayPath(), fragSource.displayPath());
         return true;
     }
 
     public void release() {
-        if (_id == 0)
+        if (id == 0)
             return;
 
-        glDeleteProgram(_id);
-        _id = 0;
+        glDeleteProgram(id);
+        id = 0;
     }
 
     @Override
@@ -102,9 +98,9 @@ public final class OpenGLShader implements AutoCloseable {
     public int uniformLocation(String name) {
         assert isValid();
 
-        int location = glGetUniformLocation(_id, name);
+        int location = glGetUniformLocation(id, name);
         if (location == -1)
-            MM_ERROR("Uniform '{}' not found in shader program '{}'", name, _paths);
+            mmError("Uniform '{}' not found in shader program '{}'", name, paths);
         return location;
     }
 
@@ -113,7 +109,7 @@ public final class OpenGLShader implements AutoCloseable {
     public void use() {
         assert isValid();
 
-        glUseProgram(_id);
+        glUseProgram(id);
     }
 
     public void unuse() {
@@ -152,7 +148,7 @@ public final class OpenGLShader implements AutoCloseable {
         try {
             preprocessedSource = preprocess(source, openGLES, pwd);
         } catch (RuntimeException e) {
-            MM_ERROR("Could not preprocess shader '{}': {}", source.displayPath(), e.getMessage());
+            mmError("Could not preprocess shader '{}': {}", source.displayPath(), e.getMessage());
             return 0;
         }
 
@@ -163,12 +159,12 @@ public final class OpenGLShader implements AutoCloseable {
 
         String errors = compileErrors(result);
         if (!errors.isEmpty()) {
-            MM_ERROR("Could not compile shader '{}':\n{}", source.displayPath(), errors);
+            mmError("Could not compile shader '{}':\n{}", source.displayPath(), errors);
             glDeleteShader(result);
             return 0;
         }
 
-        MM_INFO("Loaded shader '{}'.", source.displayPath());
+        mmInfo("Loaded shader '{}'.", source.displayPath());
         return result;
     }
 }

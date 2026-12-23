@@ -5,7 +5,7 @@ import org.jenroth.library.color.Color;
 /**
  * Colors for the up to four color channels of a font texture. Unused channels default to transparent black.
  *
- * @see Renderer#DrawTextNew
+ * @see Renderer#drawTextNew
  */
 public record TextColors(Color color0, Color color1, Color color2, Color color3) {
     public TextColors() {

@@ -55,9 +55,9 @@ import static org.jenroth.engine.graphics.OutdoorLocation.pOutdoor;
 import static org.jenroth.engine.graphics.Viewport.pViewport;
 import static org.jenroth.engine.graphics.Weather.pWeather;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_INFO;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmInfo;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -139,9 +139,9 @@ public class OpenGLRenderer extends BaseRenderer {
     private Sizei outputFramebuffer = new Sizei(0, 0);
     private static boolean OpenGLES = false;
 
-    private final FrameLimiter _frameLimiter = new FrameLimiter();
-    private ImGuiImplSdl3 _imguiPlatform;
-    private ImGuiImplGl3 _imguiRenderer;
+    private final FrameLimiter frameLimiter = new FrameLimiter();
+    private ImGuiImplSdl3 imguiPlatform;
+    private ImGuiImplGl3 imguiRenderer;
 
     // these are the view and projection matrices for submission to shaders
     private final Matrix4f projmat = new Matrix4f();
@@ -160,8 +160,8 @@ public class OpenGLRenderer extends BaseRenderer {
     private final OpenGLShader forcepershader = new OpenGLShader();
 
     // terrain shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.ShaderVertex> _terrainBuffer = new OpenGLVertexBuffer<>();
-    private OpenGLShaderParams.ShaderVertex[] _terrainVertices;
+    private final OpenGLVertexBuffer<OpenGLShaderParams.ShaderVertex> terrainBuffer = new OpenGLVertexBuffer<>();
+    private OpenGLShaderParams.ShaderVertex[] terrainVertices;
     // all terrain textures are square
     private final int[] terraintextures = new int[8];
     private final int[] numterraintexloaded = new int[8];
@@ -169,8 +169,8 @@ public class OpenGLRenderer extends BaseRenderer {
     private final Map<String, Integer> terraintexmap = new TreeMap<>();
 
     // outside building shader
-    private final List<OpenGLVertexBuffer<OpenGLShaderParams.ShaderVertex>> _outbuildBuffers = bufferList(16);
-    private final List<List<OpenGLShaderParams.ShaderVertex>> _outbuildVertices = vertexLists(16);
+    private final List<OpenGLVertexBuffer<OpenGLShaderParams.ShaderVertex>> outbuildBuffers = bufferList(16);
+    private final List<List<OpenGLShaderParams.ShaderVertex>> outbuildVertices = vertexLists(16);
     private final int[] outbuildtextures = new int[16];
     private final int[] numoutbuildtexloaded = new int[16];
     private final int[] outbuildtexturewidths = new int[16];
@@ -178,8 +178,8 @@ public class OpenGLRenderer extends BaseRenderer {
     private final Map<String, Integer> outbuildtexmap = new TreeMap<>();
 
     // indoors bsp shader
-    private final List<OpenGLVertexBuffer<OpenGLShaderParams.ShaderVertex>> _bspBuffers = bufferList(16);
-    private final List<List<OpenGLShaderParams.ShaderVertex>> _bspVertices = vertexLists(16);
+    private final List<OpenGLVertexBuffer<OpenGLShaderParams.ShaderVertex>> bspBuffers = bufferList(16);
+    private final List<List<OpenGLShaderParams.ShaderVertex>> bspVertices = vertexLists(16);
     private final int[] bsptextures = new int[16];
     private final int[] bsptexloaded = new int[16];
     private final int[] bsptexturewidths = new int[16];
@@ -189,37 +189,37 @@ public class OpenGLRenderer extends BaseRenderer {
     // TODO(captainurist): reserve the buffers here, then adjust the flush checks to use reserved size?
 
     // line shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.LineVertex> _lineBuffer = new OpenGLVertexBuffer<>();
-    private final List<OpenGLShaderParams.LineVertex> _lineVertices = new ArrayList<>();
+    private final OpenGLVertexBuffer<OpenGLShaderParams.LineVertex> lineBuffer = new OpenGLVertexBuffer<>();
+    private final List<OpenGLShaderParams.LineVertex> lineVertices = new ArrayList<>();
 
     // forced perspective shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.ForcePerVertex> _forcePerBuffer = new OpenGLVertexBuffer<>();
-    private final List<OpenGLShaderParams.ForcePerVertex> _forcePerVertices = new ArrayList<>();
+    private final OpenGLVertexBuffer<OpenGLShaderParams.ForcePerVertex> forcePerBuffer = new OpenGLVertexBuffer<>();
+    private final List<OpenGLShaderParams.ForcePerVertex> forcePerVertices = new ArrayList<>();
 
     // two d shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.TwoDVertex> _twodBuffer = new OpenGLVertexBuffer<>();
-    private final List<OpenGLShaderParams.TwoDVertex> _twodVertices = new ArrayList<>();
+    private final OpenGLVertexBuffer<OpenGLShaderParams.TwoDVertex> twodBuffer = new OpenGLVertexBuffer<>();
+    private final List<OpenGLShaderParams.TwoDVertex> twodVertices = new ArrayList<>();
 
     // text shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.TextVertex> _textBuffer = new OpenGLVertexBuffer<>();
-    private final List<OpenGLShaderParams.TextVertex> _textVertices = new ArrayList<>();
-    private int _textTexture = 0;
-    private Sizei _textAtlasSize = new Sizei(0, 0);
+    private final OpenGLVertexBuffer<OpenGLShaderParams.TextVertex> textBuffer = new OpenGLVertexBuffer<>();
+    private final List<OpenGLShaderParams.TextVertex> textVertices = new ArrayList<>();
+    private int textTexture = 0;
+    private Sizei textAtlasSize = new Sizei(0, 0);
 
     // billboards shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.BillboardVertex> _billboardBuffer = new OpenGLVertexBuffer<>();
-    private final List<OpenGLShaderParams.BillboardVertex> _billboardVertices = new ArrayList<>();
+    private final OpenGLVertexBuffer<OpenGLShaderParams.BillboardVertex> billboardBuffer = new OpenGLVertexBuffer<>();
+    private final List<OpenGLShaderParams.BillboardVertex> billboardVertices = new ArrayList<>();
     private int paltex2D = 0;
 
     // decal shader
-    private final OpenGLVertexBuffer<OpenGLShaderParams.DecalVertex> _decalBuffer = new OpenGLVertexBuffer<>();
-    private final List<OpenGLShaderParams.DecalVertex> _decalVertices = new ArrayList<>();
+    private final OpenGLVertexBuffer<OpenGLShaderParams.DecalVertex> decalBuffer = new OpenGLVertexBuffer<>();
+    private final List<OpenGLShaderParams.DecalVertex> decalVertices = new ArrayList<>();
 
     private final OpenGLShaderParams.FogUniforms fog = new OpenGLShaderParams.FogUniforms();
 
     private float gamma = 0;
 
-    private final List<Integer> _texturesForDeletion = new ArrayList<>();
+    private final List<Integer> texturesForDeletion = new ArrayList<>();
 
     public OpenGLRenderer(GameConfig config, DecalBuilder decal_builder, SpellFxRenderer spellfx, Vis vis) {
         super(config, decal_builder, spellfx, vis);
@@ -227,9 +227,9 @@ public class OpenGLRenderer extends BaseRenderer {
 
     @Override
     public void close() {
-        MM_INFO("RenderGl - Destructor");
+        mmInfo("RenderGl - Destructor");
         releaseSolidFillTexture();
-        _shutdownImGui();
+        shutdownImGui();
         releaseBuffersAndShaders();
         super.close();
     }
@@ -239,15 +239,15 @@ public class OpenGLRenderer extends BaseRenderer {
                 twodshader, billbshader, decalshader, forcepershader))
             shader.close();
 
-        for (OpenGLVertexBuffer<?> buffer : List.of(_terrainBuffer, _lineBuffer, _forcePerBuffer, _twodBuffer,
-                _textBuffer, _billboardBuffer, _decalBuffer))
+        for (OpenGLVertexBuffer<?> buffer : List.of(terrainBuffer, lineBuffer, forcePerBuffer, twodBuffer,
+                textBuffer, billboardBuffer, decalBuffer))
             buffer.close();
-        _outbuildBuffers.forEach(OpenGLVertexBuffer::close);
-        _bspBuffers.forEach(OpenGLVertexBuffer::close);
+        outbuildBuffers.forEach(OpenGLVertexBuffer::close);
+        bspBuffers.forEach(OpenGLVertexBuffer::close);
     }
 
     @Override
-    public RgbaImage ReadScreenPixels() {
+    public RgbaImage readScreenPixels() {
         int w = outputFramebuffer.w();
         int h = outputFramebuffer.h();
         boolean offscreen = !outputRender.equals(outputPresent);
@@ -267,7 +267,7 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void ClearTarget() {
+    public void clearTarget() {
         /* TODO(Gerark) Should we bind to the framebuffer before clearing?
         if (outputRender != outputPresent) {
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
@@ -280,23 +280,23 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void BeginLines2D() {
-        if (!_lineVertices.isEmpty())
-            MM_TRACE("BeginLines with points still stored in buffer");
+    public void beginLines2D() {
+        if (!lineVertices.isEmpty())
+            mmTrace("BeginLines with points still stored in buffer");
 
-        DrawTwodVerts();
+        drawTwodVerts();
 
-        if (!_lineBuffer.isValid())
-            _lineBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.LineVertex.LAYOUT);
+        if (!lineBuffer.isValid())
+            lineBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.LineVertex.LAYOUT);
     }
 
     @Override
-    public void EndLines2D() {
-        if (_lineVertices.isEmpty())
+    public void endLines2D() {
+        if (lineVertices.isEmpty())
             return;
 
-        _lineBuffer.update(_lineVertices);
-        _lineBuffer.bind();
+        lineBuffer.update(lineVertices);
+        lineBuffer.bind();
 
         lineshader.use();
 
@@ -305,31 +305,31 @@ public class OpenGLRenderer extends BaseRenderer {
         uniforms.view.set(viewmat);
         uniforms.submit(lineshader);
 
-        glDrawArrays(GL_LINES, 0, _lineVertices.size());
+        glDrawArrays(GL_LINES, 0, lineVertices.size());
         drawcalls++;
 
         lineshader.unuse();
         OpenGLVertexBuffer.unbind();
 
-        _lineVertices.clear();
+        lineVertices.clear();
         checkGlErrors("EndLines2D");
     }
 
     @Override
-    public void RasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor) {
-        _lineVertices.add(new OpenGLShaderParams.LineVertex(new Vec2f(a.x(), a.y()), acolor.toColorf()));
-        _lineVertices.add(new OpenGLShaderParams.LineVertex(new Vec2f(b.x(), b.y()), bcolor.toColorf()));
+    public void rasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor) {
+        lineVertices.add(new OpenGLShaderParams.LineVertex(new Vec2f(a.x(), a.y()), acolor.toColorf()));
+        lineVertices.add(new OpenGLShaderParams.LineVertex(new Vec2f(b.x(), b.y()), bcolor.toColorf()));
     }
 
     @Override
-    public void BeginScene3D() {
+    public void beginScene3D() {
         // Setup for 3D
 
         if (!outputRender.equals(outputPresent)) {
             bindRenderFramebuffer();
             checkGlFramebuffer("BeginScene3D");
         }
-        ResetUIClipRect();
+        resetUIClipRect();
 
         glDepthMask(true);
         glEnable(GL_DEPTH_TEST);
@@ -340,12 +340,12 @@ public class OpenGLRenderer extends BaseRenderer {
 
         uNumBillboardsToDrawD3D = 0; // moved from drawbillboards - cant reset this until mouse picking finished
 
-        SetFogParametersGL();
+        setFogParametersGL();
         gamma = 0.6f + 0.1f * config.graphics.Gamma.value();
     }
 
     @Override
-    public void DrawProjectile(float srcX, float srcY, float srcworldview, float srcfovoworldview,
+    public void drawProjectile(float srcX, float srcY, float srcworldview, float srcfovoworldview,
             float dstX, float dstY, float dstworldview, float dstfovoworldview,
             GraphicsImage texture) {
         // billboards projectile - lightning bolt
@@ -402,7 +402,7 @@ public class OpenGLRenderer extends BaseRenderer {
         }
 
         // TODO(pskelton): do these need batching?
-        DrawForcePerVerts();
+        drawForcePerVerts();
 
         glDisable(GL_BLEND);
         glBlendFunc(GL_ONE, GL_ZERO);
@@ -412,7 +412,7 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void ScreenFade(Color color, float t) {
+    public void screenFade(Color color, float t) {
         Colorf base = color.toColorf();
         Colorf cf = new Colorf(base.r(), base.g(), base.b(), Math.clamp(t, 0.0f, 1.0f));
 
@@ -435,9 +435,9 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void DrawImage(GraphicsImage img, Recti rect, int paletteid, Color uColor32) {
+    public void drawImage(GraphicsImage img, Recti rect, int paletteid, Color uColor32) {
         if (img == null) {
-            MM_TRACE("Null img passed to DrawImage");
+            mmTrace("Null img passed to DrawImage");
             return;
         }
 
@@ -482,7 +482,7 @@ public class OpenGLRenderer extends BaseRenderer {
     // TODO(pskelton): sort this - forcing the draw is slow
     // TODO(pskelton): stencil masking with opacity would be a better way to do this
     @Override
-    public void BlendTextures(int x, int y, GraphicsImage imgin, GraphicsImage imgblend, int time, int start_opacity,
+    public void blendTextures(int x, int y, GraphicsImage imgin, GraphicsImage imgblend, int time, int start_opacity,
             int end_opacity) {
         // thrown together as a crude estimate of the enchaintg effects
         // leaves gap where it shouldnt on dark pixels currently
@@ -492,9 +492,9 @@ public class OpenGLRenderer extends BaseRenderer {
             RgbaImage dstImage = blendEnchantmentMask(imgin.rgba(), imgblend.rgba(), time);
 
             // draw image
-            try (GraphicsImage temp = GraphicsImage.Create(dstImage)) {
-                DrawQuad2D(temp, new Vec2i(x, y));
-                DrawTwodVerts();
+            try (GraphicsImage temp = GraphicsImage.create(dstImage)) {
+                drawQuad2D(temp, new Vec2i(x, y));
+                drawTwodVerts();
             }
         }
     }
@@ -554,14 +554,14 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     // TODO(pskelton): renderbase
-    private void DrawIndoorSky(int uFaceID) {
+    private void drawIndoorSky(int uFaceID) {
         BLVFace pFace = pIndoor.faces.get(uFaceID);
         if (pFace.vertexIds.length == 0)
             return;
 
         // TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as
         //                             visible (see also BSPRenderer)
-        if (pFace.GetTexture() == null)
+        if (pFace.getTexture() == null)
             return;
 
         int dimming_level = 0;
@@ -578,9 +578,9 @@ public class OpenGLRenderer extends BaseRenderer {
                 + (pBLVRenderParams.viewportRect.center().y()));
 
         // rotation vec for sky plane - pitch
-        float v_18x = (float) -Math.sin((-camera._viewPitch() + 16) * rot_to_rads);
+        float v_18x = (float) -Math.sin((-camera.viewPitch() + 16) * rot_to_rads);
         float v_18y = 0.0f;
-        float v_18z = (float) -Math.cos((camera._viewPitch() + 16) * rot_to_rads);
+        float v_18z = (float) -Math.cos((camera.viewPitch() + 16) * rot_to_rads);
 
         float inv_viewplanedist = 1.0f / camera.ViewPlaneDistPixels();
 
@@ -594,14 +594,14 @@ public class OpenGLRenderer extends BaseRenderer {
         }
 
         // clip accurately to camera
-        uNumVertices = ClipFaceToFrustum(originalVertices, uNumVertices, VertexRenderList,
+        uNumVertices = clipFaceToFrustum(originalVertices, uNumVertices, VertexRenderList,
                 bspRenderer().nodeFrustums()[0]);
         if (uNumVertices == 0)
             return;
 
-        ViewTransformAndProject(VertexRenderList, uNumVertices);
+        viewTransformAndProject(VertexRenderList, uNumVertices);
 
-        GraphicsImage texture = pFace.GetTexture();
+        GraphicsImage texture = pFace.getTexture();
         float time = animTimer.time().realtimeSecondsFloat();
         for (int i = 0; i < uNumVertices; i++) {
             // outbound screen x dist
@@ -630,14 +630,14 @@ public class OpenGLRenderer extends BaseRenderer {
             VertexRenderList[i]._rhw = worldviewdepth;
         }
 
-        DrawIndoorSkyPolygon(uNumVertices, texture, dimming_level);
+        drawIndoorSkyPolygon(uNumVertices, texture, dimming_level);
     }
 
-    private void DrawIndoorSkyPolygon(int uNumVertices, GraphicsImage texture, int dimmingLevel) {
+    private void drawIndoorSkyPolygon(int uNumVertices, GraphicsImage texture, int dimmingLevel) {
         RendererCamera camera = RendererCamera.current();
         int texid = (int) texture.renderId().value();
 
-        Colorf uTint = GetActorTintColor(dimmingLevel, 0, VertexRenderList[0].vWorldViewPosition.x(), 1).toColorf();
+        Colorf uTint = getActorTintColor(dimmingLevel, 0, VertexRenderList[0].vWorldViewPosition.x(), 1).toColorf();
         float scrspace = camera.farClip();
 
         float oneon = 1.0f / (camera.nearClip() * 2.0f);
@@ -664,21 +664,21 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public RgbaImage MakeViewportScreenshot(int width, int height) {
+    public RgbaImage makeViewportScreenshot(int width, int height) {
         // TODO(pskelton): should this call drawworld instead??
 
         setCameraToParty();
 
-        BeginScene3D();
+        beginScene3D();
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            pIndoor.Draw();
+            pIndoor.draw();
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            pOutdoor.Draw();
+            pOutdoor.draw();
         }
-        DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+        drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene();
 
         // TODO(captainurist): subImage().scale()
-        RgbaImage sPixels = ReadScreenPixels();
+        RgbaImage sPixels = readScreenPixels();
         Recti vp = scaleToFramebuffer(pViewport, outputRender, outputFramebuffer);
         float interval_x = (float) vp.w() / width;
         float interval_y = (float) vp.h() / height;
@@ -699,12 +699,12 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public RgbaImage MakeFullScreenshot() {
-        return ImageFunctions.flipVertically(ReadScreenPixels());
+    public RgbaImage makeFullScreenshot() {
+        return ImageFunctions.flipVertically(readScreenPixels());
     }
 
     @Override
-    public void BeginDecals() {
+    public void beginDecals() {
         glDisable(GL_CULL_FACE);
         glDepthMask(false);
         glEnable(GL_BLEND);
@@ -712,21 +712,21 @@ public class OpenGLRenderer extends BaseRenderer {
 
         // gen buffers
 
-        if (!_decalBuffer.isValid())
-            _decalBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.DecalVertex.LAYOUT);
+        if (!decalBuffer.isValid())
+            decalBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.DecalVertex.LAYOUT);
 
-        _decalVertices.clear();
+        decalVertices.clear();
     }
 
     @Override
-    public void EndDecals() {
-        if (_decalVertices.isEmpty())
+    public void endDecals() {
+        if (decalVertices.isEmpty())
             return;
 
-        _decalBuffer.update(_decalVertices);
+        decalBuffer.update(decalVertices);
 
-        _set_3d_projection_matrix();
-        _set_3d_modelview_matrix();
+        set3dProjectionMatrix();
+        set3dModelviewMatrix();
 
         decalshader.use();
 
@@ -741,8 +741,8 @@ public class OpenGLRenderer extends BaseRenderer {
         GraphicsImage texture = assets.getBitmap("hwsplat04");
         glBindTexture(GL_TEXTURE_2D, (int) texture.renderId().value());
 
-        _decalBuffer.bind();
-        glDrawArrays(GL_TRIANGLES, 0, _decalVertices.size());
+        decalBuffer.bind();
+        glDrawArrays(GL_TRIANGLES, 0, decalVertices.size());
         drawcalls++;
 
         // unload
@@ -758,13 +758,13 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void DrawDecal(Decal pDecal, float z_bias) {
+    public void drawDecal(Decal pDecal, float z_bias) {
         if (pDecal.uNumVertices < 3) {
-            MM_WARNING("Decal has < 3 vertices");
+            mmWarning("Decal has < 3 vertices");
             return;
         }
 
-        float color_mult = pDecal.Fade_by_time();
+        float color_mult = pDecal.fadeByTime();
         if (color_mult == 0.0f)
             return;
 
@@ -786,7 +786,7 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     private void addDecalVertex(Decal pDecal, RenderVertexSoft source, float color_mult, Colorf decalColorMult) {
-        Colorf uTint = GetActorTintColor(pDecal.DimmingLevel, 0, source.vWorldViewPosition.x(), 0).toColorf();
+        Colorf uTint = getActorTintColor(pDecal.DimmingLevel, 0, source.vWorldViewPosition.x(), 0).toColorf();
 
         OpenGLShaderParams.DecalVertex v = new OpenGLShaderParams.DecalVertex();
         v.pos = source.vWorldPosition;
@@ -794,11 +794,11 @@ public class OpenGLRenderer extends BaseRenderer {
         v.texunit = 0;
         v.color = new Colorf(uTint.r() * color_mult * decalColorMult.r(), uTint.g() * color_mult * decalColorMult.g(),
                 uTint.b() * color_mult * decalColorMult.b(), 1.0f);
-        _decalVertices.add(v);
+        decalVertices.add(v);
     }
 
     @Override
-    public TextureRenderId CreateTexture(RgbaImage image) {
+    public TextureRenderId createTexture(RgbaImage image) {
         assert image != null && !image.isEmpty();
 
         int glId = glGenTextures();
@@ -815,13 +815,13 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void DeleteTexture(TextureRenderId id) {
+    public void deleteTexture(TextureRenderId id) {
         if (!id.isValid())
             return;
 
         // Texture ids will be released after swapBuffers(). We might have the passed id saved in the render lists, so
         // can't release it yet.
-        _texturesForDeletion.add((int) id.value());
+        texturesForDeletion.add((int) id.value());
     }
 
     static Recti presentRect(Sizei present, Sizei render) {
@@ -858,7 +858,7 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     // TODO(pskelton): to camera?
-    private void _set_3d_projection_matrix() {
+    private void set3dProjectionMatrix() {
         setGameViewport();
         RendererCamera camera = RendererCamera.current();
 
@@ -867,11 +867,11 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     // TODO(pskelton): to camera?
-    private void _set_3d_modelview_matrix() {
+    private void set3dModelviewMatrix() {
         RendererCamera camera = RendererCamera.current();
         Vec3f campos = camera.vCameraPos();
-        float yaw = (float) (2.0 * Math.PI * camera._viewYaw() / 2048.0);
-        float pitch = (float) (2.0 * Math.PI * -camera._viewPitch() / 2048.0);
+        float yaw = (float) (2.0 * Math.PI * camera.viewYaw() / 2048.0);
+        float pitch = (float) (2.0 * Math.PI * -camera.viewPitch() / 2048.0);
 
         viewmat.setLookAtLH(campos.x(), campos.y(), campos.z(),
                 campos.x() - (float) Math.cos(yaw), campos.y() - (float) Math.sin(yaw),
@@ -880,7 +880,7 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     // TODO(pskelton): to camera?
-    private void _set_ortho_projection(boolean gameviewport) {
+    private void setOrthoProjection(boolean gameviewport) {
         if (!gameviewport) { // project over entire window
             glViewport(0, 0, outputFramebuffer.w(), outputFramebuffer.h());
             projmat.setOrtho(0, outputRender.w(), outputRender.h(), 0, -1, 1);
@@ -892,14 +892,14 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     // TODO(pskelton): to camera?
-    private void _set_ortho_modelview() {
+    private void setOrthoModelview() {
         // load identity matrix
         viewmat.identity();
     }
 
     // ---------------------- terrain -----------------------
     @Override
-    public void DrawOutdoorTerrain() {
+    public void drawOutdoorTerrain() {
         // shader version
         // draws entire terrain in one go at the moment
         // textures must all be square and same size
@@ -911,12 +911,12 @@ public class OpenGLRenderer extends BaseRenderer {
         glFrontFace(GL_CCW);
 
         // camera matrices
-        _set_3d_projection_matrix();
-        _set_3d_modelview_matrix();
+        set3dProjectionMatrix();
+        set3dModelviewMatrix();
 
         // TODO(pskelton): move this to map loading
         // generate array and populate data
-        if (!_terrainBuffer.isValid())
+        if (!terrainBuffer.isValid())
             buildTerrain();
 
 /////////////////////////////////////////////////////
@@ -935,7 +935,7 @@ public class OpenGLRenderer extends BaseRenderer {
         }
 
         // load terrain verts
-        _terrainBuffer.bind();
+        terrainBuffer.bind();
 
         // use the terrain shader
         terrainshader.use();
@@ -994,7 +994,7 @@ public class OpenGLRenderer extends BaseRenderer {
             numterraintexloaded[0]++;
         }
 
-        _terrainVertices = new OpenGLShaderParams.ShaderVertex[127 * 127 * 6];
+        terrainVertices = new OpenGLShaderParams.ShaderVertex[127 * 127 * 6];
         for (int y = 0; y < 127; ++y) {
             for (int x = 0; x < 127; ++x) {
                 // map is 127 x 127 squares - each square has two triangles - each tri has 3 verts
@@ -1019,23 +1019,23 @@ public class OpenGLRenderer extends BaseRenderer {
                 // calc each vertex
                 // [0] - x,y        n1
                 int base = 6 * (x + (127 * y));
-                _terrainVertices[base] = terrainVertex(xy, 0, 0, tilelayer, norm, waterAttrib);
+                terrainVertices[base] = terrainVertex(xy, 0, 0, tilelayer, norm, waterAttrib);
                 // [1] - x+1,y+1    n1
-                _terrainVertices[base + 1] = terrainVertex(x1y1, 1, 1, tilelayer, norm, waterAttrib);
+                terrainVertices[base + 1] = terrainVertex(x1y1, 1, 1, tilelayer, norm, waterAttrib);
                 // [2] - x+1,y      n1
-                _terrainVertices[base + 2] = terrainVertex(x1y, 1, 0, tilelayer, norm, waterAttrib);
+                terrainVertices[base + 2] = terrainVertex(x1y, 1, 0, tilelayer, norm, waterAttrib);
                 // [3] - x,y        n2
-                _terrainVertices[base + 3] = terrainVertex(xy, 0, 0, tilelayer, norm2, waterAttrib);
+                terrainVertices[base + 3] = terrainVertex(xy, 0, 0, tilelayer, norm2, waterAttrib);
                 // [4] - x,y+1      n2
-                _terrainVertices[base + 4] = terrainVertex(xy1, 0, 1, tilelayer, norm2, waterAttrib);
+                terrainVertices[base + 4] = terrainVertex(xy1, 0, 1, tilelayer, norm2, waterAttrib);
                 // [5] - x+1,y+1    n2
-                _terrainVertices[base + 5] = terrainVertex(x1y1, 1, 1, tilelayer, norm2, waterAttrib);
+                terrainVertices[base + 5] = terrainVertex(x1y1, 1, 1, tilelayer, norm2, waterAttrib);
             }
         }
 
         // generate VAO/VBO
-        _terrainBuffer.reset(GL_STATIC_DRAW, OpenGLShaderParams.ShaderVertex.LAYOUT);
-        _terrainBuffer.update(_terrainVertices, 0, _terrainVertices.length);
+        terrainBuffer.reset(GL_STATIC_DRAW, OpenGLShaderParams.ShaderVertex.LAYOUT);
+        terrainBuffer.update(terrainVertices, 0, terrainVertices.length);
 
         // texture set up - load in all previously found
         for (int unit = 0; unit < 8; unit++) {
@@ -1089,7 +1089,7 @@ public class OpenGLRenderer extends BaseRenderer {
                 break;
 
         if (i == 8) {
-            MM_WARNING("Texture unit full - draw terrain!");
+            mmWarning("Texture unit full - draw terrain!");
             return 0;
         }
 
@@ -1097,7 +1097,7 @@ public class OpenGLRenderer extends BaseRenderer {
             terraintexturesizes[i] = width;
         int tilelayer = numterraintexloaded[i];
         if (tilelayer >= 256) {
-            MM_WARNING("Texture layer full - draw terrain!");
+            mmWarning("Texture layer full - draw terrain!");
             return 0;
         }
 
@@ -1141,17 +1141,17 @@ public class OpenGLRenderer extends BaseRenderer {
                     // top tri: (x, y), (x + 1, y + 1), (x + 1, y). bottom tri: (x, y), (x, y + 1), (x + 1, y + 1).
                     int base = 6 * (loopx + (127 * loopy));
                     for (int k = 0; k < 6; k++)
-                        VertexRenderList[k].vWorldPosition = _terrainVertices[base + k].pos;
+                        VertexRenderList[k].vWorldPosition = terrainVertices[base + k].pos;
 
-                    float WorldMinZ = (float) pOutdoor.GetPolygonMinZ(VertexRenderList, 6);
-                    float WorldMaxZ = (float) pOutdoor.GetPolygonMaxZ(VertexRenderList, 6);
+                    float WorldMinZ = (float) pOutdoor.getPolygonMinZ(VertexRenderList, 6);
+                    float WorldMaxZ = (float) pOutdoor.getPolygonMaxZ(VertexRenderList, 6);
 
                     // TODO(pskelton): terrain and boxes should be saved for easier retrieval
                     // test expanded box against bloodsplat
-                    BBoxf thissquare = new BBoxf(_terrainVertices[base].pos.x(),
-                            _terrainVertices[base + 1].pos.x(),
-                            _terrainVertices[base + 1].pos.y(),
-                            _terrainVertices[base].pos.y(),
+                    BBoxf thissquare = new BBoxf(terrainVertices[base].pos.x(),
+                            terrainVertices[base + 1].pos.x(),
+                            terrainVertices[base + 1].pos.y(),
+                            terrainVertices[base].pos.y(),
                             WorldMinZ,
                             WorldMaxZ);
 
@@ -1177,16 +1177,16 @@ public class OpenGLRenderer extends BaseRenderer {
         int dimming_level = Math.clamp((int) (20.0f - (float) Math.floor(20.0f * _f + 0.5f)), 0, 31);
 
         DecalBuilder.TerrainSplatResult splat =
-                decal_builder.ApplyBloodSplatToTerrain(fading, norm, triverts, whichsplat);
+                decal_builder.applyBloodSplatToTerrain(fading, norm, triverts, whichsplat);
         if (decal_builder.uNumSplatsThisFace > 0) {
-            decal_builder.BuildAndApplyDecals(31 - dimming_level, Flags.of(LocationFlag.LocationTerrain),
+            decal_builder.buildAndApplyDecals(31 - dimming_level, Flags.of(LocationFlag.LocationTerrain),
                     new Planef(norm, splat.tridotdist()), 3, triverts, (byte) 0, -1);
         }
     }
 
     // TODO(pskelton): renderbase
     @Override
-    public void DrawOutdoorSky() {
+    public void drawOutdoorSky() {
         RendererCamera camera = RendererCamera.current();
         double rot_to_rads = ((2 * Math.PI) / 2048);
 
@@ -1195,8 +1195,8 @@ public class OpenGLRenderer extends BaseRenderer {
                 / ((double) camera.ViewPlaneDistPixels() + camera.farClip())
                 + (double) (pViewport.center().y()));
 
-        float depth_to_far_clip = (float) (Math.cos(camera._viewPitch() * rot_to_rads) * camera.farClip());
-        float height_to_far_clip = (float) (Math.sin(camera._viewPitch() * rot_to_rads) * camera.farClip());
+        float depth_to_far_clip = (float) (Math.cos(camera.viewPitch() * rot_to_rads) * camera.farClip());
+        float height_to_far_clip = (float) (Math.sin(camera.viewPitch() * rot_to_rads) * camera.farClip());
 
         float bot_y_proj = (float) ((double) (pViewport.center().y()) -
                 (double) camera.ViewPlaneDistPixels() /
@@ -1211,9 +1211,9 @@ public class OpenGLRenderer extends BaseRenderer {
             int uNumVertices = 4;
 
             // plane of sky polygon rotation vector - pitch rotation around y
-            float v18x = (float) -Math.sin((-camera._viewPitch() + 16) * rot_to_rads);
+            float v18x = (float) -Math.sin((-camera.viewPitch() + 16) * rot_to_rads);
             float v18y = 0;
-            float v18z = (float) -Math.cos((camera._viewPitch() + 16) * rot_to_rads);
+            float v18z = (float) -Math.cos((camera.viewPitch() + 16) * rot_to_rads);
 
             // Sky position on screen.
             //                X
@@ -1290,14 +1290,14 @@ public class OpenGLRenderer extends BaseRenderer {
                 VertexRenderList[11].vWorldViewProj = new Vec2f(right, fogTop);
             }
 
-            _set_ortho_projection(true);
-            _set_ortho_modelview();
-            DrawOutdoorSkyPolygon(uNumVertices, pOutdoor.sky_texture, dimming_level);
+            setOrthoProjection(true);
+            setOrthoModelview();
+            drawOutdoorSkyPolygon(uNumVertices, pOutdoor.sky_texture, dimming_level);
         }
     }
 
     //----- (004A2DA3) --------------------------------------------------------
-    private void DrawOutdoorSkyPolygon(int numVertices, GraphicsImage texture, int dimmingLevel) {
+    private void drawOutdoorSkyPolygon(int numVertices, GraphicsImage texture, int dimmingLevel) {
         float texid = texture.renderId().value();
 
         float texidsolid = solidFillTexture().renderId().value();
@@ -1305,7 +1305,7 @@ public class OpenGLRenderer extends BaseRenderer {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
-        Color uTint = GetActorTintColor(dimmingLevel, 0, VertexRenderList[0].vWorldViewPosition.x(), 1);
+        Color uTint = getActorTintColor(dimmingLevel, 0, VertexRenderList[0].vWorldViewPosition.x(), 1);
         Colorf tint = uTint.toColorf();
         float scrspace = RendererCamera.current().farClip();
 
@@ -1347,7 +1347,7 @@ public class OpenGLRenderer extends BaseRenderer {
             }
         }
 
-        DrawForcePerVerts();
+        drawForcePerVerts();
     }
 
     static Recti scaleToTopDownRect(Recti rect, Sizei render, Sizei fb) {
@@ -1382,18 +1382,18 @@ public class OpenGLRenderer extends BaseRenderer {
         v.screenspace = screenspace;
         v.color = color;
         v.texid = texid;
-        _forcePerVertices.add(v);
+        forcePerVertices.add(v);
     }
 
-    private void DrawForcePerVerts() {
-        if (_forcePerVertices.isEmpty())
+    private void drawForcePerVerts() {
+        if (forcePerVertices.isEmpty())
             return;
 
-        if (!_forcePerBuffer.isValid())
-            _forcePerBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.ForcePerVertex.LAYOUT);
+        if (!forcePerBuffer.isValid())
+            forcePerBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.ForcePerVertex.LAYOUT);
 
-        _forcePerBuffer.update(_forcePerVertices);
-        _forcePerBuffer.bind();
+        forcePerBuffer.update(forcePerVertices);
+        forcePerBuffer.bind();
 
         forcepershader.use();
 
@@ -1403,7 +1403,7 @@ public class OpenGLRenderer extends BaseRenderer {
         uniforms.view.set(viewmat);
 
         boolean outdoorFog = config.graphics.Fog.value() && uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR;
-        Color fpfogcol = outdoorFog ? OutdoorLocation.GetLevelFogColor() : null;
+        Color fpfogcol = outdoorFog ? OutdoorLocation.getLevelFogColor() : null;
         if (outdoorFog && !fpfogcol.equals(new Color())) {
             // Foggy weather.
             uniforms.fog.weakDensity = 0.25f;
@@ -1420,7 +1420,7 @@ public class OpenGLRenderer extends BaseRenderer {
             uniforms.fog.weakDistance = farClip;
             uniforms.fog.strongDistance = farClip;
             uniforms.fog.clipDistance = farClip;
-            float fogVal = _forcePerVertices.get(0).color.r();
+            float fogVal = forcePerVertices.get(0).color.r();
             uniforms.fog.color = outdoorFog ? new Colorf(fogVal, fogVal, fogVal) : new Colorf();
         }
 
@@ -1428,17 +1428,17 @@ public class OpenGLRenderer extends BaseRenderer {
 
         // draw all similar textures in batches
         int offset = 0;
-        while (offset < _forcePerVertices.size()) {
+        while (offset < forcePerVertices.size()) {
             // set texture
-            float thistex = _forcePerVertices.get(offset).texid;
+            float thistex = forcePerVertices.get(offset).texid;
             glBindTexture(GL_TEXTURE_2D, (int) thistex);
 
             int cnt = 0;
             do {
                 cnt++;
-                if (offset + (3 * cnt) >= _forcePerVertices.size())
+                if (offset + (3 * cnt) >= forcePerVertices.size())
                     break;
-            } while (_forcePerVertices.get(offset + (cnt * 3)).texid == thistex);
+            } while (forcePerVertices.get(offset + (cnt * 3)).texid == thistex);
 
             glDrawArrays(GL_TRIANGLES, offset, (3 * cnt));
             drawcalls++;
@@ -1449,17 +1449,17 @@ public class OpenGLRenderer extends BaseRenderer {
         forcepershader.unuse();
         OpenGLVertexBuffer.unbind();
 
-        _forcePerVertices.clear();
+        forcePerVertices.clear();
         checkGlErrors("DrawForcePerVerts");
     }
 
     // TODO(pskelton): move ?
-    private void SetFogParametersGL() {
+    private void setFogParametersGL() {
         boolean outdoorFog = config.graphics.Fog.value() && uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR;
         float farClip = RendererCamera.current().farClip();
 
         if (outdoorFog) {
-            Color fogcol = OutdoorLocation.GetLevelFogColor();
+            Color fogcol = OutdoorLocation.getLevelFogColor();
 
             if (!fogcol.equals(new Color())) {
                 fog.weakDensity = 0.25f;
@@ -1476,7 +1476,7 @@ public class OpenGLRenderer extends BaseRenderer {
                 fog.clipDistance = farClip;
 
                 // grabs sky back fog colour
-                Color uTint = GetActorTintColor(31, 0, fog.clipDistance, 1);
+                Color uTint = getActorTintColor(31, 0, fog.clipDistance, 1);
                 fog.color = uTint.toColorf();
             }
         } else {
@@ -1491,16 +1491,16 @@ public class OpenGLRenderer extends BaseRenderer {
 
     //----- (004A1C1E) --------------------------------------------------------
     @Override
-    public void DoRenderBillboards_D3D() {
+    public void doRenderBillboardsD3d() {
         glEnable(GL_BLEND);
         glDepthMask(false); // in theory billboards all sorted by depth so dont cull by depth test
         glDisable(GL_CULL_FACE); // some quads are reversed to reuse sprites opposite hand
 
-        _set_ortho_projection(true);
-        _set_ortho_modelview();
+        setOrthoProjection(true);
+        setOrthoModelview();
 
-        if (!_billboardVertices.isEmpty())
-            MM_TRACE("Billboard shader store isnt empty!");
+        if (!billboardVertices.isEmpty())
+            mmTrace("Billboard shader store isnt empty!");
 
         // track loaded tex
         float gltexid = 0;
@@ -1509,7 +1509,7 @@ public class OpenGLRenderer extends BaseRenderer {
         float oneon = 1.0f / (camera.nearClip() * 2.0f);
         float oneof = 1.0f / (camera.farClip());
 
-        SortBillboards();
+        sortBillboards();
 
         for (int i = uNumBillboardsToDrawD3D - 1; i >= 0; --i) {
             RenderBillboardD3D billboard = pSortedBillboardRenderListD3D[i];
@@ -1541,7 +1541,7 @@ public class OpenGLRenderer extends BaseRenderer {
             }
         }
 
-        DrawBillboards();
+        drawBillboards();
 
         glDepthMask(true);
     }
@@ -1559,7 +1559,7 @@ public class OpenGLRenderer extends BaseRenderer {
         v.texid = texid;
         v.blend = blend;
         v.paletteId = paletteId;
-        _billboardVertices.add(v);
+        billboardVertices.add(v);
     }
 
     private void ensurePaletteTexture() {
@@ -1582,17 +1582,17 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     // name better
-    private void DrawBillboards() {
-        if (_billboardVertices.isEmpty())
+    private void drawBillboards() {
+        if (billboardVertices.isEmpty())
             return;
 
-        if (!_billboardBuffer.isValid())
-            _billboardBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.BillboardVertex.LAYOUT);
+        if (!billboardBuffer.isValid())
+            billboardBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.BillboardVertex.LAYOUT);
 
         ensurePaletteTexture();
 
-        _billboardBuffer.update(_billboardVertices);
-        _billboardBuffer.bind();
+        billboardBuffer.update(billboardVertices);
+        billboardBuffer.bind();
 
         billbshader.use();
 
@@ -1611,9 +1611,9 @@ public class OpenGLRenderer extends BaseRenderer {
         uniforms.submit(billbshader);
 
         int offset = 0;
-        while (offset < _billboardVertices.size()) {
+        while (offset < billboardVertices.size()) {
             // set texture
-            OpenGLShaderParams.BillboardVertex first = _billboardVertices.get(offset);
+            OpenGLShaderParams.BillboardVertex first = billboardVertices.get(offset);
             float thistex = first.texid;
             glBindTexture(GL_TEXTURE_2D, (int) thistex);
             setTextureFilter(first.paletteId != 0 ? GL_NEAREST : GL_LINEAR);
@@ -1634,10 +1634,10 @@ public class OpenGLRenderer extends BaseRenderer {
             int cnt = 0;
             do {
                 cnt++;
-                if (offset + (3 * cnt) >= _billboardVertices.size())
+                if (offset + (3 * cnt) >= billboardVertices.size())
                     break;
-            } while (_billboardVertices.get(offset + (cnt * 3)).texid == thistex
-                    && _billboardVertices.get(offset + (cnt * 3)).blend == thisblend);
+            } while (billboardVertices.get(offset + (cnt * 3)).texid == thistex
+                    && billboardVertices.get(offset + (cnt * 3)).blend == thisblend);
 
             glDrawArrays(GL_TRIANGLES, offset, (3 * cnt));
             drawcalls++;
@@ -1649,12 +1649,12 @@ public class OpenGLRenderer extends BaseRenderer {
         OpenGLVertexBuffer.unbind();
         glBindTexture(GL_TEXTURE_2D, 0);
 
-        _billboardVertices.clear();
+        billboardVertices.clear();
         checkGlErrors("DrawBillboards");
     }
 
     @Override
-    public void SetUIClipRect(Recti rect) {
+    public void setUIClipRect(Recti rect) {
         this.clipRect = rect;
         // invert glscissor co-ords 0,0 is BL
         Recti sc = scaleToFramebuffer(rect, outputRender, outputFramebuffer);
@@ -1662,12 +1662,12 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void ResetUIClipRect() {
-        this.SetUIClipRect(new Recti(new Vec2i(0, 0), outputRender));
+    public void resetUIClipRect() {
+        this.setUIClipRect(new Recti(new Vec2i(0, 0), outputRender));
     }
 
     @Override
-    public void BeginScene2D() {
+    public void beginScene2D() {
         // Setup for 2D
 
         if (!outputRender.equals(outputPresent))
@@ -1677,12 +1677,12 @@ public class OpenGLRenderer extends BaseRenderer {
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_CULL_FACE);
 
-        _set_ortho_projection(false);
-        _set_ortho_modelview();
+        setOrthoProjection(false);
+        setOrthoModelview();
     }
 
     @Override
-    public void DrawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
+    public void drawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
         assert texture != null;
 
         if (engine.callObserver != null)
@@ -1741,37 +1741,37 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     private void addTwodVertex(float x, float y, float u, float v, Colorf color, float texid, int paletteid) {
-        _twodVertices.add(new OpenGLShaderParams.TwoDVertex(new Vec3f(x, y, 0), new Vec2f(u, v), color, texid,
+        twodVertices.add(new OpenGLShaderParams.TwoDVertex(new Vec3f(x, y, 0), new Vec2f(u, v), color, texid,
                 paletteid));
     }
 
     @Override
-    public void BeginTextNew(GraphicsImage texture) {
+    public void beginTextNew(GraphicsImage texture) {
         // draw any images in buffer
-        if (!_twodVertices.isEmpty())
-            DrawTwodVerts();
+        if (!twodVertices.isEmpty())
+            drawTwodVerts();
 
         // if we are changing font draw whats in the text buffer
-        if (texture.renderId().value() != _textTexture)
-            EndTextNew();
+        if (texture.renderId().value() != textTexture)
+            endTextNew();
 
-        _textTexture = (int) texture.renderId().value();
-        _textAtlasSize = texture.size();
+        textTexture = (int) texture.renderId().value();
+        textAtlasSize = texture.size();
     }
 
     @Override
-    public void EndTextNew() {
-        if (_textVertices.isEmpty())
+    public void endTextNew() {
+        if (textVertices.isEmpty())
             return;
 
-        if (!_twodVertices.isEmpty())
-            DrawTwodVerts();
+        if (!twodVertices.isEmpty())
+            drawTwodVerts();
 
-        if (!_textBuffer.isValid())
-            _textBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.TextVertex.LAYOUT);
+        if (!textBuffer.isValid())
+            textBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.TextVertex.LAYOUT);
 
-        _textBuffer.update(_textVertices);
-        _textBuffer.bind();
+        textBuffer.update(textVertices);
+        textBuffer.bind();
 
         textshader.use();
 
@@ -1785,9 +1785,9 @@ public class OpenGLRenderer extends BaseRenderer {
 
         // set texture
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, _textTexture);
+        glBindTexture(GL_TEXTURE_2D, textTexture);
 
-        glDrawArrays(GL_TRIANGLES, 0, _textVertices.size());
+        glDrawArrays(GL_TRIANGLES, 0, textVertices.size());
         drawcalls++;
 
         textshader.unuse();
@@ -1795,12 +1795,12 @@ public class OpenGLRenderer extends BaseRenderer {
 
         glBindTexture(GL_TEXTURE_2D, 0);
 
-        _textVertices.clear();
+        textVertices.clear();
         checkGlErrors("EndTextNew");
     }
 
     @Override
-    public void DrawTextNew(Recti srcRect, Recti dstRect, TextColors colors) {
+    public void drawTextNew(Recti srcRect, Recti dstRect, TextColors colors) {
         Colorf[] cf = new Colorf[4];
         for (int i = 0; i < cf.length; i++) {
             cf[i] = colors.get(i).toColorf();
@@ -1822,10 +1822,10 @@ public class OpenGLRenderer extends BaseRenderer {
         float drawz = dstRect.x() + dstRect.w();
         float draww = dstRect.y() + dstRect.h();
 
-        float texx = (float) srcRect.x() / _textAtlasSize.w();
-        float texy = (float) srcRect.y() / _textAtlasSize.h();
-        float texz = (float) (srcRect.x() + srcRect.w()) / _textAtlasSize.w();
-        float texw = (float) (srcRect.y() + srcRect.h()) / _textAtlasSize.h();
+        float texx = (float) srcRect.x() / textAtlasSize.w();
+        float texy = (float) srcRect.y() / textAtlasSize.h();
+        float texz = (float) (srcRect.x() + srcRect.w()) / textAtlasSize.w();
+        float texw = (float) (srcRect.y() + srcRect.h()) / textAtlasSize.h();
 
         // Triangle 1: top-left, top-right, bottom-right
         addTextVertex(drawx, drawy, texx, texy, cf);
@@ -1839,15 +1839,15 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     private void addTextVertex(float x, float y, float u, float v, Colorf[] colors) {
-        _textVertices.add(new OpenGLShaderParams.TextVertex(new Vec3f(x, y, 0), new Vec2f(u, v), colors));
+        textVertices.add(new OpenGLShaderParams.TextVertex(new Vec3f(x, y, 0), new Vec2f(u, v), colors));
     }
 
     @Override
     public void flushAndScale() {
         // flush any undrawn items
-        DrawTwodVerts();
-        EndLines2D();
-        EndTextNew();
+        drawTwodVerts();
+        endLines2D();
+        endTextNew();
 
         if (!outputRender.equals(outputPresent)) {
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
@@ -1878,24 +1878,24 @@ public class OpenGLRenderer extends BaseRenderer {
 
         openGLContext.swapBuffers();
 
-        if (!_texturesForDeletion.isEmpty()) {
-            for (int texture : _texturesForDeletion)
+        if (!texturesForDeletion.isEmpty()) {
+            for (int texture : texturesForDeletion)
                 glDeleteTextures(texture);
-            _texturesForDeletion.clear();
+            texturesForDeletion.clear();
         }
 
         if (config.graphics.FPSLimit.value() > 0)
-            _frameLimiter.tick(config.graphics.FPSLimit.value());
+            frameLimiter.tick(config.graphics.FPSLimit.value());
     }
 
     @Override
-    public void Present() {
+    public void present() {
         flushAndScale();
         swapBuffers();
     }
 
     @Override
-    public void DrawOutdoorBuildings() {
+    public void drawOutdoorBuildings() {
         // shader
         // verts are streamed to gpu as required
         // textures can be different sizes
@@ -1904,43 +1904,43 @@ public class OpenGLRenderer extends BaseRenderer {
         glCullFace(GL_BACK);
         glFrontFace(GL_CCW);
 
-        _set_3d_projection_matrix();
-        _set_3d_modelview_matrix();
+        set3dProjectionMatrix();
+        set3dModelviewMatrix();
 
-        if (!_outbuildBuffers.get(0).isValid())
+        if (!outbuildBuffers.get(0).isValid())
             buildOutbuildTextures();
 
         // else update verts - blank store
         for (int i = 0; i < 16; i++)
-            _outbuildVertices.get(i).clear();
+            outbuildVertices.get(i).clear();
 
         for (BSPModel model : pOutdoor.pBModels) {
-            if (!Vis.IsBModelVisible(model, 256).visible())
+            if (!Vis.isBModelVisible(model, 256).visible())
                 continue;
 
             for (int faceId : model.faces) {
                 BLVFace face = pOutdoor.faces.get(faceId);
                 if (face.vertexIds.length < 3)
                     continue; // Collapsed to a line or a point by dropDuplicateFaceVertices, e.g. the Harmondale well.
-                if (face.Invisible() || !is_face_faced_to_camera(face))
+                if (face.invisible() || !isFaceFacedToCamera(face))
                     continue;
 
                 // -1 for animated and retextured faces, and for faces hidden when the texture arrays were built.
-                if (face.IsAnimated() || face.texlayer == -1)
+                if (face.isAnimated() || face.texlayer == -1)
                     findFaceTexture(face, outbuildtexmap);
 
                 int attribflags = faceAttribFlags(face);
                 if (face.attributes.has(FaceAttribute.FACE_INDOOR_SKY))
                     attribflags |= 0x400;
 
-                addFaceVertices(_outbuildVertices.get(face.texunit), pOutdoor.vertices, face, face.texlayer,
+                addFaceVertices(outbuildVertices.get(face.texunit), pOutdoor.vertices, face, face.texlayer,
                         attribflags);
             }
         }
 
         for (int l = 0; l < 16; l++)
-            if (!_outbuildVertices.get(l).isEmpty())
-                _outbuildBuffers.get(l).update(_outbuildVertices.get(l));
+            if (!outbuildVertices.get(l).isEmpty())
+                outbuildBuffers.get(l).update(outbuildVertices.get(l));
 
         // terrain debug
         beginWireframe();
@@ -1972,8 +1972,8 @@ public class OpenGLRenderer extends BaseRenderer {
 
             // draw each set of triangles
             glBindTexture(GL_TEXTURE_2D_ARRAY, outbuildtextures[unit]);
-            _outbuildBuffers.get(unit).bind();
-            glDrawArrays(GL_TRIANGLES, 0, _outbuildVertices.get(unit).size());
+            outbuildBuffers.get(unit).bind();
+            glDrawArrays(GL_TRIANGLES, 0, outbuildVertices.get(unit).size());
             drawcalls++;
         }
 
@@ -1992,14 +1992,14 @@ public class OpenGLRenderer extends BaseRenderer {
     private void buildOutbuildTextures() {
         // initialize vertex vectors
         for (int i = 0; i < 16; i++)
-            _outbuildVertices.get(i).clear();
+            outbuildVertices.get(i).clear();
 
         reserveWaterLayers(outbuildtexturewidths, outbuildtextureheights, numoutbuildtexloaded, outbuildtexmap);
 
         for (BSPModel model : pOutdoor.pBModels) {
             for (int faceId : model.faces) {
                 BLVFace face = pOutdoor.faces.get(faceId);
-                if (face.Invisible())
+                if (face.invisible())
                     continue;
 
                 // TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
@@ -2008,7 +2008,7 @@ public class OpenGLRenderer extends BaseRenderer {
             }
         }
 
-        createFaceTextureArrays(_outbuildBuffers, outbuildtextures, outbuildtexturewidths, outbuildtextureheights,
+        createFaceTextureArrays(outbuildBuffers, outbuildtextures, outbuildtexturewidths, outbuildtextureheights,
                 numoutbuildtexloaded, outbuildtexmap);
     }
 
@@ -2033,7 +2033,7 @@ public class OpenGLRenderer extends BaseRenderer {
 
             for (int faceId : model.faces) {
                 BLVFace face = pOutdoor.faces.get(faceId);
-                if (face.Invisible())
+                if (face.invisible())
                     continue;
 
                 float _f1 = face.facePlane.normal().dot(pOutdoor.vSunlight);
@@ -2047,9 +2047,9 @@ public class OpenGLRenderer extends BaseRenderer {
                     VertexRenderList[i]._rhw = (float) (1.0 / (array_73D150[i].vWorldViewPosition.x() + 0.0000001));
                 }
 
-                decal_builder.ApplyBloodsplatDecalsToFace(face);
+                decal_builder.applyBloodsplatDecalsToFace(face);
                 if (decal_builder.uNumSplatsThisFace > 0) {
-                    decal_builder.BuildAndApplyDecals(31 - dimming_level,
+                    decal_builder.buildAndApplyDecals(31 - dimming_level,
                             Flags.of(LocationFlag.LocationBuildings), face.facePlane, face.vertexIds.length,
                             VertexRenderList, (byte) 0, -1);
                 }
@@ -2077,19 +2077,19 @@ public class OpenGLRenderer extends BaseRenderer {
                 pBspRenderer.pVisibleSectorIDs_toDrawDecorsActorsEtcFrom, pBspRenderer.uNumVisibleNotEmptySectors));
     }
 
-    static boolean is_face_faced_to_camera(BLVFace pFace) {
+    static boolean isFaceFacedToCamera(BLVFace pFace) {
         return pFace.facePlane.signedDistanceTo(RendererCamera.current().vCameraPos()) > 0.0f;
     }
 
     // Returns the vertex count of the clipped face written into {@code outVertices}.
-    static int ClipFaceToFrustum(RenderVertexSoft[] inVertices, int count, RenderVertexSoft[] outVertices,
+    static int clipFaceToFrustum(RenderVertexSoft[] inVertices, int count, RenderVertexSoft[] outVertices,
             Planef[] frustum) {
-        return pCamera3D.ClipFaceToFrustum(inVertices, count, outVertices, frustum).uNumVertices();
+        return pCamera3D.clipFaceToFrustum(inVertices, count, outVertices, frustum).uNumVertices();
     }
 
-    static void ViewTransformAndProject(RenderVertexSoft[] vertices, int count) {
-        pCamera3D.ViewTransform(vertices, count);
-        pCamera3D.Project(vertices, count, false);
+    static void viewTransformAndProject(RenderVertexSoft[] vertices, int count) {
+        pCamera3D.viewTransform(vertices, count);
+        pCamera3D.project(vertices, count, false);
     }
 
     static void setCameraToParty() {
@@ -2098,37 +2098,37 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void DrawIndoorFaces() {
+    public void drawIndoorFaces() {
         glEnable(GL_CULL_FACE);
 
         glCullFace(GL_BACK);
         glFrontFace(GL_CCW);
 
-        _set_ortho_projection(true);
-        _set_ortho_modelview();
+        setOrthoProjection(true);
+        setOrthoModelview();
 
-        _set_3d_projection_matrix();
-        _set_3d_modelview_matrix();
+        set3dProjectionMatrix();
+        set3dModelviewMatrix();
 
-        if (!_bspBuffers.get(0).isValid())
+        if (!bspBuffers.get(0).isValid())
             buildBspTextures();
 
         BspView bsp = bspRenderer();
 
         // update verts - blank store
         for (int i = 0; i < 16; i++)
-            _bspVertices.get(i).clear();
+            bspVertices.get(i).clear();
 
         for (int uFaceID : bsp.faceIds()) {
             BLVFace face = pIndoor.faces.get(uFaceID);
 
             float skymodtimex = 0;
             float skymodtimey = 0;
-            if (face.Indoor_sky()) {
+            if (face.indoorSky()) {
                 if (face.polygonType != PolygonType.POLYGON_InBetweenFloorAndWall
                         && face.polygonType != PolygonType.POLYGON_Floor) {
                     // draw forced perspective sky
-                    DrawIndoorSky(uFaceID);
+                    drawIndoorSky(uFaceID);
                     continue;
                 } else {
                     // TODO(pskelton): check tickcount usage here
@@ -2141,14 +2141,14 @@ public class OpenGLRenderer extends BaseRenderer {
             ++pBLVRenderParams.uNumFacesRenderedThisFrame;
 
             // -1 for animated faces, and for faces retextured since the texture arrays were built.
-            if (face.IsAnimated() || face.texlayer == -1)
+            if (face.isAnimated() || face.texlayer == -1)
                 findFaceTexture(face, bsptexmap);
 
-            List<OpenGLShaderParams.ShaderVertex> vertices = _bspVertices.get(face.texunit);
+            List<OpenGLShaderParams.ShaderVertex> vertices = bspVertices.get(face.texunit);
             int first = vertices.size();
             addFaceVertices(vertices, pIndoor.vertices, face, face.texlayer, faceAttribFlags(face));
 
-            if (face.Indoor_sky()) {
+            if (face.indoorSky()) {
                 for (OpenGLShaderParams.ShaderVertex v : vertices.subList(first, vertices.size())) {
                     v.texuv = new Vec2f((skymodtimex + v.texuv.x()) * 0.25f, (skymodtimey + v.texuv.y()) * 0.25f);
                 }
@@ -2156,8 +2156,8 @@ public class OpenGLRenderer extends BaseRenderer {
         }
 
         for (int l = 0; l < 16; l++)
-            if (!_bspVertices.get(l).isEmpty())
-                _bspBuffers.get(l).update(_bspVertices.get(l));
+            if (!bspVertices.get(l).isEmpty())
+                bspBuffers.get(l).update(bspVertices.get(l));
 
         glBindBuffer(GL_ARRAY_BUFFER, 0);
 
@@ -2209,8 +2209,8 @@ public class OpenGLRenderer extends BaseRenderer {
 
             // draw each set of triangles
             glBindTexture(GL_TEXTURE_2D_ARRAY, bsptextures[unit]);
-            _bspBuffers.get(unit).bind();
-            glDrawArrays(GL_TRIANGLES, 0, _bspVertices.get(unit).size());
+            bspBuffers.get(unit).bind();
+            glDrawArrays(GL_TRIANGLES, 0, bspVertices.get(unit).size());
             drawcalls++;
         }
 
@@ -2219,17 +2219,17 @@ public class OpenGLRenderer extends BaseRenderer {
         glBindTexture(GL_TEXTURE_2D, 0);
 
         // indoor sky drawing
-        if (!_forcePerVertices.isEmpty()) {
+        if (!forcePerVertices.isEmpty()) {
             // set forced matrixs
-            _set_ortho_projection(true);
-            _set_ortho_modelview();
+            setOrthoProjection(true);
+            setOrthoModelview();
 
-            SkyBillboard.CalcSkyFrustumVec(1, 0, 0, 0, 1, 0);
+            SkyBillboard.calcSkyFrustumVec(1, 0, 0, 0, 1, 0);
 
-            DrawForcePerVerts();
+            drawForcePerVerts();
 
-            _set_3d_projection_matrix();
-            _set_3d_modelview_matrix();
+            set3dProjectionMatrix();
+            set3dModelviewMatrix();
         }
 
         //end terrain debug
@@ -2242,7 +2242,7 @@ public class OpenGLRenderer extends BaseRenderer {
     private void buildBspTextures() {
         // initialize vertex vectors
         for (int i = 0; i < 16; i++)
-            _bspVertices.get(i).clear();
+            bspVertices.get(i).clear();
 
         reserveWaterLayers(bsptexturewidths, bsptextureheights, bsptexloaded, bsptexmap);
 
@@ -2254,7 +2254,7 @@ public class OpenGLRenderer extends BaseRenderer {
             addFaceTextures(face, bsptexturewidths, bsptextureheights, bsptexloaded, bsptexmap, "draw indoor faces");
         }
 
-        createFaceTextureArrays(_bspBuffers, bsptextures, bsptexturewidths, bsptextureheights, bsptexloaded,
+        createFaceTextureArrays(bspBuffers, bsptextures, bsptexturewidths, bsptextureheights, bsptexloaded,
                 bsptexmap);
     }
 
@@ -2269,14 +2269,14 @@ public class OpenGLRenderer extends BaseRenderer {
             if (pface.isPortal())
                 continue;
             // TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
-            if (pface.GetTexture() == null)
+            if (pface.getTexture() == null)
                 continue;
 
             // check if faces is visible
             if (!contains(bsp.visibleSectorIds(), pface.sectorId))
                 continue;
 
-            decal_builder.ApplyBloodsplatDecalsToFace(pface);
+            decal_builder.applyBloodsplatDecalsToFace(pface);
             if (decal_builder.uNumSplatsThisFace == 0)
                 continue;
 
@@ -2288,7 +2288,7 @@ public class OpenGLRenderer extends BaseRenderer {
             }
 
             // blood draw
-            decal_builder.BuildAndApplyDecals(uCurrentAmbientLightLevel, Flags.of(LocationFlag.LocationIndoors),
+            decal_builder.buildAndApplyDecals(uCurrentAmbientLightLevel, Flags.of(LocationFlag.LocationIndoors),
                     pface.facePlane, pface.vertexIds.length, static_vertices_buff_in, (byte) 0, pface.sectorId);
         }
     }
@@ -2318,7 +2318,7 @@ public class OpenGLRenderer extends BaseRenderer {
      */
     static void addFaceTextures(BLVFace face, int[] widths, int[] heights, int[] loaded,
             Map<String, Integer> texmap, String context) {
-        GraphicsImage tex = face.GetTexture();
+        GraphicsImage tex = face.getTexture();
         if (tex == null)
             return;
 
@@ -2326,7 +2326,7 @@ public class OpenGLRenderer extends BaseRenderer {
 
         Duration animLength = new Duration();
         Duration frame = new Duration();
-        if (face.IsAnimated()) {
+        if (face.isAnimated()) {
             tex = TextureFrameTable.pTextureFrameTable.animationFrame(face.animationId, frame);
             animLength = TextureFrameTable.pTextureFrameTable.animationLength(face.animationId);
             texname = tex.name();
@@ -2359,7 +2359,7 @@ public class OpenGLRenderer extends BaseRenderer {
                         break;
 
                 if (i == 16) {
-                    MM_WARNING("Texture unit full - {}!", context);
+                    mmWarning("Texture unit full - {}!", context);
                     texunit = 0;
                     texlayer = 0;
                 } else {
@@ -2376,14 +2376,14 @@ public class OpenGLRenderer extends BaseRenderer {
                         texmap.put(texname, (texunit << 8) | texlayer);
                         loaded[i]++;
                     } else {
-                        MM_WARNING("Texture layer full - {}!", context);
+                        mmWarning("Texture layer full - {}!", context);
                         texunit = 0;
                         texlayer = 0;
                     }
                 }
             }
 
-            if (face.IsAnimated()) {
+            if (face.isAnimated()) {
                 // TODO(pskelton): any instances where animTime is not consistent would need checking
                 frame = frame.plus(TextureFrameTable.pTextureFrameTable.animationFrameLength(face.animationId));
                 tex = TextureFrameTable.pTextureFrameTable.animationFrame(face.animationId, frame);
@@ -2398,12 +2398,12 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     static void findFaceTexture(BLVFace face, Map<String, Integer> texmap) {
-        Integer unitlayer = texmap.get(face.GetTexture().name());
+        Integer unitlayer = texmap.get(face.getTexture().name());
         if (unitlayer != null) {
             face.texlayer = unitlayer & 0xFF;
             face.texunit = (unitlayer & 0xFF00) >> 8;
         } else {
-            MM_WARNING("Texture not found in map!");
+            mmWarning("Texture not found in map!");
             // TODO(pskelton): set to water for now - fountains in walls of mist
             face.texlayer = 0;
             face.texunit = 0;
@@ -2520,8 +2520,8 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     @Override
-    public void Initialize() {
-        super.Initialize();
+    public void initialize() {
+        super.initialize();
 
         if (window == null)
             throw new OeException("Cannot initialize the renderer without a window");
@@ -2555,15 +2555,15 @@ public class OpenGLRenderer extends BaseRenderer {
 
         Gl.createCapabilities(openGLContext, OpenGLES);
 
-        MM_INFO("OpenGL version: {}.{}", glGetInteger(GL_MAJOR_VERSION), glGetInteger(GL_MINOR_VERSION));
-        MM_INFO("OpenGL version string: {}", glGetStringSafe(GL_VERSION));
-        MM_INFO("GLSL version: {}", glGetStringSafe(GL_SHADING_LANGUAGE_VERSION));
+        mmInfo("OpenGL version: {}.{}", glGetInteger(GL_MAJOR_VERSION), glGetInteger(GL_MINOR_VERSION));
+        mmInfo("OpenGL version string: {}", glGetStringSafe(GL_VERSION));
+        mmInfo("GLSL version: {}", glGetStringSafe(GL_SHADING_LANGUAGE_VERSION));
         // TODO(captainurist): this is probably the place to check OpenGL version & exit.
         //                     jenroth requires opengl core 4.1 or opengles 3.2 capable gpu to run.
 
-        _initImGui();
+        initImGui();
 
-        if (!Reinitialize(true))
+        if (!reinitialize(true))
             throw new OeException("Renderer failed to initialize");
     }
 
@@ -2572,7 +2572,7 @@ public class OpenGLRenderer extends BaseRenderer {
         return result != null ? result : "???";
     }
 
-    private void _initImGui() {
+    private void initImGui() {
         ImGui.createContext();
         ImGuiIO io = ImGui.getIO();
         io.setIniFilename(null);
@@ -2581,10 +2581,10 @@ public class OpenGLRenderer extends BaseRenderer {
         io.addConfigFlags(ImGuiConfigFlags.DockingEnable);         // IF using Docking Branch
         io.addConfigFlags(ImGuiConfigFlags.NoMouseCursorChange);   // Dont allow ImGui to modify mouse cursor
 
-        _imguiPlatform = new ImGuiImplSdl3();
-        _imguiPlatform.initForOpenGL(window.nativeHandle(), openGLContext.nativeHandle());
-        _imguiRenderer = OpenGLES ? new ImGuiImplGles3() : new ImGuiImplGl3();
-        _imguiRenderer.init();
+        imguiPlatform = new ImGuiImplSdl3();
+        imguiPlatform.initForOpenGL(window.nativeHandle(), openGLContext.nativeHandle());
+        imguiRenderer = OpenGLES ? new ImGuiImplGles3() : new ImGuiImplGl3();
+        imguiRenderer.init();
 
         // Set ImGui Style
         ImGuiStyle style = ImGui.getStyle();
@@ -2632,20 +2632,20 @@ public class OpenGLRenderer extends BaseRenderer {
         style.setColor(ImGuiCol.NavWindowingHighlight, 1.00f, 1.00f, 1.00f, 0.70f);
     }
 
-    private void _shutdownImGui() {
-        if (_imguiRenderer == null)
+    private void shutdownImGui() {
+        if (imguiRenderer == null)
             return;
 
-        _imguiRenderer.shutdown();
-        _imguiPlatform.shutdown();
+        imguiRenderer.shutdown();
+        imguiPlatform.shutdown();
         ImGui.destroyContext();
-        _imguiRenderer = null;
-        _imguiPlatform = null;
+        imguiRenderer = null;
+        imguiPlatform = null;
     }
 
     @Override
-    public boolean Reinitialize(boolean firstInit) {
-        super.Reinitialize(firstInit);
+    public boolean reinitialize(boolean firstInit) {
+        super.reinitialize(firstInit);
         outputFramebuffer = framebufferSize(outputPresent, outputRender);
 
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);       // Black Background
@@ -2696,15 +2696,15 @@ public class OpenGLRenderer extends BaseRenderer {
 
         checkGlErrors("Reinitialize");
 
-        if (firstInit && !ReloadShaders())
+        if (firstInit && !reloadShaders())
             return false;
 
         if (config.window.ReloadTex.value()) {
             // Added config option for this - may not always be required - #199 no longer replicates on windows??
             // TODO(pskelton): Needs testings on other platforms
             assets.releaseAllTextures();
-            ReleaseTerrain();
-            ReleaseBSP();
+            releaseTerrain();
+            releaseBSP();
         }
 
         return true;
@@ -2713,33 +2713,33 @@ public class OpenGLRenderer extends BaseRenderer {
     private record ShaderInfo(OpenGLShader shader, String fileName, String readableName) {}
 
     @Override
-    public boolean ReloadShaders() {
-        MM_INFO("Reloading shaders...");
+    public boolean reloadShaders() {
+        mmInfo("Reloading shaders...");
 
-        ReleaseTerrain();
-        ReleaseBSP();
+        releaseTerrain();
+        releaseBSP();
 
-        _textBuffer.reset();
-        _textVertices.clear();
+        textBuffer.reset();
+        textVertices.clear();
 
-        _lineBuffer.reset();
-        _lineVertices.clear();
+        lineBuffer.reset();
+        lineVertices.clear();
 
-        _twodBuffer.reset();
-        _twodVertices.clear();
+        twodBuffer.reset();
+        twodVertices.clear();
 
-        _billboardBuffer.reset();
+        billboardBuffer.reset();
         if (paltex2D != 0) {
             glDeleteTextures(paltex2D);
             paltex2D = 0;
         }
-        _billboardVertices.clear();
+        billboardVertices.clear();
 
-        _decalBuffer.reset();
-        _decalVertices.clear();
+        decalBuffer.reset();
+        decalVertices.clear();
 
-        _forcePerBuffer.reset();
-        _forcePerVertices.clear();
+        forcePerBuffer.reset();
+        forcePerVertices.clear();
 
         List<ShaderInfo> shaders = List.of(
                 new ShaderInfo(terrainshader, "glterrain", "Terrain"),
@@ -2763,15 +2763,15 @@ public class OpenGLRenderer extends BaseRenderer {
             }
         }
 
-        MM_INFO("Shaders reloaded.");
+        mmInfo("Shaders reloaded.");
         return true;
     }
 
     @Override
     public void beginOverlays() {
-        _imguiRenderer.newFrame();
+        imguiRenderer.newFrame();
         // we assume we're always running with SDL
-        _imguiPlatform.newFrame();
+        imguiPlatform.newFrame();
         ImGui.newFrame();
     }
 
@@ -2779,11 +2779,11 @@ public class OpenGLRenderer extends BaseRenderer {
     public void endOverlays() {
         ImGui.render();
         window.setTextInputEnabled(ImGui.getIO().getWantTextInput()); // imgui-java's SDL3 backend never does this.
-        _imguiRenderer.renderDrawData(ImGui.getDrawData());
+        imguiRenderer.renderDrawData(ImGui.getDrawData());
     }
 
     @Override
-    public void ReleaseTerrain() {
+    public void releaseTerrain() {
         terraintexmap.clear();
 
         for (int i = 0; i < 8; i++) {
@@ -2793,7 +2793,7 @@ public class OpenGLRenderer extends BaseRenderer {
             terraintexturesizes[i] = 0;
         }
 
-        _terrainBuffer.reset();
+        terrainBuffer.reset();
 
         outbuildtexmap.clear();
 
@@ -2803,13 +2803,13 @@ public class OpenGLRenderer extends BaseRenderer {
             numoutbuildtexloaded[i] = 0;
             outbuildtexturewidths[i] = 0;
             outbuildtextureheights[i] = 0;
-            _outbuildBuffers.get(i).reset();
-            _outbuildVertices.get(i).clear();
+            outbuildBuffers.get(i).reset();
+            outbuildVertices.get(i).clear();
         }
     }
 
     @Override
-    public void ReleaseBSP() {
+    public void releaseBSP() {
         bsptexmap.clear();
 
         for (int i = 0; i < 16; i++) {
@@ -2818,26 +2818,26 @@ public class OpenGLRenderer extends BaseRenderer {
             bsptexloaded[i] = 0;
             bsptexturewidths[i] = 0;
             bsptextureheights[i] = 0;
-            _bspBuffers.get(i).reset();
-            _bspVertices.get(i).clear();
+            bspBuffers.get(i).reset();
+            bspVertices.get(i).clear();
         }
     }
 
     @Override
-    public void DrawTwodVerts() {
-        if (_twodVertices.isEmpty())
+    public void drawTwodVerts() {
+        if (twodVertices.isEmpty())
             return;
 
         Recti savedClipRect = this.clipRect;
-        ResetUIClipRect();
+        resetUIClipRect();
 
-        if (!_twodBuffer.isValid())
-            _twodBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.TwoDVertex.LAYOUT);
+        if (!twodBuffer.isValid())
+            twodBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.TwoDVertex.LAYOUT);
 
         ensurePaletteTexture();
 
-        _twodBuffer.update(_twodVertices);
-        _twodBuffer.bind();
+        twodBuffer.update(twodVertices);
+        twodBuffer.bind();
 
         twodshader.use();
 
@@ -2857,9 +2857,9 @@ public class OpenGLRenderer extends BaseRenderer {
         uniforms.submit(twodshader);
 
         int offset = 0;
-        while (offset < _twodVertices.size()) {
+        while (offset < twodVertices.size()) {
             // set texture
-            OpenGLShaderParams.TwoDVertex first = _twodVertices.get(offset);
+            OpenGLShaderParams.TwoDVertex first = twodVertices.get(offset);
             float thistex = first.texid;
             glBindTexture(GL_TEXTURE_2D, (int) first.texid);
             setTextureFilter(first.paletteid != 0 ? GL_NEAREST : GL_LINEAR);
@@ -2867,9 +2867,9 @@ public class OpenGLRenderer extends BaseRenderer {
             int cnt = 0;
             do {
                 cnt++;
-                if (offset + (6 * cnt) >= _twodVertices.size())
+                if (offset + (6 * cnt) >= twodVertices.size())
                     break;
-            } while (_twodVertices.get(offset + (cnt * 6)).texid == thistex);
+            } while (twodVertices.get(offset + (cnt * 6)).texid == thistex);
 
             glDrawArrays(GL_TRIANGLES, offset, (6 * cnt));
             drawcalls++;
@@ -2880,8 +2880,8 @@ public class OpenGLRenderer extends BaseRenderer {
         twodshader.unuse();
         OpenGLVertexBuffer.unbind();
 
-        _twodVertices.clear();
-        SetUIClipRect(savedClipRect);
+        twodVertices.clear();
+        setUIClipRect(savedClipRect);
         setTextureFilter(GL_LINEAR);
         checkGlErrors("DrawTwodVerts");
     }
@@ -2940,7 +2940,7 @@ public class OpenGLRenderer extends BaseRenderer {
                 case GL_INVALID_FRAMEBUFFER_OPERATION -> "INVALID_FRAMEBUFFER_OPERATION";
                 default -> "Unknown Error";
             };
-            MM_WARNING("OpenGL error ({}): {} from function {}", err, error, name);
+            mmWarning("OpenGL error ({}): {} from function {}", err, error, name);
         }
     }
 
@@ -2956,7 +2956,7 @@ public class OpenGLRenderer extends BaseRenderer {
             default -> null;
         };
         if (error != null)
-            MM_WARNING("OpenGL Framebuffer error ({}): {} from function {}", status, error, name);
+            mmWarning("OpenGL Framebuffer error ({}): {} from function {}", status, error, name);
     }
 
     static float outdoorSunAmbient() {
@@ -2977,7 +2977,7 @@ public class OpenGLRenderer extends BaseRenderer {
         applyArmageddonSunlight(sun);
 
         // Sea colouring
-        if (engine.IsUnderwater()) {
+        if (engine.isUnderwater()) {
             Colorf sea = colorTable.Eucalyptus.toColorf();
             sun.ambient = new Colorf(sea.r() * ambient, sea.g() * ambient, sea.b() * ambient);
             sun.diffuse = new Colorf(sea.r() * (ambient + 0.3f), sea.g() * (ambient + 0.3f),
@@ -3007,11 +3007,11 @@ public class OpenGLRenderer extends BaseRenderer {
         }
     }
 
-    private static LightsStack.LightsStack_StationaryLight_ stationaryLightsStack() {
+    private static LightsStack.LightsStackStationaryLight stationaryLightsStack() {
         return pStationaryLightsStack;
     }
 
-    private static LightsStack.LightsStack_MobileLight_ mobileLightsStack() {
+    private static LightsStack.LightsStackMobileLight mobileLightsStack() {
         return pMobileLightsStack;
     }
 
@@ -3026,8 +3026,8 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     static int setOutdoorPointLights(OpenGLShaderParams.PointLightUniform[] lights) {
-        LightsStack.LightsStack_MobileLight_ mobile = mobileLightsStack();
-        LightsStack.LightsStack_StationaryLight_ stationary = stationaryLightsStack();
+        LightsStack.LightsStackMobileLight mobile = mobileLightsStack();
+        LightsStack.LightsStackStationaryLight stationary = stationaryLightsStack();
 
         // TODO(pskelton): this should be a separate function
         // rest of lights stacking
@@ -3065,8 +3065,8 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     static int setIndoorPointLights(OpenGLShaderParams.PointLightUniform[] lights, BspView bsp) {
-        LightsStack.LightsStack_MobileLight_ mobile = mobileLightsStack();
-        LightsStack.LightsStack_StationaryLight_ stationary = stationaryLightsStack();
+        LightsStack.LightsStackMobileLight mobile = mobileLightsStack();
+        LightsStack.LightsStackStationaryLight stationary = stationaryLightsStack();
         Colorf noSpecular = new Colorf(0.0f, 0.0f, 0.0f);
 
         // rest of lights stacking
@@ -3106,10 +3106,10 @@ public class OpenGLRenderer extends BaseRenderer {
             if (!fromexpanded) {
                 for (int j = 0; j < bsp.nodeSectorIds().length; ++j)
                     if (bsp.nodeSectorIds()[j] == test.uSectorID
-                            && Vis.IsSphereInFrustum(test.vPosition, test.uRadius, bsp.nodeFrustums()[j]))
+                            && Vis.isSphereInFrustum(test.vPosition, test.uRadius, bsp.nodeFrustums()[j]))
                         visinfrustum = true;
             } else {
-                if (Vis.IsSphereInFrustum(test.vPosition, test.uRadius))
+                if (Vis.isSphereInFrustum(test.vPosition, test.uRadius))
                     visinfrustum = true;
             }
             if (!visinfrustum)
@@ -3126,7 +3126,7 @@ public class OpenGLRenderer extends BaseRenderer {
 
             // TODO(pskelton): nearest lights should be prioritised
             LightsStack.MobileLight test = mobile.pLights[i];
-            if (!Vis.IsSphereInFrustum(test.vPosition, test.uRadius))
+            if (!Vis.isSphereInFrustum(test.vPosition, test.uRadius))
                 continue;
 
             setPointLight(lights[num_lights++], 2.0f, test.vPosition, test.uLightColor.toColorf(), noSpecular,
@@ -3136,8 +3136,8 @@ public class OpenGLRenderer extends BaseRenderer {
         return num_lights;
     }
 
-    static Color GetActorTintColor(int dimmingLevel, int tint, float worldViewX, int lightType) {
-        return Lighting.GetActorTintColor(dimmingLevel, tint, worldViewX, lightType, null);
+    static Color getActorTintColor(int dimmingLevel, int tint, float worldViewX, int lightType) {
+        return Lighting.getActorTintColor(dimmingLevel, tint, worldViewX, lightType, null);
     }
 
     static RenderVertexSoft[] vertexArray(int size) {

@@ -22,13 +22,13 @@ public class EngineRandomComponent implements PlatformApplicationAware, AutoClos
     private static final Segment<RandomEngineType> engineTypes = Segment.of(RANDOM_ENGINE_FIRST, RANDOM_ENGINE_LAST);
     private static EngineRandomComponent globalRandomComponent = null;
 
-    private final Installation _installation = new Installation();
-    private final IndexedArray<RandomEngineType, RandomEngine> _grngs = IndexedArray.filled(engineTypes, () -> null);
-    private final IndexedArray<RandomEngineType, RandomEngine> _vrngs = IndexedArray.filled(engineTypes, () -> null);
-    private final IndexedArray<RandomEngineType, RandomEngine> _tracingGrngs =
+    private final Installation installation = new Installation();
+    private final IndexedArray<RandomEngineType, RandomEngine> grngs = IndexedArray.filled(engineTypes, () -> null);
+    private final IndexedArray<RandomEngineType, RandomEngine> vrngs = IndexedArray.filled(engineTypes, () -> null);
+    private final IndexedArray<RandomEngineType, RandomEngine> tracingGrngs =
             IndexedArray.filled(engineTypes, () -> null);
-    private boolean _tracing = false;
-    private RandomEngineType _type = RANDOM_ENGINE_MERSENNE_TWISTER;
+    private boolean tracing = false;
+    private RandomEngineType type = RANDOM_ENGINE_MERSENNE_TWISTER;
 
     public EngineRandomComponent() {
         assert globalRandomComponent == null;
@@ -42,26 +42,26 @@ public class EngineRandomComponent implements PlatformApplicationAware, AutoClos
     }
 
     public boolean isTracing() {
-        return _tracing;
+        return tracing;
     }
 
     public void setTracing(boolean tracing) {
-        if (_tracing == tracing)
+        if (this.tracing == tracing)
             return;
 
-        _tracing = tracing;
+        this.tracing = tracing;
         swizzleGlobals();
     }
 
     public RandomEngineType type() {
-        return _type;
+        return type;
     }
 
     public void setType(RandomEngineType type) {
-        if (_type == type)
+        if (this.type == type)
             return;
 
-        _type = type;
+        this.type = type;
         swizzleGlobals();
     }
 
@@ -71,40 +71,40 @@ public class EngineRandomComponent implements PlatformApplicationAware, AutoClos
      * @param seed                          Seed to pass to {@link RandomEngine#seed}.
      */
     public void seed(int seed) {
-        for (RandomEngineType type : _grngs.indices()) {
-            _vrngs.get(type).seed(seed);
-            _grngs.get(type).seed(seed);
+        for (RandomEngineType type : grngs.indices()) {
+            vrngs.get(type).seed(seed);
+            grngs.get(type).seed(seed);
         }
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     @Override
     public void installNotify() {
-        for (RandomEngineType type : _grngs.indices()) {
-            _vrngs.set(type, createRandomEngine(type));
-            _grngs.set(type, createRandomEngine(type));
-            _tracingGrngs.set(type, new TracingRandomEngine(application().platform(), _grngs.get(type)));
+        for (RandomEngineType type : grngs.indices()) {
+            vrngs.set(type, createRandomEngine(type));
+            grngs.set(type, createRandomEngine(type));
+            tracingGrngs.set(type, new TracingRandomEngine(application().platform(), grngs.get(type)));
         }
         swizzleGlobals();
     }
 
     @Override
     public void removeNotify() {
-        for (RandomEngineType type : _grngs.indices()) {
-            _vrngs.set(type, null);
-            _grngs.set(type, null);
-            _tracingGrngs.set(type, null);
+        for (RandomEngineType type : grngs.indices()) {
+            vrngs.set(type, null);
+            grngs.set(type, null);
+            tracingGrngs.set(type, null);
         }
         swizzleGlobals(); // Set globals to null.
     }
 
     private void swizzleGlobals() {
-        EngineRandom.vrng = _vrngs.get(_type);
-        EngineRandom.grng = (_tracing ? _tracingGrngs : _grngs).get(_type);
+        EngineRandom.vrng = vrngs.get(type);
+        EngineRandom.grng = (tracing ? tracingGrngs : grngs).get(type);
     }
 
     private static RandomEngine createRandomEngine(RandomEngineType type) {

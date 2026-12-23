@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class BuildInfoTest {
     @Test
-    void FilledInByTheBuild() {
+    void filledInByTheBuild() {
         assertTrue(BuildInfo.gitRevision().matches("[0-9a-f]*"), BuildInfo.gitRevision());
         assertTrue(Instant.parse(BuildInfo.buildTime()).isBefore(Instant.now().plusSeconds(60)));
     }

@@ -27,15 +27,15 @@ public enum PartyBuff implements IntEnum {
     public static final PartyBuff PARTY_BUFF_FIRST = PARTY_BUFF_RESIST_AIR;
     public static final PartyBuff PARTY_BUFF_LAST = PARTY_BUFF_WIZARD_EYE;
 
-    private final int _value;
+    private final int value;
 
     PartyBuff(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PartyBuff of(int value) {

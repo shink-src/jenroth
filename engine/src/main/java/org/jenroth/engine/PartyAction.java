@@ -27,15 +27,15 @@ public enum PartyAction implements IntEnum {
 
     PARTY_dword(0xffffffff);
 
-    private final int _value;
+    private final int value;
 
     PartyAction(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PartyAction of(int value) {

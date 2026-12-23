@@ -33,15 +33,15 @@ public enum ItemType implements IntEnum {
     public static final ItemType ITEM_TYPE_FIRST_NORMAL_ENCHANTABLE = ITEM_TYPE_ARMOUR;
     public static final ItemType ITEM_TYPE_LAST_NORMAL_ENCHANTABLE = ITEM_TYPE_AMULET;
 
-    private final int _value;
+    private final int value;
 
     ItemType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ItemType of(int value) {

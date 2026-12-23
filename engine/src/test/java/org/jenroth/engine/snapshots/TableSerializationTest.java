@@ -50,9 +50,9 @@ class TableSerializationTest {
         // MM7 data lists some tileset and variant pairs more than once.
         TileTable tiles = new TileTable();
         TableSerialization.deserialize(table(List.of(
-                tile("", Tileset_MM7.Values.TILESET_MM7_INVALID),
-                tile("grass", Tileset_MM7.Values.TILESET_MM7_GRASS),
-                tile("grass2", Tileset_MM7.Values.TILESET_MM7_GRASS))), tiles);
+                tile("", TilesetMm7.Values.TILESET_MM7_INVALID),
+                tile("grass", TilesetMm7.Values.TILESET_MM7_GRASS),
+                tile("grass2", TilesetMm7.Values.TILESET_MM7_GRASS))), tiles);
 
         assertEquals(1, tiles.tileId(TILESET_GRASS, TILE_VARIANT_BASE1));
         assertEquals("grass2", tiles.tile(2).textureName);
@@ -61,16 +61,16 @@ class TableSerializationTest {
     @Test
     void monsterTableTakesTheVanillaRecordsWithoutTheLast() {
         // The last of the 277 monster records is unused.
-        List<MonsterData_MM7> records = new ArrayList<>();
+        List<MonsterDataMm7> records = new ArrayList<>();
         for (int i = 0; i < 276; i++) {
-            MonsterData_MM7 record = new MonsterData_MM7();
+            MonsterDataMm7 record = new MonsterDataMm7();
             CommonSnapshots.snapshot("monster" + i, record.internalMonsterName);
             records.add(record);
         }
         MonsterTable monsters = new MonsterTable();
         assertThrows(OeException.class, () -> TableSerialization.deserialize(table(records), monsters));
 
-        records.add(new MonsterData_MM7());
+        records.add(new MonsterDataMm7());
         TableSerialization.deserialize(table(records), monsters);
 
         assertEquals("monster0", monsters.monsters.get(MONSTER_FIRST).internalMonsterName);
@@ -81,17 +81,17 @@ class TableSerializationTest {
         return BlobSerialization.serialize(writer -> writer.vector(records, (w, record) -> record.write(w)));
     }
 
-    private static SoundInfo_MM7 sound(String name, int soundId) {
-        SoundInfo_MM7 result = new SoundInfo_MM7();
+    private static SoundInfoMm7 sound(String name, int soundId) {
+        SoundInfoMm7 result = new SoundInfoMm7();
         CommonSnapshots.snapshot(name, result.name);
         result.soundId = soundId;
         return result;
     }
 
-    private static TileData_MM7 tile(String textureName, int tileset) {
-        TileData_MM7 result = new TileData_MM7();
+    private static TileDataMm7 tile(String textureName, int tileset) {
+        TileDataMm7 result = new TileDataMm7();
         CommonSnapshots.snapshot(textureName, result.textureName);
-        result.tileset = new Tileset_MM7(tileset);
+        result.tileset = new TilesetMm7(tileset);
         return result;
     }
 }

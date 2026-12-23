@@ -21,8 +21,8 @@ import org.jenroth.utility.system.Processes;
 public abstract class IntegrationTest {
     private static IntegrationTestOptions globalOptions = null;
 
-    private OePath _userPath;
-    private ScopedTestFolder _userFolder;
+    private OePath userPath;
+    private ScopedTestFolder userFolder;
 
     static void init(IntegrationTestOptions options) {
         assert globalOptions == null && options != null;
@@ -38,18 +38,18 @@ public abstract class IntegrationTest {
         assumeTrue(globalOptions != null, "Integration tests are run by IntegrationTestMain");
 
         String name = info.getTestMethod().orElseThrow().getName();
-        _userPath = OePath.of(getClass().getSimpleName() + "." + name);
-        _userFolder = new ScopedTestFolder(_userPath);
+        userPath = OePath.of(getClass().getSimpleName() + "." + name);
+        userFolder = new ScopedTestFolder(userPath);
     }
 
     @AfterEach
     void tearDownIntegrationTest() {
-        if (_userFolder != null)
-            _userFolder.close();
+        if (userFolder != null)
+            userFolder.close();
     }
 
     protected OePath userPath() {
-        return _userPath;
+        return userPath;
     }
 
     protected ProcessResult runJenroth(String... args) {

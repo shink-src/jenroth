@@ -38,29 +38,29 @@ class CliAppTest {
             Options result = new Options();
             CliApp app = new CliApp();
 
-            app.add_option("--data-path", OePath.class, v -> result.dataPath = v, "Path to MM7 data, 100%.")
-                    .check(CliValidator.ExistingDirectory).option_text("PATH");
-            app.add_flag("--portable", v -> result.portable = v, "Run in portable mode.");
-            app.add_option("--log-level", LogLevel.class, v -> result.logLevel = v, "Log level.")
-                    .option_text("LOG_LEVEL");
-            app.add_flag_callback("-v,--verbose", () -> result.logLevel = LogLevel.LOG_TRACE,
+            app.addOption("--data-path", OePath.class, v -> result.dataPath = v, "Path to MM7 data, 100%.")
+                    .check(CliValidator.ExistingDirectory).optionText("PATH");
+            app.addFlag("--portable", v -> result.portable = v, "Run in portable mode.");
+            app.addOption("--log-level", LogLevel.class, v -> result.logLevel = v, "Log level.")
+                    .optionText("LOG_LEVEL");
+            app.addFlagCallback("-v,--verbose", () -> result.logLevel = LogLevel.LOG_TRACE,
                     "Set log level to 'trace'.");
-            app.set_help_flag("-h,--help", "Print help and exit.");
+            app.setHelpFlag("-h,--help", "Print help and exit.");
 
-            CliApp play = app.add_subcommand("play", "Play provided traces.", v -> result.subcommand = v,
+            CliApp play = app.addSubcommand("play", "Play provided traces.", v -> result.subcommand = v,
                     Subcommand.SUBCOMMAND_PLAY).fallthrough();
-            play.add_option("--speed", float.class, v -> result.speed = v, "Playback speed.").option_text("SPEED");
-            play.add_option("TRACE", OePath.class, result.traces, "Path to trace file(s) to play.")
-                    .required().option_text("...");
-            play.set_help_flag("-h,--help", "Print help and exit.");
+            play.addOption("--speed", float.class, v -> result.speed = v, "Playback speed.").optionText("SPEED");
+            play.addOption("TRACE", OePath.class, result.traces, "Path to trace file(s) to play.")
+                    .required().optionText("...");
+            play.setHelpFlag("-h,--help", "Print help and exit.");
 
-            CliApp retrace = app.add_subcommand("retrace", "Retrace traces and exit.", v -> result.subcommand = v,
+            CliApp retrace = app.addSubcommand("retrace", "Retrace traces and exit.", v -> result.subcommand = v,
                     Subcommand.SUBCOMMAND_RETRACE).fallthrough();
-            app.add_flag("--headless", v -> result.headless = v, "Run in headless mode.");
-            retrace.add_option("TRACE", OePath.class, result.traces, "Path to trace file(s) to retrace.")
-                    .option_text("...");
+            app.addFlag("--headless", v -> result.headless = v, "Run in headless mode.");
+            retrace.addOption("TRACE", OePath.class, result.traces, "Path to trace file(s) to retrace.")
+                    .optionText("...");
 
-            app.add_flag("--exit-after-start", v -> {}, "Hidden option.").group("");
+            app.addFlag("--exit-after-start", v -> {}, "Hidden option.").group("");
 
             result.helpPrinted = app.parse(args);
             return result;
@@ -80,7 +80,7 @@ class CliAppTest {
     }
 
     @Test
-    void Defaults() {
+    void defaults() {
         Options options = Options.parse();
 
         assertEquals(Subcommand.SUBCOMMAND_GAME, options.subcommand);
@@ -90,7 +90,7 @@ class CliAppTest {
     }
 
     @Test
-    void Options_() {
+    void options() {
         Options options = Options.parse("--data-path", ".", "--portable", "--log-level=info", "--headless");
 
         assertEquals(OePath.of("."), options.dataPath);
@@ -100,7 +100,7 @@ class CliAppTest {
     }
 
     @Test
-    void CallbacksRunInDefinitionOrder() {
+    void callbacksRunInDefinitionOrder() {
         assertEquals(LogLevel.LOG_TRACE, Options.parse("-v", "--log-level", "info").logLevel);
         assertEquals(LogLevel.LOG_TRACE, Options.parse("--log-level", "info", "-v", "-v").logLevel);
         assertEquals(false, Options.parse("--portable=false").portable);
@@ -109,7 +109,7 @@ class CliAppTest {
     }
 
     @Test
-    void Subcommands() {
+    void subcommands() {
         Options play = Options.parse("play", "--speed", "2.5", "a.json", "--headless", "b.json");
         assertEquals(Subcommand.SUBCOMMAND_PLAY, play.subcommand);
         assertEquals(2.5f, play.speed);
@@ -123,7 +123,7 @@ class CliAppTest {
     }
 
     @Test
-    void Errors() {
+    void errors() {
         assertThrows(OeException.class, () -> Options.parse("play"));
         assertThrows(OeException.class, () -> Options.parse("--unknown"));
         assertThrows(OeException.class, () -> Options.parse("stray"));
@@ -139,7 +139,7 @@ class CliAppTest {
     }
 
     @Test
-    void Help() {
+    void help() {
         Options[] options = new Options[1];
         String output = captureOutput(() -> options[0] = Options.parse("--help", "--log-level", "loud"));
 
@@ -151,7 +151,7 @@ class CliAppTest {
     }
 
     @Test
-    void SubcommandHelp() {
+    void subcommandHelp() {
         Options[] options = new Options[1];
         String output = captureOutput(() -> options[0] = Options.parse("play", "-h"));
 
@@ -163,13 +163,13 @@ class CliAppTest {
     }
 
     @Test
-    void RequiredSubcommandAndPositionals() {
+    void requiredSubcommandAndPositionals() {
         String[] result = new String[2];
         CliApp app = new CliApp("Archive tool.");
-        app.require_subcommand();
-        CliApp extract = app.add_subcommand("extract", "Extract.").fallthrough();
-        extract.add_option("ARCHIVE", v -> result[0] = v, "Archive.").required().option_text(" ");
-        extract.add_option("OUTPUT", v -> result[1] = v, "Output.").required().option_text(" ");
+        app.requireSubcommand();
+        CliApp extract = app.addSubcommand("extract", "Extract.").fallthrough();
+        extract.addOption("ARCHIVE", v -> result[0] = v, "Archive.").required().optionText(" ");
+        extract.addOption("OUTPUT", v -> result[1] = v, "Output.").required().optionText(" ");
 
         assertThrows(OeException.class, () -> app.parse(new String[] {}));
         assertThrows(OeException.class, () -> app.parse(new String[] {"extract", "a.lod"}));
@@ -180,7 +180,7 @@ class CliAppTest {
     }
 
     @Test
-    void WindowsStyleOptions() {
+    void windowsStyleOptions() {
         assumeTrue(OePath.IS_WINDOWS);
 
         Options options = Options.parse("/log-level:info", "/headless", "/data-path", ".", "play", "/speed", "2", "a");
@@ -192,9 +192,9 @@ class CliAppTest {
     }
 
     @Test
-    void VersionFlag() {
+    void versionFlag() {
         CliApp app = new CliApp();
-        app.set_version_flag("--version", "1.2.3");
+        app.setVersionFlag("--version", "1.2.3");
 
         String output = captureOutput(() -> assertTrue(app.parse(new String[] {"--version"})));
 

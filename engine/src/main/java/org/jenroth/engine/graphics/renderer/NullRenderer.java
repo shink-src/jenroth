@@ -32,135 +32,135 @@ public class NullRenderer extends BaseRenderer {
     }
 
     @Override
-    public void Initialize() {
+    public void initialize() {
         application.initializeOpenGLContext(new PlatformOpenGLOptions());
-        super.Initialize();
+        super.initialize();
     }
 
     @Override
-    public RgbaImage ReadScreenPixels() {
+    public RgbaImage readScreenPixels() {
         return RgbaImage.solid(new Color(), 640, 480);
     }
 
     @Override
-    public void ClearTarget() {}
+    public void clearTarget() {}
 
     @Override
-    public void Present() {
+    public void present() {
         swapBuffers();
     }
 
     @Override
-    public void BeginLines2D() {}
+    public void beginLines2D() {}
 
     @Override
-    public void EndLines2D() {}
+    public void endLines2D() {}
 
     @Override
-    public void RasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor) {}
+    public void rasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor) {}
 
     @Override
-    public void BeginScene3D() {
+    public void beginScene3D() {
         // TODO(captainurist): doesn't belong here.
         uNumBillboardsToDrawD3D = 0;
     }
 
     @Override
-    public void DrawProjectile(float srcX, float srcY, float a3, float a4,
+    public void drawProjectile(float srcX, float srcY, float a3, float a4,
             float dstX, float dstY, float a7, float a8,
             GraphicsImage texture) {}
 
     @Override
-    public TextureRenderId CreateTexture(RgbaImage image) {
+    public TextureRenderId createTexture(RgbaImage image) {
         return new TextureRenderId(1);
     }
 
     @Override
-    public void DeleteTexture(TextureRenderId id) {}
+    public void deleteTexture(TextureRenderId id) {}
 
     @Override
-    public void BeginScene2D() {}
+    public void beginScene2D() {}
 
     @Override
-    public void ScreenFade(Color color, float t) {}
+    public void screenFade(Color color, float t) {}
 
     @Override
-    public void SetUIClipRect(Recti rect) {}
+    public void setUIClipRect(Recti rect) {}
 
     @Override
-    public void ResetUIClipRect() {}
+    public void resetUIClipRect() {}
 
     @Override
-    public void DrawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
+    public void drawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
         assert texture != null;
         if (engine.callObserver != null)
             engine.callObserver.notify(EngineCall.CALL_DRAW_2D_TEXTURE, texture.name());
     }
 
     @Override
-    public void DrawImage(GraphicsImage image, Recti rect, int paletteid, Color colourmask) {}
+    public void drawImage(GraphicsImage image, Recti rect, int paletteid, Color colourmask) {}
 
     @Override
-    public void BlendTextures(int a2, int a3, GraphicsImage a4, GraphicsImage a5, int t, int start_opacity,
+    public void blendTextures(int a2, int a3, GraphicsImage a4, GraphicsImage a5, int t, int start_opacity,
             int end_opacity) {}
 
     @Override
-    public void BeginTextNew(GraphicsImage texture) {}
+    public void beginTextNew(GraphicsImage texture) {}
 
     @Override
-    public void EndTextNew() {}
+    public void endTextNew() {}
 
     @Override
-    public void DrawTextNew(Recti srcRect, Recti dstRect, TextColors colors) {}
+    public void drawTextNew(Recti srcRect, Recti dstRect, TextColors colors) {}
 
     @Override
-    public void DrawOutdoorBuildings() {}
+    public void drawOutdoorBuildings() {}
 
     @Override
-    public void DrawOutdoorSky() {}
+    public void drawOutdoorSky() {}
 
     @Override
-    public void DrawOutdoorTerrain() {}
+    public void drawOutdoorTerrain() {}
 
     @Override
-    public RgbaImage MakeViewportScreenshot(int width, int height) {
+    public RgbaImage makeViewportScreenshot(int width, int height) {
         return RgbaImage.solid(new Color(), width, height);
     }
 
     @Override
-    public RgbaImage MakeFullScreenshot() {
+    public RgbaImage makeFullScreenshot() {
         return RgbaImage.solid(new Color(), 640, 480);
     }
 
     @Override
-    public void BeginDecals() {}
+    public void beginDecals() {}
 
     @Override
-    public void EndDecals() {}
+    public void endDecals() {}
 
     @Override
-    public void DrawDecal(Decal pDecal, float z_bias) {}
+    public void drawDecal(Decal pDecal, float z_bias) {}
 
     @Override
-    public void DrawIndoorFaces() {}
+    public void drawIndoorFaces() {}
 
     @Override
-    public void ReleaseTerrain() {}
+    public void releaseTerrain() {}
 
     @Override
-    public void ReleaseBSP() {}
+    public void releaseBSP() {}
 
     @Override
-    public void DrawTwodVerts() {}
+    public void drawTwodVerts() {}
 
     @Override
-    public boolean ReloadShaders() {
+    public boolean reloadShaders() {
         return true;
     }
 
     @Override
-    public void DoRenderBillboards_D3D() {
-        SortBillboards();
+    public void doRenderBillboardsD3d() {
+        sortBillboards();
     }
 
     @Override

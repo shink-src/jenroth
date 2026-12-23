@@ -9,15 +9,15 @@ public enum SoundType implements IntEnum {
     SOUND_TYPE_UNKNOWN(3),
     SOUND_TYPE_LOCK(4);
 
-    private final int _value;
+    private final int value;
 
     SoundType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SoundType of(int value) {

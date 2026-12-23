@@ -32,15 +32,15 @@ public enum LogLevel implements IntEnum {
                     .add(LOG_TRACE, "verbose") // Compatibility.
                     .register();
 
-    private final int _value;
+    private final int value;
 
     LogLevel(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static LogLevel of(int value) {

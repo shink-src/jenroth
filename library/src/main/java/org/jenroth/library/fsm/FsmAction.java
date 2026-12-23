@@ -3,10 +3,10 @@ package org.jenroth.library.fsm;
 public final class FsmAction {
     private static final FsmAction NONE = new FsmAction("");
 
-    private final String _transitionName;
+    private final String transitionName;
 
     private FsmAction(String transitionName) {
-        _transitionName = transitionName;
+        this.transitionName = transitionName;
     }
 
     public static FsmAction none() {
@@ -18,11 +18,11 @@ public final class FsmAction {
     }
 
     public boolean isTransition() {
-        return !_transitionName.isEmpty();
+        return !transitionName.isEmpty();
     }
 
     public String transitionName() {
         assert isTransition();
-        return _transitionName;
+        return transitionName;
     }
 }

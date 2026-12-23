@@ -19,15 +19,15 @@ public enum MagicSchool implements IntEnum {
     public static final MagicSchool MAGIC_SCHOOL_FIRST = MAGIC_SCHOOL_FIRE;
     public static final MagicSchool MAGIC_SCHOOL_LAST = MAGIC_SCHOOL_DARK;
 
-    private final int _value;
+    private final int value;
 
     MagicSchool(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MagicSchool of(int value) {

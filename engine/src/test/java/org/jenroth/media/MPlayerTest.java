@@ -34,7 +34,7 @@ import org.jenroth.library.platform.Platform;
 import org.jenroth.library.platform.nullplatform.NullPlatform;
 import org.jenroth.library.platform.nullplatform.NullPlatformOptions;
 import org.jenroth.library.snapshots.CommonSnapshots;
-import org.jenroth.library.vid.VidEntry_MM6;
+import org.jenroth.library.vid.VidEntryMm6;
 import org.jenroth.media.audio.AudioPlayer;
 import org.jenroth.media.audio.OpenALSoundProvider;
 import org.jenroth.utility.memory.Blob;
@@ -54,7 +54,7 @@ class MPlayerTest {
         final List<byte[]> samples = new ArrayList<>();
 
         @Override
-        public StreamingTrackBuffer CreateStreamingTrack16(int num_channels, int sample_rate, int bytes_per_sample) {
+        public StreamingTrackBuffer createStreamingTrack16(int num_channels, int sample_rate, int bytes_per_sample) {
             StreamingTrackBuffer result = new StreamingTrackBuffer();
             result.sample_rate = sample_rate;
             created.add(result);
@@ -62,7 +62,7 @@ class MPlayerTest {
         }
 
         @Override
-        public void Stream16(StreamingTrackBuffer buffer, int num_samples, ByteBuffer data, boolean wait) {
+        public void stream16(StreamingTrackBuffer buffer, int num_samples, ByteBuffer data, boolean wait) {
             byte[] bytes = new byte[data.remaining()];
             data.duplicate().get(bytes);
             sampleCounts.add(num_samples);
@@ -70,7 +70,7 @@ class MPlayerTest {
         }
 
         @Override
-        public void DeleteStreamingTrack(StreamingTrackBuffer track) {
+        public void deleteStreamingTrack(StreamingTrackBuffer track) {
             deleted.add(track);
         }
     }
@@ -99,7 +99,7 @@ class MPlayerTest {
         }
 
         @Override
-        public boolean MessageLoopWithWait() {
+        public boolean messageLoopWithWait() {
             assertTrue(++messageLoops < 1000, "the movie doesn't end");
             onMessageLoop.run();
             return false;
@@ -149,58 +149,58 @@ class MPlayerTest {
     }
 
     @Test
-    void LoadMovie() {
+    void loadMovie() {
         useDeps(Map.of("a.smk", ascii("might-smk")),
                 Map.of("a.bik", ascii("magic-bik"), "b.smk", ascii("magic-b-smk"), "b.bik", ascii("magic-b-bik")));
 
-        assertArrayEquals(ascii("might-smk"), player.LoadMovie("a").toByteArray());
-        assertArrayEquals(ascii("magic-b-bik"), player.LoadMovie("b").toByteArray());
-        assertTrue(player.LoadMovie("c").isEmpty());
+        assertArrayEquals(ascii("might-smk"), player.loadMovie("a").toByteArray());
+        assertArrayEquals(ascii("magic-b-bik"), player.loadMovie("b").toByteArray());
+        assertTrue(player.loadMovie("c").isEmpty());
     }
 
     @Test
-    void HouseMovie() throws InterruptedException {
+    void houseMovie() throws InterruptedException {
         byte[] audio = stereoRamp(800);
         FakeDeps deps = useDeps(Map.of("house.smk", avi(10, audio, RED, GREEN, BLUE)), Map.of("x.smk", ascii("x")));
 
-        player.OpenHouseMovie("house");
+        player.openHouseMovie("house");
         assertEquals(List.of("house"), deps.notified);
         assertTrue(Timer.gameTimer.isPaused());
         assertEquals(1, provider.created.size());
         assertEquals(8000, provider.created.get(0).sample_rate);
-        assertFalse(player.IsMoviePlaying());
+        assertFalse(player.isMoviePlaying());
 
         IMovie first = MPlayer.pMovie_Track;
-        player.HouseMovieLoop();
-        assertTrue(player.IsMoviePlaying());
+        player.houseMovieLoop();
+        assertTrue(player.isMoviePlaying());
         assertArrayEquals(solid(GREEN), renderer.images.get(0)); // A frame is shown once the next one is due.
         assertEquals(List.of(new Recti(8, 8, 468, 352)), renderer.imageRects);
         assertEquals(List.of(1600), provider.sampleCounts);
         assertArrayEquals(audio, provider.samples.get(0));
 
         Thread.sleep(500);
-        player.HouseMovieLoop(); // Runs past the end, so the movie starts over.
+        player.houseMovieLoop(); // Runs past the end, so the movie starts over.
         assertNotSame(first, MPlayer.pMovie_Track);
-        assertTrue(player.IsMoviePlaying());
+        assertTrue(player.isMoviePlaying());
         assertEquals(2, renderer.images.size());
         assertArrayEquals(solid(GREEN), renderer.images.get(1));
         assertEquals(List.of(1600, 1600), provider.sampleCounts);
         assertEquals(List.of(provider.created.get(0)), provider.deleted);
         assertEquals(1, renderer.textures - renderer.deletedTextures);
 
-        player.Unload();
+        player.unload();
         assertNull(MPlayer.pMovie_Track);
         assertFalse(Timer.gameTimer.isPaused());
         assertEquals(provider.created, provider.deleted);
     }
 
     @Test
-    void HouseMovieNoVideo() {
+    void houseMovieNoVideo() {
         FakeDeps deps = useDeps(Map.of("house.smk", avi(10, stereoRamp(800), RED)), Map.of("x.smk", ascii("x")));
         deps.config.debug.NoVideo.setValue(true);
 
-        player.OpenHouseMovie("house");
-        player.HouseMovieLoop();
+        player.openHouseMovie("house");
+        player.houseMovieLoop();
         assertEquals(List.of("house"), deps.notified);
         assertTrue(Timer.gameTimer.isPaused());
         assertNull(MPlayer.pMovie_Track);
@@ -208,16 +208,16 @@ class MPlayerTest {
     }
 
     @Test
-    void FullscreenMovie() {
+    void fullscreenMovie() {
         FakeDeps deps = useDeps(Map.of("intro.smk", avi(1, stereoRamp(800), RED, GREEN, BLUE)),
                 Map.of("x.smk", ascii("x")));
         deps.onMessageLoop = () -> {
             assertFalse(EngineGlobals.platform.isCursorShown());
             if (deps.messageLoops == 3)
-                player.StopMovie();
+                player.stopMovie();
         };
 
-        player.PlayFullscreenMovie("intro");
+        player.playFullscreenMovie("intro");
         assertEquals(List.of("intro"), deps.notified);
         assertEquals(List.of(ScreenType.SCREEN_VIDEO, ScreenType.SCREEN_GAME), deps.screens);
         assertEquals(2, renderer.images.size());
@@ -233,19 +233,19 @@ class MPlayerTest {
     }
 
     @Test
-    void FullScreenMovieByFrame() throws InterruptedException {
+    void fullScreenMovieByFrame() throws InterruptedException {
         useDeps(Map.of("intro.smk", avi(1000, stereoRamp(800), RED, GREEN, BLUE)), Map.of("x.smk", ascii("x")));
 
         assertNull(player.loadFullScreenMovie("missing"));
         IMovie movie = player.loadFullScreenMovie("intro");
-        assertEquals(WIDTH, movie.GetWidth());
-        assertEquals(HEIGHT, movie.GetHeight());
-        assertEquals("avi", movie.GetFormat());
+        assertEquals(WIDTH, movie.getWidth());
+        assertEquals(HEIGHT, movie.getHeight());
+        assertEquals("avi", movie.getFormat());
 
-        movie.Play();
+        movie.play();
         Thread.sleep(20);
         assertTrue(movie.renderFrame()); // All three frames are overdue.
-        assertFalse(movie.IsPlaying());
+        assertFalse(movie.isPlaying());
 
         movie.close();
         assertEquals(provider.created, provider.deleted);
@@ -260,7 +260,7 @@ class MPlayerTest {
 
         FakeDeps result = new FakeDeps();
         MPlayer.deps = result;
-        player.Initialize();
+        player.initialize();
         return result;
     }
 
@@ -344,9 +344,9 @@ class MPlayerTest {
             BinaryWriter writer = new BinaryWriter(stream);
             writer.u32(files.size());
 
-            long offset = 4 + (long) files.size() * VidEntry_MM6.SIZE;
+            long offset = 4 + (long) files.size() * VidEntryMm6.SIZE;
             for (Map.Entry<String, byte[]> file : files.entrySet()) {
-                VidEntry_MM6 entry = new VidEntry_MM6();
+                VidEntryMm6 entry = new VidEntryMm6();
                 CommonSnapshots.snapshot(file.getKey(), entry.name);
                 entry.offset = offset;
                 entry.write(writer);

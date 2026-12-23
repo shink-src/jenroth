@@ -2,7 +2,7 @@ package org.jenroth.application;
 
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.Engine.uGameState;
-import static org.jenroth.engine.Mm7_data.KeyboardPageNum;
+import static org.jenroth.engine.Mm7Data.KeyboardPageNum;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.gameTimer;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
@@ -12,7 +12,7 @@ import static org.jenroth.gui.GUIButton.pBtnDownArrow;
 import static org.jenroth.gui.GUIButton.pBtnLoadSlot;
 import static org.jenroth.gui.GUIButton.pBtn_SliderLeft;
 import static org.jenroth.gui.GUIButton.pBtn_SliderRight;
-import static org.jenroth.gui.ui.UIGame.GameUI_WritePointedObjectStatusString;
+import static org.jenroth.gui.ui.UIGame.gameUIWritePointedObjectStatusString;
 import static org.jenroth.gui.ui.UIGame.curr_key_map;
 import static org.jenroth.gui.ui.UIGame.currently_selected_action_for_binding;
 import static org.jenroth.gui.ui.UIGame.gamma_preview_image;
@@ -37,13 +37,13 @@ import org.jenroth.gui.OnButtonClick;
 import org.jenroth.gui.OnCancel;
 import org.jenroth.gui.OnSaveLoad;
 import org.jenroth.gui.ScreenType;
-import org.jenroth.gui.ui.GUIWindow_GameKeyBindings;
-import org.jenroth.gui.ui.GUIWindow_GameMenu;
-import org.jenroth.gui.ui.GUIWindow_GameOptions;
-import org.jenroth.gui.ui.GUIWindow_GameVideoOptions;
-import org.jenroth.gui.ui.GUIWindow_Load;
-import org.jenroth.gui.ui.GUIWindow_Save;
-import org.jenroth.gui.ui.GUIWindow_SaveLoad;
+import org.jenroth.gui.ui.GUIWindowGameKeyBindings;
+import org.jenroth.gui.ui.GUIWindowGameMenu;
+import org.jenroth.gui.ui.GUIWindowGameOptions;
+import org.jenroth.gui.ui.GUIWindowGameVideoOptions;
+import org.jenroth.gui.ui.GUIWindowLoad;
+import org.jenroth.gui.ui.GUIWindowSave;
+import org.jenroth.gui.ui.GUIWindowSaveLoad;
 import org.jenroth.io.InputAction;
 import org.jenroth.io.KeybindingsQuery;
 import org.jenroth.io.TextInputType;
@@ -63,7 +63,7 @@ public final class GameMenu {
 
     static ConfirmationState confirmationState = ConfirmationState.CONFIRM_NONE;
 
-    public static void Game_StartNewGameWhilePlaying(boolean force_start) {
+    public static void gameStartNewGameWhilePlaying(boolean force_start) {
         if (confirmationState == ConfirmationState.CONFIRM_NEW_GAME || force_start) {
             engine._messageQueue.clear();
             uGameState = GameState.GAME_STATE_NEWGAME_OUT_GAMEMENU;
@@ -76,7 +76,7 @@ public final class GameMenu {
         }
     }
 
-    public static void Game_QuitGameWhilePlaying(boolean force_quit) {
+    public static void gameQuitGameWhilePlaying(boolean force_quit) {
         if (confirmationState == ConfirmationState.CONFIRM_QUIT || force_quit) {
             engine._messageQueue.clear();
             GUIWindow.current_screen_type = ScreenType.SCREEN_GAME;
@@ -91,27 +91,27 @@ public final class GameMenu {
         }
     }
 
-    public static void Game_OpenLoadGameDialog() {
+    public static void gameOpenLoadGameDialog() {
         engine._messageQueue.clear();
         engine._statusBar.clearEvent();
         GUIWindow.current_screen_type = ScreenType.SCREEN_LOADGAME;
-        setCurrentMenu(new GUIWindow_Load(true));
+        setCurrentMenu(new GUIWindowLoad(true));
     }
 
     private static void setCurrentMenu(GUIWindow window) {
         GUIWindow.pGUIWindow_CurrentMenu = GUIWindow.replace(GUIWindow.pGUIWindow_CurrentMenu, window);
     }
 
-    public void EventLoop() {
+    public void eventLoop() {
         while (engine._messageQueue.haveMessages()) {
             GUIMessage message = engine._messageQueue.popMessage();
             int param = message.param();
             int param2 = message.param2();
 
             switch (message.type()) {
-                case UIMSG_StartNewGame -> Game_StartNewGameWhilePlaying(param != 0);
-                case UIMSG_Quit -> Game_QuitGameWhilePlaying(param != 0);
-                case UIMSG_Game_OpenLoadGameDialog -> Game_OpenLoadGameDialog();
+                case UIMSG_StartNewGame -> gameStartNewGameWhilePlaying(param != 0);
+                case UIMSG_Quit -> gameQuitGameWhilePlaying(param != 0);
+                case UIMSG_Game_OpenLoadGameDialog -> gameOpenLoadGameDialog();
 
                 case UIMSG_ArrowUp -> {
                     saveLoadMenu().scrollUp();
@@ -138,18 +138,18 @@ public final class GameMenu {
                     } else {
                         engine._statusBar.clearEvent();
                         GUIWindow.current_screen_type = ScreenType.SCREEN_SAVEGAME;
-                        setCurrentMenu(new GUIWindow_Save());
+                        setCurrentMenu(new GUIWindowSave());
                     }
                 }
                 case UIMSG_SaveLoadScroll -> saveLoadMenu().scrollWithMouse(mouse.position());
                 case UIMSG_Game_OpenOptionsDialog -> {
                     engine._messageQueue.clear();
-                    setCurrentMenu(new GUIWindow_GameOptions());
+                    setCurrentMenu(new GUIWindowGameOptions());
                     GUIWindow.current_screen_type = ScreenType.SCREEN_OPTIONS;
                 }
                 case UIMSG_OpenKeyMappingOptions -> {
                     engine._messageQueue.clear();
-                    setCurrentMenu(new GUIWindow_GameKeyBindings());
+                    setCurrentMenu(new GUIWindowGameKeyBindings());
                     GUIWindow.current_screen_type = ScreenType.SCREEN_KEYBOARD_OPTIONS;
                 }
                 case UIMSG_ChangeKeyButton -> {
@@ -158,7 +158,7 @@ public final class GameMenu {
                     } else {
                         int action = KeyboardPageNum != 1 ? param + 14 : param;
                         currently_selected_action_for_binding = InputAction.of(action);
-                        keyboardInputHandler.StartTextInput(TextInputType.TEXT_INPUT_TEXT, 1,
+                        keyboardInputHandler.startTextInput(TextInputType.TEXT_INPUT_TEXT, 1,
                                 GUIWindow.pGUIWindow_CurrentMenu);
                     }
                 }
@@ -172,7 +172,7 @@ public final class GameMenu {
                 case UIMSG_SelectKeyPage2 -> KeyboardPageNum = 2;
                 case UIMSG_OpenVideoOptions -> {
                     engine._messageQueue.clear();
-                    setCurrentMenu(new GUIWindow_GameVideoOptions());
+                    setCurrentMenu(new GUIWindowGameVideoOptions());
                     GUIWindow.current_screen_type = ScreenType.SCREEN_VIDEO_OPTIONS;
                 }
                 case UIMSG_ChangeGammaLevel -> {
@@ -187,13 +187,13 @@ public final class GameMenu {
                 case UIMSG_ChangeMusicVolume -> {
                     int level = slider(param, engine.config.settings.MusicLevel.value(), 243, 435, 216, 263);
                     engine.config.settings.MusicLevel.setValue(level);
-                    pAudioPlayer.SetMusicVolume(engine.config.settings.MusicLevel.value());
+                    pAudioPlayer.setMusicVolume(engine.config.settings.MusicLevel.value());
                     pAudioPlayer.playSound(SoundId.SOUND_hurp, SoundPlaybackMode.SOUND_MODE_MUSIC);
                 }
                 case UIMSG_ChangeSoundVolume -> {
                     int level = slider(param, engine.config.settings.SoundLevel.value(), 243, 435, 162, 263);
                     engine.config.settings.SoundLevel.setValue(level);
-                    pAudioPlayer.SetMasterVolume(engine.config.settings.SoundLevel.value());
+                    pAudioPlayer.setMasterVolume(engine.config.settings.SoundLevel.value());
                     pAudioPlayer.playExclusiveSound(SoundId.SOUND_church);
                 }
                 case UIMSG_ToggleFlipOnExit -> engine.config.settings.FlipOnExit.toggle();
@@ -203,7 +203,7 @@ public final class GameMenu {
                 case UIMSG_ChangeVoiceVolume -> {
                     int level = slider(param, engine.config.settings.VoiceLevel.value(), 243, 435, 270, 263);
                     engine.config.settings.VoiceLevel.setValue(level);
-                    pAudioPlayer.SetVoiceVolume(engine.config.settings.VoiceLevel.value());
+                    pAudioPlayer.setVoiceVolume(engine.config.settings.VoiceLevel.value());
                     if (engine.config.settings.VoiceLevel.value() > 0) {
                         pAudioPlayer.playSound(SoundId.SOUND_hf445a, SoundPlaybackMode.SOUND_MODE_SPEECH);
                     }
@@ -247,20 +247,20 @@ public final class GameMenu {
             }
         }
         GUIWindow.current_screen_type = ScreenType.SCREEN_MENU;
-        setCurrentMenu(new GUIWindow_GameMenu());
+        setCurrentMenu(new GUIWindowGameMenu());
     }
 
     private void saveSelectedSlot() {
         pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
-        GUIWindow_SaveLoad menu = saveLoadMenu();
+        GUIWindowSaveLoad menu = saveLoadMenu();
         if (GUIWindow.pGUIWindow_CurrentMenu.keyboard_input_status == WindowInputStatus.WINDOW_INPUT_IN_PROGRESS) {
-            if (keyboardInputHandler.GetTextInput().isEmpty())
+            if (keyboardInputHandler.getTextInput().isEmpty())
                 return; // Saves need a name, keep the input open.
-            menu.setSelectedSlotName(keyboardInputHandler.GetTextInput());
-            keyboardInputHandler.EndTextInput();
+            menu.setSelectedSlotName(keyboardInputHandler.getTextInput());
+            keyboardInputHandler.endTextInput();
         } else if (menu.selectedSlot().fileName.isEmpty() && menu.selectedSlot().header.name.isEmpty()) {
             // Don't just save into the new save slot, ask for the save name first.
-            keyboardInputHandler.StartTextInput(TextInputType.TEXT_INPUT_TEXT, 19, GUIWindow.pGUIWindow_CurrentMenu);
+            keyboardInputHandler.startTextInput(TextInputType.TEXT_INPUT_TEXT, 19, GUIWindow.pGUIWindow_CurrentMenu);
             return;
         }
         SaveLoad.doSavegame(menu.selectedSlot().fileName, menu.selectedSlot().header.name);
@@ -288,11 +288,11 @@ public final class GameMenu {
         return (mouse.position().x() - trackX) / 17;
     }
 
-    public void MenuLoop() {
+    public void menuLoop() {
         gameTimer.setPaused(true);
         GUIWindow.current_screen_type = ScreenType.SCREEN_MENU;
 
-        setCurrentMenu(new GUIWindow_GameMenu());
+        setCurrentMenu(new GUIWindowGameMenu());
         confirmationState = ConfirmationState.CONFIRM_NONE;
 
         makeGammaPreview();
@@ -302,15 +302,15 @@ public final class GameMenu {
         while (uGameState == GameState.GAME_STATE_PLAYING && isMenuScreen(GUIWindow.current_screen_type)) {
             EngineGlobals.messageLoopWithWait();
 
-            GameUI_WritePointedObjectStatusString();
-            render.BeginScene2D();
-            engine.DrawGUI();
-            GUIWindow.GUI_UpdateWindows();
+            gameUIWritePointedObjectStatusString();
+            render.beginScene2D();
+            engine.drawGUI();
+            GUIWindow.guiUpdateWindows();
             engine._statusBar.draw();
-            mouse.DrawCursor();
-            render.Present();
+            mouse.drawCursor();
+            render.present();
 
-            EventLoop();
+            eventLoop();
         }
 
         GUIWindow.pGUIWindow_CurrentMenu = GUIWindow.release(GUIWindow.pGUIWindow_CurrentMenu);
@@ -320,7 +320,7 @@ public final class GameMenu {
 
     private static void makeGammaPreview() {
         releaseGammaPreview();
-        gamma_preview_image = GraphicsImage.Create(render.MakeViewportScreenshot(155, 117));
+        gamma_preview_image = GraphicsImage.create(render.makeViewportScreenshot(155, 117));
     }
 
     private static void releaseGammaPreview() {

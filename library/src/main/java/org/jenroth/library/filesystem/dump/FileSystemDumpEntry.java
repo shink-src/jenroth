@@ -7,9 +7,9 @@ import org.jenroth.utility.memory.Blob;
 import org.jenroth.utility.system.FileType;
 
 public final class FileSystemDumpEntry {
-    private final String _path;
-    private final FileType _type;
-    private final Blob _content; // If it's a regular file.
+    private final String path;
+    private final FileType type;
+    private final Blob content; // If it's a regular file.
 
     public FileSystemDumpEntry(String path, FileType type) {
         this(path, type, new Blob());
@@ -18,9 +18,9 @@ public final class FileSystemDumpEntry {
     public FileSystemDumpEntry(String path, FileType type, Blob content) {
         assert type == FileType.FILE_REGULAR || type == FileType.FILE_DIRECTORY;
         assert content.isEmpty() || type == FileType.FILE_REGULAR;
-        _path = path;
-        _type = type;
-        _content = content;
+        this.path = path;
+        this.type = type;
+        this.content = content;
     }
 
     public FileSystemDumpEntry(String path, FileType type, String content) {
@@ -28,33 +28,33 @@ public final class FileSystemDumpEntry {
     }
 
     public String path() {
-        return _path;
+        return path;
     }
 
     public FileType type() {
-        return _type;
+        return type;
     }
 
     public Blob content() {
-        return _content;
+        return content;
     }
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof FileSystemDumpEntry entry && _path.equals(entry._path) && _type == entry._type
-                && Arrays.equals(_content.toByteArray(), entry._content.toByteArray());
+        return other instanceof FileSystemDumpEntry entry && path.equals(entry.path) && type == entry.type
+                && Arrays.equals(content.toByteArray(), entry.content.toByteArray());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(_path, _type, Arrays.hashCode(_content.toByteArray()));
+        return Objects.hash(path, type, Arrays.hashCode(content.toByteArray()));
     }
 
     @Override
     public String toString() {
-        String result = "\"" + _path + "\"";
-        if (_type == FileType.FILE_REGULAR)
-            result += ": \"" + _content.str() + "\"";
+        String result = "\"" + path + "\"";
+        if (type == FileType.FILE_REGULAR)
+            result += ": \"" + content.str() + "\"";
         return result;
     }
 }

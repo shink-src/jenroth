@@ -108,15 +108,15 @@ public enum DialogueId implements IntEnum {
     public static final DialogueId DIALOGUE_LEARN_FIRST = DIALOGUE_LEARN_STAFF;
     public static final DialogueId DIALOGUE_LEARN_LAST = DIALOGUE_LEARN_CLUB; // Doesn't include DIALOGUE_LEARN_MISC, which makes sense, but is a bit weird.
 
-    private final int _value;
+    private final int value;
 
     DialogueId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static DialogueId of(int value) {

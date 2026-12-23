@@ -4,11 +4,11 @@ import static org.jenroth.engine.Timer.gameTimer;
 import static org.jenroth.engine.graphics.Camera3D.pCamera3D;
 import static org.jenroth.engine.graphics.DecalFlag.DecalFlagsFade;
 import static org.jenroth.engine.graphics.DecalFlag.DecalFlagsNone;
-import static org.jenroth.engine.graphics.Lighting.GetLightLevelAtPoint;
+import static org.jenroth.engine.graphics.Lighting.getLightLevelAtPoint;
 import static org.jenroth.engine.graphics.LocationFlag.LocationBuildings;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import org.jenroth.engine.Stru314;
 import org.jenroth.library.color.Color;
@@ -18,7 +18,7 @@ import org.jenroth.utility.Flags;
 
 // contains all of above
 public class DecalBuilder {
-    private static BloodsplatContainer _bloodsplatContainer;
+    private static BloodsplatContainer bloodsplatContainer;
 
     public final Decal[] Decals = new Decal[1024]; // actual decal geom store
     public int DecalsCount = 0; // number of decals
@@ -44,26 +44,26 @@ public class DecalBuilder {
     public DecalBuilder() {
         for (int i = 0; i < Decals.length; i++)
             Decals[i] = new Decal();
-        if (_bloodsplatContainer == null)
-            _bloodsplatContainer = new BloodsplatContainer();
-        this.bloodsplat_container = _bloodsplatContainer;
+        if (bloodsplatContainer == null)
+            bloodsplatContainer = new BloodsplatContainer();
+        this.bloodsplat_container = bloodsplatContainer;
         this.DecalsCount = 0;
     }
 
     //----- (0049B490) --------------------------------------------------------
-    public void AddBloodsplat(Vec3f pos, Color color, float radius) {
-        bloodsplat_container.AddBloodsplat(pos, radius, color);
+    public void addBloodsplat(Vec3f pos, Color color, float radius) {
+        bloodsplat_container.addBloodsplat(pos, radius, color);
     }
 
     //----- (0049B525) --------------------------------------------------------
-    public void Reset(boolean bPreserveBloodsplats) {
+    public void reset(boolean bPreserveBloodsplats) {
         if (!bPreserveBloodsplats)
             bloodsplat_container.uNumBloodsplats = 0;
         DecalsCount = 0;
     }
 
     //----- (0049B540) --------------------------------------------------------
-    public byte BuildAndApplyDecals(int light_level, Flags<LocationFlag> locationFlags, Planef FacePlane,
+    public byte buildAndApplyDecals(int light_level, Flags<LocationFlag> locationFlags, Planef FacePlane,
             int NumFaceVerts, RenderVertexSoft[] FaceVerts, byte ClipFlags, int uSectorID) {
         if (NumFaceVerts == 0)
             return 0;
@@ -76,20 +76,20 @@ public class DecalBuilder {
         for (int i = 0; i < this.uNumSplatsThisFace; ++i) {
             int thissplat = this.WhichSplatsOnThisFace[i];
             Bloodsplat buildsplat = bloodsplat_container.pBloodsplats_to_apply[thissplat];
-            int point_light_level = GetLightLevelAtPoint(light_level, uSectorID,
+            int point_light_level = getLightLevelAtPoint(light_level, uSectorID,
                     buildsplat.pos.x(), buildsplat.pos.y(), buildsplat.pos.z());
 
             float dist = FacePlane.normal().dot(buildsplat.pos) + FacePlane.dist();
 
-            if (!this.Build_Decal_Geometry(point_light_level, locationFlags, buildsplat, buildsplat.radius,
+            if (!this.buildDecalGeometry(point_light_level, locationFlags, buildsplat, buildsplat.radius,
                     buildsplat.color, dist, static_FacePlane, NumFaceVerts, FaceVerts, ClipFlags))
-                MM_WARNING("Error: Failed to build decal geometry");
+                mmWarning("Error: Failed to build decal geometry");
         }
         return 1;
     }
 
     //----- (0049B790) --------------------------------------------------------
-    public boolean Build_Decal_Geometry(int LightLevel, Flags<LocationFlag> locationFlags, Bloodsplat blood,
+    public boolean buildDecalGeometry(int LightLevel, Flags<LocationFlag> locationFlags, Bloodsplat blood,
             float DecalRadius, Color uColorMultiplier, float DecalDotDist, Stru314 FacetNormals, int numfaceverts,
             RenderVertexSoft[] faceverts, byte uClipFlags) {
         if (DecalRadius == 0.0f)
@@ -140,7 +140,7 @@ public class DecalBuilder {
         decal.DimmingLevel = LightLevel;
 
         // clip decals to face
-        decal.uNumVertices = ClippingFunctions.ClipVertsToFace(faceverts, numfaceverts, normal.x(), normal.y(),
+        decal.uNumVertices = ClippingFunctions.clipVertsToFace(faceverts, numfaceverts, normal.x(), normal.y(),
                 normal.z(), decal.pVertices, 4);
 
         // no verts then discard
@@ -164,11 +164,11 @@ public class DecalBuilder {
     }
 
     //----- (0049BBBD) --------------------------------------------------------
-    public boolean ApplyBloodsplatDecalsToFace(BLVFace pFace) {
+    public boolean applyBloodsplatDecalsToFace(BLVFace pFace) {
         // reset splat count
         uNumSplatsThisFace = 0;
 
-        if (pFace.Indoor_sky() || pFace.isFluid())
+        if (pFace.indoorSky() || pFace.isFluid())
             return true;
         for (int i = 0; i < bloodsplat_container.uNumBloodsplats; ++i) {
             Bloodsplat pBloodsplat = bloodsplat_container.pBloodsplats_to_apply[i];
@@ -183,7 +183,7 @@ public class DecalBuilder {
     }
 
     /**
-     * Result of {@link #ApplyBloodSplatToTerrain}.
+     * Result of {@link #applyBloodSplatToTerrain}.
      *
      * @param result                    True if {@code bloodsplat_container.uNumBloodsplats > 0}, false otherwise.
      * @param tridotdist                Plane dot distance of supplied vertices, zero if {@code result} is false.
@@ -202,7 +202,7 @@ public class DecalBuilder {
      */
     //----- (0049BE8A) --------------------------------------------------------
     // apply outdoor blodsplats - check to see if bloodsplat hits terrain triangle
-    public TerrainSplatResult ApplyBloodSplatToTerrain(boolean fading, Vec3f terrnorm, RenderVertexSoft[] triverts,
+    public TerrainSplatResult applyBloodSplatToTerrain(boolean fading, Vec3f terrnorm, RenderVertexSoft[] triverts,
             int whichsplat) {
         // tracks how many decals are applied to this tri
         this.uNumSplatsThisFace = 0;
@@ -238,24 +238,24 @@ public class DecalBuilder {
     }
 
     //----- (0049C2CD) --------------------------------------------------------
-    public void DrawDecals(float z_bias) {
+    public void drawDecals(float z_bias) {
         for (int i = 0; i < DecalsCount; ++i)
-            render.DrawDecal(Decals[i], z_bias);
+            render.drawDecal(Decals[i], z_bias);
     }
 
     //----- (0049C304) --------------------------------------------------------
-    public void DrawBloodsplats() {
+    public void drawBloodsplats() {
         if (DecalsCount == 0)
             return;
 
-        render.BeginDecals();
-        DrawDecals(0.00039999999f);
-        render.EndDecals();
+        render.beginDecals();
+        drawDecals(0.00039999999f);
+        render.endDecals();
     }
 
     //----- (0049C550) --------------------------------------------------------
-    public void DrawDecalDebugOutlines() {
+    public void drawDecalDebugOutlines() {
         for (int i = 0; i < DecalsCount; i++)
-            pCamera3D.debug_outline_sw(Decals[i].pVertices, Decals[i].uNumVertices, colorTable.Tawny, 0.0f);
+            pCamera3D.debugOutlineSw(Decals[i].pVertices, Decals[i].uNumVertices, colorTable.Tawny, 0.0f);
     }
 }

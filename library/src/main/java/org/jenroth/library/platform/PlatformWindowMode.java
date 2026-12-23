@@ -15,15 +15,15 @@ public enum PlatformWindowMode implements IntEnum {
     WINDOW_MODE_BORDERLESS(1),
     WINDOW_MODE_FULLSCREEN_BORDERLESS(2);
 
-    private final int _value;
+    private final int value;
 
     PlatformWindowMode(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PlatformWindowMode of(int value) {

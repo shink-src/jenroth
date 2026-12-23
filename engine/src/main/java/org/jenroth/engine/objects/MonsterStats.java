@@ -1,7 +1,7 @@
 package org.jenroth.engine.objects;
 
 import static org.jenroth.engine.tables.MonsterTable.pMonsterTable;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.utility.string.Transformations.trim;
 import static org.jenroth.utility.string.Transformations.unquote;
 
@@ -143,7 +143,7 @@ public class MonsterStats {
 
     // TODO(captainurist): move to Engine/Tables?
     //----- (0045501E) --------------------------------------------------------
-    public void Initialize(Blob monsters) {
+    public void initialize(Blob monsters) {
         // monsters.txt table structure: id | name (localized) | internal name | level | hp | ac | exp | treasure |
         //                               blood splat | flying | movement | ai | hostility | speed | recovery |
         //                               attack prefs | special attack | a1 type | a1 dmg | a1 missile |
@@ -175,19 +175,19 @@ public class MonsterStats {
             parseAttackPrefs(tokens[15], info);
             parseSpecialAttack(tokens[16], info);
 
-            info.attack1Type = ParseAttackType(tokens[17]);
-            Damage attack1 = ParseDamage(tokens[18]);
+            info.attack1Type = parseAttackType(tokens[17]);
+            Damage attack1 = parseDamage(tokens[18]);
             info.attack1DamageDiceRolls = attack1.rolls;
             info.attack1DamageDiceSides = attack1.sides;
             info.attack1DamageBonus = attack1.bonus;
-            info.attack1MissileType = ParseMissleAttackType(tokens[19]);
+            info.attack1MissileType = parseMissleAttackType(tokens[19]);
             info.attack2Chance = parseInt(tokens[20]) & 0xFF;
-            info.attack2Type = ParseAttackType(tokens[21]);
-            Damage attack2 = ParseDamage(tokens[22]);
+            info.attack2Type = parseAttackType(tokens[21]);
+            Damage attack2 = parseDamage(tokens[22]);
             info.attack2DamageDiceRolls = attack2.rolls;
             info.attack2DamageDiceSides = attack2.sides;
             info.attack2DamageBonus = attack2.bonus;
-            info.attack2MissileType = ParseMissleAttackType(tokens[23]);
+            info.attack2MissileType = parseMissleAttackType(tokens[23]);
             info.spell1UseChance = parseInt(tokens[24]) & 0xFF;
             SpellEntry spell1 = parseSpellEntry(tokens[25]);
             info.spell1Id = spell1.spellId;
@@ -211,7 +211,7 @@ public class MonsterStats {
     }
 
     //----- (00454F4E) --------------------------------------------------------
-    public void InitializePlacements(Blob placements) {
+    public void initializePlacements(Blob placements) {
         // placemon.txt table structure: index | name (localized).
         for (String line : TableText.dataLines(placements, 1)) {
             String[] tokens = TableText.cells(line, 2);
@@ -220,7 +220,7 @@ public class MonsterStats {
         }
     }
 
-    public static MonsterId GetBaseMonsterId(MonsterId monsterId) {
+    public static MonsterId getBaseMonsterId(MonsterId monsterId) {
         if (monsterId == MonsterId.MONSTER_INVALID)
             return MonsterId.MONSTER_INVALID;
         // Base monster IDs are always the first in their group of 3 (e.g. MONSTER_ANGEL_A, MONSTER_ANGEL_B, MONSTER_ANGEL_C).
@@ -228,15 +228,15 @@ public class MonsterStats {
     }
 
     //----- (004548E2) --------------------------------------------------------
-    private static SpellId ParseSpellType(String name) {
+    private static SpellId parseSpellType(String name) {
         SpellId result = monsterSpellMap.get(name);
         if (result != null)
             return result;
-        MM_WARNING("Unknown monster spell {}", name);
+        mmWarning("Unknown monster spell {}", name);
         return SpellId.SPELL_NONE;
     }
 
-    private static CombinedSkillValue ParseSkillValue(String skillString, String masteryString) {
+    private static CombinedSkillValue parseSkillValue(String skillString, String masteryString) {
         var skill = CommonSerialization.INT.tryDeserialize(skillString);
         if (skill.isEmpty())
             return CombinedSkillValue.none(); // TODO(captainurist): this does happen, investigate.
@@ -253,7 +253,7 @@ public class MonsterStats {
     }
 
     //----- (00454CB4) --------------------------------------------------------
-    private static DamageType ParseAttackType(String damageTypeStr) {
+    private static DamageType parseAttackType(String damageTypeStr) {
         return damageTypeMap.getOrDefault(damageTypeStr, DamageType.DAMAGE_PHYSICAL);
     }
 
@@ -261,7 +261,7 @@ public class MonsterStats {
 
     //----- (00454D7D) --------------------------------------------------------
     // Damage cell format: "<rolls>D<sides>[+<bonus>]" or just "<value>" (treated as rolls=value, sides=1).
-    private static Damage ParseDamage(String damageStr) {
+    private static Damage parseDamage(String damageStr) {
         int rolls = 0;
         int sides = 1;
         int bonus = 0;
@@ -293,7 +293,7 @@ public class MonsterStats {
     }
 
     //----- (00454E3A) --------------------------------------------------------
-    private static MonsterProjectile ParseMissleAttackType(String missleAttackStr) {
+    private static MonsterProjectile parseMissleAttackType(String missleAttackStr) {
         // TODO(captainurist): this is broken, we get "FireAr" for flaming arrow here.
         return switch (Ascii.toLower(missleAttackStr)) {
             case "arrow" -> MonsterProjectile.MONSTER_PROJECTILE_ARROW;
@@ -312,7 +312,7 @@ public class MonsterStats {
         };
     }
 
-    private static MonsterSpecialAttack ParseSpecialAttack(String specAttStr) {
+    private static MonsterSpecialAttack parseSpecialAttack(String specAttStr) {
         String tmp = Ascii.toLower(specAttStr);
 
         if (tmp.startsWith("curse")) {
@@ -364,7 +364,7 @@ public class MonsterStats {
         } else if (tmp.startsWith("none") || tmp.startsWith("0")) {
             return MonsterSpecialAttack.SPECIAL_ATTACK_NONE;
         } else {
-            MM_WARNING("ParseSpecialAttack:: Unknown monster special attack '{}'", tmp);
+            mmWarning("ParseSpecialAttack:: Unknown monster special attack '{}'", tmp);
         }
 
         return MonsterSpecialAttack.SPECIAL_ATTACK_NONE;
@@ -411,7 +411,7 @@ public class MonsterStats {
             info.specialAttackLevel = parseInt(name.substring(x + 1)) & 0xFF;
             name = name.substring(0, x);
         }
-        info.specialAttackType = ParseSpecialAttack(name);
+        info.specialAttackType = parseSpecialAttack(name);
     }
 
     private record SpellEntry(SpellId spellId, CombinedSkillValue mastery) {}
@@ -426,14 +426,14 @@ public class MonsterStats {
         String name = parts.get(0);
         if (name.isEmpty())
             return none;
-        SpellId spellId = ParseSpellType(name);
+        SpellId spellId = parseSpellType(name);
         String mastery = parts.size() > 1 ? parts.get(1) : "";
         String skill = parts.size() > 2 ? parts.get(2) : "";
         if (skill.isEmpty() && mastery.length() > 1) {
             skill = mastery.substring(1);
             mastery = mastery.substring(0, 1);
         }
-        return new SpellEntry(spellId, skill.isEmpty() ? CombinedSkillValue.none() : ParseSkillValue(skill, mastery));
+        return new SpellEntry(spellId, skill.isEmpty() ? CombinedSkillValue.none() : parseSkillValue(skill, mastery));
     }
 
     // Special-ability cell. Format is one of:
@@ -464,19 +464,19 @@ public class MonsterStats {
                 default -> 0;
             };
             info.field_3C_some_special_attack =
-                    (short) GetBaseMonsterId(pMonsterTable.GetMonsterIDByName(summonName)).value();
+                    (short) getBaseMonsterId(pMonsterTable.getMonsterIDByName(summonName)).value();
             // TODO(captainurist): do a honest parse of air/ground.
             info.specialAbilityDamageDiceSides = Ascii.noCaseEquals(props.get(1), "ground") ? 1 : 0;
             if (info.field_3C_some_special_attack == MonsterId.MONSTER_INVALID.value())
                 info.specialAbilityType = MonsterSpecialAbility.MONSTER_SPECIAL_ABILITY_NONE;
         } else if (Ascii.noCaseEquals(props.get(0), "explode")) {
             info.specialAbilityType = MonsterSpecialAbility.MONSTER_SPECIAL_ABILITY_EXPLODE;
-            Damage damage = ParseDamage(props.get(1));
+            Damage damage = parseDamage(props.get(1));
             info.specialAbilityDamageDiceRolls = damage.rolls;
             info.specialAbilityDamageDiceSides = damage.sides;
             info.specialAbilityDamageDiceBonus = damage.bonus;
             // TODO(captainurist): makes no sense.
-            info.field_3C_some_special_attack = (short) ParseAttackType(props.get(0)).value();
+            info.field_3C_some_special_attack = (short) parseAttackType(props.get(0)).value();
         }
     }
 

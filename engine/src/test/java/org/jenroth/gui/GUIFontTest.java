@@ -38,15 +38,15 @@ class GUIFontTest {
 
     @Test
     void lineWidthStopsAtALineBreakAndSkipsColorTags() {
-        assertEquals(15, font.GetLineWidth("abc\ndefg"));
-        assertEquals(10, font.GetLineWidth("a\f00000b"));
-        assertEquals(new GUIFont.LimitedText(2, 15), font.GetTextLenLimitedByWidth("aaaaa", 12));
+        assertEquals(15, font.getLineWidth("abc\ndefg"));
+        assertEquals(10, font.getLineWidth("a\f00000b"));
+        assertEquals(new GUIFont.LimitedText(2, 15), font.getTextLenLimitedByWidth("aaaaa", 12));
     }
 
     @Test
     void textWrapsAtTheLastSpaceThatFits() {
-        assertEquals("aaa\nbbb", font.WrapText("aaa bbb", 30, 0));
-        assertEquals("aaaaa\naa", font.WrapText("aaaaaaa", 30, 0));
-        assertEquals(11, font.CalcTextHeight("aaa bbb", 30, 0));
+        assertEquals("aaa\nbbb", font.wrapText("aaa bbb", 30, 0));
+        assertEquals("aaaaa\naa", font.wrapText("aaaaaaa", 30, 0));
+        assertEquals(11, font.calcTextHeight("aaa bbb", 30, 0));
     }
 }

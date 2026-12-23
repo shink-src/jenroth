@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class SizeTest {
     @Test
-    void IsEmpty() {
+    void isEmpty() {
         assertTrue(new Sizei().isEmpty());
         assertTrue(new Sizei(0, 10).isEmpty());
         assertTrue(new Sizei(10, -1).isEmpty());
@@ -15,7 +15,7 @@ class SizeTest {
     }
 
     @Test
-    void Bool() {
+    void bool() {
         assertTrue(new Sizei().isEmpty());
         assertTrue(new Sizei(0, 10).isEmpty());
         assertTrue(new Sizei(10, -1).isEmpty());

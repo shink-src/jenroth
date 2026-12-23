@@ -27,7 +27,7 @@ public final class HostilityTable {
                     () -> MonsterHostility.HOSTILITY_FRIENDLY));
 
     //----- (004547E4) --------------------------------------------------------
-    public void Initialize(Blob factions) {
+    public void initialize(Blob factions) {
         // hostile.txt table structure: monster name (localized, not used) | hostility values per monster group...
         for (IndexedArray<MonsterType, MonsterHostility> line : relations)
             line.fill(MonsterHostility.HOSTILITY_FRIENDLY);

@@ -19,15 +19,15 @@ public enum DamageType implements IntEnum {
     DAMAGE_DARK(10),
     DAMAGE_ENERGY(12);
 
-    private final int _value;
+    private final int value;
 
     DamageType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static DamageType of(int value) {

@@ -19,7 +19,7 @@ public class EnvironmentTest {
     private static final String u8prefix = "\u0444\u0430\u0439\u043B"; // "File" in Russian.
 
     @Test
-    public void getenv_empty() {
+    public void getenvEmpty() {
         Environment environment = Environment.createStandardEnvironment();
 
         String result = environment.getenv("_ABCDEFG_123456_"); // Getting a non-existent var should work.

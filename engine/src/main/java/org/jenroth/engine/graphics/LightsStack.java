@@ -3,7 +3,7 @@ package org.jenroth.engine.graphics;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.geometry.Vec3f;
 
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 /** Lights collected for the current frame. */
 public final class LightsStack {
@@ -29,25 +29,25 @@ public final class LightsStack {
         public short field_10 = 0;
     }
 
-    public static final class LightsStack_StationaryLight_ {
+    public static final class LightsStackStationaryLight {
         public final StationaryLight[] pLights = new StationaryLight[MAX_LIGHTS];
         public int uNumLightsActive = 0;
 
         //----- (004AD385) --------------------------------------------------------
-        public LightsStack_StationaryLight_() {
+        public LightsStackStationaryLight() {
             for (int i = 0; i < pLights.length; i++)
                 pLights[i] = new StationaryLight();
         }
 
         //----- (004AD39D) --------------------------------------------------------
-        public int GetNumLights() {
+        public int getNumLights() {
             return uNumLightsActive;
         }
 
         //----- (004AD3C8) --------------------------------------------------------
-        public boolean AddLight(Vec3f pos, int sectorId, short radius, Color color, byte uLightType) {
+        public boolean addLight(Vec3f pos, int sectorId, short radius, Color color, byte uLightType) {
             if (uNumLightsActive >= MAX_LIGHTS) {
-                MM_WARNING("Too many stationary lights!");
+                mmWarning("Too many stationary lights!");
                 return false;
             }
 
@@ -61,20 +61,20 @@ public final class LightsStack {
         }
     }
 
-    public static final class LightsStack_MobileLight_ {
+    public static final class LightsStackMobileLight {
         public final MobileLight[] pLights = new MobileLight[MAX_LIGHTS];
         public int uNumLightsActive = 0;
 
         //----- (00467D45) --------------------------------------------------------
-        public LightsStack_MobileLight_() {
+        public LightsStackMobileLight() {
             for (int i = 0; i < pLights.length; i++)
                 pLights[i] = new MobileLight();
         }
 
         //----- (00467D88) --------------------------------------------------------
-        public boolean AddLight(Vec3f pos, int uSectorID, int uRadius, Color color, byte uLightType) {
+        public boolean addLight(Vec3f pos, int uSectorID, int uRadius, Color color, byte uLightType) {
             if (uNumLightsActive >= MAX_LIGHTS) {
-                MM_WARNING("Too many mobile lights!");
+                mmWarning("Too many mobile lights!");
                 return false;
             }
 

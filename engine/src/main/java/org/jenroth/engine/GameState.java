@@ -15,15 +15,15 @@ public enum GameState implements IntEnum {
     GAME_STATE_FINAL_WINDOW(9),
     GAME_STATE_A(10);
 
-    private final int _value;
+    private final int value;
 
     GameState(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static GameState of(int value) {

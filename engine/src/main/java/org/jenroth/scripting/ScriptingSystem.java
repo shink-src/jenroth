@@ -1,6 +1,6 @@
 package org.jenroth.scripting;
 
-import static org.jenroth.library.logger.Logger.MM_WARNING_IN;
+import static org.jenroth.library.logger.Logger.mmWarningIn;
 import static org.jenroth.scripting.LuaHelpers.checkString;
 import static org.jenroth.scripting.LuaHelpers.pushFunction;
 
@@ -28,14 +28,14 @@ import party.iroiro.luajava.luajit.LuaJit;
 public final class ScriptingSystem implements AutoCloseable {
     public static final LogCategory SCRIPTING_LOG_CATEGORY = new LogCategory("script");
 
-    private final String _scriptFolder;
-    private final String _entryPointFile;
-    private final PlatformApplication _platformApplication;
-    private final DistLogSink _distLogSink;
-    private final FileSystem _fileSystem;
-    private final Lua _lua;
-    private final LogSink _scriptLogSink;
-    private final Map<String, IBindings> _bindings = new HashMap<>();
+    private final String scriptFolder;
+    private final String entryPointFile;
+    private final PlatformApplication platformApplication;
+    private final DistLogSink distLogSink;
+    private final FileSystem fileSystem;
+    private final Lua lua;
+    private final LogSink scriptLogSink;
+    private final Map<String, IBindings> bindings = new HashMap<>();
 
     /**
      * @param scriptFolder                  Folder in {@code fileSystem} that holds the scripts.
@@ -46,16 +46,16 @@ public final class ScriptingSystem implements AutoCloseable {
      */
     public ScriptingSystem(String scriptFolder, String entryPointFile, PlatformApplication platformApplication,
             DistLogSink distLogSink, FileSystem fileSystem) {
-        _scriptFolder = scriptFolder;
-        _entryPointFile = entryPointFile;
-        _platformApplication = platformApplication;
-        _distLogSink = distLogSink;
-        _fileSystem = fileSystem;
+        this.scriptFolder = scriptFolder;
+        this.entryPointFile = entryPointFile;
+        this.platformApplication = platformApplication;
+        this.distLogSink = distLogSink;
+        this.fileSystem = fileSystem;
 
-        _lua = new LuaJit();
-        _scriptLogSink = new ScriptLogSink(_lua);
-        _platformApplication.installComponent(InputScriptEventHandler.class, new InputScriptEventHandler(_lua));
-        _distLogSink.addLogSink(_scriptLogSink);
+        lua = new LuaJit();
+        scriptLogSink = new ScriptLogSink(lua);
+        this.platformApplication.installComponent(InputScriptEventHandler.class, new InputScriptEventHandler(lua));
+        this.distLogSink.addLogSink(scriptLogSink);
 
         initBaseLibraries();
         initPackageTable();
@@ -64,16 +64,16 @@ public final class ScriptingSystem implements AutoCloseable {
 
     @Override
     public void close() {
-        _platformApplication.removeComponent(InputScriptEventHandler.class);
-        _distLogSink.removeLogSink(_scriptLogSink);
-        _lua.close();
+        platformApplication.removeComponent(InputScriptEventHandler.class);
+        distLogSink.removeLogSink(scriptLogSink);
+        lua.close();
     }
 
     /** Runs the entry point script. Script errors are thrown as {@code LuaException}. */
     public void executeEntryPoint() {
-        String path = Format.format("{}/{}", _scriptFolder, _entryPointFile);
-        LuaHelpers.load(_lua, _fileSystem.read(path).toByteArray(), "@" + path);
-        _lua.pCall(0, 0);
+        String path = Format.format("{}/{}", scriptFolder, entryPointFile);
+        LuaHelpers.load(lua, fileSystem.read(path).toByteArray(), "@" + path);
+        lua.pCall(0, 0);
     }
 
     /**
@@ -83,48 +83,48 @@ public final class ScriptingSystem implements AutoCloseable {
      * @param bindings                      Bindings.
      */
     public void addBindings(String name, IBindings bindings) {
-        _bindings.putIfAbsent("bindings." + name, bindings);
+        this.bindings.putIfAbsent("bindings." + name, bindings);
     }
 
     Lua lua() {
-        return _lua;
+        return lua;
     }
 
     private void initBaseLibraries() {
-        _lua.openLibraries();
+        lua.openLibraries();
 
         // LuaJava can load arbitrary Java classes through this table.
-        _lua.pushNil();
-        _lua.setGlobal("java");
+        lua.pushNil();
+        lua.setGlobal("java");
 
         // LuaJIT ships the bit library under the name "bit", scripts use the Lua 5.2 name.
-        _lua.getGlobal("bit");
-        _lua.setGlobal("bit32");
-        _lua.getGlobal("package");
-        _lua.getField(-1, "loaded");
-        _lua.getGlobal("bit");
-        _lua.setField(-2, "bit32");
-        _lua.pop(2);
+        lua.getGlobal("bit");
+        lua.setGlobal("bit32");
+        lua.getGlobal("package");
+        lua.getField(-1, "loaded");
+        lua.getGlobal("bit");
+        lua.setField(-2, "bit32");
+        lua.pop(2);
     }
 
     private void initPackageTable() {
-        _lua.getGlobal("package");
-        _lua.getField(-1, "loaders");
+        lua.getGlobal("package");
+        lua.getField(-1, "loaders");
 
         // LuaJava appends its own loaders of Java classes after the four standard ones.
-        for (int i = _lua.rawLength(-1); i > 4; i--) {
-            _lua.pushNil();
-            _lua.rawSetI(-2, i);
+        for (int i = lua.rawLength(-1); i > 4; i--) {
+            lua.pushNil();
+            lua.rawSetI(-2, i);
         }
 
         addPackageLoader(5, this::loadBindingsModule);
         addPackageLoader(6, this::loadScriptModule);
-        _lua.pop(2);
+        lua.pop(2);
     }
 
     private void addPackageLoader(int index, JFunction loader) {
-        pushFunction(_lua, loader);
-        _lua.rawSetI(-2, index);
+        pushFunction(lua, loader);
+        lua.rawSetI(-2, index);
     }
 
     private int loadBindingsModule(Lua lua) {
@@ -141,27 +141,27 @@ public final class ScriptingSystem implements AutoCloseable {
 
     private int loadScriptModule(Lua lua) {
         String module = checkString(lua, 1);
-        String path = Format.format("{}/{}.lua", _scriptFolder, module.replace('.', '/'));
-        if (_fileSystem.exists(path)) {
-            LuaHelpers.load(lua, _fileSystem.read(path).toByteArray(), module);
+        String path = Format.format("{}/{}.lua", scriptFolder, module.replace('.', '/'));
+        if (fileSystem.exists(path)) {
+            LuaHelpers.load(lua, fileSystem.read(path).toByteArray(), module);
         } else {
-            lua.push(Format.format("\n\tno file '{}'", _fileSystem.displayPath(path)));
+            lua.push(Format.format("\n\tno file '{}'", fileSystem.displayPath(path)));
         }
         return 1;
     }
 
     private void initBindingFunction() {
-        pushFunction(_lua, lua -> {
+        pushFunction(lua, lua -> {
             String tableName = checkString(lua, 1);
-            IBindings bindings = _bindings.get(tableName);
+            IBindings bindings = this.bindings.get(tableName);
             if (bindings != null) {
                 bindings.createBindingTable(lua);
             } else {
-                MM_WARNING_IN(SCRIPTING_LOG_CATEGORY, "Can't find a binding table with name: {}", tableName);
+                mmWarningIn(SCRIPTING_LOG_CATEGORY, "Can't find a binding table with name: {}", tableName);
                 lua.newTable();
             }
             return 1;
         });
-        _lua.setGlobal("_createBindingTable");
+        lua.setGlobal("_createBindingTable");
     }
 }

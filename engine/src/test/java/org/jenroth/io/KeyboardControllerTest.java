@@ -17,27 +17,27 @@ import org.jenroth.library.platform.PlatformKeyEvent;
 public class KeyboardControllerTest {
     /** Event loop that hands queued key events to the controller. */
     static final class QueueEventLoop implements PlatformEventLoop {
-        private final List<PlatformKeyEvent> _queue = new ArrayList<>();
-        private final KeyboardController _controller;
+        private final List<PlatformKeyEvent> queue = new ArrayList<>();
+        private final KeyboardController controller;
         int processed = 0;
 
         QueueEventLoop(KeyboardController controller) {
-            _controller = controller;
-            _controller.eventLoopProxy().setBase(this);
+            this.controller = controller;
+            this.controller.eventLoopProxy().setBase(this);
         }
 
         void push(PlatformEventType type, PlatformKey key) {
             PlatformKeyEvent event = new PlatformKeyEvent();
             event.type = type;
             event.key = key;
-            _queue.add(event);
+            queue.add(event);
         }
 
         @Override
         public void processMessages(PlatformEventHandler eventHandler) {
             processed++;
-            _queue.forEach(_controller::event);
-            _queue.clear();
+            queue.forEach(controller::event);
+            queue.clear();
         }
 
         @Override

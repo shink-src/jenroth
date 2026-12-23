@@ -34,10 +34,10 @@ public final class CodeGenOptions extends GameStarterOptions {
 
         CliApp app = new CliApp();
 
-        app.add_option("--data-path", OePath.class, value -> result.dataPath = value, "Path to game data dir")
-                .check(CliValidator.ExistingDirectory).option_text("PATH");
-        app.set_help_flag("-h,--help", "Print help and exit.");
-        app.require_subcommand();
+        app.addOption("--data-path", OePath.class, value -> result.dataPath = value, "Path to game data dir")
+                .check(CliValidator.ExistingDirectory).optionText("PATH");
+        app.setHelpFlag("-h,--help", "Print help and exit.");
+        app.requireSubcommand();
 
         result.add(app, "items", "Generate item ids enum.", Subcommand.SUBCOMMAND_ITEM_ID);
         result.add(app, "maps", "Generate map ids enum.", Subcommand.SUBCOMMAND_MAP_ID);
@@ -58,6 +58,6 @@ public final class CodeGenOptions extends GameStarterOptions {
     }
 
     private void add(CliApp app, String name, String description, Subcommand value) {
-        app.<Subcommand>add_subcommand(name, description, target -> subcommand = target, value).fallthrough();
+        app.<Subcommand>addSubcommand(name, description, target -> subcommand = target, value).fallthrough();
     }
 }

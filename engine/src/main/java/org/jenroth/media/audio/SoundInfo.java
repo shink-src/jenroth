@@ -13,7 +13,7 @@ public class SoundInfo {
     public Flags<SoundFlag> flags = Flags.none();
     public IAudioDataSource dataSource = null;
 
-    public boolean Is3D() {
+    public boolean is3D() {
         return flags.has(SoundFlag.SOUND_FLAG_3D);
     }
 }

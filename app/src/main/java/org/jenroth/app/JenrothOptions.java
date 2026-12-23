@@ -54,44 +54,44 @@ public final class JenrothOptions extends GameStarterOptions {
         CliApp app = new CliApp().name("Jenroth");
 
         AtomicReference<Boolean> portable = new AtomicReference<>();
-        app.add_option("--data-path", OePath.class, path -> result.dataPath = path, Format.format(
+        app.addOption("--data-path", OePath.class, path -> result.dataPath = path, Format.format(
                 "Path to MM7 data folder, default is taken from '{}' environment variable. "
                         + "If neither this argument is supplied nor the environment variable is set, "
                         + "then Jenroth will try to look for game data in the current folder, "
                         + "then on Windows it will also try to read the path from registry, "
                         + "and on MacOS it will also try to look in '~/Library/Application Support/Jenroth'.",
-                PathResolver.mm7PathOverrideKey)).check(CliValidator.ExistingDirectory).option_text("PATH");
-        app.add_option("--user-path", OePath.class, path -> result.userPath = path, Format.format(
+                PathResolver.mm7PathOverrideKey)).check(CliValidator.ExistingDirectory).optionText("PATH");
+        app.addOption("--user-path", OePath.class, path -> result.userPath = path, Format.format(
                 "Path to Jenroth user data folder. Default is '{}'.",
                 PathResolver.resolveMm7UserPath(environment).displayString()))
-                .check(CliValidator.ExistingDirectory).option_text("PATH");
-        app.add_flag("--portable", portable::set,
+                .check(CliValidator.ExistingDirectory).optionText("PATH");
+        app.addFlag("--portable", portable::set,
                 "Run in portable mode, game & user data paths will default to current folder. "
                         + "If '.portable' file exists in the current folder, then this parameter defaults to 'true'.");
-        app.add_flag("--tracing-rng", value -> result.tracingRng = value,
+        app.addFlag("--tracing-rng", value -> result.tracingRng = value,
                 "Use random number generators that print stack trace on each call.");
-        app.add_option("--log-level", LogLevel.class, level -> result.logLevel = level,
+        app.addOption("--log-level", LogLevel.class, level -> result.logLevel = level,
                 "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")
-                .option_text("LOG_LEVEL");
-        app.add_flag_callback("-v,--verbose", () -> result.logLevel = LOG_TRACE, "Set log level to 'trace'.");
-        app.set_help_flag("-h,--help", "Print help and exit.");
+                .optionText("LOG_LEVEL");
+        app.addFlagCallback("-v,--verbose", () -> result.logLevel = LOG_TRACE, "Set log level to 'trace'.");
+        app.setHelpFlag("-h,--help", "Print help and exit.");
 
-        CliApp play = app.add_subcommand("play", "Play provided traces.",
+        CliApp play = app.addSubcommand("play", "Play provided traces.",
                 (Subcommand value) -> result.subcommand = value, Subcommand.SUBCOMMAND_PLAY).fallthrough();
-        play.add_option("--speed", Float.class, speed -> result.play.speed = speed,
-                "Playback speed, default is '1.0'.").option_text("SPEED");
-        play.add_option("TRACE", OePath.class, result.play.traces, "Path to trace file(s) to play.")
-                .required().option_text("...");
-        play.set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the command list.
+        play.addOption("--speed", Float.class, speed -> result.play.speed = speed,
+                "Playback speed, default is '1.0'.").optionText("SPEED");
+        play.addOption("TRACE", OePath.class, result.play.traces, "Path to trace file(s) to play.")
+                .required().optionText("...");
+        play.setHelpFlag("-h,--help", "Print help and exit."); // This places --help last in the command list.
 
-        CliApp retrace = app.add_subcommand("retrace", "Retrace traces and exit.",
+        CliApp retrace = app.addSubcommand("retrace", "Retrace traces and exit.",
                 (Subcommand value) -> result.subcommand = value, Subcommand.SUBCOMMAND_RETRACE).fallthrough();
-        app.add_flag("--headless", value -> result.headless = value, "Run in headless mode.");
-        retrace.add_option("TRACE", OePath.class, result.retrace.traces, "Path to trace file(s) to retrace.")
-                .option_text("...");
-        retrace.set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the command list.
+        app.addFlag("--headless", value -> result.headless = value, "Run in headless mode.");
+        retrace.addOption("TRACE", OePath.class, result.retrace.traces, "Path to trace file(s) to retrace.")
+                .optionText("...");
+        retrace.setHelpFlag("-h,--help", "Print help and exit."); // This places --help last in the command list.
 
-        app.add_flag("--exit-after-start", value -> result.exitAfterStart = value,
+        app.addFlag("--exit-after-start", value -> result.exitAfterStart = value,
                 "Start the game, then exit through the main menu right away.")
                 .group(""); // group("") hides the option. It's there for the integration tests.
 

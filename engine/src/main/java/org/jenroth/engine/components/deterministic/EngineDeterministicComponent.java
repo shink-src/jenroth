@@ -20,13 +20,13 @@ import org.jenroth.library.platform.proxy.ProxyPlatform;
  * would probably make little sense.
  */
 public class EngineDeterministicComponent implements ProxyPlatform, ProxyOpenGLContext, PlatformApplicationAware {
-    private final ProxyBase<Platform> _platformProxy = new ProxyBase<>();
-    private final ProxyBase<PlatformOpenGLContext> _openGLContextProxy = new ProxyBase<>();
-    private final Installation _installation = new Installation();
-    private boolean _active = false;
-    private long _tickCount = 0;
-    private int _frameTimeMs = 0;
-    private RandomEngineType _oldRandomEngineType = RANDOM_ENGINE_MERSENNE_TWISTER;
+    private final ProxyBase<Platform> platformProxy = new ProxyBase<>();
+    private final ProxyBase<PlatformOpenGLContext> openGLContextProxy = new ProxyBase<>();
+    private final Installation installation = new Installation();
+    private boolean active = false;
+    private long tickCount = 0;
+    private int frameTimeMs = 0;
+    private RandomEngineType oldRandomEngineType = RANDOM_ENGINE_MERSENNE_TWISTER;
 
     /**
      * Starts a new deterministic segment, resetting all state - rolls the tick count back to zero, and resets
@@ -44,12 +44,12 @@ public class EngineDeterministicComponent implements ProxyPlatform, ProxyOpenGLC
         assert frameTimeMs >= 1;
 
         EngineRandomComponent random = component(EngineRandomComponent.class);
-        if (!_active)
-            _oldRandomEngineType = random.type();
+        if (!active)
+            oldRandomEngineType = random.type();
 
-        _active = true;
-        _tickCount = 0;
-        _frameTimeMs = frameTimeMs;
+        active = true;
+        tickCount = 0;
+        this.frameTimeMs = frameTimeMs;
         random.setType(rngType);
         random.seed(0);
     }
@@ -61,33 +61,33 @@ public class EngineDeterministicComponent implements ProxyPlatform, ProxyOpenGLC
         if (!isActive())
             return;
 
-        component(EngineRandomComponent.class).setType(_oldRandomEngineType);
-        _active = false;
+        component(EngineRandomComponent.class).setType(oldRandomEngineType);
+        active = false;
     }
 
     public boolean isActive() {
-        return _active;
+        return active;
     }
 
     @Override
     public ProxyBase<Platform> platformProxy() {
-        return _platformProxy;
+        return platformProxy;
     }
 
     @Override
     public ProxyBase<PlatformOpenGLContext> openGLContextProxy() {
-        return _openGLContextProxy;
+        return openGLContextProxy;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     @Override
     public long tickCount() {
         if (isActive()) {
-            return _tickCount;
+            return tickCount;
         } else {
             return ProxyPlatform.super.tickCount();
         }
@@ -96,7 +96,7 @@ public class EngineDeterministicComponent implements ProxyPlatform, ProxyOpenGLC
     @Override
     public void swapBuffers() {
         if (isActive())
-            _tickCount += _frameTimeMs;
+            tickCount += frameTimeMs;
 
         // Tail calling is good practice - this way users can reason about the order of proxy execution.
         ProxyOpenGLContext.super.swapBuffers();

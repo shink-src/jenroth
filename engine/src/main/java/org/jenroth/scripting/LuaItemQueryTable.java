@@ -13,14 +13,14 @@ import party.iroiro.luajava.Lua;
  * @param <T>                               Type of the items.
  */
 final class LuaItemQueryTable<T> {
-    private final Map<String, BiConsumer<Lua, T>> _mapping = new HashMap<>();
+    private final Map<String, BiConsumer<Lua, T>> mapping = new HashMap<>();
 
     /**
      * @param key                           Property name.
      * @param query                         Pushes the property value of the item onto the stack.
      */
     void add(String key, BiConsumer<Lua, T> query) {
-        _mapping.putIfAbsent(key, query);
+        mapping.putIfAbsent(key, query);
     }
 
     /**
@@ -33,8 +33,8 @@ final class LuaItemQueryTable<T> {
      */
     void createTable(Lua lua, T item, List<String> queryTable) {
         lua.newTable();
-        for (String key : queryTable.isEmpty() ? _mapping.keySet() : queryTable) {
-            BiConsumer<Lua, T> query = _mapping.get(key);
+        for (String key : queryTable.isEmpty() ? mapping.keySet() : queryTable) {
+            BiConsumer<Lua, T> query = mapping.get(key);
             if (query == null)
                 continue;
             query.accept(lua, item);

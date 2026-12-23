@@ -32,42 +32,42 @@ public final class Viewport {
         public Palette pPalette = new Palette();
 
         //----- (00443219) --------------------------------------------------------
-        public void MapViewUp() {
+        public void mapViewUp() {
             sViewCenterY += 512;
-            ClampMapViewPosition();
+            clampMapViewPosition();
         }
 
         //----- (00443225) --------------------------------------------------------
-        public void MapViewLeft() {
+        public void mapViewLeft() {
             sViewCenterX -= 512;
-            ClampMapViewPosition();
+            clampMapViewPosition();
         }
 
         //----- (00443231) --------------------------------------------------------
-        public void MapViewDown() {
+        public void mapViewDown() {
             sViewCenterY -= 512;
-            ClampMapViewPosition();
+            clampMapViewPosition();
         }
 
         //----- (0044323D) --------------------------------------------------------
-        public void MapViewRight() {
+        public void mapViewRight() {
             sViewCenterX += 512;
-            ClampMapViewPosition();
+            clampMapViewPosition();
         }
 
         //----- (00443249) --------------------------------------------------------
-        public void CenterOnPartyZoomOut() {
+        public void centerOnPartyZoomOut() {
             uMapBookMapZoom /= 2;
             if (uMapBookMapZoom < 384)
                 uMapBookMapZoom = 384;
 
             sViewCenterX = (int) pParty.pos.x();
             sViewCenterY = (int) pParty.pos.y();
-            ClampMapViewPosition();
+            clampMapViewPosition();
         }
 
         //----- (00443291) --------------------------------------------------------
-        public void CenterOnPartyZoomIn() {
+        public void centerOnPartyZoomIn() {
             int MaxZoom;
 
             if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
@@ -83,43 +83,43 @@ public final class Viewport {
 
             sViewCenterX = (int) pParty.pos.x();
             sViewCenterY = (int) pParty.pos.y();
-            ClampMapViewPosition();
+            clampMapViewPosition();
         }
 
         //----- (004432E7) --------------------------------------------------------
-        public void ClampMapViewPosition() {
-            Sizei x = GetMapViewMinMaxX();
-            Sizei y = GetMapViewMinMaxY();
+        public void clampMapViewPosition() {
+            Sizei x = getMapViewMinMaxX();
+            Sizei y = getMapViewMinMaxY();
             sViewCenterX = Math.clamp(sViewCenterX, x.w(), x.h());
             sViewCenterY = Math.clamp(sViewCenterY, y.w(), y.h());
         }
 
-        public Sizei GetMapViewMinMaxOffset() {
+        public Sizei getMapViewMinMaxOffset() {
             int mapScale = 88 >> (uMapBookMapZoom / 384);
             int minOffset = (mapScale - 44) * 512;
             int maxOffset = (44 - mapScale) * 512;
             return new Sizei(minOffset, maxOffset);
         }
 
-        public Sizei GetMapViewMinMaxX() {
-            Sizei offset = GetMapViewMinMaxOffset();
+        public Sizei getMapViewMinMaxX() {
+            Sizei offset = getMapViewMinMaxOffset();
             return new Sizei(indoor_center_x + offset.w(), indoor_center_x + offset.h());
         }
 
-        public Sizei GetMapViewMinMaxY() {
-            Sizei offset = GetMapViewMinMaxOffset();
+        public Sizei getMapViewMinMaxY() {
+            Sizei offset = getMapViewMinMaxOffset();
             return new Sizei(indoor_center_y + offset.w(), indoor_center_y + offset.h());
         }
 
         //----- (00443343) --------------------------------------------------------
-        public void InitGrayPalette() {
+        public void initGrayPalette() {
             pPalette = Palette.grayscale();
         }
 
         /** Sets the indoor center and the minimap zoom based on the level type. */
         //----- (00443365) --------------------------------------------------------
-        public void _443365() {
-            InitGrayPalette();
+        public void fn443365() {
+            initGrayPalette();
             if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
                 int minimum_x = 0x40000000;
                 int minimum_y = 0x40000000;

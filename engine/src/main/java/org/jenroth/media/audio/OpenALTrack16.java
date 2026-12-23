@@ -23,7 +23,7 @@ import static org.lwjgl.openal.AL10.alSourceStop;
 import static org.lwjgl.openal.AL10.alSourceUnqueueBuffers;
 import static org.lwjgl.openal.AL10.alSourcef;
 import static org.lwjgl.openal.AL10.alSourcei;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.audio.OpenALSoundProvider.checkOpenALError;
 import static org.jenroth.media.audio.OpenALSoundProvider.setSourceDefaults;
 
@@ -43,18 +43,18 @@ public class OpenALTrack16 implements IAudioTrack {
     protected int al_sample_rate = 0;
     protected long uiReservedData = 0;
     protected long uiReservedDataMinimum = 0;
-    private final Object _mutex = new Object(); // Protects pDataSource access.
+    private final Object mutex = new Object(); // Protects pDataSource access.
 
     @Override
-    public boolean Open(IAudioDataSource data_source) {
+    public boolean open(IAudioDataSource data_source) {
         pDataSource = data_source;
         if (pDataSource == null)
             return false;
 
-        if (!pDataSource.Open())
+        if (!pDataSource.open())
             return false;
 
-        if (!OpenALSoundProvider.IsContextCurrent())
+        if (!OpenALSoundProvider.isContextCurrent())
             return false;
 
         al_source = alGenSources();
@@ -64,7 +64,7 @@ public class OpenALTrack16 implements IAudioTrack {
         setSourceDefaults(al_source);
         alSourcei(al_source, AL_SOURCE_RELATIVE, AL_TRUE);
 
-        al_sample_rate = pDataSource.GetSampleRate();
+        al_sample_rate = pDataSource.getSampleRate();
 
         uiReservedData = 0;
         uiReservedDataMinimum = 1000L * (al_sample_rate / 1000) * 4;
@@ -73,25 +73,25 @@ public class OpenALTrack16 implements IAudioTrack {
     }
 
     @Override
-    public boolean IsValid() {
-        return al_source != -1 && OpenALSoundProvider.IsContextCurrent() && alIsSource(al_source);
+    public boolean isValid() {
+        return al_source != -1 && OpenALSoundProvider.isContextCurrent() && alIsSource(al_source);
     }
 
     @Override
-    public boolean Play() {
-        if (!IsValid())
+    public boolean play() {
+        if (!isValid())
             return false;
 
         if (alGetSourcei(al_source, AL_SOURCE_STATE) == AL_PLAYING)
             return true;
 
         boolean updateSucceeded;
-        synchronized (_mutex) {
-            updateSucceeded = Update();
+        synchronized (mutex) {
+            updateSucceeded = update();
         }
 
         if (!updateSucceeded) {
-            Close();
+            closeSource();
             return false;
         }
 
@@ -99,9 +99,9 @@ public class OpenALTrack16 implements IAudioTrack {
         if (checkOpenALError())
             return false;
 
-        updater.Start(10, () -> {
-            synchronized (_mutex) {
-                Update();
+        updater.start(10, () -> {
+            synchronized (mutex) {
+                update();
             }
         });
 
@@ -109,37 +109,37 @@ public class OpenALTrack16 implements IAudioTrack {
     }
 
     @Override
-    public boolean Stop() {
-        if (!IsValid())
+    public boolean stop() {
+        if (!isValid())
             return false;
 
-        Close();
+        closeSource();
 
         return true;
     }
 
     @Override
-    public boolean Pause() {
-        if (!IsValid())
+    public boolean pause() {
+        if (!isValid())
             return false;
 
         alSourcePause(al_source);
         if (checkOpenALError())
             return false;
 
-        updater.Stop();
+        updater.stop();
 
         return true;
     }
 
     @Override
-    public boolean Resume() {
-        return Play();
+    public boolean resume() {
+        return play();
     }
 
     @Override
-    public boolean SetVolume(float volume) {
-        if (!IsValid())
+    public boolean setVolume(float volume) {
+        if (!isValid())
             return false;
 
         alSourcef(al_source, AL_GAIN, volume);
@@ -147,8 +147,8 @@ public class OpenALTrack16 implements IAudioTrack {
     }
 
     @Override
-    public float GetVolume() {
-        if (!IsValid())
+    public float getVolume() {
+        if (!isValid())
             return 0.f;
 
         float volume = alGetSourcef(al_source, AL_GAIN);
@@ -157,18 +157,18 @@ public class OpenALTrack16 implements IAudioTrack {
         return volume;
     }
 
-    protected void Close() {
-        updater.Stop();
+    protected void closeSource() {
+        updater.stop();
 
-        synchronized (_mutex) {
+        synchronized (mutex) {
             if (pDataSource != null)
-                pDataSource.Close();
+                pDataSource.closeSource();
         }
 
-        if (IsValid()) {
+        if (isValid()) {
             alSourceStop(al_source);
             checkOpenALError();
-            DrainBuffers(); // A stopped source reports all of its queued buffers as processed.
+            drainBuffers(); // A stopped source reports all of its queued buffers as processed.
             alDeleteSources(al_source);
             checkOpenALError();
         }
@@ -181,45 +181,45 @@ public class OpenALTrack16 implements IAudioTrack {
 
     @Override
     public void close() {
-        Close();
+        closeSource();
         if (pDataSource != null)
             pDataSource.close();
         pDataSource = null;
     }
 
-    protected void DrainBuffers() {
+    protected void drainBuffers() {
         int num_processed_buffers = alGetSourcei(al_source, AL_BUFFERS_PROCESSED);
         if (checkOpenALError()) {
-            MM_WARNING("OpenAL: Failed to get played buffers");
+            mmWarning("OpenAL: Failed to get played buffers");
             return;
         }
 
         for (int i = 0; i < num_processed_buffers; i++) {
             int buffer = alSourceUnqueueBuffers(al_source);
             if (checkOpenALError()) {
-                MM_WARNING("OpenAL: Failed to unqueue played buffer");
+                mmWarning("OpenAL: Failed to unqueue played buffer");
             } else {
                 int size = alGetBufferi(buffer, AL_SIZE);
                 uiReservedData -= size;
                 alDeleteBuffers(buffer);
                 if (checkOpenALError())
-                    MM_WARNING("OpenAL: Failed to delete played buffer");
+                    mmWarning("OpenAL: Failed to delete played buffer");
             }
         }
     }
 
-    protected boolean Update() {
-        DrainBuffers();
+    protected boolean update() {
+        drainBuffers();
 
         while (uiReservedData < uiReservedDataMinimum) {
-            Blob buffer = pDataSource.GetNextBuffer();
+            Blob buffer = pDataSource.getNextBuffer();
 
             if (buffer.isEmpty()) {
-                pDataSource.Close();
-                if (!pDataSource.Open())
+                pDataSource.closeSource();
+                if (!pDataSource.open())
                     return false;
 
-                buffer = pDataSource.GetNextBuffer();
+                buffer = pDataSource.getNextBuffer();
                 if (buffer.isEmpty())
                     return false;
             }
@@ -242,11 +242,11 @@ public class OpenALTrack16 implements IAudioTrack {
         return true;
     }
 
-    public static IAudioTrack CreateAudioTrack(Blob data) {
+    public static IAudioTrack createAudioTrack(Blob data) {
         IAudioTrack track = new OpenALTrack16();
 
-        IAudioDataSource source = AudioBufferDataSource.CreateAudioBufferDataSource(data);
-        if (!track.Open(source)) {
+        IAudioDataSource source = AudioBufferDataSource.createAudioBufferDataSource(data);
+        if (!track.open(source)) {
             track.close();
             track = null;
         }

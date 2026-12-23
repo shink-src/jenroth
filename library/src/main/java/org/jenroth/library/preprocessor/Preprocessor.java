@@ -5,8 +5,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.util.List;
 import org.jenroth.library.filesystem.FileSystem;
-import org.jenroth.library.preprocessor.tcpp.E_ERROR_TYPE;
-import org.jenroth.library.preprocessor.tcpp.E_TOKEN_TYPE;
+import org.jenroth.library.preprocessor.tcpp.ErrorType;
+import org.jenroth.library.preprocessor.tcpp.TokenType;
 import org.jenroth.library.preprocessor.tcpp.IInputStream;
 import org.jenroth.library.preprocessor.tcpp.Lexer;
 import org.jenroth.library.preprocessor.tcpp.StringInputStream;
@@ -51,7 +51,7 @@ public final class Preprocessor {
 
         var config = new org.jenroth.library.preprocessor.tcpp.Preprocessor.TPreprocessorConfigInfo(
                 (TErrorInfo errorInfo) -> errorMessage[0] = Format.format("{}:{}: {}", source.displayPath(),
-                        errorInfo.mLine(), E_ERROR_TYPE.ErrorTypeToString(errorInfo.mType())),
+                        errorInfo.mLine(), ErrorType.errorTypeToString(errorInfo.mType())),
                 (rawPath, isSystemInclude) -> {
                     String path = new String(rawPath.getBytes(ISO_8859_1), UTF_8);
                     if (!pwd.exists(path)) {
@@ -67,22 +67,22 @@ public final class Preprocessor {
         // Register handlers for directives that should pass through unchanged.
         for (String directive : passthroughDirectives) {
             String directiveStr = toLatin1(directive.getBytes(UTF_8));
-            preprocessor.AddCustomDirectiveHandler(directiveStr, (pp, lex) -> {
+            preprocessor.addCustomDirectiveHandler(directiveStr, (pp, lex) -> {
                 StringBuilder result = new StringBuilder("#").append(directiveStr);
                 TToken token;
-                while ((token = lex.GetNextToken()).mType() != E_TOKEN_TYPE.NEWLINE
-                        && token.mType() != E_TOKEN_TYPE.END)
+                while ((token = lex.getNextToken()).mType() != TokenType.NEWLINE
+                        && token.mType() != TokenType.END)
                     result.append(token.mRawView());
                 result.append('\n');
-                return new TToken(E_TOKEN_TYPE.BLOB, result.toString(), lex.GetCurrLineIndex(), 0);
+                return new TToken(TokenType.BLOB, result.toString(), lex.getCurrLineIndex(), 0);
             });
         }
 
-        List<TToken> tokens = preprocessor.Process();
+        List<TToken> tokens = preprocessor.process();
         if (!errorMessage[0].isEmpty())
             throw new OeException("{}", errorMessage[0]);
 
-        String result = org.jenroth.library.preprocessor.tcpp.Preprocessor.ToString(tokens);
+        String result = org.jenroth.library.preprocessor.tcpp.Preprocessor.toString(tokens);
         return Blob.copy(result.getBytes(ISO_8859_1)).withDisplayPath(source.displayPath());
     }
 

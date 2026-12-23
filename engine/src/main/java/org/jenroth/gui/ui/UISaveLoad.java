@@ -18,8 +18,8 @@ import static org.jenroth.engine.resources.EngineFileSystem.ufs;
 import static org.jenroth.gui.GUIWindow.current_screen_type;
 import static org.jenroth.gui.GUIWindow.pGUIWindow_CurrentMenu;
 import static org.jenroth.gui.GuiDeps.deps;
-import static org.jenroth.library.logger.Logger.MM_DEBUG;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmDebug;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 public final class UISaveLoad {
     private UISaveLoad() {
@@ -62,7 +62,7 @@ public final class UISaveLoad {
             try {
                 save = deps.deserializeSaveGameLite(ufs.read("saves/" + entry.name()));
             } catch (RuntimeException e) {
-                MM_WARNING("Couldn't load savegame '{}': {}", entry.name(), e.getMessage()); // Don't list unreadable saves.
+                mmWarning("Couldn't load savegame '{}': {}", entry.name(), e.getMessage()); // Don't list unreadable saves.
                 continue;
             }
             slot.header = save.header;
@@ -79,14 +79,14 @@ public final class UISaveLoad {
                 slot.header.name = slot.fileName.substring(0, slot.fileName.length() - 4);
 
             try {
-                slot.thumbnail = GraphicsImage.Create(Pcx.decode(save.thumbnail)); // TODO(captainurist): lazy-load.
+                slot.thumbnail = GraphicsImage.create(Pcx.decode(save.thumbnail)); // TODO(captainurist): lazy-load.
 
                 if (slot.thumbnail.width() == 0) {
                     slot.thumbnail.close();
                     slot.thumbnail = null;
                 }
             } catch (OeException e) {
-                MM_DEBUG("Savegame thumbnail exception: {}", e.getMessage()); // swallow it - bad pcx thumbnail is fine
+                mmDebug("Savegame thumbnail exception: {}", e.getMessage()); // swallow it - bad pcx thumbnail is fine
                 slot.thumbnail = null;
             }
 
@@ -116,8 +116,8 @@ public final class UISaveLoad {
     /**
      * @return                              Currently open save/load menu. Should only be called when one is open.
      */
-    public static GUIWindow_SaveLoad saveLoadMenu() {
+    public static GUIWindowSaveLoad saveLoadMenu() {
         assert current_screen_type == ScreenType.SCREEN_SAVEGAME || current_screen_type == ScreenType.SCREEN_LOADGAME;
-        return (GUIWindow_SaveLoad) pGUIWindow_CurrentMenu;
+        return (GUIWindowSaveLoad) pGUIWindow_CurrentMenu;
     }
 }

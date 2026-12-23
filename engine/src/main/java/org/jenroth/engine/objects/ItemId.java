@@ -854,15 +854,15 @@ public enum ItemId implements IntEnum {
     public static final ItemId ITEM_FIRST_GOLD = ITEM_GOLD_SMALL;
     public static final ItemId ITEM_LAST_GOLD = ITEM_GOLD_LARGE;
 
-    private final int _value;
+    private final int value;
 
     ItemId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ItemId of(int value) {

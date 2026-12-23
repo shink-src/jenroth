@@ -10,7 +10,7 @@ import static org.jenroth.engine.objects.LevelDecoration.pLevelDecorations;
 import static org.jenroth.engine.objects.SpriteObject.pSpriteObjects;
 import static org.jenroth.engine.tables.ItemTable.pItemTable;
 import static org.jenroth.engine.tables.NPCStats.pNPCStats;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import org.jenroth.engine.graphics.BLVFace;
 import org.jenroth.engine.graphics.FaceAttribute;
@@ -33,11 +33,11 @@ public final class Interaction {
 
     private Interaction() {}
 
-    public static void ItemInteraction(int item_id) {
-        ItemInteraction(item_id, ENGINE_DEPS);
+    public static void itemInteraction(int item_id) {
+        itemInteraction(item_id, ENGINE_DEPS);
     }
 
-    static void ItemInteraction(int item_id, InteractionDeps deps) {
+    static void itemInteraction(int item_id, InteractionDeps deps) {
         SpriteObject sprite = pSpriteObjects.get(item_id);
         ItemId itemId = sprite.containing_item.itemId;
         if (pItemTable.items.get(itemId).type == ItemType.ITEM_TYPE_GOLD) {
@@ -58,45 +58,45 @@ public final class Interaction {
             if (!pParty.addItemToParty(sprite.containing_item))
                 pParty.setHoldingItem(sprite.containing_item);
         }
-        SpriteObject.Remove(item_id);
+        SpriteObject.remove(item_id);
     }
 
-    public static boolean CanInteractWithActor(int id) {
+    public static boolean canInteractWithActor(int id) {
         Actor actor = pActors.get(id);
-        return actor.GetActorsRelation(null) == MonsterHostility.HOSTILITY_FRIENDLY && actor.ActorFriend()
-                && actor.CanAct();
+        return actor.getActorsRelation(null) == MonsterHostility.HOSTILITY_FRIENDLY && actor.actorFriend()
+                && actor.canAct();
     }
 
-    public static void InteractWithActor(int id) {
-        InteractWithActor(id, ENGINE_DEPS);
+    public static void interactWithActor(int id) {
+        interactWithActor(id, ENGINE_DEPS);
     }
 
-    static void InteractWithActor(int id, InteractionDeps deps) {
-        assert CanInteractWithActor(id);
+    static void interactWithActor(int id, InteractionDeps deps) {
+        assert canInteractWithActor(id);
 
-        Actor.AI_FaceObject(id, Pid.character(0), null);
+        Actor.aiFaceObject(id, Pid.character(0), null);
         Actor actor = pActors.get(id);
         if (actor.npcId != 0) {
             deps.addMessageCurrentFrame(UIMessageType.UIMSG_StartNPCDialogue, id, 0);
         } else if (pNPCStats.pGroups[actor.group] != 0) {
             String catchPhrase = pNPCStats.pCatchPhrases[pNPCStats.pGroups[actor.group]];
             if (!catchPhrase.isEmpty()) {
-                Mm7_data.branchless_dialogue_str = catchPhrase;
+                Mm7Data.branchless_dialogue_str = catchPhrase;
                 deps.startBranchlessDialogue();
             }
         }
     }
 
-    public static void DecorationInteraction(int id, Pid pid) {
-        DecorationInteraction(id, pid, ENGINE_DEPS);
+    public static void decorationInteraction(int id, Pid pid) {
+        decorationInteraction(id, pid, ENGINE_DEPS);
     }
 
-    static void DecorationInteraction(int id, Pid pid, InteractionDeps deps) {
+    static void decorationInteraction(int id, Pid pid, InteractionDeps deps) {
         LevelDecoration decoration = pLevelDecorations.get(id);
         if (decoration.uEventID != 0) {
             deps.runMapEvent(decoration.uEventID, pid);
             decoration.uFlags = decoration.uFlags.with(LevelDecorationFlag.LEVEL_DECORATION_VISIBLE_ON_MAP);
-        } else if (decoration.IsInteractive()) {
+        } else if (decoration.isInteractive()) {
             // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
             int eventId = (engine._persistentVariables.decorVars[decoration.eventVarId] & 0xFF) + 380;
             deps.runGlobalEvent(eventId, pid);
@@ -104,11 +104,11 @@ public final class Interaction {
     }
 
     //----- (0046A334) --------------------------------------------------------
-    public static void DoInteractionWithTopmostZObject(Pid pid) {
-        DoInteractionWithTopmostZObject(pid, ENGINE_DEPS);
+    public static void doInteractionWithTopmostZObject(Pid pid) {
+        doInteractionWithTopmostZObject(pid, ENGINE_DEPS);
     }
 
-    static void DoInteractionWithTopmostZObject(Pid pid, InteractionDeps deps) {
+    static void doInteractionWithTopmostZObject(Pid pid, InteractionDeps deps) {
         int id = pid.id();
 
         // was SCREEN_BRANCHLESS_NPC_DIALOG
@@ -117,28 +117,28 @@ public final class Interaction {
 
         switch (pid.type()) {
             case OBJECT_Sprite -> { // take the item
-                if (id >= pSpriteObjects.size() || pSpriteObjects.get(id).IsUnpickable()
+                if (id >= pSpriteObjects.size() || pSpriteObjects.get(id).isUnpickable()
                         || pSpriteObjects.get(id).uObjectDescID == 0)
                     return;
 
-                ItemInteraction(id, deps);
+                itemInteraction(id, deps);
             }
             case OBJECT_Actor -> {
                 Actor actor = pActors.get(id);
                 if (actor.aiState == AIState.Dying || actor.aiState == AIState.Materializing)
                     return;
                 if (actor.aiState == AIState.Dead) {
-                    actor.LootActor();
-                } else if (CanInteractWithActor(id)) {
+                    actor.lootActor();
+                } else if (canInteractWithActor(id)) {
                     if (pParty.hasActiveCharacter())
-                        InteractWithActor(id, deps);
+                        interactWithActor(id, deps);
                     else
                         deps.setStatusEvent(LstrId.LSTR_NOBODY_IS_IN_CONDITION);
                 }
             }
             case OBJECT_Decoration -> {
                 if (pParty.hasActiveCharacter())
-                    DecorationInteraction(id, pid, deps);
+                    decorationInteraction(id, pid, deps);
                 else
                     deps.setStatusEvent(LstrId.LSTR_NOBODY_IS_IN_CONDITION);
             }
@@ -147,7 +147,7 @@ public final class Interaction {
                         ? pOutdoor.faces.get(id)
                         : pIndoor.faces.get(id);
 
-                if (!face.Clickable()) {
+                if (!face.clickable()) {
                     deps.statusNothingHere();
                     return;
                 }
@@ -159,7 +159,7 @@ public final class Interaction {
                 else
                     deps.setStatusEvent(LstrId.LSTR_NOBODY_IS_IN_CONDITION);
             }
-            default -> MM_WARNING("Warning: Invalid ID reached!");
+            default -> mmWarning("Warning: Invalid ID reached!");
         }
     }
 }

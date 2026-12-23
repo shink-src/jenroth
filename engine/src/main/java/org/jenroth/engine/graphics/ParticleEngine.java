@@ -26,19 +26,19 @@ public class ParticleEngine {
 
     public static final TrailParticleGenerator trail_particle_generator = new TrailParticleGenerator(); // 005118E8
 
-    public static class stru2_LineList {
+    public static class LineList {
         public int uNumLines = 0;
         public final RenderVertexD3D3[] pLineVertices = new RenderVertexD3D3[48];
         public final byte[] field_604 = new byte[60];
 
-        public stru2_LineList() {
+        public LineList() {
             for (int i = 0; i < pLineVertices.length; i++)
                 pLineVertices[i] = new RenderVertexD3D3();
         }
     }
 
     public final Particle[] pParticles = new Particle[PARTICLES_ARRAY_SIZE];
-    public final stru2_LineList pLines = new stru2_LineList();
+    public final LineList pLines = new LineList();
     public final byte[] field_D160 = new byte[4800]; // unused
     public float field_E420 = 0; // unused
     public int uStartParticle = 0;
@@ -47,14 +47,14 @@ public class ParticleEngine {
 
     //----- (0048AAC5) --------------------------------------------------------
     public ParticleEngine() {
-        ResetParticles();
+        resetParticles();
     }
 
     /**
      * Remove all active particles if any and initialize/reinitialize then particles engine.
      */
     //----- (0048AAF6) --------------------------------------------------------
-    public void ResetParticles() {
+    public void resetParticles() {
         for (int i = 0; i < pParticles.length; i++)
             pParticles[i] = new Particle();
         uStartParticle = PARTICLES_ARRAY_SIZE;
@@ -66,7 +66,7 @@ public class ParticleEngine {
      * Add particle to engine.
      */
     //----- (0048AB23) --------------------------------------------------------
-    public void AddParticle(Particle_sw particle) {
+    public void addParticle(ParticleSw particle) {
         if (animTimer.isPaused())
             return;
 
@@ -114,19 +114,19 @@ public class ParticleEngine {
      * Draw all active particles.
      */
     //----- (0048ABF3) --------------------------------------------------------
-    public void Draw() {
+    public void draw() {
         uTimeElapsed = uTimeElapsed.plus(gameTimer.dt());
         pLines.uNumLines = 0;
 
-        DrawParticles_BLV();
+        drawParticlesBlv();
         if (pLines.uNumLines != 0) {
-            render.BeginLines2D();
+            render.beginLines2D();
             for (int i = 0; i < pLines.uNumLines; i++) {
                 RenderVertexD3D3 begin = pLines.pLineVertices[i * 2];
                 RenderVertexD3D3 end = pLines.pLineVertices[i * 2 + 1];
-                render.RasterLine2D(begin.pos.xy().toInt(), end.pos.xy().toInt(), begin.diffuse, end.diffuse);
+                render.rasterLine2D(begin.pos.xy().toInt(), end.pos.xy().toInt(), begin.diffuse, end.diffuse);
             }
-            render.EndLines2D();
+            render.endLines2D();
         }
     }
 
@@ -135,7 +135,7 @@ public class ParticleEngine {
      * Transform particles if needed and remove them if particle live time expired.
      */
     //----- (0048AC65) --------------------------------------------------------
-    public void UpdateParticles() {
+    public void updateParticles() {
         int uCurrentEnd = 0;
         int uCurrentBegin = PARTICLES_ARRAY_SIZE;
 
@@ -168,22 +168,22 @@ public class ParticleEngine {
 
             // Dropping particles drop downward with acceleration
             if (p.type.has(ParticleType_Dropping))
-                p.shift_z -= time.ticks() * 5.0;
+                p.shift_z = (float) (p.shift_z - time.ticks() * 5.0);
 
             // Ascending particles slowly float upward
             if (p.type.has(ParticleType_Ascending)) {
-                p.x += (vrng.random(5) - 2) * time.ticks() / 16.0;
-                p.y += (vrng.random(5) - 2) * time.ticks() / 16.0;
-                p.z += (vrng.random(5) + 4) * time.ticks() / 16.0;
+                p.x = (float) (p.x + (vrng.random(5) - 2) * time.ticks() / 16.0);
+                p.y = (float) (p.y + (vrng.random(5) - 2) * time.ticks() / 16.0);
+                p.z = (float) (p.z + (vrng.random(5) + 4) * time.ticks() / 16.0);
             }
 
             // Particle shift with time
             double shift = time.ticks() / 128.0f;
-            p.x += shift * p.shift_x;
-            p.y += shift * p.shift_y;
-            p.z += shift * p.shift_z;
+            p.x = (float) (p.x + shift * p.shift_x);
+            p.y = (float) (p.y + shift * p.shift_y);
+            p.z = (float) (p.z + shift * p.shift_z);
 
-            p.angle += time.ticks() * p.rotation_speed / 16;
+            p.angle = (int) (p.angle + time.ticks() * p.rotation_speed / 16);
 
             // Particle billboards use additive blending, so fading to black fades them out without touching alpha.
             int dissipate_value = (int) Math.min(2 * p.timeToLive.ticks(), 255);
@@ -206,15 +206,15 @@ public class ParticleEngine {
     }
 
     //----- (0048AE74) --------------------------------------------------------
-    public boolean ViewProject_TrueIfStillVisible_BLV(int uParticleID) {
+    public boolean viewProjectTrueIfStillVisibleBlv(int uParticleID) {
         Particle pParticle = this.pParticles[uParticleID];
         if (pParticle.type.isEmpty())
             return false;
 
-        Vec3f viewSpace = pCamera3D.ViewClip(new Vec3f(pParticle.x, pParticle.y, pParticle.z));
+        Vec3f viewSpace = pCamera3D.viewClip(new Vec3f(pParticle.x, pParticle.y, pParticle.z));
         if (viewSpace == null)
             return false;
-        Vec2f projected = pCamera3D.Project(viewSpace);
+        Vec2f projected = pCamera3D.project(viewSpace);
         pParticle.uScreenSpaceX = (int) projected.x();
         pParticle.uScreenSpaceY = (int) projected.y();
         pParticle.fov_x = pCamera3D.ViewPlaneDistPixels;
@@ -226,18 +226,18 @@ public class ParticleEngine {
     }
 
     //----- (0048BBA6) --------------------------------------------------------
-    public void DrawParticles_BLV() {
+    public void drawParticlesBlv() {
         for (int i = uStartParticle; i <= uEndParticle; ++i) {
             Particle p = pParticles[i];
 
             if (p.type.isEmpty())
                 continue;
-            if (!ViewProject_TrueIfStillVisible_BLV(i))
+            if (!viewProjectTrueIfStillVisibleBlv(i))
                 continue;
 
             if (p.type.has(ParticleType_Bitmap) || p.type.has(ParticleType_Sprite)
                     || p.type.has(ParticleType_Diffuse)) {
-                render.MakeParticleBillboardAndPush(p);
+                render.makeParticleBillboardAndPush(p);
             } else if (p.type.has(ParticleType_Line)) { // type doesnt appear to be used
                 if (pLines.uNumLines < pLines.pLineVertices.length / 2) {
                     setLineVertex(pLines.pLineVertices[2 * pLines.uNumLines], p.uScreenSpaceX, p.uScreenSpaceY,

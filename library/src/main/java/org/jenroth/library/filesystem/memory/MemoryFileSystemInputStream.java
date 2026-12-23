@@ -4,20 +4,20 @@ import org.jenroth.utility.streams.BlobInputStream;
 
 /** Input stream for reading from a memory file system entry. Manages reader counting for the memory file data. */
 final class MemoryFileSystemInputStream extends BlobInputStream {
-    private MemoryFileSystem.MemoryFileData _data;
+    private MemoryFileSystem.MemoryFileData data;
 
     MemoryFileSystemInputStream(MemoryFileSystem.MemoryFileData data) {
         assert data.writerCount == 0;
 
-        _data = data;
-        _data.readerCount++;
-        open(_data.blob);
+        this.data = data;
+        this.data.readerCount++;
+        open(this.data.blob);
     }
 
     @Override
-    protected void _close() {
-        _data.readerCount--;
-        _data = null;
-        super._close();
+    protected void doClose() {
+        data.readerCount--;
+        data = null;
+        super.doClose();
     }
 }

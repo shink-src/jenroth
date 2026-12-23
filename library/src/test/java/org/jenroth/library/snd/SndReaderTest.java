@@ -29,8 +29,8 @@ class SndReaderTest {
         return result[0];
     }
 
-    private static SndEntry_MM6 entry(String name, long offset, long size, long decompressedSize) {
-        SndEntry_MM6 result = new SndEntry_MM6();
+    private static SndEntryMm6 entry(String name, long offset, long size, long decompressedSize) {
+        SndEntryMm6 result = new SndEntryMm6();
         CommonSnapshots.snapshot(name, result.name);
         result.offset = offset;
         result.size = size;
@@ -40,7 +40,7 @@ class SndReaderTest {
 
     private static Blob makeSndBlob(int entryCount) {
         // SND layout: uint32_t entryCount, then entryCount * SndEntry_MM6, then data.
-        int headerSize = 4 + entryCount * SndEntry_MM6.SIZE;
+        int headerSize = 4 + entryCount * SndEntryMm6.SIZE;
         int dataSize = 100;
 
         return makeBlob(writer -> {
@@ -57,28 +57,28 @@ class SndReaderTest {
     }
 
     @Test
-    void ValidSnd() {
+    void validSnd() {
         assertTrue(Snd.detect(makeSndBlob(3)));
     }
 
     @Test
-    void EmptyBlob() {
+    void emptyBlob() {
         assertFalse(Snd.detect(new Blob()));
     }
 
     @Test
-    void ZeroEntries() {
+    void zeroEntries() {
         assertFalse(Snd.detect(makeBlob(writer -> writer.u32(0))));
     }
 
     @Test
-    void TruncatedHeader() {
+    void truncatedHeader() {
         // Claim 1000 entries but provide only the count.
         assertFalse(Snd.detect(makeBlob(writer -> writer.u32(1000))));
     }
 
     @Test
-    void OffsetInsideHeader() {
+    void offsetInsideHeader() {
         Blob result = makeBlob(writer -> {
             writer.u32(1);
             entry("test.wav", 0, 10, 0).write(writer); // Offset points inside header.
@@ -88,8 +88,8 @@ class SndReaderTest {
     }
 
     @Test
-    void GarbageDecompressedSize() {
-        int headerSize = 4 + SndEntry_MM6.SIZE;
+    void garbageDecompressedSize() {
+        int headerSize = 4 + SndEntryMm6.SIZE;
 
         Blob result = makeBlob(writer -> {
             writer.u32(1);
@@ -106,7 +106,7 @@ class SndReaderTest {
         compressed[compressed.length - 1] ^= (byte) 0xFF;
         compressed[compressed.length - 2] ^= (byte) 0xFF;
 
-        int headerSize = 4 + SndEntry_MM6.SIZE;
+        int headerSize = 4 + SndEntryMm6.SIZE;
         return makeBlob(writer -> {
             writer.u32(1);
             // Deliberately wrong checksum in payload.
@@ -117,7 +117,7 @@ class SndReaderTest {
 
     @Test
     @SuppressWarnings("try")
-    void CorruptChecksumReturnsFullData() {
+    void corruptChecksumReturnsFullData() {
         // SND entries with a corrupt zlib checksum should still read in full.
         try (Logger testLogger = new Logger(LogLevel.LOG_TRACE, new BufferLogSink())) {
             String original = "B".repeat(1000);
@@ -131,23 +131,23 @@ class SndReaderTest {
     }
 
     @Test
-    void OffsetPastEnd() {
+    void offsetPastEnd() {
         Blob result = makeBlob(writer -> {
             writer.u32(1);
-            entry("test.wav", 4 + SndEntry_MM6.SIZE, 9999 /* Way past end. */, 0).write(writer);
+            entry("test.wav", 4 + SndEntryMm6.SIZE, 9999 /* Way past end. */, 0).write(writer);
         });
         assertFalse(Snd.detect(result));
     }
 
     @Test
-    void Read() {
+    void read() {
         // Compressed entries are unpacked, names are case-insensitive.
         byte[] raw = "raw data".getBytes(StandardCharsets.US_ASCII);
         byte[] unpacked = new byte[500];
         Arrays.fill(unpacked, (byte) 'x');
         byte[] packed = Zlib.compress(Blob.view(unpacked)).toByteArray();
 
-        int headerSize = 4 + 2 * SndEntry_MM6.SIZE;
+        int headerSize = 4 + 2 * SndEntryMm6.SIZE;
         Blob snd = makeBlob(writer -> {
             writer.u32(2);
             entry("Raw.wav", headerSize, raw.length, raw.length).write(writer);

@@ -16,13 +16,13 @@ import org.jenroth.utility.Segment;
 public class KeyboardController implements PlatformEventFilter, ProxyEventLoop {
     private static final Segment<PlatformKey> allKeys = Segment.of(PlatformKey.KEY_FIRST, PlatformKey.KEY_LAST);
 
-    private final ProxyBase<PlatformEventLoop> _eventLoopProxy = new ProxyBase<>();
+    private final ProxyBase<PlatformEventLoop> eventLoopProxy = new ProxyBase<>();
 
     /** Whether the key is currently held down. */
-    private final IndexedArray<PlatformKey, Boolean> _isKeyDown = IndexedArray.filled(allKeys, () -> false);
+    private final IndexedArray<PlatformKey, Boolean> isKeyDown = IndexedArray.filled(allKeys, () -> false);
 
     /** Whether the key was pressed this frame. */
-    private final IndexedArray<PlatformKey, Boolean> _isKeyPressedThisFrame =
+    private final IndexedArray<PlatformKey, Boolean> isKeyPressedThisFrame =
             IndexedArray.filled(allKeys, () -> false);
 
     /**
@@ -33,7 +33,7 @@ public class KeyboardController implements PlatformEventFilter, ProxyEventLoop {
         if (key == PlatformKey.KEY_NONE)
             return false;
 
-        return _isKeyPressedThisFrame.get(key);
+        return isKeyPressedThisFrame.get(key);
     }
 
     /**
@@ -46,12 +46,12 @@ public class KeyboardController implements PlatformEventFilter, ProxyEventLoop {
         if (key == PlatformKey.KEY_NONE)
             return false;
 
-        return _isKeyDown.get(key) || _isKeyPressedThisFrame.get(key);
+        return isKeyDown.get(key) || isKeyPressedThisFrame.get(key);
     }
 
     public void reset() {
-        _isKeyDown.fill(false);
-        _isKeyPressedThisFrame.fill(false);
+        isKeyDown.fill(false);
+        isKeyPressedThisFrame.fill(false);
     }
 
     @Override
@@ -61,28 +61,28 @@ public class KeyboardController implements PlatformEventFilter, ProxyEventLoop {
 
     @Override
     public boolean keyPressEvent(PlatformKeyEvent event) {
-        if (_isKeyDown.get(event.key))
+        if (isKeyDown.get(event.key))
             return false; // Auto repeat
 
-        _isKeyDown.set(event.key, true);
-        _isKeyPressedThisFrame.set(event.key, true);
+        isKeyDown.set(event.key, true);
+        isKeyPressedThisFrame.set(event.key, true);
         return false;
     }
 
     @Override
     public boolean keyReleaseEvent(PlatformKeyEvent event) {
-        _isKeyDown.set(event.key, false);
+        isKeyDown.set(event.key, false);
         return false;
     }
 
     @Override
     public ProxyBase<PlatformEventLoop> eventLoopProxy() {
-        return _eventLoopProxy;
+        return eventLoopProxy;
     }
 
     @Override
     public void processMessages(PlatformEventHandler eventHandler) {
-        _isKeyPressedThisFrame.fill(false);
+        isKeyPressedThisFrame.fill(false);
         ProxyEventLoop.super.processMessages(eventHandler);
     }
 }

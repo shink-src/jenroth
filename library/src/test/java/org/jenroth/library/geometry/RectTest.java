@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class RectTest {
     @Test
-    void ContainsPoint() {
+    void containsPoint() {
         assertFalse(new Recti().contains(new Vec2i())); // Empty rect contains nothing.
 
         assertTrue(new Recti(0, 0, 1, 1).contains(new Vec2i(0, 0)));
@@ -25,7 +25,7 @@ class RectTest {
     }
 
     @Test
-    void ContainsRect() {
+    void containsRect() {
         assertTrue(new Recti().contains(new Recti())); // Empty rect contains itself.
         assertTrue(new Recti(0, 0, 10, 10).contains(new Recti(0, 0, 10, 10))); // Non-empty rect contains itself.
 
@@ -37,7 +37,7 @@ class RectTest {
     }
 
     @Test
-    void Intersects() {
+    void intersects() {
         assertFalse(new Recti().intersects(new Recti())); // Empty rect intersects nothing.
 
         assertTrue(new Recti(0, 0, 2, 2).intersects(new Recti(1, 1, 2, 2)));
@@ -57,7 +57,7 @@ class RectTest {
     }
 
     @Test
-    void Intersection() {
+    void intersection() {
         assertTrue(new Recti(0, 0, 1, 1).and(new Recti(1, 1, 1, 1)).isEmpty());
 
         assertEquals(new Recti(1, 1, 1, 1), new Recti(0, 0, 2, 2).and(new Recti(1, 1, 2, 2)));
@@ -67,7 +67,7 @@ class RectTest {
     }
 
     @Test
-    void IntersectsCrossType() {
+    void intersectsCrossType() {
         // Recti with Rectf
         assertFalse(new Recti().intersects(new Rectf())); // Empty rect intersects nothing.
         assertFalse(new Rectf().intersects(new Recti()));
@@ -88,7 +88,7 @@ class RectTest {
     }
 
     @Test
-    void Bool() {
+    void bool() {
         assertTrue(new Recti().isEmpty());
         assertTrue(new Recti(5, 5, 0, 10).isEmpty());
         assertTrue(new Recti(5, 5, 10, -1).isEmpty());

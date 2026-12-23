@@ -37,31 +37,31 @@ public class MemoryFileSystem extends FileSystem {
         int writerCount = 0;
     }
 
-    private final String _displayName;
-    private final FileSystemTrie<MemoryFileData> _trie = new FileSystemTrie<>();
+    private final String displayName;
+    private final FileSystemTrie<MemoryFileData> trie = new FileSystemTrie<>();
 
     /**
      * @param displayName                   Shown by {@code displayPath} before {@code ://}.
      */
     public MemoryFileSystem(String displayName) {
-        _displayName = displayName;
+        this.displayName = displayName;
     }
 
     public void clear() {
-        _trie.clear();
+        trie.clear();
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
+    protected boolean doExists(NormalPathView path) {
         assert !path.isEmpty();
-        return _trie.find(path) != null;
+        return trie.find(path) != null;
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         assert !path.isEmpty();
 
-        FileSystemTrieNode<MemoryFileData> node = _trie.find(path);
+        FileSystemTrieNode<MemoryFileData> node = trie.find(path);
         if (node == null)
             return FileStat.INVALID;
 
@@ -74,8 +74,8 @@ public class MemoryFileSystem extends FileSystem {
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
-        FileSystemTrieNode<MemoryFileData> node = _trie.find(path);
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
+        FileSystemTrieNode<MemoryFileData> node = trie.find(path);
         if (node == null)
             throw FileSystemException.raise(this, FileSystemError.FS_LS_FAILED_PATH_DOESNT_EXIST, path);
         if (node.hasValue())
@@ -87,45 +87,45 @@ public class MemoryFileSystem extends FileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         MemoryFileData data = nodeForReading(path).value();
         return Blob.share(data.blob).withDisplayPath(displayPath(path));
     }
 
     @Override
-    protected void _write(NormalPathView path, Blob data) {
+    protected void doWrite(NormalPathView path, Blob data) {
         nodeForWriting(path).value().blob = Blob.share(data).withDisplayPath(displayPath(path));
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         return new MemoryFileSystemInputStream(nodeForReading(path).value());
     }
 
     @Override
-    protected OutputStream _openForWriting(NormalPathView path) {
+    protected OutputStream doOpenForWriting(NormalPathView path) {
         return new MemoryFileSystemOutputStream(nodeForWriting(path).value(), displayPath(path));
     }
 
     @Override
-    protected boolean _remove(NormalPathView path) {
+    protected boolean doRemove(NormalPathView path) {
         assert !path.isEmpty();
 
-        FileSystemTrieNode<MemoryFileData> node = _trie.find(path);
+        FileSystemTrieNode<MemoryFileData> node = trie.find(path);
         if (node == null)
             return false;
 
-        return _trie.erase(node);
+        return trie.erase(node);
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
-        return _displayName + "://" + path.displayString();
+    protected String doDisplayPath(NormalPathView path) {
+        return displayName + "://" + path.displayString();
     }
 
     private FileSystemTrieNode<MemoryFileData> nodeForReading(NormalPathView path) {
         assert !path.isEmpty();
-        FileSystemTrieNode<MemoryFileData> node = _trie.find(path);
+        FileSystemTrieNode<MemoryFileData> node = trie.find(path);
         if (node == null)
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_DOESNT_EXIST, path);
         if (!node.hasValue())
@@ -138,13 +138,13 @@ public class MemoryFileSystem extends FileSystem {
     private FileSystemTrieNode<MemoryFileData> nodeForWriting(NormalPathView path) {
         assert !path.isEmpty();
 
-        FileSystemTrie.WalkResult<MemoryFileData> walk = _trie.walk(path);
+        FileSystemTrie.WalkResult<MemoryFileData> walk = trie.walk(path);
         FileSystemTrieNode<MemoryFileData> node = walk.node();
 
         if (!walk.tail().isEmpty()) { // File doesn't exist.
             if (node.hasValue())
                 throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_FILE_IN_PATH, path);
-            return _trie.insertOrAssign(node, walk.tail(), new MemoryFileData());
+            return trie.insertOrAssign(node, walk.tail(), new MemoryFileData());
         }
 
         if (!node.hasValue())

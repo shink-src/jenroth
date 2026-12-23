@@ -27,11 +27,11 @@ import org.jenroth.library.platform.proxy.ProxyPlatform;
 public class EngineDeterministicComponentTest {
     /** Stands in for the system clock, the null platform's one doesn't move. */
     private static class FixedClock implements ProxyPlatform {
-        private final ProxyBase<Platform> _proxy = new ProxyBase<>();
+        private final ProxyBase<Platform> proxy = new ProxyBase<>();
 
         @Override
         public ProxyBase<Platform> platformProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
@@ -40,59 +40,59 @@ public class EngineDeterministicComponentTest {
         }
     }
 
-    private PlatformApplication _application;
-    private EngineRandomComponent _random;
-    private EngineDeterministicComponent _deterministic;
+    private PlatformApplication application;
+    private EngineRandomComponent random;
+    private EngineDeterministicComponent deterministic;
 
     @BeforeEach
     public void setUp() {
-        _application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
-        _application.initializeOpenGLContext(new PlatformOpenGLOptions());
-        _application.installComponent(new FixedClock());
-        _random = _application.installComponent(new EngineRandomComponent());
-        _deterministic = _application.installComponent(new EngineDeterministicComponent());
+        application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
+        application.initializeOpenGLContext(new PlatformOpenGLOptions());
+        application.installComponent(new FixedClock());
+        random = application.installComponent(new EngineRandomComponent());
+        deterministic = application.installComponent(new EngineDeterministicComponent());
     }
 
     @AfterEach
     public void tearDown() {
-        _application.close();
+        application.close();
     }
 
     @Test
     public void fakeClock() {
-        assertEquals(1000, _application.platform().tickCount());
+        assertEquals(1000, application.platform().tickCount());
 
-        _deterministic.restart(16, RANDOM_ENGINE_SEQUENTIAL);
-        assertTrue(_deterministic.isActive());
-        assertEquals(0, _application.platform().tickCount());
-        _application.openGLContext().swapBuffers();
-        _application.openGLContext().swapBuffers();
-        assertEquals(32, _application.platform().tickCount());
+        deterministic.restart(16, RANDOM_ENGINE_SEQUENTIAL);
+        assertTrue(deterministic.isActive());
+        assertEquals(0, application.platform().tickCount());
+        application.openGLContext().swapBuffers();
+        application.openGLContext().swapBuffers();
+        assertEquals(32, application.platform().tickCount());
 
-        _deterministic.finish();
-        assertFalse(_deterministic.isActive());
-        assertEquals(1000, _application.platform().tickCount());
+        deterministic.finish();
+        assertFalse(deterministic.isActive());
+        assertEquals(1000, application.platform().tickCount());
     }
 
     @Test
     public void restartSelectsAndSeedsRandomEngine() {
-        _deterministic.restart(16, RANDOM_ENGINE_SEQUENTIAL);
-        assertEquals(RANDOM_ENGINE_SEQUENTIAL, _random.type());
+        deterministic.restart(16, RANDOM_ENGINE_SEQUENTIAL);
+        assertEquals(RANDOM_ENGINE_SEQUENTIAL, random.type());
         assertEquals(1, EngineRandom.grng.random(100));
         assertEquals(1, EngineRandom.vrng.random(100));
         assertEquals(2, EngineRandom.grng.random(100));
 
-        _deterministic.restart(16, RANDOM_ENGINE_SEQUENTIAL);
+        deterministic.restart(16, RANDOM_ENGINE_SEQUENTIAL);
         assertEquals(1, EngineRandom.grng.random(100));
 
-        _deterministic.finish();
-        assertEquals(RANDOM_ENGINE_MERSENNE_TWISTER, _random.type());
+        deterministic.finish();
+        assertEquals(RANDOM_ENGINE_MERSENNE_TWISTER, random.type());
     }
 
     @Test
     public void tracing() {
-        _random.setType(RANDOM_ENGINE_SEQUENTIAL);
-        _random.setTracing(true);
+        random.setType(RANDOM_ENGINE_SEQUENTIAL);
+        random.setTracing(true);
 
         PrintStream stderr = System.err;
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -114,7 +114,7 @@ public class EngineDeterministicComponentTest {
         assertNotNull(EngineRandom.grng);
         assertNotNull(EngineRandom.vrng);
 
-        _application.removeComponent(EngineRandomComponent.class).close();
+        application.removeComponent(EngineRandomComponent.class).close();
         assertNull(EngineRandom.grng);
         assertNull(EngineRandom.vrng);
     }

@@ -8,9 +8,9 @@ public enum LocationFlag implements IntEnum {
     LocationBuildings(0x2),
     LocationTerrain(0x4);
 
-    private final int _value;
-    LocationFlag(int value) { _value = value; }
-    @Override public int value() { return _value; }
+    private final int value;
+    LocationFlag(int value) { this.value = value; }
+    @Override public int value() { return value; }
 
     public static LocationFlag of(int value) { return IntEnum.of(LocationFlag.class, value); }
 }

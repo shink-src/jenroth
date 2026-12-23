@@ -18,14 +18,14 @@ public enum LodVersion implements IntEnum {
                     .add(LOD_VERSION_MM8, "MMVIII")
                     .register();
 
-    private final int _value;
+    private final int value;
 
     LodVersion(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

@@ -17,11 +17,11 @@ import org.jenroth.media.IAudioSample;
 public class AudioSamplePool {
     private record Entry(IAudioSample samplePtr, SoundId id, Pid pid) {}
 
-    private final List<Entry> _samplePool = new ArrayList<>();
-    private final boolean _looping;
+    private final List<Entry> samplePool = new ArrayList<>();
+    private final boolean looping;
 
     public AudioSamplePool(boolean looping) {
-        _looping = looping;
+        this.looping = looping;
     }
 
     public SoundPlaybackResult playNew(IAudioSample sample, IAudioDataSource source) {
@@ -40,7 +40,7 @@ public class AudioSamplePool {
     public SoundPlaybackResult playUniqueSoundId(IAudioSample sample, IAudioDataSource source, SoundId id,
             boolean positional) {
         update();
-        for (Entry entry : _samplePool) {
+        for (Entry entry : samplePool) {
             if (entry.id().equals(id)) {
                 sample.close();
                 return SoundPlaybackResult.SOUND_PLAYBACK_SKIPPED;
@@ -56,7 +56,7 @@ public class AudioSamplePool {
     public SoundPlaybackResult playUniquePid(IAudioSample sample, IAudioDataSource source, Pid pid,
             boolean positional) {
         update();
-        for (Entry entry : _samplePool) {
+        for (Entry entry : samplePool) {
             if (entry.pid().equals(pid)) {
                 sample.close();
                 return SoundPlaybackResult.SOUND_PLAYBACK_SKIPPED;
@@ -67,22 +67,22 @@ public class AudioSamplePool {
 
     public void pause() {
         update();
-        for (Entry entry : _samplePool)
-            entry.samplePtr().Pause();
+        for (Entry entry : samplePool)
+            entry.samplePtr().pause();
     }
 
     public void resume() {
         update();
-        for (Entry entry : _samplePool)
-            entry.samplePtr().Resume();
+        for (Entry entry : samplePool)
+            entry.samplePtr().resume();
     }
 
     public void stop() {
-        for (Entry entry : _samplePool) {
-            entry.samplePtr().Stop();
+        for (Entry entry : samplePool) {
+            entry.samplePtr().stop();
             entry.samplePtr().close();
         }
-        _samplePool.clear();
+        samplePool.clear();
     }
 
     public void stopSoundId(SoundId soundId) {
@@ -98,9 +98,9 @@ public class AudioSamplePool {
     }
 
     public void update() {
-        for (Iterator<Entry> it = _samplePool.iterator(); it.hasNext();) {
+        for (Iterator<Entry> it = samplePool.iterator(); it.hasNext();) {
             Entry entry = it.next();
-            if (entry.samplePtr().IsStopped()) {
+            if (entry.samplePtr().isStopped()) {
                 entry.samplePtr().close();
                 it.remove();
             }
@@ -108,26 +108,26 @@ public class AudioSamplePool {
     }
 
     public void setVolume(float value) {
-        for (Entry entry : _samplePool)
-            entry.samplePtr().SetVolume(value);
+        for (Entry entry : samplePool)
+            entry.samplePtr().setVolume(value);
     }
 
     private SoundPlaybackResult play(IAudioSample sample, IAudioDataSource source, SoundId id, Pid pid,
             boolean positional) {
-        if (!sample.Open(source)) {
+        if (!sample.open(source)) {
             sample.close();
             return SoundPlaybackResult.SOUND_PLAYBACK_FAILED;
         }
-        sample.Play(_looping, positional);
-        _samplePool.add(new Entry(sample, id, pid));
+        sample.play(looping, positional);
+        samplePool.add(new Entry(sample, id, pid));
         return SoundPlaybackResult.SOUND_PLAYBACK_SUCCEEDED;
     }
 
     private void stopIf(Predicate<Entry> predicate) {
-        for (Iterator<Entry> it = _samplePool.iterator(); it.hasNext();) {
+        for (Iterator<Entry> it = samplePool.iterator(); it.hasNext();) {
             Entry entry = it.next();
             if (predicate.test(entry)) {
-                entry.samplePtr().Stop();
+                entry.samplePtr().stop();
                 entry.samplePtr().close();
                 it.remove();
             }

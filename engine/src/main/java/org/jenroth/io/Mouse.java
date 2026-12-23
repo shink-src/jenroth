@@ -45,14 +45,14 @@ public class Mouse {
     public Vec2i _position = new Vec2i();
     public MouseLookState _mouseLook = MouseLookState.Disabled;
 
-    private final MouseDeps _deps;
+    private final MouseDeps deps;
 
     public Mouse() {
         this(new MouseDeps() {});
     }
 
     public Mouse(MouseDeps deps) {
-        _deps = deps;
+        this.deps = deps;
     }
 
     public Vec2i position() {
@@ -63,7 +63,7 @@ public class Mouse {
         // Crosshair is drawn at viewport center. Picking and interaction hit-testing use _position, so it has to be
         // the point the player is aiming at.
         if (_mouseLook == MouseLookState.Enabled) {
-            _position = _deps.viewportCenter();
+            _position = deps.viewportCenter();
         } else {
             _position = position;
         }
@@ -78,18 +78,18 @@ public class Mouse {
      */
     public void warpMouse(Vec2i position) {
         // Map position to output window coords
-        window.warpMouse(render.MapToPresent(position));
+        window.warpMouse(render.mapToPresent(position));
     }
 
-    public void SetCursorBitmapFromItemID(ItemId uItemID) {
-        SetCursorImage(pItemTable.items.get(uItemID).iconName);
+    public void setCursorBitmapFromItemID(ItemId uItemID) {
+        setCursorImage(pItemTable.items.get(uItemID).iconName);
     }
 
-    public void SetCurrentCursorBitmap() {
-        SetCursorImage(cursor_name);
+    public void setCurrentCursorBitmap() {
+        setCursorImage(cursor_name);
     }
 
-    public void SetCursorImage(String name) {
+    public void setCursorImage(String name) {
         if (!bInitialized)
             return;
 
@@ -105,30 +105,30 @@ public class Mouse {
         }
     }
 
-    public void Initialize() {
+    public void initialize() {
         bInitialized = true;
 
-        SetCursorImage("MICON3");
-        SetCursorImage("MICON2");
-        SetCursorImage("MICON1");
+        setCursorImage("MICON3");
+        setCursorImage("MICON2");
+        setCursorImage("MICON1");
 
         if (engine.config.settings.MouseLookEnabled.value())
-            SetMouseLook(MouseLookState.Suspended);
+            setMouseLook(MouseLookState.Suspended);
     }
 
-    public void DrawCursor() {
+    public void drawCursor() {
         Vec2i pos = position();
 
         // manage mouse look state - if only game screen is active and no overlay (console) is open, try enable
-        if (_deps.windowCount() == 1 && !_deps.isOverlayOpen()) {
-            RestoreMouseLook();
+        if (deps.windowCount() == 1 && !deps.isOverlayOpen()) {
+            restoreMouseLook();
         } else {
-            SetMouseLook(MouseLookState.Suspended);
+            setMouseLook(MouseLookState.Suspended);
         }
 
         // for party held item
         if (pParty.pPickedItem.itemId != ItemId.ITEM_NULL) {
-            DrawPickedItem();
+            drawPickedItem();
         } else {
             // for other cursor img ie target mouse
             if (cursor_img != null) {
@@ -136,12 +136,12 @@ public class Mouse {
                 // draw image - needs centering
                 pos = new Vec2i(pos.x() - cursor_img.width() / 2, pos.y() - cursor_img.height() / 2);
 
-                render.DrawQuad2D(cursor_img, pos);
+                render.drawQuad2D(cursor_img, pos);
             } else if (_mouseLook == MouseLookState.Enabled) {
                 platform.setCursorShown(false);
                 GraphicsImage pointer = assets.getIcon("MICON2");
-                Vec2i center = _deps.viewportCenter();
-                render.DrawQuad2D(pointer,
+                Vec2i center = deps.viewportCenter();
+                render.drawQuad2D(pointer,
                         new Vec2i(center.x() - pointer.width() / 2, center.y() - pointer.height() / 2));
             } else {
                 platform.setCursorShown(true);
@@ -149,59 +149,59 @@ public class Mouse {
         }
     }
 
-    public void DrawPickedItem() {
+    public void drawPickedItem() {
         if (pParty.pPickedItem.itemId == ItemId.ITEM_NULL)
             return;
 
-        GraphicsImage texture = assets.getIcon(pParty.pPickedItem.GetIconName());
+        GraphicsImage texture = assets.getIcon(pParty.pPickedItem.getIconName());
         if (texture == null)
             return;
 
         Vec2i drawPos = position().plus(pickedItemOffset);
 
-        if (pParty.pPickedItem.IsBroken()) {
-            render.DrawQuad2D(texture, drawPos, ColorTable.colorTable.Red);
-        } else if (!pParty.pPickedItem.IsIdentified()) {
-            render.DrawQuad2D(texture, drawPos, ColorTable.colorTable.Green);
+        if (pParty.pPickedItem.isBroken()) {
+            render.drawQuad2D(texture, drawPos, ColorTable.colorTable.Red);
+        } else if (!pParty.pPickedItem.isIdentified()) {
+            render.drawQuad2D(texture, drawPos, ColorTable.colorTable.Green);
         } else {
-            render.DrawQuad2D(texture, drawPos);
+            render.drawQuad2D(texture, drawPos);
         }
     }
 
-    public void UI_OnMouseLeftClick(boolean isDoubleClick) {
-        if (_deps.currentScreenType() == ScreenType.SCREEN_VIDEO || _deps.isHoldingMouseRightButton())
+    public void uiOnMouseLeftClick(boolean isDoubleClick) {
+        if (deps.currentScreenType() == ScreenType.SCREEN_VIDEO || deps.isHoldingMouseRightButton())
             return;
 
-        if (_deps.isWaitingForAnyKey()) {
-            _deps.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
+        if (deps.isWaitingForAnyKey()) {
+            deps.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
             return;
         }
 
-        if (_deps.clickGameOverWindow())
+        if (deps.clickGameOverWindow())
             return;
 
         Vec2i mousePos = position();
 
-        if (_deps.currentMenuId() != MenuType.MENU_NONE || _deps.currentScreenType() != ScreenType.SCREEN_GAME
-                || !keyboardInputHandler.IsStealingToggled() || !_deps.viewportContains(mousePos)) {
-            _deps.clickGuiButtons(mousePos, isDoubleClick);
+        if (deps.currentMenuId() != MenuType.MENU_NONE || deps.currentScreenType() != ScreenType.SCREEN_GAME
+                || !keyboardInputHandler.isStealingToggled() || !deps.viewportContains(mousePos)) {
+            deps.clickGuiButtons(mousePos, isDoubleClick);
             return;
         }
 
-        Pid pickedObject = _deps.pickMouseForInteraction();
+        Pid pickedObject = deps.pickMouseForInteraction();
 
         if (pickedObject.type() == ObjectType.OBJECT_Actor && pParty.hasActiveCharacter()
-                && pParty.activeCharacter().CanAct()
-                && pParty.activeCharacter().CanSteal()) {
-            _deps.addMessageCurrentFrame(UIMessageType.UIMSG_STEALFROMACTOR, pickedObject.id(), 0);
+                && pParty.activeCharacter().canAct()
+                && pParty.activeCharacter().canSteal()) {
+            deps.addMessageCurrentFrame(UIMessageType.UIMSG_STEALFROMACTOR, pickedObject.id(), 0);
 
-            if (pParty.bTurnBasedModeOn && _deps.turnStage() == TurnEngineStep.TE_MOVEMENT)
-                _deps.finishTurnMovement();
+            if (pParty.bTurnBasedModeOn && deps.turnStage() == TurnEngineStep.TE_MOVEMENT)
+                deps.finishTurnMovement();
         }
     }
 
     // TODO(pskelton): Move this to keyboard
-    public static boolean UI_OnKeyDown(PlatformKey key) {
+    public static boolean uiOnKeyDown(PlatformKey key) {
         for (GUIWindow win : GUIWindow.lWindowList) {
             if (!win.receives_keyboard_input)
                 continue;
@@ -239,7 +239,7 @@ public class Mouse {
                     Vec2i mousePos = mouse.position();
                     int end = win.pStartingPosActiveItem + win.pNumPresenceButton;
                     for (int i = win.pStartingPosActiveItem; i < end; i++) {
-                        if (win.GetControl(i).Contains(mousePos.x(), mousePos.y())) {
+                        if (win.getControl(i).contains(mousePos.x(), mousePos.y())) {
                             win.pCurrentPosActiveItem = i;
                             return true;
                         }
@@ -263,8 +263,8 @@ public class Mouse {
                     Vec2i mousePos = mouse.position();
                     int end = win.pStartingPosActiveItem + win.pNumPresenceButton;
                     for (int i = win.pStartingPosActiveItem; i < end; i++) {
-                        GUIButton button = win.GetControl(i);
-                        if (button != null && button.Contains(mousePos.x(), mousePos.y())) {
+                        GUIButton button = win.getControl(i);
+                        if (button != null && button.contains(mousePos.x(), mousePos.y())) {
                             win.pCurrentPosActiveItem = i;
                             return true;
                         }
@@ -278,46 +278,46 @@ public class Mouse {
     }
 
     private static void postActiveButtonMessage(GUIWindow win) {
-        GUIButton button = win.GetControl(win.pCurrentPosActiveItem);
+        GUIButton button = win.getControl(win.pCurrentPosActiveItem);
         engine._messageQueue.addMessageCurrentFrame(button.msg, button.msg_param, 0);
     }
 
-    public void SetMouseLook(MouseLookState look) {
+    public void setMouseLook(MouseLookState look) {
         if (look == MouseLookState.Suspended && _mouseLook == MouseLookState.Disabled)
             return;
 
         if (_mouseLook != look) {
-            _position = _deps.viewportCenter();
+            _position = deps.viewportCenter();
             warpMouse(_position);
             window.setMouseRelative(look == MouseLookState.Enabled);
         }
         _mouseLook = look;
     }
 
-    public void ToggleMouseLook() {
+    public void toggleMouseLook() {
         // Toggle between enabled and disabled - suspended is treated as enabled
         if (_mouseLook == MouseLookState.Disabled) {
-            SetMouseLook(MouseLookState.Enabled);
+            setMouseLook(MouseLookState.Enabled);
         } else {
-            SetMouseLook(MouseLookState.Disabled);
+            setMouseLook(MouseLookState.Disabled);
         }
         engine.config.settings.MouseLookEnabled.setValue(_mouseLook == MouseLookState.Enabled);
     }
 
-    public void DoMouseLook(Vec2i relChange) {
+    public void doMouseLook(Vec2i relChange) {
         if (_mouseLook != MouseLookState.Enabled)
             return;
 
         float modX = relChange.x() * engine.config.settings.MouseLookSensitivity.value();
         float modY = relChange.y() * engine.config.settings.MouseLookSensitivity.value();
-        pParty._viewPitch -= modY;
+        pParty._viewPitch = (int) (pParty._viewPitch - modY);
         pParty._viewPitch = Math.clamp(pParty._viewPitch, -320, 320);
-        pParty._viewYaw -= modX;
+        pParty._viewYaw = (int) (pParty._viewYaw - modX);
         pParty._viewYaw &= TrigTableLookup.uDoublePiMask;
     }
 
-    public void RestoreMouseLook() {
+    public void restoreMouseLook() {
         if (_mouseLook == MouseLookState.Suspended)
-            SetMouseLook(MouseLookState.Enabled);
+            setMouseLook(MouseLookState.Enabled);
     }
 }

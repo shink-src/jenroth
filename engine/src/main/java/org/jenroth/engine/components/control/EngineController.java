@@ -86,14 +86,14 @@ import org.jenroth.utility.string.Format;
  */
 public class EngineController {
     private static class ThrowingTicker {
-        private final EngineController _controller;
-        private final String _exceptionMessage;
-        private final int _maxTicks = 128;
-        private int _ticks = 0;
+        private final EngineController controller;
+        private final String exceptionMessage;
+        private final int maxTicks = 128;
+        private int ticks = 0;
 
         ThrowingTicker(EngineController controller, String exceptionMessage) {
-            _controller = controller;
-            _exceptionMessage = exceptionMessage;
+            this.controller = controller;
+            this.exceptionMessage = exceptionMessage;
         }
 
         void tick() {
@@ -102,17 +102,17 @@ public class EngineController {
 
         void tick(int count) {
             for (int i = 0; i < count; i++) {
-                if (++_ticks >= _maxTicks)
-                    throw new OeException(_exceptionMessage);
-                _controller.tick();
+                if (++ticks >= maxTicks)
+                    throw new OeException(exceptionMessage);
+                controller.tick();
             }
         }
     }
 
-    private final EngineControlStateHandle _state;
+    private final EngineControlStateHandle state;
 
     public EngineController(EngineControlStateHandle state) {
-        _state = state;
+        this.state = state;
     }
 
     public void tick() {
@@ -127,17 +127,17 @@ public class EngineController {
      */
     public void tick(int count) {
         for (int i = 0; i < count; i++) {
-            _state.yieldExecution();
+            state.yieldExecution();
 
             // We should check `terminating` after a call to `yieldExecution` because it cannot be set before the call -
             // the only place it's set is the main thread, and main thread wasn't running before the call.
-            if (_state.get().terminating)
+            if (state.get().terminating)
                 throw new EngineControlState.TerminationException();
         }
     }
 
     public void postEvent(PlatformEvent event) {
-        _state.get().postedEvents.add(event);
+        state.get().postedEvents.add(event);
     }
 
     public void pressKey(PlatformKey key) {
@@ -194,7 +194,7 @@ public class EngineController {
         event.window = application.window();
         event.button = PlatformMouseButton.BUTTON_NONE;
         event.buttons = Flags.of(PlatformMouseButton.BUTTON_NONE);
-        event.pos = render.MapToPresent(new Vec2i(x, y));
+        event.pos = render.mapToPresent(new Vec2i(x, y));
         event.isDoubleClick = false;
         postEvent(event);
     }
@@ -279,7 +279,7 @@ public class EngineController {
     /** Closes all menus and goes to the game screen. Will fail if main menu is currently open. */
     public void goToGame() {
         goToGameOrMainMenu();
-        if (GUIWindow.GetCurrentMenuID() == MenuType.MENU_MAIN)
+        if (GUIWindow.getCurrentMenuID() == MenuType.MENU_MAIN)
             throw new OeException("Can't go to game from the main menu");
     }
 
@@ -296,9 +296,9 @@ public class EngineController {
     /** Opens main menu no matter the current game state. */
     public void goToMainMenu() {
         goToGameOrMainMenu();
-        if (GUIWindow.GetCurrentMenuID() == MenuType.MENU_MAIN)
+        if (GUIWindow.getCurrentMenuID() == MenuType.MENU_MAIN)
             return;
-        assert GUIWindow.GetCurrentMenuID() == MenuType.MENU_NONE;
+        assert GUIWindow.getCurrentMenuID() == MenuType.MENU_NONE;
 
         ThrowingTicker ticker = new ThrowingTicker(this, "Couldn't return to main menu");
 
@@ -312,7 +312,7 @@ public class EngineController {
         pressGuiButton("GameMenu_Quit");
         tick(1);
         pressGuiButton("GameMenu_Quit");
-        while (GUIWindow.GetCurrentMenuID() != MenuType.MENU_MAIN)
+        while (GUIWindow.getCurrentMenuID() != MenuType.MENU_MAIN)
             ticker.tick();
     }
 
@@ -339,11 +339,11 @@ public class EngineController {
      */
     public void skipLoadingScreen() {
         ThrowingTicker ticker1 = new ThrowingTicker(this, "Can't skip a non-existent loading screen");
-        while (!pGameLoadingUI_ProgressBar.IsActive())
+        while (!pGameLoadingUI_ProgressBar.isActive())
             ticker1.tick();
 
         ThrowingTicker ticker2 = new ThrowingTicker(this, "Couldn't skip a loading screen");
-        while (pGameLoadingUI_ProgressBar.IsActive())
+        while (pGameLoadingUI_ProgressBar.isActive())
             ticker2.tick();
         while (engineFlags.has(EngineFlag.ENGINE_SKIP_NEXT_USER_INPUT))
             ticker2.tick();
@@ -393,10 +393,10 @@ public class EngineController {
      * @param routine                       Routine to run.
      */
     public void runGameRoutine(Runnable routine) {
-        _state.get().gameRoutine = routine;
-        _state.yieldExecution();
-        assert _state.get().gameRoutine == null; // Must have finished.
-        if (_state.get().terminating)
+        state.get().gameRoutine = routine;
+        state.yieldExecution();
+        assert state.get().gameRoutine == null; // Must have finished.
+        if (state.get().terminating)
             throw new EngineControlState.TerminationException();
     }
 
@@ -434,7 +434,7 @@ public class EngineController {
      * @return                              Spawned monster, so you can tweak it after spawning.
      */
     public Actor spawnMonster(Vec3f position, MonsterId id, SpawnFlag... flags) {
-        Actor actor = Actor.AllocateActor();
+        Actor actor = Actor.allocateActor();
         if (actor == null)
             throw new OeException(Format.format("Failed to spawn monster {}", id.ordinal()));
 
@@ -448,15 +448,15 @@ public class EngineController {
         actor.moveSpeed = pMonsterTable.monsters.get(id).movementSpeed;
         actor.initialPosition = position;
         actor.pos = position;
-        actor.sectorId = uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR ? pIndoor.GetSector(position) : 0;
-        actor.PrepareSprites(0);
+        actor.sectorId = uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR ? pIndoor.getSector(position) : 0;
+        actor.prepareSprites(0);
         actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_LONG;
         actor.hostilityGroup = MonsterEnumFunctions.monsterTypeForMonsterId(actor.monsterInfo.id);
         actor.group = 0;
         actor.currentActionTime = new Duration();
         actor.aiState = AIState.Standing;
         actor.currentActionLength = new Duration();
-        actor.UpdateAnimation();
+        actor.updateAnimation();
 
         Flags<SpawnFlag> spawnFlags = Flags.of(flags);
         if (spawnFlags.has(SpawnFlag.SPAWN_STATIONARY))
@@ -561,7 +561,7 @@ public class EngineController {
      *                                      not possible, e.g. it's not on the screen.
      */
     public void castQuickSpellAtActor(int characterIndex, SpellId spell, int actorId) {
-        if (!Spells.IsSpellQuickCastableOnShiftClick(spell))
+        if (!Spells.isSpellQuickCastableOnShiftClick(spell))
             throw new OeException(Format.format("Spell #{} can't be cast by shift-click", spell.value()));
 
         activateCharacter(characterIndex);
@@ -619,7 +619,7 @@ public class EngineController {
         assert characterIndex >= 0 && characterIndex < pParty.pCharacters.length;
 
         goToGame();
-        if (GUIWindow.GetCurrentMenuID() != MenuType.MENU_NONE)
+        if (GUIWindow.getCurrentMenuID() != MenuType.MENU_NONE)
             throw new OeException("Can't activate a character from the main menu");
 
         if (!pParty.hasActiveCharacter() || pParty.activeCharacterIndex() != characterIndex) {
@@ -647,14 +647,14 @@ public class EngineController {
 
         // Leave to game screen if we're in the game, or to main menu if we're in menus.
         while (current_screen_type != ScreenType.SCREEN_GAME
-                || (GUIWindow.GetCurrentMenuID() != MenuType.MENU_MAIN
-                        && GUIWindow.GetCurrentMenuID() != MenuType.MENU_NONE)) {
+                || (GUIWindow.getCurrentMenuID() != MenuType.MENU_MAIN
+                        && GUIWindow.getCurrentMenuID() != MenuType.MENU_NONE)) {
             pressAndReleaseKey(PlatformKey.KEY_ESCAPE);
             ticker.tick(2); // Somehow tick(1) is not enough when we're trying to leave the game loading menu.
         }
 
         // If game is starting up - wait for main menu to appear.
-        while (GUIWindow.GetCurrentMenuID() == MenuType.MENU_MAIN && lWindowList.isEmpty())
+        while (GUIWindow.getCurrentMenuID() == MenuType.MENU_MAIN && lWindowList.isEmpty())
             ticker.tick();
     }
 
@@ -669,7 +669,7 @@ public class EngineController {
         event.button = button;
         if (type == PlatformEventType.EVENT_MOUSE_BUTTON_RELEASE)
             event.buttons = Flags.of(button);
-        event.pos = render.MapToPresent(new Vec2i(x, y));
+        event.pos = render.mapToPresent(new Vec2i(x, y));
         event.isDoubleClick = isDoubleClick;
         postEvent(event);
     }
@@ -684,7 +684,7 @@ public class EngineController {
         Vec2i point = result.rect.center();
         GUIButton topmost = lWindowList.stream()
                 .flatMap(window -> window.vButtons.stream())
-                .filter(button -> button.Contains(point))
+                .filter(button -> button.contains(point))
                 .findFirst()
                 .orElse(result);
         if (topmost != result)
@@ -729,10 +729,10 @@ public class EngineController {
                     Format.format("Can't point mouse at an object of type {}", target.type()));
         }
 
-        Vec3f viewPos = pCamera3D.ViewTransform(center);
+        Vec3f viewPos = pCamera3D.viewTransform(center);
         if (viewPos.x() <= 0)
             throw new OeException(Format.format("Can't point mouse at {}, it's behind the camera", targetName));
-        Vec2i screenPos = pCamera3D.Project(viewPos).toInt();
+        Vec2i screenPos = pCamera3D.project(viewPos).toInt();
 
         // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside
         // the viewport button are skipped, because a pick still works there but a click doesn't reach the game.
@@ -749,7 +749,7 @@ public class EngineController {
             points.add(new Vec2i(screenPos.x() + distance, screenPos.y()));
         }
         Vec2i point = points.stream()
-                .filter(p -> viewport.Contains(p) && pickAt(p).equals(target))
+                .filter(p -> viewport.contains(p) && pickAt(p).equals(target))
                 .findFirst()
                 .orElseThrow(() -> new OeException(Format.format("Failed to point mouse at {}", targetName)));
 
@@ -760,7 +760,7 @@ public class EngineController {
     }
 
     private static Pid pickAt(Vec2i point) {
-        return engine.PickMouse(engine.config.gameplay.RangedAttackDepth.value(), point.x(), point.y(),
+        return engine.pickMouse(engine.config.gameplay.RangedAttackDepth.value(), point.x(), point.y(),
                 Vis.vis_anything_filter, Vis.vis_face_filter).pid();
     }
 

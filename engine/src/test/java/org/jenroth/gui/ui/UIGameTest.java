@@ -35,12 +35,12 @@ public class UIGameTest {
                 UIGame.game_ui_bar_green, UIGame.game_ui_bar_yellow, UIGame.game_ui_bar_red, UIGame.game_ui_bar_blue};
         Renderer.render = new RecordingRenderer() {
             @Override
-            public void SetUIClipRect(Recti rect) {
+            public void setUIClipRect(Recti rect) {
                 clips.add(rect);
             }
 
             @Override
-            public void ResetUIClipRect() {}
+            public void resetUIClipRect() {}
         };
     }
 
@@ -57,12 +57,12 @@ public class UIGameTest {
     private static OeCharacter character(int health, int maxHealth, int mana, int maxMana) {
         OeCharacter result = new OeCharacter() {
             @Override
-            public int GetMaxHealth() {
+            public int getMaxHealth() {
                 return maxHealth;
             }
 
             @Override
-            public int GetMaxMana() {
+            public int getMaxMana() {
                 return maxMana;
             }
         };
@@ -72,7 +72,7 @@ public class UIGameTest {
     }
 
     private static GraphicsImage bar(int width) {
-        return GraphicsImage.Create(RgbaImage.solid(colorTable.White, width, 20));
+        return GraphicsImage.create(RgbaImage.solid(colorTable.White, width, 20));
     }
 
     @Test
@@ -88,7 +88,7 @@ public class UIGameTest {
         Party.pParty.pCharacters[2] = character(10, 100, 30, 60);
         Party.pParty.pCharacters[3] = character(0, 100, 0, 100);
 
-        UIGame.GameUI_DrawLifeManaBars();
+        UIGame.gameUIDrawLifeManaBars();
 
         assertEquals(List.of(
                 new Recti(23, 412, 4, 10),
@@ -107,10 +107,10 @@ public class UIGameTest {
 
     @Test
     void statColorShowsHowFarTheValueIsFromItsBase() {
-        assertEquals(colorTable.White, UIGame.UI_GetHealthManaAndOtherQualitiesStringColor(100, 100));
-        assertEquals(new Color(0, 255, 0), UIGame.UI_GetHealthManaAndOtherQualitiesStringColor(101, 100));
-        assertEquals(new Color(255, 255, 100), UIGame.UI_GetHealthManaAndOtherQualitiesStringColor(25, 100));
-        assertEquals(new Color(255, 0, 0), UIGame.UI_GetHealthManaAndOtherQualitiesStringColor(24, 100));
+        assertEquals(colorTable.White, UIGame.uiGetHealthManaAndOtherQualitiesStringColor(100, 100));
+        assertEquals(new Color(0, 255, 0), UIGame.uiGetHealthManaAndOtherQualitiesStringColor(101, 100));
+        assertEquals(new Color(255, 255, 100), UIGame.uiGetHealthManaAndOtherQualitiesStringColor(25, 100));
+        assertEquals(new Color(255, 0, 0), UIGame.uiGetHealthManaAndOtherQualitiesStringColor(24, 100));
     }
 
     @Test

@@ -11,15 +11,15 @@ public enum NpcFlag implements IntEnum {
     NPC_GREETED_SECOND(0x02), // NPC has been greeted second time
     NPC_HIRED(0x80); // NPC is hired
 
-    private final int _value;
+    private final int value;
 
     NpcFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static NpcFlag of(int value) {

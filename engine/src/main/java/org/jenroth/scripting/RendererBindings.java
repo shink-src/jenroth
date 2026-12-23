@@ -11,7 +11,7 @@ public final class RendererBindings implements IBindings {
     public void createBindingTable(Lua lua) {
         lua.newTable();
         setFunction(lua, "reloadShaders", state -> {
-            render.ReloadShaders();
+            render.reloadShaders();
             return 0;
         });
     }

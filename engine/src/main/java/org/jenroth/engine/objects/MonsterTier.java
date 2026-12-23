@@ -14,15 +14,15 @@ public enum MonsterTier implements IntEnum {
     public static final MonsterTier MONSTER_TIER_FIRST = MONSTER_TIER_A;
     public static final MonsterTier MONSTER_TIER_LAST = MONSTER_TIER_C;
 
-    private final int _value;
+    private final int value;
 
     MonsterTier(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterTier of(int value) {

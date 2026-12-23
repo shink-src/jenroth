@@ -13,12 +13,12 @@ import org.jenroth.library.platform.proxy.ProxyPlatform;
 
 class TimerTest {
     private static final class ClockPlatform implements ProxyPlatform {
-        private final ProxyBase<Platform> _proxy = new ProxyBase<>(new NullPlatform(new NullPlatformOptions()));
+        private final ProxyBase<Platform> proxy = new ProxyBase<>(new NullPlatform(new NullPlatformOptions()));
         long tickCount = 0;
 
         @Override
         public ProxyBase<Platform> platformProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
@@ -27,7 +27,7 @@ class TimerTest {
         }
     }
 
-    private final ClockPlatform _platform = new ClockPlatform();
+    private final ClockPlatform platform = new ClockPlatform();
 
     @AfterEach
     void tearDown() {
@@ -36,21 +36,21 @@ class TimerTest {
 
     @Test
     void timeDoesNotAdvanceWhilePaused() {
-        EngineGlobals.platform = _platform;
+        EngineGlobals.platform = platform;
         Timer timer = new Timer();
 
-        _platform.tickCount = 1000;
+        platform.tickCount = 1000;
         timer.tick();
         Duration time = timer.time();
 
         timer.setPaused(true);
-        _platform.tickCount = 3000;
+        platform.tickCount = 3000;
         timer.tick();
         assertEquals(time, timer.time());
 
-        _platform.tickCount = 5000;
+        platform.tickCount = 5000;
         timer.setPaused(false);
-        _platform.tickCount = 6000;
+        platform.tickCount = 6000;
         timer.tick();
         assertEquals(Duration.fromRealtimeMilliseconds(1000), timer.dt());
         assertEquals(time.plus(timer.dt()), timer.time());
@@ -58,12 +58,12 @@ class TimerTest {
 
     @Test
     void clockRolledBackGivesSmallDt() {
-        EngineGlobals.platform = _platform;
+        EngineGlobals.platform = platform;
         Timer timer = new Timer();
 
-        _platform.tickCount = 100000;
+        platform.tickCount = 100000;
         timer.tick();
-        _platform.tickCount = 1000;
+        platform.tickCount = 1000;
         timer.tick();
 
         assertEquals(Duration.fromTicks(32), timer.dt());

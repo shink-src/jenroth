@@ -10,8 +10,8 @@ public final class Mt19937 {
     private static final int UPPER_MASK = 0x80000000;
     private static final int LOWER_MASK = 0x7fffffff;
 
-    private final int[] _state = new int[N];
-    private int _index;
+    private final int[] state = new int[N];
+    private int index;
 
     public Mt19937() {
         this(DEFAULT_SEED);
@@ -23,23 +23,23 @@ public final class Mt19937 {
     }
 
     private Mt19937(Mt19937 other) {
-        System.arraycopy(other._state, 0, _state, 0, N);
-        _index = other._index;
+        System.arraycopy(other.state, 0, state, 0, N);
+        index = other.index;
     }
 
     public void seed(int seed) {
-        _state[0] = seed;
+        state[0] = seed;
         for (int i = 1; i < N; i++)
-            _state[i] = 1812433253 * (_state[i - 1] ^ (_state[i - 1] >>> 30)) + i;
-        _index = N;
+            state[i] = 1812433253 * (state[i - 1] ^ (state[i - 1] >>> 30)) + i;
+        index = N;
     }
 
     /** @return                             Next number in range {@code [0, 2^32)}. */
     public long next() {
-        if (_index == N)
+        if (index == N)
             twist();
 
-        int y = _state[_index++];
+        int y = state[index++];
         y ^= y >>> 11;
         y ^= (y << 7) & 0x9d2c5680;
         y ^= (y << 15) & 0xefc60000;
@@ -53,9 +53,9 @@ public final class Mt19937 {
 
     private void twist() {
         for (int i = 0; i < N; i++) {
-            int y = (_state[i] & UPPER_MASK) | (_state[(i + 1) % N] & LOWER_MASK);
-            _state[i] = _state[(i + M) % N] ^ (y >>> 1) ^ ((y & 1) != 0 ? MATRIX_A : 0);
+            int y = (state[i] & UPPER_MASK) | (state[(i + 1) % N] & LOWER_MASK);
+            state[i] = state[(i + M) % N] ^ (y >>> 1) ^ ((y & 1) != 0 ? MATRIX_A : 0);
         }
-        _index = 0;
+        index = 0;
     }
 }

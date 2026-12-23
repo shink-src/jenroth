@@ -83,11 +83,11 @@ class AudioDataSourceTest {
 
     private static int decodedSize(Blob data) {
         // Total size of the decoded audio.
-        try (IAudioDataSource source = AudioBufferDataSource.CreateAudioBufferDataSource(data)) {
-            if (!source.Open())
+        try (IAudioDataSource source = AudioBufferDataSource.createAudioBufferDataSource(data)) {
+            if (!source.open())
                 return 0;
             int result = 0;
-            for (Blob buffer = source.GetNextBuffer(); !buffer.isEmpty(); buffer = source.GetNextBuffer())
+            for (Blob buffer = source.getNextBuffer(); !buffer.isEmpty(); buffer = source.getNextBuffer())
                 result += buffer.size();
             return result;
         }
@@ -95,13 +95,13 @@ class AudioDataSourceTest {
 
     private static boolean opens(IAudioDataSource source) {
         // Whether the sound effect source built on `source` opens.
-        try (IAudioDataSource effect = OpenALAudioDataSource.PlatformDataSourceInitialize(source)) {
-            return effect.Open();
+        try (IAudioDataSource effect = OpenALAudioDataSource.platformDataSourceInitialize(source)) {
+            return effect.open();
         }
     }
 
     @Test
-    void Mp3WithCoverArt() {
+    void mp3WithCoverArt() {
         // An mp3 with a cover picture should play like the same mp3 without one.
         assertEquals(20 * DECODED_MONO_MP3_FRAME_SIZE, decodedSize(silentMp3(20, -1)));
         assertEquals(20 * DECODED_MONO_MP3_FRAME_SIZE,
@@ -109,31 +109,31 @@ class AudioDataSourceTest {
     }
 
     @Test
-    void BrokenMp3Frame() {
+    void brokenMp3Frame() {
         // A broken mp3 frame should be skipped, and the frames after it should still play.
         assertEquals(19 * DECODED_MONO_MP3_FRAME_SIZE, decodedSize(silentMp3(20, 10)));
     }
 
     @Test
-    void ChannelCountChange() {
+    void channelCountChange() {
         // A mono frame in a stereo mp3 should be skipped, and the stereo frames around it should still play.
         assertEquals(20 * DECODED_STEREO_MP3_FRAME_SIZE, decodedSize(silentStereoMp3(20, -1)));
         assertEquals(19 * DECODED_STEREO_MP3_FRAME_SIZE, decodedSize(silentStereoMp3(20, 10)));
     }
 
     @Test
-    void Unopenable() {
+    void unopenable() {
         // A sound effect FFmpeg can't open should fail to open.
-        assertFalse(opens(AudioBufferDataSource.CreateAudioBufferDataSource(Blob.fromString("not a sound"))));
+        assertFalse(opens(AudioBufferDataSource.createAudioBufferDataSource(Blob.fromString("not a sound"))));
     }
 
     @Test
-    void NoAudio() {
+    void noAudio() {
         // A sound effect that decodes to no audio should fail to open.
         Blob mp3 = Blob.concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
-        try (IAudioDataSource source = AudioBufferDataSource.CreateAudioBufferDataSource(Blob.share(mp3))) {
-            assertTrue(source.Open());
+        try (IAudioDataSource source = AudioBufferDataSource.createAudioBufferDataSource(Blob.share(mp3))) {
+            assertTrue(source.open());
         }
-        assertFalse(opens(AudioBufferDataSource.CreateAudioBufferDataSource(mp3)));
+        assertFalse(opens(AudioBufferDataSource.createAudioBufferDataSource(mp3)));
     }
 }

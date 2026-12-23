@@ -98,7 +98,7 @@ public final class InputEnumFunctions {
         return Segment.of(INPUT_ACTION_FIRST_CONFIGURABLE, INPUT_ACTION_LAST_CONFIGURABLE);
     }
 
-    public static String GetDisplayName(InputAction action) {
+    public static String getDisplayName(InputAction action) {
         return InputAction.SERIALIZER.trySerialize(action).orElse("-INVALID-ACTION-");
     }
 

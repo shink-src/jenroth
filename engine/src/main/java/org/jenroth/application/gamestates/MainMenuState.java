@@ -2,7 +2,7 @@ package org.jenroth.application.gamestates;
 
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.resources.EngineFileSystem.ufs;
-import static org.jenroth.library.logger.Logger.MM_DEBUG;
+import static org.jenroth.library.logger.Logger.mmDebug;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import org.jenroth.engine.data.MusicId;
@@ -14,26 +14,26 @@ import org.jenroth.library.fsm.FsmAction;
 import org.jenroth.library.fsm.FsmState;
 
 public final class MainMenuState implements FsmState, AutoCloseable {
-    private final GameStateDeps _deps;
-    private GameStateDeps.MainMenuWindow _mainMenuUI;
+    private final GameStateDeps deps;
+    private GameStateDeps.MainMenuWindow mainMenuUI;
 
     public MainMenuState(GameStateDeps deps) {
-        _deps = deps;
+        this.deps = deps;
     }
 
     @Override
     public FsmAction enter() {
         pAudioPlayer.stopSounds();
-        pAudioPlayer.MusicPlayTrack(MusicId.MUSIC_MAIN_MENU);
+        pAudioPlayer.musicPlayTrack(MusicId.MUSIC_MAIN_MENU);
 
-        _deps.setCurrentScreenType(ScreenType.SCREEN_GAME);
+        deps.setCurrentScreenType(ScreenType.SCREEN_GAME);
 
-        _deps.closeBranchlessDialogue();
+        deps.closeBranchlessDialogue();
 
-        _mainMenuUI = _deps.createMainMenuWindow();
+        mainMenuUI = deps.createMainMenuWindow();
 
         // In the future we won't need a concept of "CurrentMenuID" if all the states are managed inside an Fsm
-        _deps.setCurrentMenuId(MenuType.MENU_MAIN);
+        deps.setCurrentMenuId(MenuType.MENU_MAIN);
 
         return FsmAction.none();
     }
@@ -41,37 +41,37 @@ public final class MainMenuState implements FsmState, AutoCloseable {
     @Override
     public FsmAction update() {
         String transition = "";
-        while (_deps.haveMessages()) {
-            UIMessageType messageType = _deps.popMessage().type();
+        while (deps.haveMessages()) {
+            UIMessageType messageType = deps.popMessage().type();
 
-            _mainMenuUI.processMessage(messageType);
+            mainMenuUI.processMessage(messageType);
 
             switch (messageType) {
                 case UIMSG_MainMenu_ShowPartyCreationWnd -> {
-                    _deps.setCurrentMenuId(MenuType.MENU_NEWGAME);
+                    deps.setCurrentMenuId(MenuType.MENU_NEWGAME);
                     transition = "newGame";
                 }
                 case UIMSG_MainMenu_ShowLoadWindow -> {
-                    _deps.setCurrentMenuId(MenuType.MENU_SAVELOAD);
+                    deps.setCurrentMenuId(MenuType.MENU_SAVELOAD);
                     transition = "loadGame";
                 }
                 case UIMSG_ShowCredits -> {
-                    _deps.setCurrentMenuId(MenuType.MENU_CREDITS);
+                    deps.setCurrentMenuId(MenuType.MENU_CREDITS);
                     transition = "credits";
                 }
                 case UIMSG_ExitToWindows -> {
-                    _deps.setCurrentMenuId(MenuType.MENU_EXIT_GAME);
+                    deps.setCurrentMenuId(MenuType.MENU_EXIT_GAME);
                     transition = "exitGame";
                 }
                 case UIMSG_QuickLoad -> {
-                    String fileName = _deps.getCurrentQuickSave();
+                    String fileName = deps.getCurrentQuickSave();
                     if (ufs.exists("saves/" + fileName)) {
                         pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
                         engine._pendingLoadFileName = fileName;
-                        _deps.setCurrentMenuId(MenuType.MENU_LoadingProcInMainMenu);
+                        deps.setCurrentMenuId(MenuType.MENU_LoadingProcInMainMenu);
                         transition = "quickLoadGame";
                     } else {
-                        MM_DEBUG("UIMSG_QuickLoad - No quick save could be found!");
+                        mmDebug("UIMSG_QuickLoad - No quick save could be found!");
                         pAudioPlayer.playUISound(SoundId.SOUND_error);
                     }
                 }
@@ -82,7 +82,7 @@ public final class MainMenuState implements FsmState, AutoCloseable {
         if (!transition.isEmpty()) {
             // TODO(Gerark) Remove this GUI_UpdateWindows once we have a proper Retained Mode UI system.
             // Right now we're forced to call this to cause the proper removal of temporary "buttons"
-            _deps.GUI_UpdateWindows();
+            deps.guiUpdateWindows();
             return FsmAction.transition(transition);
         }
 
@@ -96,9 +96,9 @@ public final class MainMenuState implements FsmState, AutoCloseable {
 
     @Override
     public void close() {
-        if (_mainMenuUI != null) {
-            _mainMenuUI.close();
-            _mainMenuUI = null;
+        if (mainMenuUI != null) {
+            mainMenuUI.close();
+            mainMenuUI = null;
         }
     }
 }

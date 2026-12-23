@@ -14,20 +14,20 @@ public final class Shops {
     public static final GraphicsImage[] shop_ui_items_in_store = new GraphicsImage[12];
     public static final int[] weaponYPos = new int[6];
 
-    record ITEM_VARIATION(ItemTreasureLevel treasureLevel, RandomItemType[] itemClass) {}
+    record ItemVariation(ItemTreasureLevel treasureLevel, RandomItemType[] itemClass) {}
 
     private Shops() {}
 
-    static ITEM_VARIATION variation(ItemTreasureLevel treasureLevel, RandomItemType... itemClass) {
+    static ItemVariation variation(ItemTreasureLevel treasureLevel, RandomItemType... itemClass) {
         assert itemClass.length == 4;
-        return new ITEM_VARIATION(treasureLevel, itemClass);
+        return new ItemVariation(treasureLevel, itemClass);
     }
 
     static boolean isStealingModeActive() {
-        return keyboardInputHandler.IsStealingToggled() && pParty.activeCharacter().CanSteal();
+        return keyboardInputHandler.isStealingToggled() && pParty.activeCharacter().canSteal();
     }
 
-    static void addUniqueItemClasses(ITEM_VARIATION variation, List<RandomItemType> set) {
+    static void addUniqueItemClasses(ItemVariation variation, List<RandomItemType> set) {
         for (RandomItemType itemClass : variation.itemClass())
             if (!set.contains(itemClass))
                 set.add(itemClass);

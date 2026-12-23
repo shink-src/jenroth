@@ -13,9 +13,9 @@ import org.jenroth.utility.system.OePath;
 public class FileOutputStream extends OutputStream {
     public static final int DEFAULT_BUFFER_SIZE = 1024 * 1024;
 
-    private FileChannel _handle;
-    private int _bufSize = 0;
-    private boolean _writeFailed = false;
+    private FileChannel handle;
+    private int bufSize = 0;
+    private boolean writeFailed = false;
 
     public FileOutputStream() {}
 
@@ -42,24 +42,24 @@ public class FileOutputStream extends OutputStream {
 
         String displayString = Fs.absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
         try {
-            _handle = FileChannel.open(path.toNio(), StandardOpenOption.WRITE, StandardOpenOption.CREATE,
+            handle = FileChannel.open(path.toNio(), StandardOpenOption.WRITE, StandardOpenOption.CREATE,
                     StandardOpenOption.TRUNCATE_EXISTING);
         } catch (IOException e) {
             throw OeException.fromIoException(e, displayString);
         }
 
-        _bufSize = bufferSize;
+        bufSize = bufferSize;
         open(displayString);
     }
 
     @Override
-    protected void _overflow(byte[] data, int offset, int size) {
-        if (size < _bufSize) {
+    protected void doOverflow(byte[] data, int offset, int size) {
+        if (size < bufSize) {
             // Small write, or making room for writeInPlace: fill the current buffer, write it all out, put the tail
             // into the emptied buffer.
             int head = append(data, offset, size);
             writeFile(buffer(), 0, bufferUsed());
-            setBuffer(buffer().length == _bufSize ? buffer() : new byte[_bufSize], 0);
+            setBuffer(buffer().length == bufSize ? buffer() : new byte[bufSize], 0);
             append(data, offset + head, size - head);
         } else {
             // Large write: write out the current buffer, then write the data directly.
@@ -70,45 +70,45 @@ public class FileOutputStream extends OutputStream {
     }
 
     @Override
-    protected void _flush() {
+    protected void doFlush() {
         writeFile(buffer(), 0, bufferUsed());
         setBuffer(buffer(), 0);
     }
 
     @Override
-    protected void _close() {
+    protected void doClose() {
         try {
             writeFile(buffer(), 0, bufferUsed());
         } catch (OeException e) {
             try {
-                _handle.close();
+                handle.close();
             } catch (IOException suppressed) {
                 e.addSuppressed(suppressed);
             }
             throw e;
         } finally {
-            _bufSize = 0;
-            _writeFailed = false;
+            bufSize = 0;
+            writeFailed = false;
         }
 
         try {
-            _handle.close();
+            handle.close();
         } catch (IOException e) {
             throw OeException.fromIoException(e, displayPath());
         }
     }
 
     private void writeFile(byte[] data, int offset, int size) {
-        if (_writeFailed)
+        if (writeFailed)
             throw new OeException("Cannot write into '{}': an earlier write failed", displayPath());
 
         ByteBuffer source = ByteBuffer.wrap(data, offset, size);
         try {
             while (source.hasRemaining())
-                _handle.write(source);
+                handle.write(source);
         } catch (IOException e) {
             // A failed write can leave a part of the data in the file, writing it again would duplicate that.
-            _writeFailed = true;
+            writeFailed = true;
             throw OeException.fromIoException(e, displayPath());
         }
     }

@@ -7,7 +7,7 @@ package org.jenroth.library.preprocessor.tcpp;
  * License 2.0, see the {@code LICENSE} resource of this package. Streams carry bytes as ISO-8859-1 chars.
  */
 public interface IInputStream {
-    String ReadLine();
+    String readLine();
 
-    boolean HasNextLine();
+    boolean hasNextLine();
 }

@@ -6,18 +6,18 @@ import org.jenroth.utility.streams.OutputStream;
 /** Base class for read-only file systems. */
 public abstract class ReadOnlyFileSystem extends FileSystem {
     @Override
-    protected final void _write(NormalPathView path, Blob data) {
+    protected final void doWrite(NormalPathView path, Blob data) {
         throw reportWriteError(path);
     }
 
     @Override
-    protected final OutputStream _openForWriting(NormalPathView path) {
+    protected final OutputStream doOpenForWriting(NormalPathView path) {
         throw reportWriteError(path);
     }
 
     @Override
-    protected final boolean _remove(NormalPathView path) {
-        if (!_exists(path))
+    protected final boolean doRemove(NormalPathView path) {
+        if (!doExists(path))
             return false;
 
         throw FileSystemException.raise(this, FileSystemError.FS_REMOVE_FAILED_PATH_NOT_WRITEABLE, path);

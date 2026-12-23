@@ -14,16 +14,16 @@ import java.util.stream.Stream;
  * @param <T>                               Element type.
  */
 public final class Segment<T> implements Iterable<T> {
-    private final int _first;
-    private final int _last;
-    private final IntFunction<T> _fromInt;
-    private final ToIntFunction<T> _toInt;
+    private final int first;
+    private final int last;
+    private final IntFunction<T> fromInt;
+    private final ToIntFunction<T> toInt;
 
     private Segment(int first, int last, IntFunction<T> fromInt, ToIntFunction<T> toInt) {
-        _first = first;
-        _last = last;
-        _fromInt = fromInt;
-        _toInt = toInt;
+        this.first = first;
+        this.last = last;
+        this.fromInt = fromInt;
+        this.toInt = toInt;
     }
 
     public static Segment<Integer> of(int first, int last) {
@@ -60,14 +60,14 @@ public final class Segment<T> implements Iterable<T> {
 
     public T get(int index) {
         assert index >= 0 && index < size();
-        return _fromInt.apply(_first + index);
+        return fromInt.apply(first + index);
     }
 
     public boolean contains(T value) {
         if (isEmpty())
             return false;
-        int intValue = _toInt.applyAsInt(value);
-        return _first <= intValue && intValue <= _last;
+        int intValue = toInt.applyAsInt(value);
+        return first <= intValue && intValue <= last;
     }
 
     /**
@@ -78,11 +78,11 @@ public final class Segment<T> implements Iterable<T> {
     public int indexOf(T value) {
         if (!contains(value))
             throw new IndexOutOfBoundsException("Value " + value + " is outside of the segment " + this);
-        return _toInt.applyAsInt(value) - _first;
+        return toInt.applyAsInt(value) - first;
     }
 
     public int size() {
-        return Math.max(0, _last - _first + 1);
+        return Math.max(0, last - first + 1);
     }
 
     public boolean isEmpty() {
@@ -91,44 +91,44 @@ public final class Segment<T> implements Iterable<T> {
 
     /** Integer values of the elements. */
     public IntStream intValues() {
-        return IntStream.rangeClosed(_first, _last);
+        return IntStream.rangeClosed(first, last);
     }
 
     public Stream<T> stream() {
-        return intValues().mapToObj(_fromInt);
+        return intValues().mapToObj(fromInt);
     }
 
     @Override
     public Iterator<T> iterator() {
         return new Iterator<>() {
-            private int _pos = _first;
+            private int pos = first;
 
             @Override
             public boolean hasNext() {
-                return _pos <= _last;
+                return pos <= last;
             }
 
             @Override
             public T next() {
                 if (!hasNext())
                     throw new NoSuchElementException();
-                return _fromInt.apply(_pos++);
+                return fromInt.apply(pos++);
             }
         };
     }
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof Segment<?> segment && _first == segment._first && _last == segment._last;
+        return other instanceof Segment<?> segment && first == segment.first && last == segment.last;
     }
 
     @Override
     public int hashCode() {
-        return 31 * _first + _last;
+        return 31 * first + last;
     }
 
     @Override
     public String toString() {
-        return "[" + _first + ", " + _last + "]";
+        return "[" + first + ", " + last + "]";
     }
 }

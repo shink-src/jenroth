@@ -24,8 +24,8 @@ class VidReaderTest {
         return result[0];
     }
 
-    private static VidEntry_MM6 entry(String name, long offset) {
-        VidEntry_MM6 result = new VidEntry_MM6();
+    private static VidEntryMm6 entry(String name, long offset) {
+        VidEntryMm6 result = new VidEntryMm6();
         CommonSnapshots.snapshot(name, result.name);
         result.offset = offset;
         return result;
@@ -34,7 +34,7 @@ class VidReaderTest {
     private static Blob makeVidBlob(int entryCount) {
         // VID layout: uint32_t entryCount, then entryCount * VidEntry_MM6, then data.
         // Entry sizes are implied by the distance between consecutive offsets.
-        int headerSize = 4 + entryCount * VidEntry_MM6.SIZE;
+        int headerSize = 4 + entryCount * VidEntryMm6.SIZE;
         int dataSize = 100;
 
         return makeBlob(writer -> {
@@ -49,28 +49,28 @@ class VidReaderTest {
     }
 
     @Test
-    void ValidVid() {
+    void validVid() {
         assertTrue(Vid.detect(makeVidBlob(3)));
     }
 
     @Test
-    void EmptyBlob() {
+    void emptyBlob() {
         assertFalse(Vid.detect(new Blob()));
     }
 
     @Test
-    void ZeroEntries() {
+    void zeroEntries() {
         assertFalse(Vid.detect(makeBlob(writer -> writer.u32(0))));
     }
 
     @Test
-    void TruncatedHeader() {
+    void truncatedHeader() {
         // Claim 1000 entries but provide only the count.
         assertFalse(Vid.detect(makeBlob(writer -> writer.u32(1000))));
     }
 
     @Test
-    void OffsetInsideHeader() {
+    void offsetInsideHeader() {
         Blob result = makeBlob(writer -> {
             writer.u32(1);
             entry("test.smk", 0).write(writer); // Points inside header.
@@ -80,8 +80,8 @@ class VidReaderTest {
     }
 
     @Test
-    void NonMonotonicOffsets() {
-        int headerSize = 4 + 2 * VidEntry_MM6.SIZE;
+    void nonMonotonicOffsets() {
+        int headerSize = 4 + 2 * VidEntryMm6.SIZE;
 
         Blob result = makeBlob(writer -> {
             writer.u32(2);
@@ -93,9 +93,9 @@ class VidReaderTest {
     }
 
     @Test
-    void Read() {
+    void read() {
         // Entries are sized by the distance to the next offset, and names are case-insensitive.
-        int headerSize = 4 + 2 * VidEntry_MM6.SIZE;
+        int headerSize = 4 + 2 * VidEntryMm6.SIZE;
         Blob vid = makeBlob(writer -> {
             writer.u32(2);
             entry("B.smk", headerSize + 3).write(writer);

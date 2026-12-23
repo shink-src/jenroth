@@ -21,15 +21,15 @@ public enum MerchantPhrase implements IntEnum {
     public static final MerchantPhrase MERCHANT_PHRASE_FIRST = MERCHANT_PHRASE_NOT_ENOUGH_GOLD;
     public static final MerchantPhrase MERCHANT_PHRASE_LAST = MERCAHNT_PHRASE_STOLEN_ITEM;
 
-    private final int _value;
+    private final int value;
 
     MerchantPhrase(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MerchantPhrase of(int value) {

@@ -5,12 +5,12 @@ import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.image.RgbaImage;
 
 public abstract class ImageLoader {
-    private final ResourceManager _resources;
-    private final String _name;
+    private final ResourceManager resources;
+    private final String name;
 
     protected ImageLoader(ResourceManager resources, String name) {
-        _resources = resources;
-        _name = name;
+        this.resources = resources;
+        this.name = name;
     }
 
     protected ImageLoader(String name) {
@@ -18,11 +18,11 @@ public abstract class ImageLoader {
     }
 
     public String name() {
-        return _name;
+        return name;
     }
 
     protected ResourceManager resources() {
-        return _resources;
+        return resources;
     }
 
     /**

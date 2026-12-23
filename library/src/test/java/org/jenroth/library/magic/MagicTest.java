@@ -25,7 +25,7 @@ class MagicTest {
     }
 
     @Test
-    void Smacker() {
+    void smacker() {
         // Smacker videos are recognized by their signature and a non-empty frame size.
         assertEquals(MAGIC_SMK, magic(header("SMK2", 640, 480, 104)));
         assertEquals(MAGIC_SMK, magic(header("SMK4", 640, 480, 104)));
@@ -35,7 +35,7 @@ class MagicTest {
     }
 
     @Test
-    void Bink() {
+    void bink() {
         // Bink 1 and Bink 2 videos are recognized by their signature and a file size that matches the header.
         assertEquals(MAGIC_BIK, magic(header("BIKf", 92, 0, 100)));
         assertEquals(MAGIC_BIK, magic(header("BIKh", 92, 0, 100)));

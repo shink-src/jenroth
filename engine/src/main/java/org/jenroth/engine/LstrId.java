@@ -704,15 +704,15 @@ public enum LstrId implements IntEnum {
     public static final LstrId LSTR_FIRST_MM7 = LSTR_AC;
     public static final LstrId LSTR_LAST_MM7 = LSTR_EVIL_ENDING;
 
-    private final int _value;
+    private final int value;
 
     LstrId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static LstrId of(int value) {

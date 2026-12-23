@@ -22,19 +22,19 @@ class BaseRendererTest {
         renderer.outputRender = new Sizei(640, 480);
         renderer.outputPresent = new Sizei(1280, 720);
 
-        assertEquals(new Vec2i(160, 0), renderer.MapToPresent(new Vec2i(0, 0)));
-        assertEquals(new Vec2i(1120, 720), renderer.MapToPresent(new Vec2i(640, 480)));
-        assertEquals(new Vec2i(320, 240), renderer.MapToRender(new Vec2i(640, 360)));
-        assertEquals(new Vec2i(-107, 0), renderer.MapToRender(new Vec2i(0, 0)));
+        assertEquals(new Vec2i(160, 0), renderer.mapToPresent(new Vec2i(0, 0)));
+        assertEquals(new Vec2i(1120, 720), renderer.mapToPresent(new Vec2i(640, 480)));
+        assertEquals(new Vec2i(320, 240), renderer.mapToRender(new Vec2i(640, 360)));
+        assertEquals(new Vec2i(-107, 0), renderer.mapToRender(new Vec2i(0, 0)));
 
         renderer.outputPresent = new Sizei(1280, 960);
-        assertEquals(new Vec2i(0, 0), renderer.MapToPresent(new Vec2i(0, 0)));
-        assertEquals(new Vec2i(1280, 960), renderer.MapToPresent(new Vec2i(640, 480)));
+        assertEquals(new Vec2i(0, 0), renderer.mapToPresent(new Vec2i(0, 0)));
+        assertEquals(new Vec2i(1280, 960), renderer.mapToPresent(new Vec2i(640, 480)));
 
         renderer.outputPresent = new Sizei(1920, 1080);
-        assertEquals(new Vec2i(240, 0), renderer.MapToPresent(new Vec2i(0, 0)));
-        assertEquals(new Vec2i(1680, 1080), renderer.MapToPresent(new Vec2i(640, 480)));
-        assertEquals(new Vec2i(320, 240), renderer.MapToRender(new Vec2i(960, 540)));
+        assertEquals(new Vec2i(240, 0), renderer.mapToPresent(new Vec2i(0, 0)));
+        assertEquals(new Vec2i(1680, 1080), renderer.mapToPresent(new Vec2i(640, 480)));
+        assertEquals(new Vec2i(320, 240), renderer.mapToRender(new Vec2i(960, 540)));
     }
 
     @Test

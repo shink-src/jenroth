@@ -7,15 +7,15 @@ public enum TextInputType implements IntEnum {
     TEXT_INPUT_TEXT(1),
     TEXT_INPUT_NUMBER(2);
 
-    private final int _value;
+    private final int value;
 
     TextInputType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static TextInputType of(int value) {

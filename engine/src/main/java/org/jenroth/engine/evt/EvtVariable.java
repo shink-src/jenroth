@@ -634,15 +634,15 @@ public enum EvtVariable implements IntEnum {
                 .add(VAR_NumBounties, "MontersHunted") // MMExtension's only name for it, a typo.
                 .register();
 
-    private final int _value;
+    private final int value;
 
     EvtVariable(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static EvtVariable of(int value) {

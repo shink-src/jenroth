@@ -41,17 +41,17 @@ class GameConfigTest {
         return blob.get().str();
     }
 
-    private final ListLogSink _sink = new ListLogSink();
-    private Logger _logger;
+    private final ListLogSink sink = new ListLogSink();
+    private Logger logger;
 
     @BeforeEach
     void setUp() {
-        _logger = new Logger(LogLevel.LOG_WARNING, _sink);
+        logger = new Logger(LogLevel.LOG_WARNING, sink);
     }
 
     @AfterEach
     void tearDown() {
-        _logger.close();
+        logger.close();
     }
 
     @Test
@@ -81,7 +81,7 @@ class GameConfigTest {
         GameConfig loaded = new GameConfig();
         loaded.load(new MemoryInputStream(saved.getBytes(StandardCharsets.UTF_8)));
 
-        assertEquals(List.of(), _sink.messages);
+        assertEquals(List.of(), sink.messages);
         assertEquals(saved, save(loaded));
         assertEquals(PlatformKey.KEY_W, loaded.keybindings.Forward.value());
         assertEquals(PlatformKey.KEY_NONE, loaded.gamepad.Forward.value());

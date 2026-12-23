@@ -10,14 +10,14 @@ import org.jenroth.utility.system.OePath;
  * be inaccessible, see {@link #isAccessible}. An empty view names the root.
  */
 public class NormalPathView {
-    private final OePath _path;
+    private final OePath path;
 
     public NormalPathView() {
-        _path = OePath.EMPTY;
+        path = OePath.EMPTY;
     }
 
     NormalPathView(OePath path) {
-        _path = path;
+        this.path = path;
     }
 
     /**
@@ -32,19 +32,19 @@ public class NormalPathView {
     }
 
     public OePath path() {
-        return _path;
+        return path;
     }
 
     public String str() {
-        return _path.str();
+        return path.str();
     }
 
     public boolean isEmpty() {
-        return _path.isEmpty();
+        return path.isEmpty();
     }
 
     public String displayString() {
-        return _path.displayString();
+        return path.displayString();
     }
 
     /**
@@ -54,7 +54,7 @@ public class NormalPathView {
      *                                      root of its own.
      */
     public boolean isAccessible() {
-        if (!_path.root().isEmpty())
+        if (!path.root().isEmpty())
             return false;
 
         if (OePath.IS_WINDOWS)
@@ -66,15 +66,15 @@ public class NormalPathView {
     }
 
     public List<OePath.Segment> split() {
-        return _path.split();
+        return path.split();
     }
 
     public NormalPathView tailAt(OePath.Segment segment) {
-        return new NormalPathView(_path.tailAt(segment));
+        return new NormalPathView(path.tailAt(segment));
     }
 
     public NormalPathView tailAfter(OePath.Segment segment) {
-        return new NormalPathView(_path.tailAfter(segment));
+        return new NormalPathView(path.tailAfter(segment));
     }
 
     /**
@@ -86,21 +86,21 @@ public class NormalPathView {
     public NormalPath resolve(NormalPathView tail) {
         assert isAccessible() && tail.isAccessible();
 
-        return new NormalPath(tail.isEmpty() ? _path : _path.resolve(tail._path)); // OePath gives "a/" for "a" / "".
+        return new NormalPath(tail.isEmpty() ? path : path.resolve(tail.path)); // OePath gives "a/" for "a" / "".
     }
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof NormalPathView view && _path.equals(view._path);
+        return other instanceof NormalPathView view && path.equals(view.path);
     }
 
     @Override
     public int hashCode() {
-        return _path.hashCode();
+        return path.hashCode();
     }
 
     @Override
     public String toString() {
-        return _path.str();
+        return path.str();
     }
 }

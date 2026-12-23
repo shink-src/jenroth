@@ -54,15 +54,15 @@ public enum WindowType implements IntEnum {
 
     public static final EnumSerializer<WindowType> SERIALIZER = EnumSerializer.magic(WindowType.class);
 
-    private final int _value;
+    private final int value;
 
     WindowType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static WindowType of(int value) {

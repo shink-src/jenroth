@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.jenroth.engine.Mm7_data.bDialogueUI_InitializeActor_NPC_ID;
-import static org.jenroth.engine.Mm7_data.branchless_dialogue_str;
-import static org.jenroth.engine.Mm7_data.current_npc_text;
+import static org.jenroth.engine.Mm7Data.bDialogueUI_InitializeActor_NPC_ID;
+import static org.jenroth.engine.Mm7Data.branchless_dialogue_str;
+import static org.jenroth.engine.Mm7Data.current_npc_text;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.evt.EvtOpcode.*;
 import static org.jenroth.engine.evt.EvtSource.EVT_SOURCE_MAP;
@@ -75,7 +75,6 @@ import org.jenroth.library.random.SequentialRandomEngine;
 import org.jenroth.media.audio.AudioPlayer;
 import org.jenroth.media.RecordingRenderer;
 import org.jenroth.utility.Flags;
-import org.jenroth.utility.NotPortedException;
 
 class EvtInterpreterTest {
     private NPCStats savedNpcStats;
@@ -150,10 +149,10 @@ class EvtInterpreterTest {
         Renderer.render = new RecordingRenderer();
         GuiDeps.deps = new GuiDeps() {
             @Override
-            public void StartTextInput(TextInputType type, int maxLength, GUIWindow window) {}
+            public void startTextInput(TextInputType type, int maxLength, GUIWindow window) {}
 
             @Override
-            public void EndTextInput(GUIWindow window) {}
+            public void endTextInput(GUIWindow window) {}
         };
         try {
             EvtInterpreter interpreter = new EvtInterpreter();
@@ -196,7 +195,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void Jumps() {
+    void jumps() {
         // A Jmp should skip to its target step, so the greeting in between doesn't change.
         EvtInstruction jmp = instruction(EVENT_Jmp, 0);
         jmp.target_step = 2;
@@ -217,7 +216,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void RandomGoTo() {
+    void randomGoTo() {
         EvtInstruction random = instruction(EVENT_RandomGoTo, 0);
         random.data.random_goto_descr.random_goto_len = 2;
         random.data.random_goto_descr.random_goto[0] = 1;
@@ -233,7 +232,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void NpcCommands() {
+    void npcCommands() {
         EvtInstruction topic = instruction(EVENT_SetNPCTopic, 0);
         topic.data.npc_topic_descr.npc_id = 3;
         topic.data.npc_topic_descr.index = 2;
@@ -293,7 +292,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void CompareJumpsIfAnyTargetedCharacterMatches() {
+    void compareJumpsIfAnyTargetedCharacterMatches() {
         pParty.pCharacters[2].uSex = Sex.SEX_FEMALE;
 
         assertFalse(jumps(isFemale(), forPartyMember(0, CHOOSE_PLAYER1)));
@@ -302,7 +301,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void ActiveCharacterIsTheDefaultTarget() {
+    void activeCharacterIsTheDefaultTarget() {
         // With nobody active a random character is picked, and the sequential engine picks the second one.
         pParty.pCharacters[1].uSex = Sex.SEX_FEMALE;
 
@@ -314,7 +313,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void PartyVariablesAreWrittenOnce() {
+    void partyVariablesAreWrittenOnce() {
         pParty.uNumGoldInBank = 100;
         EvtProgram program = program(forPartyMember(0, CHOOSE_PARTY),
                 variableCommand(EVENT_Add, 1, EvtVariable.VAR_NumSkillPoints, 5),
@@ -328,7 +327,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void SubtractStopsTheEventWhenThePartyIsShort() {
+    void subtractStopsTheEventWhenThePartyIsShort() {
         pParty.uNumGoldInBank = 100;
         EvtProgram program = program(forPartyMember(0, CHOOSE_PARTY),
                 variableCommand(EVENT_Subtract, 1, EvtVariable.VAR_GoldInBank, 30), greeting(2, 1, 1),
@@ -342,7 +341,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void SubtractTakesOneQuestItemFromWhoeverHasIt() {
+    void subtractTakesOneQuestItemFromWhoeverHasIt() {
         // Quest items stayed in the inventory when the script targeted a character that didn't carry them.
         ItemId itemId = ItemId.ITEM_FIRST_VALID;
         Item item = new Item();
@@ -359,7 +358,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void RolandsCageGivesNoSecondKey() {
+    void rolandsCageGivesNoSecondKey() {
         // Roland's cage in MM7's Colony Zod added the key on every click, even after the party had talked to him.
         pIndoor = new IndoorLocation();
         pIndoor.filename = "d27.blv";
@@ -389,7 +388,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void CheckSkill() {
+    void checkSkill() {
         // Masteries have to match exactly, unless the check names none.
         pParty.pCharacters[0].pActiveSkills.set(Skill.SKILL_STAFF, CombinedSkillValue.fromJoined(0x45)); // Expert, 5.
 
@@ -400,7 +399,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void CheckSeason() {
+    void checkSeason() {
         pParty.uCurrentMonth = 5;
         pParty.uCurrentDayOfMonth = 20; // June 21st.
 
@@ -412,7 +411,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void DoorsAndLights() {
+    void doorsAndLights() {
         pIndoor = new IndoorLocation();
         LocationFunctions.uCurrentlyLoadedLevelType = LevelType.LEVEL_INDOOR;
         BLVDoor door = new BLVDoor();
@@ -436,7 +435,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void ActorCommands() {
+    void actorCommands() {
         Actor actor = new Actor();
         actor.npcId = 4;
         actor.group = 2;
@@ -466,7 +465,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void MoveToMapDestination() {
+    void moveToMapDestination() {
         pMapTable = new MapTable();
         pMapTable.pInfos.get(MapId.MAP_HARMONDALE).fileName = "out02.odm";
         EvtInstruction move = instruction(EVENT_MoveToMap, 0);
@@ -491,7 +490,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void PlaySoundPlaysItAsAUiSound() {
+    void playSoundPlaysItAsAUiSound() {
         List<String> played = new ArrayList<>();
         pAudioPlayer = new AudioPlayer() {
             @Override
@@ -510,7 +509,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void GlobalMessagesSetTheNpcText() {
+    void globalMessagesSetTheNpcText() {
         pNPCTopics[4].pText = "Hello";
         EvtInstruction status = instruction(EVENT_StatusText, 0);
         status.data.text_id = 5;
@@ -529,7 +528,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void StatusBarAndDialogueMessages() {
+    void statusBarAndDialogueMessages() {
         // A map script takes its strings from the level, a global one from the NPC topics.
         pNPCTopics[4].pText = "Hello";
         EvtInstruction status = instruction(EVENT_StatusText, 0);
@@ -550,7 +549,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void ChangeEvent() {
+    void changeEvent() {
         // The decoration remembers its next event, and one that's left without an event disappears.
         LevelDecoration decoration = new LevelDecoration();
         decoration.eventVarId = 3;
@@ -575,7 +574,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void SpeakNpcDuringMapLoadOnlyRemembersTheNpc() {
+    void speakNpcDuringMapLoadOnlyRemembersTheNpc() {
         EvtInstruction speak = instruction(EVENT_SpeakNPC, 0);
         speak.data.npc_descr.npc_id = 7;
         EvtInterpreter interpreter = new EvtInterpreter();
@@ -587,7 +586,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void CanShowTopic() {
+    void canShowTopic() {
         // Only the topic commands run, so the PlaySound is skipped and EndCanShowDialogItem decides.
         EvtInstruction compare = variableCommand(EVENT_OnCanShowDialogItemCmp, 1, EvtVariable.VAR_Sex,
                 Sex.SEX_FEMALE.value());
@@ -606,7 +605,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void CanShowTopicWithoutDecision() {
+    void canShowTopicWithoutDecision() {
         EvtProgram program = program(instruction(EVENT_Exit, 0));
 
         assertTrue(prepared(program).canShowTopic());
@@ -618,7 +617,7 @@ class EvtInterpreterTest {
     }
 
     @Test
-    void Seasons() {
+    void seasons() {
         // Months and days are counted from 0, so (2, 19) is March 20th.
         assertTrue(EvtInterpreter.isInSeason(SEASON_WINTER, 2, 19));
         assertTrue(EvtInterpreter.isInSeason(SEASON_SPRING, 2, 20));

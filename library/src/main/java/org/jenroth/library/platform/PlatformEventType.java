@@ -68,15 +68,15 @@ public enum PlatformEventType implements IntEnum {
     public static final PlatformEventType EVENT_FIRST = EVENT_KEY_PRESS;
     public static final PlatformEventType EVENT_LAST = EVENT_NATIVE;
 
-    private final int _value;
+    private final int value;
 
     PlatformEventType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PlatformEventType of(int value) {

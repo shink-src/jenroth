@@ -25,14 +25,14 @@ public enum ArcomageCheck implements IntEnum {
     CHECK_GREATER_WALL(19),
     CHECK_GREATER_TOWER(20);
 
-    private final int _value;
+    private final int value;
 
     ArcomageCheck(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

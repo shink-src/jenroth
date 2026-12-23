@@ -11,15 +11,15 @@ public enum Race implements IntEnum {
     public static final Race RACE_FIRST = RACE_HUMAN;
     public static final Race RACE_LAST = RACE_DWARF;
 
-    private final int _value;
+    private final int value;
 
     Race(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Race of(int value) {

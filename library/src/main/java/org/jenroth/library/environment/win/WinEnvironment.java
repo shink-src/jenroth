@@ -36,27 +36,27 @@ public class WinEnvironment implements Environment {
         (byte) 0xB5, (byte) 0xB4, 0x2D, 0x72, (byte) 0xE5, 0x4E, (byte) 0xAA, (byte) 0xA4
     };
 
-    private final MethodHandle _wgetenv;
-    private final MethodHandle _wputenvS;
-    private final MethodHandle _regOpenKeyExW;
-    private final MethodHandle _regCloseKey;
-    private final MethodHandle _regGetValueW;
-    private final MethodHandle _shGetKnownFolderPath;
-    private final MethodHandle _coTaskMemFree;
+    private final MethodHandle wgetenv;
+    private final MethodHandle wputenvS;
+    private final MethodHandle regOpenKeyExW;
+    private final MethodHandle regCloseKey;
+    private final MethodHandle regGetValueW;
+    private final MethodHandle shGetKnownFolderPath;
+    private final MethodHandle coTaskMemFree;
 
     public WinEnvironment() {
         SymbolLookup ucrt = library("ucrtbase");
         SymbolLookup advapi32 = library("advapi32");
-        _wgetenv = function(ucrt, "_wgetenv", FunctionDescriptor.of(ADDRESS, ADDRESS));
-        _wputenvS = function(ucrt, "_wputenv_s", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
-        _regOpenKeyExW = function(advapi32, "RegOpenKeyExW",
+        wgetenv = function(ucrt, "_wgetenv", FunctionDescriptor.of(ADDRESS, ADDRESS));
+        wputenvS = function(ucrt, "_wputenv_s", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+        regOpenKeyExW = function(advapi32, "RegOpenKeyExW",
                 FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS));
-        _regCloseKey = function(advapi32, "RegCloseKey", FunctionDescriptor.of(JAVA_INT, ADDRESS));
-        _regGetValueW = function(advapi32, "RegGetValueW",
+        regCloseKey = function(advapi32, "RegCloseKey", FunctionDescriptor.of(JAVA_INT, ADDRESS));
+        regGetValueW = function(advapi32, "RegGetValueW",
                 FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
-        _shGetKnownFolderPath = function(library("shell32"), "SHGetKnownFolderPath",
+        shGetKnownFolderPath = function(library("shell32"), "SHGetKnownFolderPath",
                 FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS));
-        _coTaskMemFree = function(library("ole32"), "CoTaskMemFree", FunctionDescriptor.ofVoid(ADDRESS));
+        coTaskMemFree = function(library("ole32"), "CoTaskMemFree", FunctionDescriptor.ofVoid(ADDRESS));
     }
 
     @Override
@@ -82,7 +82,7 @@ public class WinEnvironment implements Environment {
     @Override
     public String getenv(String key) {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment result = (MemorySegment) _wgetenv.invokeExact(wide(arena, key));
+            MemorySegment result = (MemorySegment) wgetenv.invokeExact(wide(arena, key));
             if (result.equals(MemorySegment.NULL))
                 return "";
             return fromWide(result);
@@ -94,7 +94,7 @@ public class WinEnvironment implements Environment {
     @Override
     public void setenv(String key, String value) {
         try (Arena arena = Arena.ofConfined()) {
-            int ignored = (int) _wputenvS.invokeExact(wide(arena, key), wide(arena, value)); // Errors are ignored.
+            int ignored = (int) wputenvS.invokeExact(wide(arena, key), wide(arena, value)); // Errors are ignored.
         } catch (Throwable e) {
             throw new AssertionError(e); // _wputenv_s doesn't throw.
         }
@@ -104,7 +104,7 @@ public class WinEnvironment implements Environment {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment folderId = arena.allocateFrom(JAVA_BYTE, FOLDERID_SAVED_GAMES);
             MemorySegment pathPtr = arena.allocate(ADDRESS);
-            int status = (int) _shGetKnownFolderPath.invokeExact(folderId, KF_FLAG_CREATE, MemorySegment.NULL, pathPtr);
+            int status = (int) shGetKnownFolderPath.invokeExact(folderId, KF_FLAG_CREATE, MemorySegment.NULL, pathPtr);
             MemorySegment result = pathPtr.get(ADDRESS, 0);
             try {
                 if (status != S_OK || result.equals(MemorySegment.NULL))
@@ -112,7 +112,7 @@ public class WinEnvironment implements Environment {
                 return fromWide(result);
             } finally {
                 if (!result.equals(MemorySegment.NULL))
-                    _coTaskMemFree.invokeExact(result);
+                    coTaskMemFree.invokeExact(result);
             }
         } catch (Throwable e) {
             throw new AssertionError(e); // The shell functions don't throw.
@@ -154,14 +154,14 @@ public class WinEnvironment implements Environment {
                     return appStringRecursive(parentKey, pathTail, KEY_WOW64_32KEY);
 
                 MemorySegment keyPtr = arena.allocate(ADDRESS);
-                int status = (int) _regOpenKeyExW.invokeExact(parentKey, wide(arena, currentKey), 0, KEY_READ | flags,
+                int status = (int) regOpenKeyExW.invokeExact(parentKey, wide(arena, currentKey), 0, KEY_READ | flags,
                         keyPtr);
                 if (status == ERROR_SUCCESS) {
                     MemorySegment key = keyPtr.get(ADDRESS, 0);
                     try {
                         return appStringRecursive(key, pathTail, 0);
                     } finally {
-                        int ignored = (int) _regCloseKey.invokeExact(key);
+                        int ignored = (int) regCloseKey.invokeExact(key);
                     }
                 }
 
@@ -169,7 +169,7 @@ public class WinEnvironment implements Environment {
             } else {
                 MemorySegment buffer = arena.allocate(JAVA_CHAR, 8192);
                 MemorySegment size = arena.allocateFrom(JAVA_INT, Math.toIntExact(buffer.byteSize()));
-                int status = (int) _regGetValueW.invokeExact(parentKey, MemorySegment.NULL, wide(arena, path),
+                int status = (int) regGetValueW.invokeExact(parentKey, MemorySegment.NULL, wide(arena, path),
                         RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, MemorySegment.NULL, buffer, size);
                 if (status == ERROR_SUCCESS)
                     return fromWide(buffer);

@@ -6,15 +6,15 @@ public enum SectorFlag implements IntEnum {
     SECTOR_HAS_PORTALS(8),
     SECTOR_HAS_BSP(16);
 
-    private final int _value;
+    private final int value;
 
     SectorFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SectorFlag of(int value) {

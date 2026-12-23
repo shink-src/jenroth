@@ -1,27 +1,27 @@
 package org.jenroth.media;
 
 public interface IAudioSample extends AutoCloseable {
-    boolean Open(IAudioDataSource data_source);
+    boolean open(IAudioDataSource data_source);
 
-    boolean IsValid();
+    boolean isValid();
 
-    boolean IsStopped();
+    boolean isStopped();
 
-    boolean Play(boolean loop, boolean positioned);
+    boolean play(boolean loop, boolean positioned);
 
-    default boolean Play() {
-        return Play(false, false);
+    default boolean play() {
+        return play(false, false);
     }
 
-    boolean Stop();
+    boolean stop();
 
-    boolean Pause();
+    boolean pause();
 
-    boolean Resume();
+    boolean resume();
 
-    boolean SetVolume(float volume);
+    boolean setVolume(float volume);
 
-    boolean SetPosition(float x, float y, float z, float max_dist);
+    boolean setPosition(float x, float y, float z, float max_dist);
 
     @Override
     void close();

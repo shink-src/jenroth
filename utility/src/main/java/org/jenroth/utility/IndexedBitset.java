@@ -8,21 +8,21 @@ import java.util.BitSet;
  * @param <K>                               Index type.
  */
 public final class IndexedBitset<K> {
-    private final Segment<K> _indices;
-    private final BitSet _bitset;
+    private final Segment<K> indices;
+    private final BitSet bitset;
 
     public IndexedBitset(Segment<K> indices) {
         assert !indices.isEmpty();
-        _indices = indices;
-        _bitset = new BitSet(indices.size());
+        this.indices = indices;
+        bitset = new BitSet(indices.size());
     }
 
     public Segment<K> indices() {
-        return _indices;
+        return indices;
     }
 
     public int size() {
-        return _indices.size();
+        return indices.size();
     }
 
     public void fill(boolean value) {
@@ -34,11 +34,11 @@ public final class IndexedBitset<K> {
     }
 
     public void set() {
-        _bitset.set(0, size());
+        bitset.set(0, size());
     }
 
     public void reset() {
-        _bitset.clear();
+        bitset.clear();
     }
 
     public void reset(K index) {
@@ -50,27 +50,27 @@ public final class IndexedBitset<K> {
     }
 
     public void set(K index, boolean value) {
-        _bitset.set(_indices.indexOf(index), value);
+        bitset.set(indices.indexOf(index), value);
     }
 
     public boolean test(K index) {
-        return _bitset.get(_indices.indexOf(index));
+        return bitset.get(indices.indexOf(index));
     }
 
     public IndexedBitset<K> copy() {
-        IndexedBitset<K> result = new IndexedBitset<>(_indices);
-        result._bitset.or(_bitset);
+        IndexedBitset<K> result = new IndexedBitset<>(indices);
+        result.bitset.or(bitset);
         return result;
     }
 
     @Override
     public boolean equals(Object other) {
         return other instanceof IndexedBitset<?> bitset
-                && _indices.equals(bitset._indices) && _bitset.equals(bitset._bitset);
+                && indices.equals(bitset.indices) && this.bitset.equals(bitset.bitset);
     }
 
     @Override
     public int hashCode() {
-        return _bitset.hashCode();
+        return bitset.hashCode();
     }
 }

@@ -13,7 +13,7 @@ import org.jenroth.library.image.RgbaImage;
 
 class HitMapTest {
     private static GraphicsImage solid(Color color) {
-        return GraphicsImage.Create(new ImageLoader("test") {
+        return GraphicsImage.create(new ImageLoader("test") {
             @Override
             public RgbaImage loadRgba() {
                 return RgbaImage.solid(color, 2, 2);

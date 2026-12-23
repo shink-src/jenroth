@@ -17,26 +17,26 @@ public class TrailParticleGenerator { // stru167_wrap
     }
 
     //----- (00440E91) --------------------------------------------------------
-    public void GenerateTrailParticles(int x, int y, int z, Color color) {
+    public void generateTrailParticles(int x, int y, int z, Color color) {
         for (int i = 0, count = 5 + vrng.random(6); i < count; ++i)
-            AddParticle(vrng.random(33) + x - 16, vrng.random(33) + y - 16, vrng.random(33) + z, color);
+            addParticle(vrng.random(33) + x - 16, vrng.random(33) + y - 16, vrng.random(33) + z, color);
     }
 
     //----- (00440F07) --------------------------------------------------------
-    public void UpdateParticles() {
+    public void updateParticles() {
         for (int i = 0; i < particles.length; ++i) {
             TrailParticle particle = particles[i];
             if (particle.time_left.ticks() > 0) {
                 particle.x += vrng.random(5) + 4;
                 particle.y += vrng.random(5) - 2;
-                particle.z += vrng.random(5) - 2;
+                particle.z = (short) (particle.z + vrng.random(5) - 2);
                 particle.time_left = particle.time_left.minus(gameTimer.dt());
             }
         }
     }
 
     //----- (00440DF5) --------------------------------------------------------
-    protected void AddParticle(int x, int y, int z, Color color) {
+    protected void addParticle(int x, int y, int z, Color color) {
         TrailParticle particle = particles[num_particles];
         particle.x = (short) x;
         particle.y = (short) y;

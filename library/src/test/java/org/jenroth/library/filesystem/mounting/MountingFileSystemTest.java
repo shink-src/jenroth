@@ -31,7 +31,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void StatExists() {
+    void statExists() {
         MemoryFileSystem mfs = new MemoryFileSystem("");
         mfs.write("c/d", new Blob());
 
@@ -50,7 +50,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void Override() {
+    void override() {
         MemoryFileSystem mfs = new MemoryFileSystem("");
         mfs.write("a", new Blob());
 
@@ -68,7 +68,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void SchrodingerOverride() {
+    void schrodingerOverride() {
         MemoryFileSystem mfs1 = new MemoryFileSystem("");
         MemoryFileSystem mfs2 = new MemoryFileSystem("");
         MergingFileSystem sfs = new MergingFileSystem(List.of(mfs1, mfs2));
@@ -86,7 +86,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void SimpleMerge() {
+    void simpleMerge() {
         MemoryFileSystem mfs1 = new MemoryFileSystem("");
         MemoryFileSystem mfs2 = new MemoryFileSystem("");
 
@@ -106,7 +106,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void LsVirtualDirMissingInMount() {
+    void lsVirtualDirMissingInMount() {
         // ls of a virtual directory should list what's mounted in it, even if the mount above has nothing or a file
         // there.
         MemoryFileSystem base = new MemoryFileSystem("");
@@ -124,7 +124,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void WriteIntoVfs() {
+    void writeIntoVfs() {
         MemoryFileSystem mfs = new MemoryFileSystem("");
 
         MountingFileSystem fs = new MountingFileSystem("");
@@ -136,7 +136,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void ReadWriteThrough() {
+    void readWriteThrough() {
         MemoryFileSystem mfs = new MemoryFileSystem("");
 
         MountingFileSystem fs = new MountingFileSystem("");
@@ -153,7 +153,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void Remove() {
+    void remove() {
         MemoryFileSystem mfs = new MemoryFileSystem("");
 
         MountingFileSystem fs = new MountingFileSystem("");
@@ -167,7 +167,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void Binary() {
+    void binary() {
         MountingFileSystem fs = new MountingFileSystem("");
         fs.mount("0", fs);
         fs.mount("1", fs);
@@ -179,7 +179,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void LsMergeWithManyVirtualDirs() {
+    void lsMergeWithManyVirtualDirs() {
         // Listing many virtual directories on top of a mounted one used to be a use-after-free bug in C++.
         MemoryFileSystem base = new MemoryFileSystem("");
         base.write("x", new Blob());
@@ -204,7 +204,7 @@ class MountingFileSystemTest {
     }
 
     @Test
-    void UnmountInaccessiblePath() {
+    void unmountInaccessiblePath() {
         // Unmounting "/m" leaves "m" mounted.
         MemoryFileSystem mfs = new MemoryFileSystem("");
         MountingFileSystem fs = new MountingFileSystem("");

@@ -38,9 +38,9 @@ import static org.bytedeco.ffmpeg.global.swscale.sws_freeContext;
 import static org.bytedeco.ffmpeg.global.swscale.sws_getContext;
 import static org.bytedeco.ffmpeg.global.swscale.sws_scale;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmError;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.ArrayDeque;
 import org.bytedeco.ffmpeg.avcodec.AVCodec;
@@ -85,44 +85,44 @@ class Movie implements IMovie {
     private long start_time = 0;
     private boolean playing = false;
 
-    private final FFmpegBlobIoContext _ioContext = new FFmpegBlobIoContext();
+    private final FFmpegBlobIoContext ioContext = new FFmpegBlobIoContext();
 
-    private GraphicsImage _texture = null;
+    private GraphicsImage texture = null;
 
     // Bink video properties
-    private AVPacket _binkPacket = av_packet_alloc();
+    private AVPacket binkPacket = av_packet_alloc();
     // Bink decoded audio buffer
-    private final ArrayDeque<Blob> _binkBuffer = new ArrayDeque<>();
-    private int _lastVideoPts = -1;
-    private int _audioUpdateRate = 0;
+    private final ArrayDeque<Blob> binkBuffer = new ArrayDeque<>();
+    private int lastVideoPts = -1;
+    private int audioUpdateRate = 0;
 
     @Override
     public void close() {
         playing = false;
-        _binkBuffer.clear();
-        Close();
-        _ioContext.close();
-        if (_texture != null) {
-            _texture.close();
-            _texture = null;
+        binkBuffer.clear();
+        closeStream();
+        ioContext.close();
+        if (texture != null) {
+            texture.close();
+            texture = null;
         }
-        if (_binkPacket != null) {
-            av_packet_free(_binkPacket);
-            _binkPacket = null;
+        if (binkPacket != null) {
+            av_packet_free(binkPacket);
+            binkPacket = null;
         }
     }
 
-    boolean LoadFromLOD(Blob blob) {
-        _ioContext.reset(Blob.share(blob));
+    boolean loadFromLOD(Blob blob) {
+        ioContext.reset(Blob.share(blob));
 
         if (format_ctx == null)
             format_ctx = avformat_alloc_context();
-        format_ctx.pb(_ioContext.avioContext());
-        return Load(blob.displayPath());
+        format_ctx.pb(ioContext.avioContext());
+        return load(blob.displayPath());
     }
 
     @Override
-    public Blob GetFrame() {
+    public Blob getFrame() {
         if (!playing)
             return new Blob();
 
@@ -151,11 +151,11 @@ class Movie implements IMovie {
                 }
 
                 if (avpacket.stream_index() == audio.stream_idx) {
-                    Blob buffer = audio.decode_frame(avpacket);
+                    Blob buffer = audio.decodeFrame(avpacket);
                     if (!buffer.isEmpty())
                         stream16(buffer);
                 } else if (avpacket.stream_index() == video.stream_idx) {
-                    video.decode_frame(avpacket);
+                    video.decodeFrame(avpacket);
                 }
             } while (avpacket.stream_index() != video.stream_idx || avpacket.pts() <= desired_frame_number);
         } finally {
@@ -166,7 +166,7 @@ class Movie implements IMovie {
     }
 
     @Override
-    public void PlayBink() {
+    public void playBink() {
         // fix for #39 - choppy sound with bink
         ArrayDeque<Blob> buffq = new ArrayDeque<>();
         if (!queueAudioAndRewind(buffq))
@@ -192,17 +192,17 @@ class Movie implements IMovie {
 
                 // Decode video frame and show
                 lastvideopts = (int) packet.pts();
-                video.decode_frame(packet);
+                video.decodeFrame(packet);
 
                 if (!video.last_frame.isEmpty()) {
-                    render.BeginScene2D();
+                    render.beginScene2D();
                     tex = replaceTexture(tex, video.last_frame, width, height);
-                    render.DrawImage(tex, MPlayer.calculateVideoRectangle(this));
-                    render.Present();
+                    render.drawImage(tex, MPlayer.calculateVideoRectangle(this));
+                    render.present();
                 }
             }
 
-            MPlayer.deps.MessageLoopWithWait();
+            MPlayer.deps.messageLoopWithWait();
 
             av_packet_unref(packet);
 
@@ -220,74 +220,74 @@ class Movie implements IMovie {
     }
 
     @Override
-    public String GetFormat() {
+    public String getFormat() {
         return format_ctx.iformat().name().getString();
     }
 
     @Override
-    public int GetWidth() {
+    public int getWidth() {
         return width;
     }
 
     @Override
-    public int GetHeight() {
+    public int getHeight() {
         return height;
     }
 
     @Override
-    public void Play() {
+    public void play() {
         start_time = System.currentTimeMillis();
         playing = true;
     }
 
     @Override
-    public boolean Stop() {
+    public boolean stop() {
         playing = false;
         return false;
     }
 
     @Override
-    public boolean IsPlaying() {
+    public boolean isPlaying() {
         return playing;
     }
 
     @Override
     public boolean prepare() {
-        if (_texture != null)
-            _texture.close();
-        _texture = GraphicsImage.Create(GetWidth(), GetHeight());
-        if (GetFormat().equals("bink")) {
-            if (!queueAudioAndRewind(_binkBuffer))
+        if (texture != null)
+            texture.close();
+        texture = GraphicsImage.create(getWidth(), getHeight());
+        if (getFormat().equals("bink")) {
+            if (!queueAudioAndRewind(binkBuffer))
                 return false;
 
-            _lastVideoPts = -1;
-            _audioUpdateRate = (int) ((30.0f * video.frame_len) / 1000.0f);
+            lastVideoPts = -1;
+            audioUpdateRate = (int) ((30.0f * video.frame_len) / 1000.0f);
         }
         return true;
     }
 
     @Override
     public boolean renderFrame() {
-        if (GetFormat().equals("bink")) {
-            if (av_read_frame(format_ctx, _binkPacket) >= 0) {
-                waitForNextFrame(_lastVideoPts);
+        if (getFormat().equals("bink")) {
+            if (av_read_frame(format_ctx, binkPacket) >= 0) {
+                waitForNextFrame(lastVideoPts);
 
-                if (_binkPacket.stream_index() != video.stream_idx) { // prepare() decoded all the audio up front, and no other stream plays.
+                if (binkPacket.stream_index() != video.stream_idx) { // prepare() decoded all the audio up front, and no other stream plays.
                     if (!video.last_frame.isEmpty())
-                        _renderTexture(video.last_frame);
-                    av_packet_unref(_binkPacket);
+                        renderTexture(video.last_frame);
+                    av_packet_unref(binkPacket);
                     return false;
                 }
 
-                streamAudio(_binkBuffer, _audioUpdateRate);
+                streamAudio(binkBuffer, audioUpdateRate);
 
                 // Decode video frame and show
-                _lastVideoPts = (int) _binkPacket.pts();
-                video.decode_frame(_binkPacket);
+                lastVideoPts = (int) binkPacket.pts();
+                video.decodeFrame(binkPacket);
                 if (!video.last_frame.isEmpty())
-                    _renderTexture(video.last_frame);
+                    renderTexture(video.last_frame);
 
-                av_packet_unref(_binkPacket);
+                av_packet_unref(binkPacket);
 
                 // exit movie
                 if (!playing)
@@ -300,12 +300,12 @@ class Movie implements IMovie {
         } else {
             MPlayer.sleep(2);
 
-            Blob buffer = GetFrame();
+            Blob buffer = getFrame();
             if (!playing)
                 return true;
 
             if (!buffer.isEmpty())
-                _renderTexture(buffer);
+                renderTexture(buffer);
         }
 
         return false;
@@ -322,45 +322,45 @@ class Movie implements IMovie {
         // TODO(captainurist): no need to copy here.
         int[] pixels = new int[width * height];
         frame.asByteBuffer().asIntBuffer().get(pixels);
-        GraphicsImage result = GraphicsImage.Create(RgbaImage.copy(pixels, width, height));
+        GraphicsImage result = GraphicsImage.create(RgbaImage.copy(pixels, width, height));
         if (texture != null)
             texture.close();
         return result;
     }
 
-    private void Close() {
-        ReleaseAVCodec();
+    private void closeStream() {
+        releaseAVCodec();
 
         if (audio_data_in_device != null && MPlayer.provider != null)
-            MPlayer.provider.DeleteStreamingTrack(audio_data_in_device);
+            MPlayer.provider.deleteStreamingTrack(audio_data_in_device);
         audio_data_in_device = null;
     }
 
-    private void ReleaseAVCodec() {
+    private void releaseAVCodec() {
         audio.close();
         video.close();
 
         if (format_ctx != null) {
             // Close the video file
             avformat_close_input(format_ctx);
-            MM_TRACE("close video format context file");
+            mmTrace("close video format context file");
             format_ctx = null;
         }
     }
 
-    private boolean Load(String fileName) {
+    private boolean load(String fileName) {
         // Open video file
         if (avformat_open_input(format_ctx, fileName, (AVInputFormat) null, (AVDictionary) null) < 0) {
-            MM_WARNING("ffmpeg: Unable to open input file");
+            mmWarning("ffmpeg: Unable to open input file");
             format_ctx = null; // Freed by avformat_open_input.
-            Close();
+            closeStream();
             return false;
         }
 
         // Retrieve stream information
         if (avformat_find_stream_info(format_ctx, (AVDictionary) null) < 0) {
-            MM_WARNING("ffmpeg: Unable to find stream info");
-            Close();
+            mmWarning("ffmpeg: Unable to find stream info");
+            closeStream();
             return false;
         }
 
@@ -370,8 +370,8 @@ class Movie implements IMovie {
         audio.open(format_ctx);
 
         if (!video.open(format_ctx)) {
-            MM_ERROR("Cannot open video stream: {}", fileName);
-            Close();
+            mmError("Cannot open video stream: {}", fileName);
+            closeStream();
             return false;
         }
 
@@ -379,13 +379,13 @@ class Movie implements IMovie {
         height = video.height;
 
         if (audio.stream_idx >= 0)
-            audio_data_in_device = MPlayer.provider.CreateStreamingTrack16(2, audio.dec_ctx.sample_rate(), 2);
+            audio_data_in_device = MPlayer.provider.createStreamingTrack16(2, audio.dec_ctx.sample_rate(), 2);
 
         return true;
     }
 
     private void stream16(Blob buffer) {
-        MPlayer.provider.Stream16(audio_data_in_device, buffer.size() / 2, buffer.asByteBuffer());
+        MPlayer.provider.stream16(audio_data_in_device, buffer.size() / 2, buffer.asByteBuffer());
     }
 
     /**
@@ -398,22 +398,22 @@ class Movie implements IMovie {
         AVPacket packet = av_packet_alloc();
         while (av_read_frame(format_ctx, packet) >= 0) {
             if (packet.stream_index() == audio.stream_idx) {
-                Blob buffer = audio.decode_frame(packet);
+                Blob buffer = audio.decodeFrame(packet);
                 if (!buffer.isEmpty())
                     queue.add(buffer);
             }
             av_packet_unref(packet);
         }
         av_packet_free(packet);
-        MM_TRACE("Audio Packets Queued");
+        mmTrace("Audio Packets Queued");
 
         // reset video to start
         if (avformat_seek_file(format_ctx, -1, 0, 0, 0, AVSEEK_FLAG_BACKWARD) < 0) {
-            MM_WARNING("Seek to start failed! - Exit Movie");
+            mmWarning("Seek to start failed! - Exit Movie");
             return false;
         }
         start_time = System.currentTimeMillis();
-        MM_TRACE("Video stream reset");
+        mmTrace("Video stream reset");
         return true;
     }
 
@@ -428,7 +428,7 @@ class Movie implements IMovie {
 
     private void streamAudio(ArrayDeque<Blob> queue, int chunks) {
         // check if anymore sound frames still in decoder
-        Blob flushed = audio.decode_frame(null);
+        Blob flushed = audio.decodeFrame(null);
         if (!flushed.isEmpty())
             queue.add(flushed);
 
@@ -438,9 +438,9 @@ class Movie implements IMovie {
             stream16(queue.remove());
     }
 
-    private void _renderTexture(Blob buffer) {
-        _texture = replaceTexture(_texture, buffer, width, height);
-        render.DrawImage(_texture, MPlayer.calculateVideoRectangle(this));
+    private void renderTexture(Blob buffer) {
+        texture = replaceTexture(texture, buffer, width, height);
+        render.drawImage(texture, MPlayer.calculateVideoRectangle(this));
     }
 
     private static class AVStreamWrapper implements AutoCloseable {
@@ -459,7 +459,7 @@ class Movie implements IMovie {
                 // Close the codec and free the context.
                 avcodec_free_context(dec_ctx);
                 dec_ctx = null;
-                MM_TRACE("ffmpeg: close decoder context file");
+                mmTrace("ffmpeg: close decoder context file");
             }
         }
 
@@ -515,13 +515,13 @@ class Movie implements IMovie {
                         stereoLayout, AV_SAMPLE_FMT_S16, dec_ctx.sample_rate(),
                         dec_ctx.ch_layout(), dec_ctx.sample_fmt(), dec_ctx.sample_rate(), 0, null);
                 if (status < 0) {
-                    MM_WARNING("ffmpeg: swr_alloc_set_opts2 failed");
+                    mmWarning("ffmpeg: swr_alloc_set_opts2 failed");
                     close();
                     return false;
                 }
             }
             if (swr_init(converter) < 0) {
-                MM_WARNING("ffmpeg: swr_init failed");
+                mmWarning("ffmpeg: swr_init failed");
                 close();
                 return false;
             }
@@ -529,7 +529,7 @@ class Movie implements IMovie {
             return true;
         }
 
-        Blob decode_frame(AVPacket avpacket) {
+        Blob decodeFrame(AVPacket avpacket) {
             if (dec_ctx == null)
                 return new Blob();
 
@@ -600,7 +600,7 @@ class Movie implements IMovie {
             return true;
         }
 
-        void decode_frame(AVPacket avpacket) {
+        void decodeFrame(AVPacket avpacket) {
             Blob result = queue.isEmpty() ? new Blob() : queue.remove();
 
             AVFrame frame = av_frame_alloc();

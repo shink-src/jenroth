@@ -84,7 +84,7 @@ class CompositeSnapshotsTest {
     void repositorySavegamesRoundTripEntryByEntry() throws IOException {
         for (Path path : savegames()) {
             Blob original = Blob.fromFile(path.toString());
-            Blob written = SaveGame_MM7.deserialize(original).serialize();
+            Blob written = SaveGameMm7.deserialize(original).serialize();
             try (LodReader expected = new LodReader(original, LodOpenFlag.LOD_ALLOW_DUPLICATES);
                  LodReader actual = new LodReader(written)) {
                 List<String> names = new ArrayList<>(expected.ls());
@@ -103,15 +103,15 @@ class CompositeSnapshotsTest {
     @Test
     void savegameContentsMakeSense() throws IOException {
         for (Path path : savegames()) {
-            SaveGame_MM7 save = SaveGame_MM7.deserialize(Blob.fromFile(path.toString()));
+            SaveGameMm7 save = SaveGameMm7.deserialize(Blob.fromFile(path.toString()));
             String location = CommonSnapshots.reconstruct(save.header.locationName).toLowerCase();
             assertTrue(location.endsWith(".odm") || location.endsWith(".blv"), path + " " + location);
-            for (Character_MM7 character : save.party.characters) {
+            for (CharacterMm7 character : save.party.characters) {
                 assertFalse(CommonSnapshots.reconstruct(character.name).isEmpty(), path.toString());
                 assertTrue(character.level > 0 && character.level < 1000, path + " level " + character.level);
             }
 
-            SaveGameLite_MM7 lite = SaveGameLite_MM7.deserialize(Blob.fromFile(path.toString()));
+            SaveGameLiteMm7 lite = SaveGameLiteMm7.deserialize(Blob.fromFile(path.toString()));
             assertArrayEquals(save.header.name, lite.header.name);
             assertArrayEquals(save.thumbnail.toByteArray(), lite.thumbnail.toByteArray());
         }
@@ -122,11 +122,11 @@ class CompositeSnapshotsTest {
         int indoor = 0;
         int outdoor = 0;
         for (Path path : savegames()) {
-            for (Map.Entry<String, Blob> entry : SaveGame_MM7.deserialize(Blob.fromFile(path.toString()))
+            for (Map.Entry<String, Blob> entry : SaveGameMm7.deserialize(Blob.fromFile(path.toString()))
                     .mapDeltas.entrySet()) {
                 Blob delta = LodFormats.decodeMaybeCompressed(entry.getValue());
                 BinaryReader reader = BinaryReader.of(delta);
-                LocationHeader_MM7 header = LocationHeader_MM7.read(reader);
+                LocationHeaderMm7 header = LocationHeaderMm7.read(reader);
 
                 // Deltas of never visited maps come straight from the game data and have no counts in the header.
                 if (header.totalFacesCount == 0 || header.decorationCount == 0)
@@ -135,14 +135,14 @@ class CompositeSnapshotsTest {
                 String message = path + " " + entry.getKey();
                 Blob written;
                 if (entry.getKey().endsWith(".dlv")) {
-                    IndoorLocation_MM7 location = indoorContext(header, delta);
+                    IndoorLocationMm7 location = indoorContext(header, delta);
                     written = BlobSerialization.serialize(
-                            BlobSerialization.deserialize(delta, r -> IndoorDelta_MM7.read(r, location)));
+                            BlobSerialization.deserialize(delta, r -> IndoorDeltaMm7.read(r, location)));
                     indoor++;
                 } else {
-                    OutdoorLocation_MM7 location = outdoorContext(header);
+                    OutdoorLocationMm7 location = outdoorContext(header);
                     written = BlobSerialization.serialize(
-                            BlobSerialization.deserialize(delta, r -> OutdoorDelta_MM7.read(r, location)));
+                            BlobSerialization.deserialize(delta, r -> OutdoorDeltaMm7.read(r, location)));
                     outdoor++;
                 }
                 assertArrayEquals(delta.toByteArray(), written.toByteArray(), message);
@@ -152,32 +152,32 @@ class CompositeSnapshotsTest {
     }
 
     // The level files are game data, so the counts that size a delta are recovered from the delta itself.
-    static IndoorLocation_MM7 indoorContext(LocationHeader_MM7 header, Blob delta) {
-        IndoorLocation_MM7 result = new IndoorLocation_MM7();
+    static IndoorLocationMm7 indoorContext(LocationHeaderMm7 header, Blob delta) {
+        IndoorLocationMm7 result = new IndoorLocationMm7();
         for (int i = 0; i < header.totalFacesCount; i++)
-            result.faces.add(new BLVFace_MM7());
+            result.faces.add(new BLVFaceMm7());
         for (int i = 0; i < header.decorationCount; i++)
-            result.decorations.add(new LevelDecoration_MM7());
+            result.decorations.add(new LevelDecorationMm7());
         result.doorCount = 200;
 
         BinaryReader reader = BinaryReader.of(delta);
-        reader.skip(LocationHeader_MM7.SIZE + 875 + 4L * header.totalFacesCount + 2L * header.decorationCount);
-        reader.vector(Actor_MM7::read);
-        reader.vector(SpriteObject_MM7::read);
-        reader.vector(Chest_MM7::read);
+        reader.skip(LocationHeaderMm7.SIZE + 875 + 4L * header.totalFacesCount + 2L * header.decorationCount);
+        reader.vector(ActorMm7::read);
+        reader.vector(SpriteObjectMm7::read);
+        reader.vector(ChestMm7::read);
         long left = delta.size() - reader.stream().position();
-        result.header.doorsDataSizeBytes = Math.toIntExact(left - result.doorCount * BLVDoor_MM7.SIZE
-                - PersistentVariables_MM7.SIZE - Long.BYTES - MapWeather_MM7.SIZE);
+        result.header.doorsDataSizeBytes = Math.toIntExact(left - result.doorCount * BLVDoorMm7.SIZE
+                - PersistentVariablesMm7.SIZE - Long.BYTES - MapWeatherMm7.SIZE);
         return result;
     }
 
-    static OutdoorLocation_MM7 outdoorContext(LocationHeader_MM7 header) {
-        OutdoorLocation_MM7 result = new OutdoorLocation_MM7();
-        BSPModelData_MM7 model = new BSPModelData_MM7();
+    static OutdoorLocationMm7 outdoorContext(LocationHeaderMm7 header) {
+        OutdoorLocationMm7 result = new OutdoorLocationMm7();
+        BSPModelDataMm7 model = new BSPModelDataMm7();
         model.numFaces = header.totalFacesCount;
         result.models.add(model);
         for (int i = 0; i < header.decorationCount; i++)
-            result.decorations.add(new LevelDecoration_MM7());
+            result.decorations.add(new LevelDecorationMm7());
         return result;
     }
 }

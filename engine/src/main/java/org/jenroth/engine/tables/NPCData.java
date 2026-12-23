@@ -26,7 +26,7 @@ public class NPCData {
     public int hasUsedAbility = 0;
     public int newsTopic = 0;
 
-    public boolean Hired() {
+    public boolean hired() {
         return flags.has(NpcFlag.NPC_HIRED);
     }
 

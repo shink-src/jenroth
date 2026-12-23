@@ -1,6 +1,6 @@
 package org.jenroth.media;
 
-import static org.jenroth.library.logger.Logger.MM_LOG_IN;
+import static org.jenroth.library.logger.Logger.mmLogIn;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -34,7 +34,7 @@ public class FFmpegLogProxy implements AutoCloseable {
         }
     };
 
-    private final Map<Long, StringBuilder> _messageByThreadId = new HashMap<>();
+    private final Map<Long, StringBuilder> messageByThreadId = new HashMap<>();
 
     public FFmpegLogProxy() {
         synchronized (globalFFmpegLogMutex) {
@@ -59,18 +59,18 @@ public class FFmpegLogProxy implements AutoCloseable {
 
     public void log(int level, String text) {
         long threadId = Thread.currentThread().threadId();
-        StringBuilder message = _messageByThreadId.computeIfAbsent(threadId, id -> new StringBuilder());
+        StringBuilder message = messageByThreadId.computeIfAbsent(threadId, id -> new StringBuilder());
 
         message.append(text);
         int end = message.length() - 1;
         if (end >= 0 && message.charAt(end) == '\n') {
             message.setLength(end); // Drop the '\n'.
-            MM_LOG_IN(globalFFmpegLogCategory, FFmpegLogSource.translateFFmpegLogLevel(level), "{}",
+            mmLogIn(globalFFmpegLogCategory, FFmpegLogSource.translateFFmpegLogLevel(level), "{}",
                     message.toString());
             message.setLength(0);
         }
 
         if (message.isEmpty())
-            _messageByThreadId.remove(threadId);
+            messageByThreadId.remove(threadId);
     }
 }

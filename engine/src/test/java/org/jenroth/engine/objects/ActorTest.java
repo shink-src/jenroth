@@ -76,11 +76,11 @@ class ActorTest {
         Party.pParty = new Party();
         try {
             Actor actor = new Actor(0);
-            assertFalse(actor._427102_IsOkToCastSpell(SpellId.SPELL_LIGHT_DISPEL_MAGIC));
+            assertFalse(actor.isOkToCastSpell(SpellId.SPELL_LIGHT_DISPEL_MAGIC));
 
             Party.pParty.pCharacters[3].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_BLESS)
-                    .Apply(Time.fromTicks(100), Mastery.MASTERY_NOVICE, 1, 0, 0);
-            assertTrue(actor._427102_IsOkToCastSpell(SpellId.SPELL_LIGHT_DISPEL_MAGIC));
+                    .apply(Time.fromTicks(100), Mastery.MASTERY_NOVICE, 1, 0, 0);
+            assertTrue(actor.isOkToCastSpell(SpellId.SPELL_LIGHT_DISPEL_MAGIC));
         } finally {
             Party.pParty = savedParty;
         }
@@ -100,7 +100,7 @@ class ActorTest {
         EngineRandom.grng = new SequentialRandomEngine();
         EngineRandom.vrng = new SequentialRandomEngine();
         try {
-            Actor.AI_Pursue3(0, Pid.actor(1), new Duration(), null);
+            Actor.aiPursue3(0, Pid.actor(1), new Duration(), null);
         } finally {
             EngineRandom.grng = savedGrng;
             EngineRandom.vrng = savedVrng;

@@ -11,30 +11,30 @@ class IndexedArrayTest {
     private enum ThousandIndex implements IntEnum {
         A(1000), B(1001), C(1002), D(1003);
 
-        private final int _value;
+        private final int value;
 
         ThousandIndex(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
     }
 
     private enum SparseIndex implements IntEnum {
         AA(-10), XX(0), BB(10);
 
-        private final int _value;
+        private final int value;
 
         SparseIndex(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
     }
 
@@ -57,7 +57,7 @@ class IndexedArrayTest {
     }
 
     @Test
-    void Size() {
+    void size() {
         assertEquals(1, IndexedArray.filled(Segment.of(1, 1), () -> 0).size());
         assertEquals(11, IndexedArray.filled(Segment.of(0, 10), () -> 0).size());
         assertEquals(7, IndexedArray.filled(Segment.of(1, 7), () -> 0).size());
@@ -66,7 +66,7 @@ class IndexedArrayTest {
     }
 
     @Test
-    void NonZeroIndex() {
+    void nonZeroIndex() {
         // Indices are integers, so the values between the enum constants are elements too.
         IndexedArray<Integer, Integer> a = IndexedArray.filled(
                 Segment.of(SparseIndex.AA.value(), SparseIndex.BB.value()), () -> 0);
@@ -81,7 +81,7 @@ class IndexedArrayTest {
     }
 
     @Test
-    void MapInit() {
+    void mapInit() {
         IndexedArray<Index, Integer> a = IndexedArray.<Index, Integer>builder(Segment.of(Index.A, Index.D))
                 .put(Index.A, 0)
                 .put(Index.D, 1)
@@ -96,7 +96,7 @@ class IndexedArrayTest {
     }
 
     @Test
-    void Indices() {
+    void indices() {
         IndexedArray<HundredIndex, Integer> a = IndexedArray.filled(
                 Segment.of(HundredIndex.B, HundredIndex.D), () -> 0);
         List<HundredIndex> indices = List.of(HundredIndex.B, HundredIndex.C, HundredIndex.D);
@@ -107,7 +107,7 @@ class IndexedArrayTest {
     }
 
     @Test
-    void BuilderErrors() {
+    void builderErrors() {
         IndexedArray.Builder<Index, Integer> builder = IndexedArray.builder(Segment.of(Index.A, Index.B));
         builder.put(Index.A, 0);
         assertThrows(OeException.class, () -> builder.put(Index.A, 1));
@@ -116,7 +116,7 @@ class IndexedArrayTest {
     }
 
     @Test
-    void GenerateAndAccessors() {
+    void generateAndAccessors() {
         IndexedArray<Integer, Integer> a = IndexedArray.generate(Segment.of(3, 5), i -> i * 10);
         assertEquals(List.of(30, 40, 50), a.values());
         assertEquals(30, a.front());

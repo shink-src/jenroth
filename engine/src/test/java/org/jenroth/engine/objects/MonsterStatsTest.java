@@ -29,9 +29,9 @@ class MonsterStatsTest {
 
     @Test
     void baseMonsterIdIsFirstOfItsTier() {
-        assertEquals(MonsterId.MONSTER_ANGEL_A, MonsterStats.GetBaseMonsterId(MonsterId.MONSTER_ANGEL_A));
-        assertEquals(MonsterId.MONSTER_ANGEL_A, MonsterStats.GetBaseMonsterId(MonsterId.MONSTER_ANGEL_C));
-        assertEquals(MonsterId.MONSTER_INVALID, MonsterStats.GetBaseMonsterId(MonsterId.MONSTER_INVALID));
+        assertEquals(MonsterId.MONSTER_ANGEL_A, MonsterStats.getBaseMonsterId(MonsterId.MONSTER_ANGEL_A));
+        assertEquals(MonsterId.MONSTER_ANGEL_A, MonsterStats.getBaseMonsterId(MonsterId.MONSTER_ANGEL_C));
+        assertEquals(MonsterId.MONSTER_INVALID, MonsterStats.getBaseMonsterId(MonsterId.MONSTER_INVALID));
     }
 
     @Test
@@ -114,7 +114,7 @@ class MonsterStatsTest {
     void initializePlacementsReadsNamesByRowNumber() {
         MonsterStats stats = new MonsterStats();
 
-        stats.InitializePlacements(Blob.fromString("#\tName\r\n1\tFoo\r\n\r\n2\t\"Bar, the Bold\"\r\n"));
+        stats.initializePlacements(Blob.fromString("#\tName\r\n1\tFoo\r\n\r\n2\t\"Bar, the Bold\"\r\n"));
 
         assertEquals("Foo", stats.uniqueNames[1]);
         assertEquals("Bar, the Bold", stats.uniqueNames[2]);
@@ -123,7 +123,7 @@ class MonsterStatsTest {
 
     private static MonsterStats load(String... rows) {
         MonsterStats stats = new MonsterStats();
-        stats.Initialize(Blob.fromString("h\r\nh\r\nh\r\nh\r\n" + String.join("\r\n", rows) + "\r\n"));
+        stats.initialize(Blob.fromString("h\r\nh\r\nh\r\nh\r\n" + String.join("\r\n", rows) + "\r\n"));
         return stats;
     }
 

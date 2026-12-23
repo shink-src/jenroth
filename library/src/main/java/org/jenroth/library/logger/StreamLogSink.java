@@ -6,8 +6,8 @@ import org.jenroth.utility.streams.OutputStream;
  * Log sink that writes into an {@link OutputStream}, in the default {@code spdlog} line format.
  */
 public class StreamLogSink implements LogSink {
-    private final OutputStream _stream;
-    private final boolean _ownsStream;
+    private final OutputStream stream;
+    private final boolean ownsStream;
 
     /**
      * @param stream                        Stream to write into, which the caller keeps ownership of.
@@ -18,8 +18,8 @@ public class StreamLogSink implements LogSink {
 
     protected StreamLogSink(OutputStream stream, boolean ownsStream) {
         assert stream != null;
-        _stream = stream;
-        _ownsStream = ownsStream;
+        this.stream = stream;
+        this.ownsStream = ownsStream;
     }
 
     /**
@@ -32,13 +32,13 @@ public class StreamLogSink implements LogSink {
 
     @Override
     public void write(LogCategory category, LogLevel level, String message) {
-        _stream.write(LogLineFormatter.format(category, level, message, false));
-        _stream.flush();
+        stream.write(LogLineFormatter.format(category, level, message, false));
+        stream.flush();
     }
 
     @Override
     public void close() {
-        if (_ownsStream)
-            _stream.close();
+        if (ownsStream)
+            stream.close();
     }
 }

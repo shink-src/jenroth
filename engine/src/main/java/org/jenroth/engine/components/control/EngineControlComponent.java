@@ -28,20 +28,20 @@ import org.jenroth.library.platform.proxy.ProxyOpenGLContext;
  */
 public class EngineControlComponent implements ProxyOpenGLContext, ProxyEventLoop, PlatformApplicationAware,
                                                AutoCloseable {
-    private final ProxyBase<PlatformOpenGLContext> _openGLContextProxy = new ProxyBase<>();
-    private final ProxyBase<PlatformEventLoop> _eventLoopProxy = new ProxyBase<>();
-    private final Installation _installation = new Installation();
-    private final EngineControlState _unsafeState = new EngineControlState();
-    private final EngineControlStateHandle _state =
-            new EngineControlStateHandle(EngineControlSide.SIDE_GAME, _unsafeState);
-    private final PlatformEventHandler _emptyHandler = new PlatformEventHandler();
-    private final Thread _controlThread;
+    private final ProxyBase<PlatformOpenGLContext> openGLContextProxy = new ProxyBase<>();
+    private final ProxyBase<PlatformEventLoop> eventLoopProxy = new ProxyBase<>();
+    private final Installation installation = new Installation();
+    private final EngineControlState unsafeState = new EngineControlState();
+    private final EngineControlStateHandle state =
+            new EngineControlStateHandle(EngineControlSide.SIDE_GAME, unsafeState);
+    private final PlatformEventHandler emptyHandler = new PlatformEventHandler();
+    private final Thread controlThread;
 
     public EngineControlComponent() {
-        _controlThread = Thread.ofPlatform()
+        controlThread = Thread.ofPlatform()
                 .name("EngineControl")
                 .daemon()
-                .start(() -> controlThread(_unsafeState));
+                .start(() -> controlThread(unsafeState));
     }
 
     /**
@@ -58,59 +58,59 @@ public class EngineControlComponent implements ProxyOpenGLContext, ProxyEventLoo
      * @param routine                       Control routine to schedule.
      */
     public void runControlRoutine(Consumer<EngineController> routine) {
-        assert Thread.currentThread() != _controlThread;
+        assert Thread.currentThread() != controlThread;
 
-        _state.get().controlRoutineQueue.add(routine);
+        state.get().controlRoutineQueue.add(routine);
     }
 
     /**
      * @return                              Whether there is a control routine running or queued.
      */
     public boolean hasControlRoutine() {
-        return !_state.get().controlRoutineQueue.isEmpty();
+        return !state.get().controlRoutineQueue.isEmpty();
     }
 
     @Override
     public ProxyBase<PlatformOpenGLContext> openGLContextProxy() {
-        return _openGLContextProxy;
+        return openGLContextProxy;
     }
 
     @Override
     public ProxyBase<PlatformEventLoop> eventLoopProxy() {
-        return _eventLoopProxy;
+        return eventLoopProxy;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     @Override
     public void exec(PlatformEventHandler eventHandler) {
         if (!hasControlRoutine()) {
-            assert _state.get().postedEvents.isEmpty();
+            assert state.get().postedEvents.isEmpty();
             ProxyEventLoop.super.exec(eventHandler);
         } else {
             processSyntheticEvents(eventHandler);
-            ProxyEventLoop.super.exec(_emptyHandler);
+            ProxyEventLoop.super.exec(emptyHandler);
         }
     }
 
     @Override
     public void processMessages(PlatformEventHandler eventHandler) {
         if (!hasControlRoutine()) {
-            assert _state.get().postedEvents.isEmpty();
+            assert state.get().postedEvents.isEmpty();
             ProxyEventLoop.super.processMessages(eventHandler);
         } else {
             processSyntheticEvents(eventHandler);
-            ProxyEventLoop.super.processMessages(_emptyHandler);
+            ProxyEventLoop.super.processMessages(emptyHandler);
         }
     }
 
     @Override
     public void waitForMessages() {
         if (!hasControlRoutine()) {
-            assert _state.get().postedEvents.isEmpty();
+            assert state.get().postedEvents.isEmpty();
             ProxyEventLoop.super.waitForMessages();
         }
         // Otherwise don't hang up in this function while a control routine is running.
@@ -123,12 +123,12 @@ public class EngineControlComponent implements ProxyOpenGLContext, ProxyEventLoo
 
         if (hasControlRoutine()) {
             while (true) {
-                _state.yieldExecution();
+                state.yieldExecution();
 
-                Runnable gameRoutine = _state.get().gameRoutine;
+                Runnable gameRoutine = state.get().gameRoutine;
                 if (gameRoutine == null)
                     break;
-                _state.get().gameRoutine = null;
+                state.get().gameRoutine = null;
                 gameRoutine.run(); // This can throw.
             }
         }
@@ -136,17 +136,17 @@ public class EngineControlComponent implements ProxyOpenGLContext, ProxyEventLoo
 
     @Override
     public void removeNotify() {
-        _state.get().terminating = true;
-        _state.yieldExecution();
+        state.get().terminating = true;
+        state.yieldExecution();
         joinControlThread();
     }
 
     @Override
     public void close() {
         assert application() == null; // Should be uninstalled.
-        assert !_controlThread.isAlive();
+        assert !controlThread.isAlive();
 
-        _state.close();
+        state.close();
     }
 
     private static void controlThread(EngineControlState unsafeState) {
@@ -191,15 +191,15 @@ public class EngineControlComponent implements ProxyOpenGLContext, ProxyEventLoo
     }
 
     private void processSyntheticEvents(PlatformEventHandler eventHandler) {
-        while (!_state.get().postedEvents.isEmpty())
-            eventHandler.event(_state.get().postedEvents.remove());
+        while (!state.get().postedEvents.isEmpty())
+            eventHandler.event(state.get().postedEvents.remove());
     }
 
     private void joinControlThread() {
         boolean interrupted = false;
         while (true) {
             try {
-                _controlThread.join();
+                controlThread.join();
                 break;
             } catch (InterruptedException e) {
                 interrupted = true;

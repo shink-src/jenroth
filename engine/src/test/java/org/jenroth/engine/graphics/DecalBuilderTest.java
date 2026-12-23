@@ -32,12 +32,12 @@ class DecalBuilderTest {
         face.boundingBox = new BBoxf(0, 100, 0, 100, 0, 0);
 
         DecalBuilder builder = new DecalBuilder();
-        builder.Reset(false);
-        builder.AddBloodsplat(new Vec3f(0, 50, 0), colorTable.Red, 20);
-        builder.AddBloodsplat(new Vec3f(500, 500, 0), colorTable.Red, 20);
+        builder.reset(false);
+        builder.addBloodsplat(new Vec3f(0, 50, 0), colorTable.Red, 20);
+        builder.addBloodsplat(new Vec3f(500, 500, 0), colorTable.Red, 20);
 
-        builder.ApplyBloodsplatDecalsToFace(face);
-        builder.BuildAndApplyDecals(31, Flags.none(), FLOOR, 4, squareFloor(), (byte) 0, 0);
+        builder.applyBloodsplatDecalsToFace(face);
+        builder.buildAndApplyDecals(31, Flags.none(), FLOOR, 4, squareFloor(), (byte) 0, 0);
 
         assertEquals(1, builder.DecalsCount);
         Decal decal = builder.Decals[0];
@@ -49,6 +49,6 @@ class DecalBuilderTest {
             assertTrue(current.x() >= -0.01f, () -> "Vertex outside of the face: " + current);
         }
         assertEquals(800, Math.abs(doubleArea) / 2, 1);
-        builder.Reset(false);
+        builder.reset(false);
     }
 }

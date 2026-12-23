@@ -21,15 +21,15 @@ public enum MapStartPoint implements IntEnum {
                 .add(MAP_START_POINT_WEST, "West Start")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     MapStartPoint(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MapStartPoint of(int value) {

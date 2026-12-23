@@ -34,16 +34,16 @@ import picocli.CommandLine.ParseResult;
  * Values are converted through {@link Serialization}, or into {@link OePath} for paths.
  */
 public final class CliApp {
-    private final CliApp _parent;
+    private final CliApp parent;
     String _name;
     final String _description;
     final List<CliOption> _options = new ArrayList<>();
     final List<CliApp> _subcommands = new ArrayList<>();
     final List<CliApp> _optionGroups = new ArrayList<>();
     String _group = "Subcommands";
-    private boolean _fallthrough = false;
+    private boolean fallthrough = false;
     boolean _requireSubcommand = false;
-    private Runnable _callback = null;
+    private Runnable callback = null;
     Function<String, String> _environment = System::getenv; // Of the root command.
 
     public CliApp() {
@@ -52,11 +52,11 @@ public final class CliApp {
 
     public CliApp(String description) {
         this(null, "", description);
-        set_help_flag("-h,--help", "Print this help message and exit");
+        setHelpFlag("-h,--help", "Print this help message and exit");
     }
 
     private CliApp(CliApp parent, String name, String description) {
-        _parent = parent;
+        this.parent = parent;
         _name = name;
         _description = description;
     }
@@ -65,23 +65,23 @@ public final class CliApp {
      * @param name                          Program name to show in the usage line.
      */
     public CliApp name(String name) {
-        assert _parent == null;
+        assert parent == null;
 
         _name = name;
         return this;
     }
 
-    public CliOption add_option(String name, Consumer<? super String> target, String description) {
-        return add_option(name, Function.<String>identity(), target, description);
+    public CliOption addOption(String name, Consumer<? super String> target, String description) {
+        return addOption(name, Function.<String>identity(), target, description);
     }
 
-    public <T> CliOption add_option(String name, Class<T> type, Consumer<? super T> target, String description) {
-        CliOption result = add_option(name, converter(type), target, description);
+    public <T> CliOption addOption(String name, Class<T> type, Consumer<? super T> target, String description) {
+        CliOption result = addOption(name, converter(type), target, description);
         result._typeName = typeName(type);
         return result;
     }
 
-    public <T> CliOption add_option(String name, Function<String, ? extends T> converter, Consumer<? super T> target,
+    public <T> CliOption addOption(String name, Function<String, ? extends T> converter, Consumer<? super T> target,
             String description) {
         return add(new CliOption(name, description, false, false,
                 values -> target.accept(convert(name, values.getLast(), converter))));
@@ -96,7 +96,7 @@ public final class CliApp {
      * @param description                   Help message.
      * @return                              The new option.
      */
-    public <T> CliOption add_option(String name, Class<T> type, Collection<? super T> target, String description) {
+    public <T> CliOption addOption(String name, Class<T> type, Collection<? super T> target, String description) {
         Function<String, T> converter = converter(type);
         CliOption result = add(new CliOption(name, description, false, true, values -> {
             List<T> converted = values.stream().map(value -> CliApp.<T>convert(name, value, converter)).toList();
@@ -107,12 +107,12 @@ public final class CliApp {
         return result;
     }
 
-    public CliOption add_flag(String name, Consumer<Boolean> target, String description) {
+    public CliOption addFlag(String name, Consumer<Boolean> target, String description) {
         return add(new CliOption(name, description, true, false,
                 values -> target.accept(parseFlag(name, values.getLast()))));
     }
 
-    public CliOption add_flag_callback(String name, Runnable callback, String description) {
+    public CliOption addFlagCallback(String name, Runnable callback, String description) {
         return add(new CliOption(name, description, true, false, values -> {
             if (parseFlag(name, values.getLast()))
                 callback.run();
@@ -124,12 +124,12 @@ public final class CliApp {
      * @param description                   Help message.
      * @return                              The new help flag, or {@code null}.
      */
-    public CliOption set_help_flag(String name, String description) {
+    public CliOption setHelpFlag(String name, String description) {
         _options.removeIf(option -> option._isHelp);
         if (name.isEmpty())
             return null;
 
-        CliOption result = add_flag(name, value -> {}, description);
+        CliOption result = addFlag(name, value -> {}, description);
         result._isHelp = true;
         return result;
     }
@@ -139,19 +139,19 @@ public final class CliApp {
      * @param description                   Help message.
      * @return                              The new flag that prints the help of all subcommands, or {@code null}.
      */
-    public CliOption set_help_all_flag(String name, String description) {
+    public CliOption setHelpAllFlag(String name, String description) {
         _options.removeIf(option -> option._isHelpAll);
         if (name.isEmpty())
             return null;
 
-        CliOption result = add_flag(name, value -> {}, description);
+        CliOption result = addFlag(name, value -> {}, description);
         result._isHelpAll = true;
         return result;
     }
 
-    public CliOption set_version_flag(String name, String version) {
+    public CliOption setVersionFlag(String name, String version) {
         _options.removeIf(option -> option._version != null);
-        CliOption result = add_flag(name, value -> {}, "Display program version information and exit");
+        CliOption result = addFlag(name, value -> {}, "Display program version information and exit");
         result._version = version;
         return result;
     }
@@ -167,8 +167,8 @@ public final class CliApp {
      * @param required                      Whether a config file must be read.
      * @return                              The new option, or {@code null}.
      */
-    public CliOption set_config(String name, String defaultFilename, String description, boolean required) {
-        assert _parent == null;
+    public CliOption setConfig(String name, String defaultFilename, String description, boolean required) {
+        assert parent == null;
 
         _options.removeIf(option -> option._isConfig);
         if (name.isEmpty())
@@ -183,22 +183,22 @@ public final class CliApp {
     /**
      * @return                              The new subcommand, with the same help flags as this command.
      */
-    public CliApp add_subcommand(String name, String description) {
+    public CliApp addSubcommand(String name, String description) {
         assert !name.isEmpty() && findSubcommand(name) == null;
 
         CliApp result = new CliApp(this, name, description);
         for (CliOption option : _options) {
             if (option._isHelp)
-                result.set_help_flag(String.join(",", option._names), option._description);
+                result.setHelpFlag(String.join(",", option._names), option._description);
             if (option._isHelpAll)
-                result.set_help_all_flag(String.join(",", option._names), option._description);
+                result.setHelpAllFlag(String.join(",", option._names), option._description);
         }
         _subcommands.add(result);
         return result;
     }
 
-    public <E> CliApp add_subcommand(String name, String description, Consumer<? super E> target, E targetValue) {
-        return add_subcommand(name, description).callback(() -> target.accept(targetValue));
+    public <E> CliApp addSubcommand(String name, String description, Consumer<? super E> target, E targetValue) {
+        return addSubcommand(name, description).callback(() -> target.accept(targetValue));
     }
 
     /**
@@ -207,7 +207,7 @@ public final class CliApp {
      * @return                              Group whose options belong to this command, but are listed in their own
      *                                      section of the help message.
      */
-    public CliApp add_option_group(String name, String description) {
+    public CliApp addOptionGroup(String name, String description) {
         CliApp result = new CliApp(this, "", description);
         result._group = name;
         _optionGroups.add(result);
@@ -227,16 +227,16 @@ public final class CliApp {
      * Lets options of the parent commands be given after the name of this subcommand.
      */
     public CliApp fallthrough() {
-        _fallthrough = true;
+        fallthrough = true;
         return this;
     }
 
     public CliApp callback(Runnable callback) {
-        _callback = callback;
+        this.callback = callback;
         return this;
     }
 
-    public CliApp require_subcommand() {
+    public CliApp requireSubcommand() {
         _requireSubcommand = true;
         return this;
     }
@@ -254,7 +254,7 @@ public final class CliApp {
      * @throws OeException                  If the command line or the config file is invalid.
      */
     public boolean parse(String[] args) {
-        assert _parent == null;
+        assert parent == null;
 
         Map<ArgSpec, CliOption> bindings = new IdentityHashMap<>();
         Map<CommandSpec, CliApp> apps = new IdentityHashMap<>();
@@ -317,7 +317,7 @@ public final class CliApp {
         CliApp app = this;
         String name = _name;
         for (CliApp used : usedApps) {
-            if (used._parent == app) {
+            if (used.parent == app) {
                 app = used;
                 name = name.isEmpty() ? used._name : name + " " + used._name;
             }
@@ -326,7 +326,7 @@ public final class CliApp {
     }
 
     private CliOption add(CliOption option) {
-        CliApp owner = _name.isEmpty() && _parent != null ? _parent : this; // An option group adds to its parent.
+        CliApp owner = _name.isEmpty() && parent != null ? parent : this; // An option group adds to its parent.
         assert owner.allOptions().stream().noneMatch(other -> other._names.stream().anyMatch(option._names::contains));
         _options.add(option);
         return option;
@@ -375,7 +375,7 @@ public final class CliApp {
         List<CliOption> passedDown = options.stream().filter(option -> !option.isPositional()).toList();
         for (CliApp subcommand : _subcommands)
             spec.addSubcommand(subcommand._name,
-                    subcommand.buildSpec(subcommand._fallthrough ? passedDown : List.of(), bindings, apps));
+                    subcommand.buildSpec(subcommand.fallthrough ? passedDown : List.of(), bindings, apps));
         if (!_subcommands.isEmpty())
             spec.subcommandsRepeatable(true);
 
@@ -410,7 +410,7 @@ public final class CliApp {
 
     // Resolves "sub.option" against this command and the commands it falls through to.
     private DottedArgument findDotted(String name) {
-        for (CliApp app = this; app != null; app = app._fallthrough ? app._parent : null) {
+        for (CliApp app = this; app != null; app = app.fallthrough ? app.parent : null) {
             if (app.findOption("--" + name) != null)
                 return null;
             DottedArgument result = app.findDottedInSubcommands(name);
@@ -438,7 +438,7 @@ public final class CliApp {
     }
 
     private CliApp findVisibleSubcommand(String name) {
-        for (CliApp app = this; app != null; app = app._parent)
+        for (CliApp app = this; app != null; app = app.parent)
             if (app.findSubcommand(name) != null)
                 return app.findSubcommand(name);
         return null;
@@ -617,11 +617,11 @@ public final class CliApp {
 
     private void runCallbacks(Set<CliApp> usedApps, boolean hasArguments) {
         for (CliApp used : usedApps)
-            if (used._parent == this)
+            if (used.parent == this)
                 used.runCallbacks(usedApps, hasArguments);
 
-        if (_callback != null && (_parent != null || hasArguments))
-            _callback.run();
+        if (callback != null && (parent != null || hasArguments))
+            callback.run();
     }
 
     private static String typeName(Class<?> type) {

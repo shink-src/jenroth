@@ -20,15 +20,15 @@ public enum RendererType implements IntEnum {
                 .add(RENDERER_VULKAN, "Vulkan")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     RendererType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static RendererType of(int value) {

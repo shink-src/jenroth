@@ -8,7 +8,7 @@ import org.jenroth.library.binary.BinaryWriter;
  *
  * <p>For a palette-only image, all the fields after the name are zeros, except {@code paletteId} in MM8's pal857.
  */
-public abstract sealed class LodImageHeader extends LodPayloadHeader permits LodImageHeader_MM6, LodImageHeader_MM8 {
+public abstract sealed class LodImageHeader extends LodPayloadHeader permits LodImageHeaderMm6, LodImageHeaderMm8 {
     public byte[] name;
 
     public long size; // Width * height, size of the first mipmap. Smaller bitmaps may follow, down to 16x16.

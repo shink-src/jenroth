@@ -5,19 +5,19 @@ package org.jenroth.engine.components.control;
  * accessible to the thread that holds the handle. Closing the handle passes execution to the other side for good.
  */
 public final class EngineControlStateHandle implements AutoCloseable {
-    private final EngineControlSide _side;
-    private final EngineControlState _state;
+    private final EngineControlSide side;
+    private final EngineControlState state;
 
     public EngineControlStateHandle(EngineControlSide side, EngineControlState state) {
         assert state != null;
-        _side = side;
-        _state = state;
-        _state.mutex.lock();
+        this.side = side;
+        this.state = state;
+        this.state.mutex.lock();
     }
 
     public EngineControlState get() {
-        assert _state.mutex.isHeldByCurrentThread();
-        return _state;
+        assert state.mutex.isHeldByCurrentThread();
+        return state;
     }
 
     /**
@@ -30,22 +30,22 @@ public final class EngineControlStateHandle implements AutoCloseable {
     @Override
     public void close() {
         yieldExecutionInternal(false);
-        _state.mutex.unlock();
+        state.mutex.unlock();
     }
 
     private void yieldExecutionInternal(boolean wait) {
-        assert _state.mutex.isHeldByCurrentThread();
+        assert state.mutex.isHeldByCurrentThread();
 
-        _state.currentSide = otherSide();
-        _state.wakeEvents.get(otherSide()).signalAll();
+        state.currentSide = otherSide();
+        state.wakeEvents.get(otherSide()).signalAll();
 
         if (wait) {
-            while (_state.currentSide != _side)
-                _state.wakeEvents.get(_side).awaitUninterruptibly();
+            while (state.currentSide != side)
+                state.wakeEvents.get(side).awaitUninterruptibly();
         }
     }
 
     private EngineControlSide otherSide() {
-        return _side == EngineControlSide.SIDE_GAME ? EngineControlSide.SIDE_CONTROL : EngineControlSide.SIDE_GAME;
+        return side == EngineControlSide.SIDE_GAME ? EngineControlSide.SIDE_CONTROL : EngineControlSide.SIDE_GAME;
     }
 }

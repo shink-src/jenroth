@@ -56,11 +56,11 @@ class OpenGLRendererTest {
 
     // Turns the modal message box for shader compilation failures into a test failure.
     private static final class FailingMessageBox implements ProxyPlatform {
-        private final ProxyBase<Platform> _proxy = new ProxyBase<>();
+        private final ProxyBase<Platform> proxy = new ProxyBase<>();
 
         @Override
         public ProxyBase<Platform> platformProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
@@ -98,7 +98,7 @@ class OpenGLRendererTest {
 
         renderer = new OpenGLRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()), new Vis());
         Renderer.render = renderer;
-        renderer.Initialize(); // Compiles all shaders.
+        renderer.initialize(); // Compiles all shaders.
     }
 
     @AfterAll
@@ -120,25 +120,25 @@ class OpenGLRendererTest {
 
     @BeforeEach
     void beginFrame() {
-        renderer.BeginScene2D();
-        renderer.ResetUIClipRect();
-        renderer.ClearTarget();
+        renderer.beginScene2D();
+        renderer.resetUIClipRect();
+        renderer.clearTarget();
     }
 
     @Test
     void shadersReload() {
-        assertTrue(renderer.ReloadShaders());
+        assertTrue(renderer.reloadShaders());
     }
 
     @Test
     void drawsQuadsTopDown() {
-        GraphicsImage image = GraphicsImage.Create(RgbaImage.solid(RED, 4, 4));
+        GraphicsImage image = GraphicsImage.create(RgbaImage.solid(RED, 4, 4));
 
-        renderer.DrawQuad2D(image, new Recti(0, 0, 4, 4), new Recti(10, 20, 30, 40));
-        renderer.DrawTwodVerts();
+        renderer.drawQuad2D(image, new Recti(0, 0, 4, 4), new Recti(10, 20, 30, 40));
+        renderer.drawTwodVerts();
 
-        RgbaImage screen = renderer.MakeFullScreenshot();
-        assertEquals(renderer.GetRenderDimensions(), screen.size());
+        RgbaImage screen = renderer.makeFullScreenshot();
+        assertEquals(renderer.getRenderDimensions(), screen.size());
         assertEquals(RED, screen.get(10, 20));
         assertEquals(RED, screen.get(39, 59));
         assertEquals(CLEAR, screen.get(9, 20));
@@ -151,14 +151,14 @@ class OpenGLRendererTest {
 
     @Test
     void clipRectLimitsDrawing() {
-        GraphicsImage image = GraphicsImage.Create(RgbaImage.solid(BLUE, 4, 4));
+        GraphicsImage image = GraphicsImage.create(RgbaImage.solid(BLUE, 4, 4));
 
-        renderer.SetUIClipRect(new Recti(100, 100, 10, 10));
-        renderer.DrawQuad2D(image, new Vec2i(98, 98));
-        renderer.FillRect(new Recti(105, 105, 100, 100), GREEN);
-        renderer.DrawTwodVerts();
+        renderer.setUIClipRect(new Recti(100, 100, 10, 10));
+        renderer.drawQuad2D(image, new Vec2i(98, 98));
+        renderer.fillRect(new Recti(105, 105, 100, 100), GREEN);
+        renderer.drawTwodVerts();
 
-        RgbaImage screen = renderer.MakeFullScreenshot();
+        RgbaImage screen = renderer.makeFullScreenshot();
         assertEquals(CLEAR, screen.get(99, 99));
         assertEquals(BLUE, screen.get(100, 100));
         assertEquals(GREEN, screen.get(109, 109));
@@ -169,13 +169,13 @@ class OpenGLRendererTest {
 
     @Test
     void drawImageLooksUpPaletteByRedChannel() {
-        GraphicsImage image = GraphicsImage.Create(RgbaImage.solid(new Color(2, 0, 0), 4, 4));
+        GraphicsImage image = GraphicsImage.create(RgbaImage.solid(new Color(2, 0, 0), 4, 4));
 
-        renderer.DrawImage(image, new Recti(10, 20, 4, 4), 1);
-        renderer.DrawImage(image, new Recti(30, 20, 4, 4));
-        renderer.DrawTwodVerts();
+        renderer.drawImage(image, new Recti(10, 20, 4, 4), 1);
+        renderer.drawImage(image, new Recti(30, 20, 4, 4));
+        renderer.drawTwodVerts();
 
-        RgbaImage screen = renderer.MakeFullScreenshot();
+        RgbaImage screen = renderer.makeFullScreenshot();
         assertEquals(GREEN, screen.get(11, 21));
         assertEquals(new Color(2, 0, 0), screen.get(31, 21));
 
@@ -184,24 +184,24 @@ class OpenGLRendererTest {
 
     @Test
     void drawsTextWithPerChannelColors() {
-        GraphicsImage font = GraphicsImage.Create(RgbaImage.solid(new Color(0, 255, 0, 0), 4, 4));
+        GraphicsImage font = GraphicsImage.create(RgbaImage.solid(new Color(0, 255, 0, 0), 4, 4));
 
-        renderer.BeginTextNew(font);
-        renderer.DrawTextNew(new Recti(0, 0, 4, 4), new Recti(10, 20, 4, 4), new TextColors(RED, new Color(10, 20, 30)));
-        renderer.EndTextNew();
+        renderer.beginTextNew(font);
+        renderer.drawTextNew(new Recti(0, 0, 4, 4), new Recti(10, 20, 4, 4), new TextColors(RED, new Color(10, 20, 30)));
+        renderer.endTextNew();
 
-        assertEquals(new Color(10, 20, 30), renderer.MakeFullScreenshot().get(11, 21));
+        assertEquals(new Color(10, 20, 30), renderer.makeFullScreenshot().get(11, 21));
 
         font.close();
     }
 
     @Test
     void drawsLines() {
-        renderer.BeginLines2D();
-        renderer.RasterLine2D(new Vec2i(10, 50), new Vec2i(100, 50), GREEN);
-        renderer.EndLines2D();
+        renderer.beginLines2D();
+        renderer.rasterLine2D(new Vec2i(10, 50), new Vec2i(100, 50), GREEN);
+        renderer.endLines2D();
 
-        RgbaImage screen = renderer.MakeFullScreenshot();
+        RgbaImage screen = renderer.makeFullScreenshot();
         int greenRows = 0;
         for (int y = 45; y < 55; y++)
             if (screen.get(50, y).equals(GREEN))
@@ -211,23 +211,23 @@ class OpenGLRendererTest {
 
     @Test
     void screenFadeCoversViewport() {
-        renderer.ScreenFade(RED, 1.0f);
-        renderer.DrawTwodVerts();
+        renderer.screenFade(RED, 1.0f);
+        renderer.drawTwodVerts();
 
-        RgbaImage screen = renderer.MakeFullScreenshot();
+        RgbaImage screen = renderer.makeFullScreenshot();
         assertEquals(RED, screen.get(pViewport.x(), pViewport.y()));
         assertEquals(CLEAR, screen.get(pViewport.x() + pViewport.w(), pViewport.y()));
     }
 
     @Test
     void presentKeepsTheRenderTarget() {
-        assumeTrue(!renderer.GetRenderDimensions().equals(renderer.GetPresentDimensions()),
+        assumeTrue(!renderer.getRenderDimensions().equals(renderer.getPresentDimensions()),
                 "The window has the render resolution");
-        renderer.FillRect(new Recti(new Vec2i(), renderer.GetRenderDimensions()), GREEN);
+        renderer.fillRect(new Recti(new Vec2i(), renderer.getRenderDimensions()), GREEN);
 
-        renderer.Present(); // Scales the render target into the window.
+        renderer.present(); // Scales the render target into the window.
 
-        assertEquals(GREEN, renderer.MakeFullScreenshot().get(100, 100));
+        assertEquals(GREEN, renderer.makeFullScreenshot().get(100, 100));
     }
 
     private static boolean hasOpenGL() {

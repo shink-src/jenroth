@@ -18,15 +18,15 @@ public enum MenuType implements IntEnum {
     MENU_MMT_MAIN_MENU(12),
     MENU_NONE(-1);
 
-    private final int _value;
+    private final int value;
 
     MenuType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MenuType of(int value) {

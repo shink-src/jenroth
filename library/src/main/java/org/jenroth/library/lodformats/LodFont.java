@@ -16,15 +16,15 @@ public final class LodFont {
     public static final int MIN_GLYPH_SPACING = -63;
     public static final int MAX_GLYPH_SPACING = 63;
 
-    private final LodFontHeader _header;
-    private final LodFontAtlas _atlas;
-    private final Blob _pixels;
+    private final LodFontHeader header;
+    private final LodFontAtlas atlas;
+    private final Blob pixels;
 
     /** A font without glyphs. */
     public LodFont() {
-        _header = new LodFontHeader();
-        _atlas = new LodFontAtlas();
-        _pixels = new Blob();
+        header = new LodFontHeader();
+        atlas = new LodFontAtlas();
+        pixels = new Blob();
     }
 
     /**
@@ -36,19 +36,19 @@ public final class LodFont {
      * @param pixels                        Glyph pixel data.
      */
     public LodFont(LodFontHeader header, LodFontAtlas atlas, Blob pixels) {
-        _header = header;
-        _atlas = atlas.copy();
-        _pixels = pixels;
-        assert isValid(_header, _atlas, _pixels);
+        this.header = header;
+        this.atlas = atlas.copy();
+        this.pixels = pixels;
+        assert isValid(this.header, this.atlas, this.pixels);
     }
 
     public int height() {
-        return _header.fontHeight();
+        return header.fontHeight();
     }
 
     public boolean supports(int c) {
         int index = c & 0xFF;
-        return index >= _header.firstChar() && index <= _header.lastChar();
+        return index >= header.firstChar() && index <= header.lastChar();
     }
 
     /**
@@ -57,7 +57,7 @@ public final class LodFont {
      *                                      are not supported.
      */
     public LodFontMetrics metrics(int c) {
-        return _atlas.metrics[c & 0xFF];
+        return atlas.metrics[c & 0xFF];
     }
 
     /**
@@ -67,9 +67,9 @@ public final class LodFont {
      *                                      are not supported.
      */
     public GrayscaleImage image(int c) {
-        int width = _atlas.metrics[c & 0xFF].width();
-        byte[] pixels = _pixels.subBlob(_atlas.offsets[c & 0xFF], (long) width * _header.fontHeight()).toByteArray();
-        return GrayscaleImage.copy(pixels, width, _header.fontHeight());
+        int width = atlas.metrics[c & 0xFF].width();
+        byte[] pixels = this.pixels.subBlob(atlas.offsets[c & 0xFF], (long) width * header.fontHeight()).toByteArray();
+        return GrayscaleImage.copy(pixels, width, header.fontHeight());
     }
 
     /**
@@ -85,26 +85,26 @@ public final class LodFont {
     }
 
     LodFontHeader header() {
-        return _header;
+        return header;
     }
 
     LodFontAtlas atlas() {
-        return _atlas;
+        return atlas;
     }
 
     Blob pixels() {
-        return _pixels;
+        return pixels;
     }
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof LodFont font && _header.equals(font._header) && _atlas.equals(font._atlas)
-                && _pixels.asByteBuffer().equals(font._pixels.asByteBuffer());
+        return other instanceof LodFont font && header.equals(font.header) && atlas.equals(font.atlas)
+                && pixels.asByteBuffer().equals(font.pixels.asByteBuffer());
     }
 
     @Override
     public int hashCode() {
-        return (_header.hashCode() * 31 + _atlas.hashCode()) * 31 + _pixels.asByteBuffer().hashCode();
+        return (header.hashCode() * 31 + atlas.hashCode()) * 31 + pixels.asByteBuffer().hashCode();
     }
 
     /**

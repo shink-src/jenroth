@@ -14,12 +14,12 @@ public final class TrigTableLookup {
 
     public static final TrigTableLookup TrigLUT = new TrigTableLookup();
 
-    private final float[] _cosTable = new float[uIntegerHalfPi + 1];
+    private final float[] cosTable = new float[uIntegerHalfPi + 1];
 
     //----- (0x00452969)
     private TrigTableLookup() {
         for (int i = 0; i <= uIntegerHalfPi; i++)
-            _cosTable[i] = (float) StrictMath.cos(i * Math.PI / uIntegerPi);
+            cosTable[i] = (float) StrictMath.cos(i * Math.PI / uIntegerPi);
     }
 
     //----- (0x00402CAE)
@@ -29,9 +29,9 @@ public final class TrigTableLookup {
         if (angle > uIntegerPi)
             angle = uIntegerDoublePi - angle;
         if (angle >= uIntegerHalfPi) {
-            return -_cosTable[uIntegerPi - angle];
+            return -cosTable[uIntegerPi - angle];
         } else {
-            return _cosTable[angle];
+            return cosTable[angle];
         }
     }
 

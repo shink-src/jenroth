@@ -1,6 +1,6 @@
 package org.jenroth.scripting;
 
-import static org.jenroth.engine.Mm7_data.skillMaxMasteryPerClass;
+import static org.jenroth.engine.Mm7Data.skillMaxMasteryPerClass;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.objects.CharacterClass.*;
 import static org.jenroth.engine.objects.CharacterEnumFunctions.allConditions;
@@ -12,7 +12,7 @@ import static org.jenroth.engine.objects.Mastery.*;
 import static org.jenroth.engine.objects.Skill.*;
 import static org.jenroth.engine.random.EngineRandom.grng;
 import static org.jenroth.engine.tables.ItemTable.pItemTable;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.scripting.LuaHelpers.checkBoolean;
 import static org.jenroth.scripting.LuaHelpers.checkInteger;
 import static org.jenroth.scripting.LuaHelpers.checkTable;
@@ -58,7 +58,7 @@ public final class GameBindings implements IBindings {
     private void registerMiscBindings(Lua lua) {
         lua.newTable();
         setFunction(lua, "goToScreen", state -> {
-            GUIWindow.SetCurrentMenuID(MenuType.of((int) checkInteger(state, 1)));
+            GUIWindow.setCurrentMenuID(MenuType.of((int) checkInteger(state, 1)));
             return 0;
         });
         setFunction(lua, "canClassLearn", state -> {
@@ -73,19 +73,19 @@ public final class GameBindings implements IBindings {
     private void registerPartyBindings(Lua lua) {
         lua.newTable();
         setFunction(lua, "getGold", state -> {
-            state.push(pParty.GetGold());
+            state.push(pParty.getGold());
             return 1;
         });
         setFunction(lua, "setGold", state -> {
-            pParty.SetGold((int) checkInteger(state, 1));
+            pParty.setGold((int) checkInteger(state, 1));
             return 0;
         });
         setFunction(lua, "getFood", state -> {
-            state.push(pParty.GetFood());
+            state.push(pParty.getFood());
             return 1;
         });
         setFunction(lua, "setFood", state -> {
-            pParty.SetFood((int) checkInteger(state, 1));
+            pParty.setFood((int) checkInteger(state, 1));
             return 0;
         });
         setFunction(lua, "getAlignment", state -> {
@@ -94,11 +94,11 @@ public final class GameBindings implements IBindings {
         });
         setFunction(lua, "setAlignment", state -> {
             pParty.alignment = PartyAlignment.of((int) checkInteger(state, 1));
-            GUIWindow.SetUserInterface(pParty.alignment);
+            GUIWindow.setUserInterface(pParty.alignment);
             return 0;
         });
         setFunction(lua, "givePartyXp", state -> {
-            pParty.GivePartyExp((int) checkInteger(state, 1));
+            pParty.givePartyExp((int) checkInteger(state, 1));
             return 0;
         });
         setFunction(lua, "getPartySize", state -> {
@@ -151,13 +151,13 @@ public final class GameBindings implements IBindings {
         });
         setFunction(lua, "playAllCharactersAwardSound", state -> {
             for (OeCharacter character : pParty.pCharacters)
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             return 0;
         });
         setFunction(lua, "playCharacterAwardSound", state -> {
             OeCharacter character = checkCharacter(state, 1);
             if (character != null)
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             return 0;
         });
         setFunction(lua, "clearCondition", state -> {
@@ -372,7 +372,7 @@ public final class GameBindings implements IBindings {
         if (characterIndex >= 0 && characterIndex < pParty.pCharacters.length)
             return pParty.pCharacters[(int) characterIndex];
 
-        MM_WARNING("Invalid character index. Asked for: {} but the party size is: {}", characterIndex,
+        mmWarning("Invalid character index. Asked for: {} but the party size is: {}", characterIndex,
                 pParty.pCharacters.length);
         return null;
     }
@@ -417,7 +417,7 @@ public final class GameBindings implements IBindings {
             case "condition" -> {
                 Condition condition = Condition.of((int) checkInteger(lua, value));
                 if (condition != CONDITION_ZOMBIE || character.classType != CLASS_LICH)
-                    character.SetCondition(condition, 0);
+                    character.setCondition(condition, 0);
             }
             case "skill" -> setCharacterSkill(lua, character, value);
             default -> throw new OeException("Invalid key for set_character_info. Used key: {}", key);
@@ -447,10 +447,10 @@ public final class GameBindings implements IBindings {
         result.add("name", (lua, character) -> lua.push(character.name));
         result.add("xp", (lua, character) -> lua.push(character.experience));
         result.add("sp", (lua, character) -> lua.push(character.uSkillPoints));
-        result.add("mana", (lua, character) -> lua.push(character.GetMana()));
-        result.add("maxMana", (lua, character) -> lua.push(character.GetMaxMana()));
-        result.add("hp", (lua, character) -> lua.push(character.GetHealth()));
-        result.add("maxHp", (lua, character) -> lua.push(character.GetMaxHealth()));
+        result.add("mana", (lua, character) -> lua.push(character.getMana()));
+        result.add("maxMana", (lua, character) -> lua.push(character.getMaxMana()));
+        result.add("hp", (lua, character) -> lua.push(character.getHealth()));
+        result.add("maxHp", (lua, character) -> lua.push(character.getMaxHealth()));
         result.add("condition", GameBindings::pushConditionTable);
         result.add("skills", GameBindings::pushSkillsTable);
         result.add("class", (lua, character) -> lua.push(character.classType.value()));
@@ -470,7 +470,7 @@ public final class GameBindings implements IBindings {
     private static void pushSkillsTable(Lua lua, OeCharacter character) {
         lua.newTable();
         for (Skill skill : character.pActiveSkills.indices()) {
-            if (character.HasSkill(skill)) {
+            if (character.hasSkill(skill)) {
                 CombinedSkillValue value = character.getActualSkillValue(skill);
                 lua.newTable();
                 setInteger(lua, "level", value.level());

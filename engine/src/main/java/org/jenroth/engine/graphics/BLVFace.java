@@ -103,14 +103,14 @@ public class BLVFace {
         return new TextureUV(u, v);
     }
 
-    public void SetTexture(String filename) {
-        if (IsAnimated()) {
+    public void setTexture(String filename) {
+        if (isAnimated()) {
             animationId = pTextureFrameTable.animationId(filename);
             if (animationId != -1)
                 return;
 
             // Failed to find animated texture so disable
-            ToggleIsAnimated();
+            toggleIsAnimated();
         }
 
         texture = assets.getBitmap(filename);
@@ -119,18 +119,18 @@ public class BLVFace {
     }
 
     //----- (004AE5BA) --------------------------------------------------------
-    public GraphicsImage GetTexture() {
-        if (IsAnimated())
+    public GraphicsImage getTexture() {
+        if (isAnimated())
             return pTextureFrameTable.animationFrame(animationId, animTimer.time());
         return texture;
     }
 
-    public boolean Invisible() {
+    public boolean invisible() {
         return attributes.has(FACE_IsInvisible);
     }
 
-    public boolean Visible() {
-        return !Invisible();
+    public boolean visible() {
+        return !invisible();
     }
 
     public boolean isPortal() {
@@ -141,32 +141,32 @@ public class BLVFace {
         return attributes.has(FACE_IsFluid);
     }
 
-    public boolean Indoor_sky() {
+    public boolean indoorSky() {
         return attributes.has(FACE_INDOOR_SKY);
     }
 
-    public boolean Clickable() {
+    public boolean clickable() {
         return attributes.has(FACE_CLICKABLE);
     }
 
-    public boolean Pressure_Plate() {
+    public boolean pressurePlate() {
         return attributes.has(FACE_PRESSURE_PLATE);
     }
 
-    public boolean Ethereal() {
+    public boolean ethereal() {
         return attributes.has(FACE_ETHEREAL);
     }
 
-    public boolean IsAnimated() {
+    public boolean isAnimated() {
         return attributes.has(FACE_ANIMATED);
     }
 
-    public void ToggleIsAnimated() {
+    public void toggleIsAnimated() {
         attributes = attributes.with(FACE_ANIMATED, !attributes.has(FACE_ANIMATED));
     }
 
-    public void Flatten(FlatFace points, int model_idx) {
-        Flatten(points, model_idx, Flags.none());
+    public void flatten(FlatFace points, int model_idx) {
+        flatten(points, model_idx, Flags.none());
     }
 
     /**
@@ -175,9 +175,9 @@ public class BLVFace {
      * @param model_idx                     Model that this face belongs to, or {@code MODEL_INDOOR} for faces in
      *                                      indoor locations.
      * @param override_plane                Plane override.
-     * @see BLVFace#Contains
+     * @see BLVFace#contains
      */
-    public void Flatten(FlatFace points, int model_idx, Flags<FaceAttribute> override_plane) {
+    public void flatten(FlatFace points, int model_idx, Flags<FaceAttribute> override_plane) {
         assert isPlaneOverride(override_plane);
 
         Flags<FaceAttribute> plane = override_plane;
@@ -200,12 +200,12 @@ public class BLVFace {
         }
     }
 
-    public boolean Contains(Vec3f pos, int model_idx) {
-        return Contains(pos, model_idx, 0, Flags.none());
+    public boolean contains(Vec3f pos, int model_idx) {
+        return contains(pos, model_idx, 0, Flags.none());
     }
 
-    public boolean Contains(Vec3f pos, int model_idx, int slack) {
-        return Contains(pos, model_idx, slack, Flags.none());
+    public boolean contains(Vec3f pos, int model_idx, int slack) {
+        return contains(pos, model_idx, slack, Flags.none());
     }
 
     /**
@@ -220,7 +220,7 @@ public class BLVFace {
      * @return                              Whether the point lies inside this polygon, if projected on the face's
      *                                      primary plane.
      */
-    public boolean Contains(Vec3f pos, int model_idx, int slack, Flags<FaceAttribute> override_plane) {
+    public boolean contains(Vec3f pos, int model_idx, int slack, Flags<FaceAttribute> override_plane) {
         assert isPlaneOverride(override_plane);
 
         if (vertexIds.length < 3)
@@ -231,7 +231,7 @@ public class BLVFace {
             plane = attributes.and(Flags.of(FACE_XY_PLANE, FACE_YZ_PLANE, FACE_XZ_PLANE));
 
         FlatFace points = new FlatFace();
-        Flatten(points, model_idx, plane);
+        flatten(points, model_idx, plane);
 
         float u;
         float v;

@@ -1,6 +1,6 @@
 package org.jenroth.scripting;
 
-import static org.jenroth.library.logger.Logger.MM_LOG_IN;
+import static org.jenroth.library.logger.Logger.mmLogIn;
 import static org.jenroth.scripting.LuaHelpers.checkString;
 import static org.jenroth.scripting.LuaHelpers.setFunction;
 
@@ -23,7 +23,7 @@ public final class LoggerBindings implements IBindings {
 
     private static void setLogFunction(Lua lua, String name, LogLevel level) {
         setFunction(lua, name, state -> {
-            MM_LOG_IN(ScriptingSystem.SCRIPTING_LOG_CATEGORY, level, "{}", checkString(state, 1));
+            mmLogIn(ScriptingSystem.SCRIPTING_LOG_CATEGORY, level, "{}", checkString(state, 1));
             return 0;
         });
     }

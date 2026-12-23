@@ -5,41 +5,41 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public class ConfigSection {
-    private final Config _config;
-    private final String _name;
-    private final Map<String, AnyConfigEntry> _entryByName = new TreeMap<>();
+    private final Config config;
+    private final String name;
+    private final Map<String, AnyConfigEntry> entryByName = new TreeMap<>();
 
     @SuppressWarnings("this-escape")
     public ConfigSection(Config config, String name) {
         assert config != null;
         assert !name.isEmpty();
 
-        _config = config;
-        _name = name;
+        this.config = config;
+        this.name = name;
 
         config.registerSection(this);
     }
 
     public Config config() {
-        return _config;
+        return config;
     }
 
     public String name() {
-        return _name;
+        return name;
     }
 
     public void registerEntry(AnyConfigEntry entry) {
         assert entry != null;
-        assert !_entryByName.containsKey(entry.name());
+        assert !entryByName.containsKey(entry.name());
 
-        _entryByName.put(entry.name(), entry);
+        entryByName.put(entry.name(), entry);
     }
 
     public AnyConfigEntry entry(String name) {
-        return _entryByName.get(name);
+        return entryByName.get(name);
     }
 
     public List<AnyConfigEntry> entries() {
-        return List.copyOf(_entryByName.values());
+        return List.copyOf(entryByName.values());
     }
 }

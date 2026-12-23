@@ -19,15 +19,15 @@ public enum TileFlag implements IntEnum {
     TILE_GENERATED_TRANSITION(16384); // OE-specific, transition tile that was auto-generated, tile id might not be
     // stable between runs.
 
-    private final int _value;
+    private final int value;
 
     TileFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static TileFlag of(int value) {

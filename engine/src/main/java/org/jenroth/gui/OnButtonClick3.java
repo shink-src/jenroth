@@ -10,7 +10,7 @@ import static org.jenroth.library.color.ColorTable.colorTable;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 public class OnButtonClick3 extends GUIWindow {
-    private final GUIButton _button;
+    private final GUIButton button;
 
     public OnButtonClick3(WindowType windowType, Vec2i position, Sizei dimensions, GUIButton button) {
         this(windowType, position, dimensions, button, "");
@@ -18,15 +18,15 @@ public class OnButtonClick3 extends GUIWindow {
 
     public OnButtonClick3(WindowType windowType, Vec2i position, Sizei dimensions, GUIButton button, String hint) {
         super(windowType, position, dimensions, hint);
-        _button = button;
+        this.button = button;
     }
 
     @Override
-    public void Update() {
+    public void update() {
         pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
-        render.DrawQuad2D(_button.vTextures.get(1), frameRect.topLeft());
+        render.drawQuad2D(button.vTextures.get(1), frameRect.topLeft());
         if (!sHint.isEmpty())
-            _button.DrawLabel(sHint, assets.pFontCreate, colorTable.White);
+            button.drawLabel(sHint, assets.pFontCreate, colorTable.White);
         close();
     }
 }

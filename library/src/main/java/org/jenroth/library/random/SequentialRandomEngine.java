@@ -1,7 +1,7 @@
 package org.jenroth.library.random;
 
 public class SequentialRandomEngine extends RandomEngine {
-    private int _state = 0; // Unsigned, so that it wraps around.
+    private int state = 0; // Unsigned, so that it wraps around.
 
     @Override
     public float randomFloat() {
@@ -12,18 +12,18 @@ public class SequentialRandomEngine extends RandomEngine {
     public int random(int hi) {
         assert hi > 0;
 
-        return Integer.remainderUnsigned(++_state, hi);
+        return Integer.remainderUnsigned(++state, hi);
     }
 
     @Override
     public int peek(int hi) {
         assert hi > 0;
 
-        return Integer.remainderUnsigned(_state + 1, hi);
+        return Integer.remainderUnsigned(state + 1, hi);
     }
 
     @Override
     public void seed(int seed) {
-        _state = seed;
+        state = seed;
     }
 }

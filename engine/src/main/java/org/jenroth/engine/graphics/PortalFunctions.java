@@ -1,14 +1,14 @@
 package org.jenroth.engine.graphics;
 
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Mm7_data.flt_4D84E8;
+import static org.jenroth.engine.Mm7Data.flt_4D84E8;
 import static org.jenroth.engine.graphics.Camera3D.pCamera3D;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_XY_PLANE;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_XZ_PLANE;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_YZ_PLANE;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import org.jenroth.engine.MapEnums;
 import org.jenroth.library.geometry.Planef;
@@ -20,7 +20,7 @@ import org.jenroth.library.geometry.Vec3f;
 public final class PortalFunctions {
     private PortalFunctions() {}
 
-    private static int _49CE9E_sub0_x(RenderVertexSoft[] pVertices, int uNumVertices, float test_val) {
+    private static int sub0X(RenderVertexSoft[] pVertices, int uNumVertices, float test_val) {
         float max_val = Float.MAX_VALUE;
         int idx = -1;
 
@@ -34,7 +34,7 @@ public final class PortalFunctions {
         return idx;
     }
 
-    private static int _49CE9E_sub0_y(RenderVertexSoft[] pVertices, int uNumVertices, float test_val) {
+    private static int sub0Y(RenderVertexSoft[] pVertices, int uNumVertices, float test_val) {
         float max_val = Float.MAX_VALUE;
         int idx = -1;
 
@@ -48,7 +48,7 @@ public final class PortalFunctions {
         return idx;
     }
 
-    private static int _49CE9E_sub0_z(RenderVertexSoft[] pVertices, int uNumVertices, float test_val) {
+    private static int sub0Z(RenderVertexSoft[] pVertices, int uNumVertices, float test_val) {
         float max_val = Float.MAX_VALUE;
         int idx = -1;
 
@@ -69,30 +69,30 @@ public final class PortalFunctions {
      * @param pOutLimits                    Receives the four vertices closest to the face limits.
      */
     //----- (0049CE9E) --------------------------------------------------------
-    public static void _49CE9E(BLVFace pFace, RenderVertexSoft[] pVertices, int uNumVertices,
+    public static void fn49ce9e(BLVFace pFace, RenderVertexSoft[] pVertices, int uNumVertices,
             RenderVertexSoft[] pOutLimits) {
         RenderVertexSoft[] pLimits = new RenderVertexSoft[4];
-        CalcPolygonLimits(pFace, pLimits);
+        calcPolygonLimits(pFace, pLimits);
 
         float x0 = pLimits[0].vWorldPosition.x(), y0 = pLimits[0].vWorldPosition.y();
         float x2 = pLimits[2].vWorldPosition.x(), y2 = pLimits[2].vWorldPosition.y();
         float y1 = pLimits[1].vWorldPosition.y(), z1 = pLimits[1].vWorldPosition.z();
         float y3 = pLimits[3].vWorldPosition.y(), z3 = pLimits[3].vWorldPosition.z();
         if (pFace.attributes.has(FACE_XY_PLANE)) {
-            pOutLimits[0] = pVertices[_49CE9E_sub0_x(pVertices, uNumVertices, x0)].copy();
-            pOutLimits[2] = pVertices[_49CE9E_sub0_x(pVertices, uNumVertices, x2)].copy();
-            pOutLimits[1] = pVertices[_49CE9E_sub0_y(pVertices, uNumVertices, y1)].copy();
-            pOutLimits[3] = pVertices[_49CE9E_sub0_y(pVertices, uNumVertices, y3)].copy();
+            pOutLimits[0] = pVertices[sub0X(pVertices, uNumVertices, x0)].copy();
+            pOutLimits[2] = pVertices[sub0X(pVertices, uNumVertices, x2)].copy();
+            pOutLimits[1] = pVertices[sub0Y(pVertices, uNumVertices, y1)].copy();
+            pOutLimits[3] = pVertices[sub0Y(pVertices, uNumVertices, y3)].copy();
         } else if (pFace.attributes.has(FACE_XZ_PLANE)) {
-            pOutLimits[0] = pVertices[_49CE9E_sub0_x(pVertices, uNumVertices, x0)].copy();
-            pOutLimits[2] = pVertices[_49CE9E_sub0_x(pVertices, uNumVertices, x2)].copy();
-            pOutLimits[1] = pVertices[_49CE9E_sub0_z(pVertices, uNumVertices, z1)].copy();
-            pOutLimits[3] = pVertices[_49CE9E_sub0_z(pVertices, uNumVertices, z3)].copy();
+            pOutLimits[0] = pVertices[sub0X(pVertices, uNumVertices, x0)].copy();
+            pOutLimits[2] = pVertices[sub0X(pVertices, uNumVertices, x2)].copy();
+            pOutLimits[1] = pVertices[sub0Z(pVertices, uNumVertices, z1)].copy();
+            pOutLimits[3] = pVertices[sub0Z(pVertices, uNumVertices, z3)].copy();
         } else if (pFace.attributes.has(FACE_YZ_PLANE)) {
-            pOutLimits[0] = pVertices[_49CE9E_sub0_y(pVertices, uNumVertices, y0)].copy();
-            pOutLimits[2] = pVertices[_49CE9E_sub0_y(pVertices, uNumVertices, y2)].copy();
-            pOutLimits[1] = pVertices[_49CE9E_sub0_z(pVertices, uNumVertices, z1)].copy();
-            pOutLimits[3] = pVertices[_49CE9E_sub0_z(pVertices, uNumVertices, z3)].copy();
+            pOutLimits[0] = pVertices[sub0Y(pVertices, uNumVertices, y0)].copy();
+            pOutLimits[2] = pVertices[sub0Y(pVertices, uNumVertices, y2)].copy();
+            pOutLimits[1] = pVertices[sub0Z(pVertices, uNumVertices, z1)].copy();
+            pOutLimits[3] = pVertices[sub0Z(pVertices, uNumVertices, z3)].copy();
         }
     }
 
@@ -102,9 +102,9 @@ public final class PortalFunctions {
      *                                      face's primary plane, as min u, min v, max u and max v.
      */
     //----- (0049D379) --------------------------------------------------------
-    public static void CalcPolygonLimits(BLVFace pFace, RenderVertexSoft[] pOutVertices) {
+    public static void calcPolygonLimits(BLVFace pFace, RenderVertexSoft[] pOutVertices) {
         FlatFace points = new FlatFace();
-        pFace.Flatten(points, MapEnums.MODEL_INDOOR);
+        pFace.flatten(points, MapEnums.MODEL_INDOOR);
 
         float x_min = points.u[0];
         int x_min_idx = 0;
@@ -151,7 +151,7 @@ public final class PortalFunctions {
     }
 
     //----- (0049C9E3) --------------------------------------------------------
-    public static boolean CalcFaceBounding(BLVFace pFace, RenderVertexSoft[] pFaceLimits, int uNumVertices,
+    public static boolean calcFaceBounding(BLVFace pFace, RenderVertexSoft[] pFaceLimits, int uNumVertices,
             RenderVertexSoft[] pOutBounding) {
         Vec3f a1;
         float var_28;
@@ -241,7 +241,7 @@ public final class PortalFunctions {
                 + (v25.y() - pCamera3D.vCameraPos.y()) * a1.y()
                 + (v25.z() - pCamera3D.vCameraPos.z()) * a1.z();
         if (Math.abs(_dp) < 1e-6f) {
-            MM_INFO("Epsilon check");
+            mmInfo("Epsilon check");
             RenderVertexSoft temp = pOutBounding[1];
             pOutBounding[1] = pOutBounding[3];
             pOutBounding[3] = temp;
@@ -250,11 +250,11 @@ public final class PortalFunctions {
         // show portal outlines debug
         if (engine.config.debug.PortalOutlines.value()) {
             // portal bounding
-            pCamera3D.debug_outline_sw(pOutBounding, uNumVertices, colorTable.NeonGreen, 0.00019999999f);
+            pCamera3D.debugOutlineSw(pOutBounding, uNumVertices, colorTable.NeonGreen, 0.00019999999f);
 
             // portal normal
             Vec3f face_center = new Vec3f(face_center_x, face_center_y, face_center_z);
-            pCamera3D.do_draw_debug_line_sw(vertexAt(face_center), colorTable.White,
+            pCamera3D.doDrawDebugLineSw(vertexAt(face_center), colorTable.White,
                     vertexAt(face_center.plus(a1.times(400.0f))), colorTable.Yellow, 0);
         }
 
@@ -269,21 +269,21 @@ public final class PortalFunctions {
      * @return                              Whether the frustum was built.
      */
     //----- (0049C5DA) --------------------------------------------------------
-    public static boolean CalcPortalShapePoly(BLVFace pFace, RenderVertexSoft[] pVertices, int pNumVertices,
+    public static boolean calcPortalShapePoly(BLVFace pFace, RenderVertexSoft[] pVertices, int pNumVertices,
             Planef[] pOutFrustum) {
         // calc poly limits
         RenderVertexSoft[] pLimits = {new RenderVertexSoft(), new RenderVertexSoft(), new RenderVertexSoft(),
             new RenderVertexSoft()};
-        _49CE9E(pFace, pVertices, pNumVertices, pLimits);
+        fn49ce9e(pFace, pVertices, pNumVertices, pLimits);
 
         RenderVertexSoft[] bounding = {new RenderVertexSoft(), new RenderVertexSoft(), new RenderVertexSoft(),
             new RenderVertexSoft()};
 
-        if (!CalcFaceBounding(pFace, pLimits, 4, bounding))
+        if (!calcFaceBounding(pFace, pLimits, 4, bounding))
             return false;
 
-        pCamera3D.ViewTransform(bounding, 4);
-        pCamera3D.Project(bounding, 4);
+        pCamera3D.viewTransform(bounding, 4);
+        pCamera3D.project(bounding, 4);
 
         // make sure frustum planes will be on correct side
         if (bounding[0].vWorldViewProj.x() > bounding[3].vWorldViewProj.x()) {
@@ -295,17 +295,17 @@ public final class PortalFunctions {
         }
 
         // calculate the new frustum for this portal
-        return CalcPortalFrustum(bounding, pOutFrustum);
+        return calcPortalFrustum(bounding, pOutFrustum);
     }
 
     //----- (0049C720) --------------------------------------------------------
-    public static boolean CalcPortalFrustum(RenderVertexSoft[] pFaceBounding, Planef[] pPortalDataFrustum) {
+    public static boolean calcPortalFrustum(RenderVertexSoft[] pFaceBounding, Planef[] pPortalDataFrustum) {
         Vec3f pRayStart = pCamera3D.vCameraPos;
 
-        return CalcPortalFrustumPlane(pFaceBounding[1], pFaceBounding[0], pRayStart, pPortalDataFrustum, 0)
-                && CalcPortalFrustumPlane(pFaceBounding[3], pFaceBounding[2], pRayStart, pPortalDataFrustum, 1)
-                && CalcPortalFrustumPlane(pFaceBounding[0], pFaceBounding[3], pRayStart, pPortalDataFrustum, 2)
-                && CalcPortalFrustumPlane(pFaceBounding[2], pFaceBounding[1], pRayStart, pPortalDataFrustum, 3);
+        return calcPortalFrustumPlane(pFaceBounding[1], pFaceBounding[0], pRayStart, pPortalDataFrustum, 0)
+                && calcPortalFrustumPlane(pFaceBounding[3], pFaceBounding[2], pRayStart, pPortalDataFrustum, 1)
+                && calcPortalFrustumPlane(pFaceBounding[0], pFaceBounding[3], pRayStart, pPortalDataFrustum, 2)
+                && calcPortalFrustumPlane(pFaceBounding[2], pFaceBounding[1], pRayStart, pPortalDataFrustum, 3);
     }
 
     /**
@@ -317,7 +317,7 @@ public final class PortalFunctions {
      * @return                              Whether the plane is not degenerate and was written.
      */
     //----- (0049C7C5) --------------------------------------------------------
-    public static boolean CalcPortalFrustumPlane(RenderVertexSoft pFaceBounding1, RenderVertexSoft pFaceBounding2,
+    public static boolean calcPortalFrustumPlane(RenderVertexSoft pFaceBounding1, RenderVertexSoft pFaceBounding2,
             Vec3f pRayStart, Planef[] pPortalDataFrustum, int planeIndex) {
         Vec3f ray_dir = pFaceBounding1.vWorldPosition.minus(pRayStart); // get ray for cmera to bounding1
         Vec3f pRay2 = ray_dir.cross(pFaceBounding2.vWorldPosition.minus(pFaceBounding1.vWorldPosition));

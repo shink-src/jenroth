@@ -13,8 +13,8 @@ public class BlobOutputStream extends OutputStream {
     private static final int FIRST_CHUNK_SIZE = 1024;
     private static final int MAX_CHUNK_SIZE = 1024 * 1024;
 
-    private final ByteArrayOutputStream _chunks = new ByteArrayOutputStream();
-    private Consumer<Blob> _target;
+    private final ByteArrayOutputStream chunks = new ByteArrayOutputStream();
+    private Consumer<Blob> target;
 
     public BlobOutputStream() {}
 
@@ -29,8 +29,8 @@ public class BlobOutputStream extends OutputStream {
     /** Re-opens this stream, handing the previous target what was written into it. */
     public void open(Consumer<Blob> target, String displayPath) {
         close();
-        _target = target;
-        _chunks.reset();
+        this.target = target;
+        chunks.reset();
         open(displayPath);
     }
 
@@ -39,9 +39,9 @@ public class BlobOutputStream extends OutputStream {
     }
 
     @Override
-    protected void _overflow(byte[] data, int offset, int size) {
+    protected void doOverflow(byte[] data, int offset, int size) {
         int head = append(data, offset, size);
-        _chunks.write(buffer(), 0, bufferUsed());
+        chunks.write(buffer(), 0, bufferUsed());
 
         int nextSize = Math.max(FIRST_CHUNK_SIZE, Math.min(buffer().length * 2, MAX_CHUNK_SIZE));
         setBuffer(new byte[Math.max(nextSize, size - head)], 0);
@@ -49,21 +49,21 @@ public class BlobOutputStream extends OutputStream {
     }
 
     @Override
-    protected void _flush() {
-        _chunks.write(buffer(), 0, bufferUsed());
+    protected void doFlush() {
+        chunks.write(buffer(), 0, bufferUsed());
         setBuffer(buffer(), 0);
-        _target.accept(currentBlob());
+        target.accept(currentBlob());
     }
 
     @Override
-    protected void _close() {
-        _chunks.write(buffer(), 0, bufferUsed());
-        _target.accept(currentBlob());
-        _target = null;
-        _chunks.reset();
+    protected void doClose() {
+        chunks.write(buffer(), 0, bufferUsed());
+        target.accept(currentBlob());
+        target = null;
+        chunks.reset();
     }
 
     private Blob currentBlob() {
-        return Blob.view(_chunks.toByteArray()).withDisplayPath(displayPath());
+        return Blob.view(chunks.toByteArray()).withDisplayPath(displayPath());
     }
 }

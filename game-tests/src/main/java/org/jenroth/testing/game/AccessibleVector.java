@@ -17,17 +17,17 @@ import org.jenroth.core.time.Time;
  * <p>None of the methods tries to be fast, every one of them allocates.
  */
 public class AccessibleVector<T> extends AbstractList<T> {
-    private final List<T> _data;
+    private final List<T> data;
 
     public AccessibleVector() {
-        _data = new ArrayList<>();
+        data = new ArrayList<>();
     }
 
     /**
      * @param data                          List to view. It's not copied.
      */
     protected AccessibleVector(List<T> data) {
-        _data = data;
+        this.data = data;
     }
 
     public static <T> AccessibleVector<T> copyOf(Collection<? extends T> values) {
@@ -38,17 +38,17 @@ public class AccessibleVector<T> extends AbstractList<T> {
 
     @Override
     public T get(int index) {
-        return _data.get(index);
+        return data.get(index);
     }
 
     @Override
     public int size() {
-        return _data.size();
+        return data.size();
     }
 
     @Override
     public boolean add(T value) {
-        return _data.add(value);
+        return data.add(value);
     }
 
     public T front() {

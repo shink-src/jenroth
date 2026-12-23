@@ -2,7 +2,7 @@ package org.jenroth.application.startup;
 
 import static org.jenroth.library.environment.EnvironmentPath.PATH_HOME;
 import static org.jenroth.library.environment.EnvironmentPath.PATH_WINDOWS_SAVED_GAMES;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,7 +95,7 @@ public final class PathResolver {
         // If we have a path override then it'll be the only path we'll check.
         String envPath = environment.getenv(config.overrideEnvKey);
         if (!envPath.isEmpty()) {
-            MM_INFO("Path override provided, '{}={}'.", config.overrideEnvKey, envPath);
+            mmInfo("Path override provided, '{}={}'.", config.overrideEnvKey, envPath);
             return List.of(OePath.of(envPath));
         }
 

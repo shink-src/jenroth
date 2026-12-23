@@ -46,9 +46,9 @@ import static org.lwjgl.openal.ALC11.ALC_ALL_DEVICES_SPECIFIER;
 import static org.lwjgl.openal.ALC11.ALC_MONO_SOURCES;
 import static org.lwjgl.openal.ALC11.ALC_STEREO_SOURCES;
 import static org.lwjgl.openal.SOFTHRTF.ALC_HRTF_SOFT;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
-import static org.jenroth.library.logger.Logger.MM_INFO;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmError;
+import static org.jenroth.library.logger.Logger.mmInfo;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -70,19 +70,19 @@ public class OpenALSoundProvider implements AutoCloseable {
         public int sample_rate = 0;
     }
 
-    private static volatile boolean _contextCurrent = false;
+    private static volatile boolean contextCurrent = false;
 
     protected long device = 0;
     protected long context = 0;
 
-    public boolean Initialize(boolean disableHRTF) {
+    public boolean initialize(boolean disableHRTF) {
         List<String> device_names = ALUtil.getStringList(0L, ALC_ALL_DEVICES_SPECIFIER);
         if (device_names == null)
             device_names = ALUtil.getStringList(0L, ALC_DEVICE_SPECIFIER);
 
         if (device_names != null) {
             for (String device_name : device_names)
-                MM_INFO("OpenAL: device found \"{}\"", device_name);
+                mmInfo("OpenAL: device found \"{}\"", device_name);
         }
 
         String defname = alcGetString(0L, ALC_DEFAULT_DEVICE_SPECIFIER);
@@ -90,7 +90,7 @@ public class OpenALSoundProvider implements AutoCloseable {
         device = alcOpenDevice(defname);
         if (device == 0) {
             checkOpenALError();
-            MM_WARNING("OpenAL: Default sound device not present");
+            mmWarning("OpenAL: Default sound device not present");
             return false;
         }
 
@@ -111,18 +111,18 @@ public class OpenALSoundProvider implements AutoCloseable {
         context = alcCreateContext(device, attrs);
         if (context == 0) {
             checkOpenALError();
-            Release();
+            release();
             return false;
         }
 
         if (!alcMakeContextCurrent(context)) {
             checkOpenALError();
-            Release();
+            release();
             return false;
         }
 
         AL.createCapabilities(capabilities);
-        _contextCurrent = true;
+        contextCurrent = true;
 
         alListener3f(AL_POSITION, 0.f, 0.f, 0.f);
         alListener3f(AL_VELOCITY, 0.f, 0.f, 0.f);
@@ -135,22 +135,22 @@ public class OpenALSoundProvider implements AutoCloseable {
     /**
      * LWJGL throws on any AL call made without a current context, so AL calls must be skipped when this is false.
      *
-     * @return                              Whether {@link #Initialize} succeeded and {@link #Release} hasn't been
+     * @return                              Whether {@link #initialize} succeeded and {@link #release} hasn't been
      *                                      called since.
      */
-    public static boolean IsContextCurrent() {
-        return _contextCurrent;
+    public static boolean isContextCurrent() {
+        return contextCurrent;
     }
 
-    public void SetListenerPosition(float x, float y, float z) {
-        if (!_contextCurrent)
+    public void setListenerPosition(float x, float y, float z) {
+        if (!contextCurrent)
             return;
 
         alListener3f(AL_POSITION, x, y, z);
     }
 
-    public void SetOrientation(float yaw, float pitch) {
-        if (!_contextCurrent)
+    public void setOrientation(float yaw, float pitch) {
+        if (!contextCurrent)
             return;
 
         float x = (float) Math.cos(pitch) * (float) Math.cos(yaw);
@@ -161,11 +161,11 @@ public class OpenALSoundProvider implements AutoCloseable {
         alListenerfv(AL_ORIENTATION, listenerOri);
     }
 
-    public void Release() {
+    public void release() {
         if (device == 0)
             return;
 
-        _contextCurrent = false;
+        contextCurrent = false;
         alcMakeContextCurrent(0L);
         AL.setCurrentProcess(null);
         if (context != 0)
@@ -177,33 +177,33 @@ public class OpenALSoundProvider implements AutoCloseable {
 
     @Override
     public void close() {
-        Release();
+        release();
     }
 
-    protected void DeleteBuffers(StreamingTrackBuffer track, int type) {
+    protected void deleteBuffers(StreamingTrackBuffer track, int type) {
         int count = alGetSourcei(track.source_id, type);
         if (checkOpenALError()) {
-            MM_WARNING("OpenAL: Fail to get buffers count.");
+            mmWarning("OpenAL: Fail to get buffers count.");
             assert false;
         }
         if (count > 0) {
             int[] buffer_ids = new int[count];
             alSourceUnqueueBuffers(track.source_id, buffer_ids);
             if (checkOpenALError()) {
-                MM_WARNING("OpenAL: Fail to unqueue buffers.");
+                mmWarning("OpenAL: Fail to unqueue buffers.");
                 assert false;
             } else {
                 alDeleteBuffers(buffer_ids);
                 if (checkOpenALError()) {
-                    MM_WARNING("OpenAL: Fail to delete buffers.");
+                    mmWarning("OpenAL: Fail to delete buffers.");
                     assert false;
                 }
             }
         }
     }
 
-    public void DeleteStreamingTrack(StreamingTrackBuffer track) {
-        if (track == null || !_contextCurrent)
+    public void deleteStreamingTrack(StreamingTrackBuffer track) {
+        if (track == null || !contextCurrent)
             return;
 
         int status = alGetSourcei(track.source_id, AL_SOURCE_STATE);
@@ -213,21 +213,21 @@ public class OpenALSoundProvider implements AutoCloseable {
         }
         alSourcei(track.source_id, AL_LOOPING, AL_FALSE);
         if (checkOpenALError()) {
-            MM_WARNING("OpenAL: Fail to disable looping.");
+            mmWarning("OpenAL: Fail to disable looping.");
             assert false;
         }
 
-        DeleteBuffers(track, AL_BUFFERS_PROCESSED);
-        DeleteBuffers(track, AL_BUFFERS_QUEUED);
+        deleteBuffers(track, AL_BUFFERS_PROCESSED);
+        deleteBuffers(track, AL_BUFFERS_QUEUED);
 
         alDeleteSources(track.source_id);
         if (checkOpenALError()) assert false;
     }
 
-    public StreamingTrackBuffer CreateStreamingTrack16(int num_channels, int sample_rate, int bytes_per_sample) {
+    public StreamingTrackBuffer createStreamingTrack16(int num_channels, int sample_rate, int bytes_per_sample) {
         assert bytes_per_sample == 2 : "OpenALSoundProvider: unsupported sample size";
 
-        if (!_contextCurrent)
+        if (!contextCurrent)
             return null;
 
         int sound_format = formatForChannels(num_channels, 0);
@@ -253,13 +253,13 @@ public class OpenALSoundProvider implements AutoCloseable {
      * @param samples                       Sample data.
      * @param wait                          Whether to block until the track stops playing.
      */
-    public void Stream16(StreamingTrackBuffer buffer, int num_samples, ByteBuffer samples, boolean wait) {
+    public void stream16(StreamingTrackBuffer buffer, int num_samples, ByteBuffer samples, boolean wait) {
         if (buffer == null)
             return;
 
         int bytes_per_sample = 2;
 
-        DeleteBuffers(buffer, AL_BUFFERS_PROCESSED);
+        deleteBuffers(buffer, AL_BUFFERS_PROCESSED);
 
         int al_buffer = alGenBuffers();
         bufferData(al_buffer, buffer.sample_format, samples, num_samples * bytes_per_sample, buffer.sample_rate);
@@ -288,8 +288,8 @@ public class OpenALSoundProvider implements AutoCloseable {
         }
     }
 
-    public void Stream16(StreamingTrackBuffer buffer, int num_samples, ByteBuffer samples) {
-        Stream16(buffer, num_samples, samples, false);
+    public void stream16(StreamingTrackBuffer buffer, int num_samples, ByteBuffer samples) {
+        stream16(buffer, num_samples, samples, false);
     }
 
     public static void setSourceDefaults(int al_source) {
@@ -301,7 +301,7 @@ public class OpenALSoundProvider implements AutoCloseable {
     }
 
     public static boolean checkOpenALError() {
-        if (!_contextCurrent)
+        if (!contextCurrent)
             return true;
 
         int code1 = alGetError();
@@ -309,7 +309,7 @@ public class OpenALSoundProvider implements AutoCloseable {
             return false;
 
         String message = alGetString(code1);
-        MM_WARNING("OpenAL: error #{} \"{}\"", code1, message != null ? message : "");
+        mmWarning("OpenAL: error #{} \"{}\"", code1, message != null ? message : "");
 
         return true;
     }
@@ -321,7 +321,7 @@ public class OpenALSoundProvider implements AutoCloseable {
             case 2:
                 return AL_FORMAT_STEREO16;
             default:
-                if (_contextCurrent && alIsExtensionPresent("AL_EXT_MCFORMATS")) {
+                if (contextCurrent && alIsExtensionPresent("AL_EXT_MCFORMATS")) {
                     switch (num_channels) {
                         case 4 -> format = alGetEnumValue("AL_FORMAT_QUAD16");
                         case 6 -> format = alGetEnumValue("AL_FORMAT_51CHN16");
@@ -330,7 +330,7 @@ public class OpenALSoundProvider implements AutoCloseable {
                         default -> {}
                     }
                 }
-                MM_ERROR("Unsupported number of audio channels: {}", num_channels);
+                mmError("Unsupported number of audio channels: {}", num_channels);
                 return format;
         }
     }

@@ -19,56 +19,56 @@ public final class VideoState implements FsmState, AutoCloseable {
         VIDEO_INTRO
     }
 
-    private final GameStateDeps _deps;
-    private final Type _type;
-    private final String _videoFileName;
-    private IMovie _movie;
-    private ScreenType _previousScreenType = ScreenType.SCREEN_GAME;
-    private boolean _skipVideo = false;
+    private final GameStateDeps deps;
+    private final Type type;
+    private final String videoFileName;
+    private IMovie movie;
+    private ScreenType previousScreenType = ScreenType.SCREEN_GAME;
+    private boolean skipVideo = false;
 
     public VideoState(GameStateDeps deps, Type type, String videoFileName) {
-        _deps = deps;
-        _type = type;
-        _videoFileName = videoFileName;
+        this.deps = deps;
+        this.type = type;
+        this.videoFileName = videoFileName;
     }
 
     @Override
     public FsmAction enter() {
-        _skipVideo = false;
-        _previousScreenType = _deps.currentScreenType();
+        skipVideo = false;
+        previousScreenType = deps.currentScreenType();
 
         GameConfig config = engine.config;
         if (config.debug.NoVideo.value()
-                || (config.debug.NoIntro.value() && _type == Type.VIDEO_INTRO)
-                || (config.debug.NoLogo.value() && _type == Type.VIDEO_LOGO))
+                || (config.debug.NoIntro.value() && type == Type.VIDEO_INTRO)
+                || (config.debug.NoLogo.value() && type == Type.VIDEO_LOGO))
             return FsmAction.transition("videoEnd");
 
-        _movie = _deps.loadFullScreenMovie(_videoFileName);
-        if (_movie == null)
+        movie = deps.loadFullScreenMovie(videoFileName);
+        if (movie == null)
             return FsmAction.transition("videoEnd");
 
         // Stop the game timer and audio before playing a video
         gameTimer.setPaused(true);
         pAudioPlayer.pauseLooping();
-        pAudioPlayer.MusicPause();
+        pAudioPlayer.musicPause();
 
         // Also hide the mouse cursor
         platform.setCursorShown(false);
 
         // Wish we could get rid of this type of screen states
-        _deps.setCurrentScreenType(ScreenType.SCREEN_VIDEO);
+        deps.setCurrentScreenType(ScreenType.SCREEN_VIDEO);
 
         // Actually, calling Play() does not play something but just setup some internal flags.
-        _movie.Play();
+        movie.play();
         return FsmAction.none();
     }
 
     @Override
     public FsmAction update() {
-        if (_movie == null || _skipVideo)
+        if (movie == null || skipVideo)
             return FsmAction.transition("videoEnd");
 
-        boolean isOver = _movie.renderFrame();
+        boolean isOver = movie.renderFrame();
         if (isOver)
             return FsmAction.transition("videoEnd");
 
@@ -79,22 +79,22 @@ public final class VideoState implements FsmState, AutoCloseable {
     public void exit() {
         close();
         // restore the screen type that was set before the video started
-        _deps.setCurrentScreenType(_previousScreenType);
+        deps.setCurrentScreenType(previousScreenType);
         platform.setCursorShown(true);
     }
 
     @Override
     public void close() {
-        if (_movie != null) {
-            _movie.close();
-            _movie = null;
+        if (movie != null) {
+            movie.close();
+            movie = null;
         }
     }
 
     @Override
     public boolean mousePressEvent(PlatformMouseEvent event) {
         // We skip the video if we press any mouse button
-        _skipVideo = true;
+        skipVideo = true;
         return true;
     }
 
@@ -102,7 +102,7 @@ public final class VideoState implements FsmState, AutoCloseable {
     public boolean keyPressEvent(PlatformKeyEvent event) {
         // We skip the video if we press any key button
         if (!event.isAutoRepeat) {
-            _skipVideo = true;
+            skipVideo = true;
             return true;
         }
         return false;

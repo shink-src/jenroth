@@ -14,8 +14,8 @@ import org.jenroth.gui.MenuType;
 import org.jenroth.gui.ScreenType;
 import org.jenroth.gui.UIMessageType;
 import org.jenroth.gui.ui.GUICredits;
-import org.jenroth.gui.ui.GUIWindow_Load;
-import org.jenroth.gui.ui.GUIWindow_MainMenu;
+import org.jenroth.gui.ui.GUIWindowLoad;
+import org.jenroth.gui.ui.GUIWindowMainMenu;
 import org.jenroth.io.Mouse;
 import org.jenroth.library.geometry.Recti;
 import org.jenroth.library.geometry.Vec2i;
@@ -63,11 +63,11 @@ public interface GameStateDeps {
     }
 
     default void secondaryInitialization() {
-        engine.SecondaryInitialization();
+        engine.secondaryInitialization();
     }
 
-    default void FinalInitialization() {
-        Engine.FinalInitialization();
+    default void finalInitialization() {
+        Engine.finalInitialization();
     }
 
     default ScreenType currentScreenType() {
@@ -79,7 +79,7 @@ public interface GameStateDeps {
     }
 
     default void setCurrentMenuId(MenuType menu) {
-        GUIWindow.SetCurrentMenuID(menu);
+        GUIWindow.setCurrentMenuID(menu);
     }
 
     default boolean haveMessages() {
@@ -100,7 +100,7 @@ public interface GameStateDeps {
     }
 
     default MainMenuWindow createMainMenuWindow() {
-        GUIWindow_MainMenu window = new GUIWindow_MainMenu();
+        GUIWindowMainMenu window = new GUIWindowMainMenu();
         return new MainMenuWindow() {
             @Override
             public void processMessage(UIMessageType message) {
@@ -119,7 +119,7 @@ public interface GameStateDeps {
      * @return                              Load window, which is also the current menu window.
      */
     default LoadWindow createLoadWindow(boolean isInGame) {
-        GUIWindow_Load window = new GUIWindow_Load(isInGame);
+        GUIWindowLoad window = new GUIWindowLoad(isInGame);
         GUIWindow.pGUIWindow_CurrentMenu = GUIWindow.replace(GUIWindow.pGUIWindow_CurrentMenu, window);
         return new LoadWindow() {
             @Override
@@ -179,16 +179,16 @@ public interface GameStateDeps {
         return credits::close;
     }
 
-    default void GUI_UpdateWindows() {
-        GUIWindow.GUI_UpdateWindows();
+    default void guiUpdateWindows() {
+        GUIWindow.guiUpdateWindows();
     }
 
     default void drawMM7CopyrightWindow() {
         String text = localization.str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED);
-        int height = assets.pFontSmallnum.CalcTextHeight(text, 624, 24) + 2 * assets.pFontSmallnum.GetHeight() + 24;
-        Recti window = GUIWindow.DrawMessageBox(new Recti(8, 470 - height, 624, height), "");
+        int height = assets.pFontSmallnum.calcTextHeight(text, 624, 24) + 2 * assets.pFontSmallnum.getHeight() + 24;
+        Recti window = GUIWindow.drawMessageBox(new Recti(8, 470 - height, 624, height), "");
         Recti textRect = new Recti(window.x() + 12, window.y() + 12, window.w() - 28, window.h() - 12);
-        GUIWindow.DrawTitleText(assets.pFontSmallnum, 0, 12, GUIWindow.ui_mainmenu_copyright_color, text, 3, textRect);
+        GUIWindow.drawTitleText(assets.pFontSmallnum, 0, 12, GUIWindow.ui_mainmenu_copyright_color, text, 3, textRect);
     }
 
     default String getCurrentQuickSave() {

@@ -11,11 +11,11 @@ import org.jenroth.library.image.RgbaImage;
  * An image with a GPU texture, created either from pixels or from a loader that reads them on first use.
  */
 public class GraphicsImage implements AutoCloseable {
-    private String _name = "";
-    private ImageLoader _loader;
-    private Sizei _size; // From the loader's loadSize() or from the loaded image, whichever comes first.
-    private RgbaImage _rgba; // Empty image if the loader failed.
-    private TextureRenderId _renderId = new TextureRenderId();
+    private String name = "";
+    private ImageLoader loader;
+    private Sizei size; // From the loader's loadSize() or from the loaded image, whichever comes first.
+    private RgbaImage rgba; // Empty image if the loader failed.
+    private TextureRenderId renderId = new TextureRenderId();
 
     private GraphicsImage() {}
 
@@ -23,27 +23,27 @@ public class GraphicsImage implements AutoCloseable {
      * @param image                         Pixels, the result takes ownership of them.
      * @return                              Image with a texture already created.
      */
-    public static GraphicsImage Create(RgbaImage image) {
+    public static GraphicsImage create(RgbaImage image) {
         GraphicsImage result = new GraphicsImage();
-        result._size = image.size();
-        result._rgba = image;
-        result._renderId = render.CreateTexture(result._rgba);
+        result.size = image.size();
+        result.rgba = image;
+        result.renderId = render.createTexture(result.rgba);
         return result;
     }
 
-    public static GraphicsImage Create(int width, int height) {
+    public static GraphicsImage create(int width, int height) {
         assert width > 0 && height > 0;
-        return Create(RgbaImage.solid(new Color(), width, height));
+        return create(RgbaImage.solid(new Color(), width, height));
     }
 
-    public static GraphicsImage Create(Sizei size) {
-        return Create(size.w(), size.h());
+    public static GraphicsImage create(Sizei size) {
+        return create(size.w(), size.h());
     }
 
-    public static GraphicsImage Create(ImageLoader loader) {
+    public static GraphicsImage create(ImageLoader loader) {
         GraphicsImage result = new GraphicsImage();
-        result._name = loader.name();
-        result._loader = loader;
+        result.name = loader.name();
+        result.loader = loader;
         return result;
     }
 
@@ -62,36 +62,36 @@ public class GraphicsImage implements AutoCloseable {
     }
 
     public Sizei size() {
-        if (_size == null)
-            _size = _loader.loadSize();
-        return _size;
+        if (size == null)
+            size = loader.loadSize();
+        return size;
     }
 
     public RgbaImage rgba() {
-        if (_rgba == null) {
-            _rgba = _loader.loadRgba();
-            assert _size == null || _rgba.size().equals(_size);
-            _size = _rgba.size();
+        if (rgba == null) {
+            rgba = loader.loadRgba();
+            assert size == null || rgba.size().equals(size);
+            size = rgba.size();
         }
-        return _rgba;
+        return rgba;
     }
 
     public String name() {
-        return _name;
+        return name;
     }
 
     public TextureRenderId renderId() {
-        if (!_renderId.isValid())
-            _renderId = render.CreateTexture(rgba());
+        if (!renderId.isValid())
+            renderId = render.createTexture(rgba());
 
-        return _renderId;
+        return renderId;
     }
 
     public void releaseRenderId() {
-        if (!_renderId.isValid())
+        if (!renderId.isValid())
             return;
 
-        render.DeleteTexture(_renderId);
-        _renderId = new TextureRenderId();
+        render.deleteTexture(renderId);
+        renderId = new TextureRenderId();
     }
 }

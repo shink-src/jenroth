@@ -7,14 +7,14 @@ public enum StealResult implements IntEnum {
     STEAL_NOTHING(1), // Either failed to steal, or there was nothing to steal.
     STEAL_SUCCESS(2); // Stolen successfully.
 
-    private final int _value;
+    private final int value;
 
     StealResult(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

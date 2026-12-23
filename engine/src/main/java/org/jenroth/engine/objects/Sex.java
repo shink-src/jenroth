@@ -9,15 +9,15 @@ public enum Sex implements IntEnum {
     public static final Sex SEX_FIRST = SEX_MALE;
     public static final Sex SEX_LAST = SEX_FEMALE;
 
-    private final int _value;
+    private final int value;
 
     Sex(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Sex of(int value) {

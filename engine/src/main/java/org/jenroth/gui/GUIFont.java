@@ -40,44 +40,44 @@ public class GUIFont implements AutoCloseable {
      */
     public record LimitedText(int length, int width) {}
 
-    private LodFont _font;
-    private AtlasLayout _layout;
-    private GraphicsImage _texture;
+    private LodFont font;
+    private AtlasLayout layout;
+    private GraphicsImage texture;
 
     public GUIFont() {
-        _font = new LodFont();
+        font = new LodFont();
     }
 
     public GUIFont(LodFont font) {
-        _font = font;
-        CreateFontTex();
+        this.font = font;
+        createFontTex();
     }
 
-    public static GUIFont LoadFont(String pFontFile) {
+    public static GUIFont loadFont(String pFontFile) {
         return new GUIFont(engine.resources().font(pFontFile));
     }
 
     @Override
     public void close() {
-        ReleaseFontTex();
+        releaseFontTex();
     }
 
     // TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?
-    public void CreateFontTex() {
-        ReleaseFontTex();
+    public void createFontTex() {
+        releaseFontTex();
 
         int fontWidth = 0;
         for (int c = 0; c <= 255; c++)
-            fontWidth = Math.max(fontWidth, _font.metrics(c).width());
-        _layout = new AtlasLayout(new Sizei(16, 16), new Sizei(fontWidth, _font.height()));
+            fontWidth = Math.max(fontWidth, font.metrics(c).width());
+        layout = new AtlasLayout(new Sizei(16, 16), new Sizei(fontWidth, font.height()));
 
-        RgbaImage pixels = RgbaImage.solid(new Color(), _layout.geometry().size());
+        RgbaImage pixels = RgbaImage.solid(new Color(), layout.geometry().size());
 
         // Pack per-channel color weights: R is for text, G is for shadow, B & A are reserved for multi-color fonts
         // (MM3 fonts use 4 colors and we will import them eventually).
-        for (int l = 0; l < _layout.size(); l++) {
-            Recti cell = _layout.get(l);
-            GrayscaleImage image = _font.image(l);
+        for (int l = 0; l < layout.size(); l++) {
+            Recti cell = layout.get(l);
+            GrayscaleImage image = font.image(l);
 
             for (int y = 0; y < image.height(); y++) {
                 for (int x = 0; x < image.width(); x++) {
@@ -89,17 +89,17 @@ public class GUIFont implements AutoCloseable {
             }
         }
 
-        _texture = GraphicsImage.Create(pixels);
+        texture = GraphicsImage.create(pixels);
     }
 
-    public void ReleaseFontTex() {
-        if (_texture != null)
-            _texture.close();
-        _texture = null;
+    public void releaseFontTex() {
+        if (texture != null)
+            texture.close();
+        texture = null;
     }
 
-    public int GetHeight() {
-        return _font.height();
+    public int getHeight() {
+        return font.height();
     }
 
     /**
@@ -108,8 +108,8 @@ public class GUIFont implements AutoCloseable {
      * @return                              X-offset for a call to {@code DrawTextLine} to make the text aligned, or 0
      *                                      if the text overflows.
      */
-    public int AlignText_Center(int width, String str) {
-        int position = (width - GetLineWidth(str)) / 2;
+    public int alignTextCenter(int width, String str) {
+        int position = (width - getLineWidth(str)) / 2;
         return (position < 0) ? 0 : position;
     }
 
@@ -118,8 +118,8 @@ public class GUIFont implements AutoCloseable {
      * @return                              Width of the first line of {@code str}, in pixels. Note that {@code \t}
      *                                      counts as a line break as it essentially starts a new table column.
      */
-    public int GetLineWidth(String str) {
-        return GetTextLenLimitedByWidth(str, Integer.MAX_VALUE).width();
+    public int getLineWidth(String str) {
+        return getTextLenLimitedByWidth(str, Integer.MAX_VALUE).width();
     }
 
     /**
@@ -127,7 +127,7 @@ public class GUIFont implements AutoCloseable {
      * @param maxWidth                      Width of the window that the text should fit into.
      * @return                              The substring that fits into {@code maxWidth}.
      */
-    public LimitedText GetTextLenLimitedByWidth(String str, int maxWidth) {
+    public LimitedText getTextLenLimitedByWidth(String str, int maxWidth) {
         int len = str.length();
         int resultWidth = 0;
         for (int i = 0; i < len; ++i) {
@@ -138,9 +138,9 @@ public class GUIFont implements AutoCloseable {
                 }
                 case '\f' -> i += 5; // Color tag.
                 default -> {
-                    if (!_font.supports(c))
+                    if (!font.supports(c))
                         break;
-                    LodFontMetrics metrics = _font.metrics(c);
+                    LodFontMetrics metrics = font.metrics(c);
                     if (i > 0)
                         resultWidth += metrics.leftSpacing();
                     resultWidth += metrics.width();
@@ -161,15 +161,15 @@ public class GUIFont implements AutoCloseable {
      * @param x                             Where does the text start relative to the window's left border?
      * @return                              Wrapped text height, in pixels.
      */
-    public int CalcTextHeight(String str, int width, int x) {
+    public int calcTextHeight(String str, int width, int x) {
         if (str.isEmpty())
             return 0;
 
-        int height = _font.height() - 6;
-        String wrappedStr = WrapText(str, width, x);
+        int height = font.height() - 6;
+        String wrappedStr = wrapText(str, width, x);
         for (int i = 0, len = wrappedStr.length(); i < len; ++i) {
             switch (wrappedStr.charAt(i)) {
-                case '\n' -> height += _font.height() - 3;
+                case '\n' -> height += font.height() - 3;
                 case '\f' -> i += 5; // Color tag.
                 case '\t', '\r' -> i += 3;
                 default -> {}
@@ -187,17 +187,17 @@ public class GUIFont implements AutoCloseable {
      * @return                              Text at the given {@code page}. Note that this function doesn't cut the
      *                                      text's tail.
      */
-    public String GetPageText(String str, Sizei pageSize, int x, int page) {
+    public String getPageText(String str, Sizei pageSize, int x, int page) {
         if (str.isEmpty())
             return "";
 
         int height = 0;
-        String wrappedText = WrapText(str, pageSize.w(), x);
+        String wrappedText = wrapText(str, pageSize.w(), x);
         for (int i = 0, len = wrappedText.length(); i < len; ++i) {
             switch (wrappedText.charAt(i)) {
                 case '\n' -> {
-                    height += _font.height() - 3;
-                    if (height >= page * (pageSize.h() - (_font.height() - 3)))
+                    height += font.height() - 3;
+                    if (height >= page * (pageSize.h() - (font.height() - 3)))
                         return wrappedText.substring(i);
                 }
                 case '\f' -> i += 5; // Color tag.
@@ -221,13 +221,13 @@ public class GUIFont implements AutoCloseable {
      * @param position                      Position to draw the text line at.
      * @return                              Color that was used to draw text at the end of the line.
      */
-    public Color DrawTextLine(String text, Color startColor, Color defaultColor, Vec2i position) {
+    public Color drawTextLine(String text, Color startColor, Color defaultColor, Vec2i position) {
         assert startColor.a() > 0;
 
         if (text.isEmpty())
             return startColor;
 
-        render.BeginTextNew(_texture);
+        render.beginTextNew(texture);
 
         Color color = startColor;
         int x = position.x();
@@ -243,7 +243,7 @@ public class GUIFont implements AutoCloseable {
                 }
                 case '\t', '\r' -> {}
                 default -> {
-                    LodFontMetrics metrics = _font.metrics(c);
+                    LodFontMetrics metrics = font.metrics(c);
                     int charWidth = metrics.width();
                     if (charWidth == 0)
                         break; // Non-supported chars have width == 0.
@@ -251,11 +251,11 @@ public class GUIFont implements AutoCloseable {
                     if (i > 0)
                         x += metrics.leftSpacing();
 
-                    Recti cell = _layout.get(c & 0xFF);
-                    Recti srcRect = new Recti(cell.x(), cell.y(), charWidth, _font.height());
-                    Recti dstRect = new Recti(x, position.y(), charWidth, _font.height());
+                    Recti cell = layout.get(c & 0xFF);
+                    Recti srcRect = new Recti(cell.x(), cell.y(), charWidth, font.height());
+                    Recti dstRect = new Recti(x, position.y(), charWidth, font.height());
 
-                    render.DrawTextNew(srcRect, dstRect, new TextColors(color, colorTable.Black));
+                    render.drawTextNew(srcRect, dstRect, new TextColors(color, colorTable.Black));
 
                     x += charWidth;
                     if (i < len - 1)
@@ -266,7 +266,7 @@ public class GUIFont implements AutoCloseable {
         return color;
     }
 
-    public void DrawText(Recti rect, Vec2i position, Color defaultColor, String text, int maxY, Color shadowColor) {
+    public void drawText(Recti rect, Vec2i position, Color defaultColor, String text, int maxY, Color shadowColor) {
         assert defaultColor.a() > 0;
 
         int left_margin = 0;
@@ -275,19 +275,19 @@ public class GUIFont implements AutoCloseable {
         if (text.equals("null"))
             return;
 
-        render.BeginTextNew(_texture);
+        render.beginTextNew(texture);
 
         if (position.x() == 0)
             position = position.withX(12);
 
         String string_base = text;
         if (maxY == 0)
-            string_base = WrapText(text, rect.w(), position.x());
+            string_base = wrapText(text, rect.w(), position.x());
 
         int out_x = position.x() + rect.x();
         int out_y = position.y() + rect.y();
 
-        if (maxY != 0 && out_y + _font.height() > maxY)
+        if (maxY != 0 && out_y + font.height() > maxY)
             return;
 
         Color draw_color = defaultColor;
@@ -302,10 +302,10 @@ public class GUIFont implements AutoCloseable {
                     out_x = position.x() + rect.x() + left_margin;
                 }
                 case '\n' -> {
-                    position = position.withY(position.y() + _font.height() - 3);
+                    position = position.withY(position.y() + font.height() - 3);
                     out_y = position.y() + rect.y();
                     out_x = position.x() + rect.x() + left_margin;
-                    if (maxY != 0 && _font.height() + out_y - 3 > maxY)
+                    if (maxY != 0 && font.height() + out_y - 3 > maxY)
                         return;
                 }
                 case '\f' -> { // Color tag.
@@ -317,24 +317,24 @@ public class GUIFont implements AutoCloseable {
                     i += 3;
                     // The measured text starts at the last digit of the offset.
                     out_x = rect.x() + rect.w() - 1
-                            - GetLineWidth(string_base.substring(Math.min(i, string_base.length()))) - left_margin;
+                            - getLineWidth(string_base.substring(Math.min(i, string_base.length()))) - left_margin;
                     out_y = position.y() + rect.y();
-                    if (maxY != 0 && _font.height() + out_y - 3 > maxY)
+                    if (maxY != 0 && font.height() + out_y - 3 > maxY)
                         return;
                 }
                 default -> {
-                    if (!_font.supports(c))
+                    if (!font.supports(c))
                         break;
 
-                    LodFontMetrics metrics = _font.metrics(c);
+                    LodFontMetrics metrics = font.metrics(c);
                     if (i > 0)
                         out_x += metrics.leftSpacing();
 
-                    Recti cell = _layout.get(c);
-                    Recti srcRect = new Recti(cell.x(), cell.y(), metrics.width(), _font.height());
-                    Recti dstRect = new Recti(out_x, out_y, metrics.width(), _font.height());
+                    Recti cell = layout.get(c);
+                    Recti srcRect = new Recti(cell.x(), cell.y(), metrics.width(), font.height());
+                    Recti dstRect = new Recti(out_x, out_y, metrics.width(), font.height());
 
-                    render.DrawTextNew(srcRect, dstRect, new TextColors(draw_color, shadowColor));
+                    render.drawTextNew(srcRect, dstRect, new TextColors(draw_color, shadowColor));
 
                     out_x += metrics.width();
                     if (i < len - 1)
@@ -345,7 +345,7 @@ public class GUIFont implements AutoCloseable {
         // render.EndTextNew();
     }
 
-    public int DrawTextInRect(Recti rect, Vec2i position, Color color, String text, int rect_width, int reverse_text) {
+    public int drawTextInRect(Recti rect, Vec2i position, Color color, String text, int rect_width, int reverse_text) {
         assert color.a() > 0;
         assert text.length() < 4096;
 
@@ -354,20 +354,20 @@ public class GUIFont implements AutoCloseable {
         if (buf.isEmpty())
             return 0;
 
-        int pLineWidth = GetLineWidth(buf);
+        int pLineWidth = getLineWidth(buf);
         if (Integer.compareUnsigned(pLineWidth, rect_width) < 0) {
-            DrawText(rect, position, color, buf, 0, colorTable.Black);
+            drawText(rect, position, color, buf, 0, colorTable.Black);
             return pLineWidth;
         } else {
-            int textLen = GetTextLenLimitedByWidth(text, rect_width).length();
-            DrawText(rect, position, color, buf.substring(0, Math.min(textLen, buf.length())), 0, colorTable.Black);
+            int textLen = getTextLenLimitedByWidth(text, rect_width).length();
+            drawText(rect, position, color, buf.substring(0, Math.min(textLen, buf.length())), 0, colorTable.Black);
             return rect_width;
         }
     }
 
-    public void DrawCreditsEntry(GUIFont pSecondFont, int uFrameX, int uFrameY, int w, int h, Color firstColor,
+    public void drawCreditsEntry(GUIFont pSecondFont, int uFrameX, int uFrameY, int w, int h, Color firstColor,
                                  Color secondColor, Color shadowColor, String pString, RgbaImage image) {
-        String stream = FitTwoFontStringInWindow(pString, pSecondFont, w, 0);
+        String stream = fitTwoFontStringInWindow(pString, pSecondFont, w, 0);
 
         // std::getline loop, the line that runs into the end of the text isn't drawn.
         int newline = stream.indexOf('\n');
@@ -385,12 +385,12 @@ public class GUIFont implements AutoCloseable {
                     currentColor = secondColor;
                     start_str_pos = 1;
                 }
-                int line_w = (w - currentFont.GetLineWidth(work_string.substring(start_str_pos))) / 2;
+                int line_w = (w - currentFont.getLineWidth(work_string.substring(start_str_pos))) / 2;
                 if (line_w < 0)
                     line_w = 0;
-                currentFont.DrawTextLineToBuff(currentColor, shadowColor, image.pixels(),
+                currentFont.drawTextLineToBuff(currentColor, shadowColor, image.pixels(),
                         curr_pixel_pos + line_w + half_frameX, work_string, image.width());
-                curr_pixel_pos += image.width() * (currentFont.GetHeight() - 3);
+                curr_pixel_pos += image.width() * (currentFont.getHeight() - 3);
 
                 int start = newline + 1;
                 newline = stream.indexOf('\n', start);
@@ -402,11 +402,11 @@ public class GUIFont implements AutoCloseable {
         }
     }
 
-    public String WrapText(String inString, int width, int uX) {
-        return WrapText(inString, width, uX, false);
+    public String wrapText(String inString, int width, int uX) {
+        return wrapText(inString, width, uX, false);
     }
 
-    public String WrapText(String inString, int width, int uX, boolean return_on_carriage) {
+    public String wrapText(String inString, int width, int uX, boolean return_on_carriage) {
         assert uX < width;
 
         if (inString.isEmpty())
@@ -437,14 +437,14 @@ public class GUIFont implements AutoCloseable {
                         return inString; // TODO(captainurist): this return is very sus.
                 }
                 case ' ' -> {
-                    lineWidth += _font.metrics(c).width();
+                    lineWidth += font.metrics(c).width();
                     newlinePos = i;
                 }
                 default -> {
-                    if (!_font.supports(c))
+                    if (!font.supports(c))
                         break;
 
-                    LodFontMetrics metrics = _font.metrics(c);
+                    LodFontMetrics metrics = font.metrics(c);
                     if ((lineWidth + metrics.width() + metrics.leftSpacing() + metrics.rightSpacing()) < width) {
                         if (i > newlinePos)
                             lineWidth += metrics.leftSpacing();
@@ -474,15 +474,15 @@ public class GUIFont implements AutoCloseable {
         return out.toString();
     }
 
-    public int GetStringHeightWithSecondFont(GUIFont secondFont, String text_str, int width, int x) {
+    public int getStringHeightWithSecondFont(GUIFont secondFont, String text_str, int width, int x) {
         if (text_str.isEmpty())
             return 0;
 
-        int uAllHeght = GetHeight() - 3;
-        String test_string = FitTwoFontStringInWindow(text_str, secondFont, width, x);
+        int uAllHeght = getHeight() - 3;
+        String test_string = fitTwoFontStringInWindow(text_str, secondFont, width, x);
         for (int i = 0; i < test_string.length(); ++i) {
             switch (test_string.charAt(i)) {
-                case '\n' -> uAllHeght += GetHeight() - 3;
+                case '\n' -> uAllHeght += getHeight() - 3;
                 case '\f' -> i += 5; // Color tag.
                 default -> {}
             }
@@ -518,7 +518,7 @@ public class GUIFont implements AutoCloseable {
         }
     }
 
-    private String FitTwoFontStringInWindow(String inString, GUIFont pFontSecond, int width, int x) {
+    private String fitTwoFontStringInWindow(String inString, GUIFont pFontSecond, int width, int x) {
         if (inString.isEmpty())
             return "";
 
@@ -546,16 +546,16 @@ public class GUIFont implements AutoCloseable {
                 case '\f' -> i += 5; // Color tag.
                 case '\r' -> {} // Surprise! Here it's just a \r\n!
                 case ' ' -> {
-                    lineWidth += currentFont._font.metrics(c).width();
+                    lineWidth += currentFont.font.metrics(c).width();
                     newlinePos = i;
                     newlineFont = currentFont;
                 }
                 case '_' -> currentFont = pFontSecond; // Use alternative font.
                 default -> {
-                    if (!currentFont._font.supports(c))
+                    if (!currentFont.font.supports(c))
                         break;
 
-                    LodFontMetrics metrics = currentFont._font.metrics(c);
+                    LodFontMetrics metrics = currentFont.font.metrics(c);
                     if ((lineWidth + metrics.width() + metrics.leftSpacing() + metrics.rightSpacing()) < width) {
                         if (i > newlinePos)
                             lineWidth += metrics.leftSpacing();
@@ -588,7 +588,7 @@ public class GUIFont implements AutoCloseable {
         return out.toString();
     }
 
-    private void DrawTextLineToBuff(Color startColor, Color shadowColor, int[] buff, int uX_buff_pos, String text,
+    private void drawTextLineToBuff(Color startColor, Color shadowColor, int[] buff, int uX_buff_pos, String text,
                                     int line_width) {
         assert startColor.a() > 0;
 
@@ -609,7 +609,7 @@ public class GUIFont implements AutoCloseable {
                 }
                 case '\t', '_' -> {} // '_' means "use alternative font".
                 default -> {
-                    LodFontMetrics metrics = _font.metrics(c);
+                    LodFontMetrics metrics = font.metrics(c);
                     int charWidth = metrics.width();
                     if (charWidth == 0)
                         break; // Non-supported chars have width == 0.
@@ -617,8 +617,8 @@ public class GUIFont implements AutoCloseable {
                     if (i > 0)
                         uX_pos += metrics.leftSpacing();
 
-                    byte[] pCharPixels = _font.image(c).pixels();
-                    DrawCharToBuff(buff, uX_pos, pCharPixels, charWidth, _font.height(), color, shadowColor,
+                    byte[] pCharPixels = font.image(c).pixels();
+                    drawCharToBuff(buff, uX_pos, pCharPixels, charWidth, font.height(), color, shadowColor,
                             line_width);
                     uX_pos += charWidth;
 
@@ -629,7 +629,7 @@ public class GUIFont implements AutoCloseable {
         }
     }
 
-    private static void DrawCharToBuff(int[] draw_buff, int offset, byte[] pCharPixels, int uCharWidth,
+    private static void drawCharToBuff(int[] draw_buff, int offset, byte[] pCharPixels, int uCharWidth,
                                        int uCharHeight, Color draw_color, Color shadowColor, int line_width) {
         assert draw_color.a() > 0;
 

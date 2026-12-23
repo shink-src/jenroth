@@ -270,8 +270,8 @@ public final class Encoding {
                 + "\u0101\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u012f\u010d\u00e9\u0119\u00eb\u0117\u00ed\u00ee\u00ef"
                 + "\u00f0\u0146\u014d\u00f3\u00f4\u00f5\u00f6\u0169\u00f8\u0173\u00fa\u00fb\u00fc\u00fd\u00fe\u0138";
 
-        private final char[] _decode = new char[256];
-        private final Map<Integer, Byte> _encode = new HashMap<>();
+        private final char[] decode = new char[256];
+        private final Map<Integer, Byte> encode = new HashMap<>();
 
         static synchronized SingleByteTable of(TextEncoding encoding) {
             SingleByteTable result = TABLES[encoding.ordinal()];
@@ -283,27 +283,27 @@ public final class Encoding {
         private SingleByteTable(TextEncoding encoding) {
             if (encoding == TextEncoding.ENCODING_ISO_8859_10) {
                 for (int b = 0; b < 0xA0; b++)
-                    _decode[b] = (char) b;
-                ISO_8859_10_HIGH.getChars(0, ISO_8859_10_HIGH.length(), _decode, 0xA0);
+                    decode[b] = (char) b;
+                ISO_8859_10_HIGH.getChars(0, ISO_8859_10_HIGH.length(), decode, 0xA0);
             } else {
                 Charset charset = Charset.forName(charsetName(encoding));
                 for (int b = 0; b < 256; b++) {
                     String decoded = new String(new byte[] {(byte) b}, charset);
-                    _decode[b] = decoded.length() == 1 ? decoded.charAt(0) : '\ufffd';
+                    decode[b] = decoded.length() == 1 ? decoded.charAt(0) : '\ufffd';
                 }
                 if (charset.name().startsWith("windows-")) {
                     // Unassigned bytes in the C1 range map to the C1 controls in the WHATWG tables.
                     for (int b = 0x80; b < 0xA0; b++)
-                        if (_decode[b] == '\ufffd')
-                            _decode[b] = (char) b;
+                        if (decode[b] == '\ufffd')
+                            decode[b] = (char) b;
                 }
                 if (encoding == TextEncoding.ENCODING_WINDOWS_1255)
-                    _decode[0xCA] = '\u05ba';
+                    decode[0xCA] = '\u05ba';
             }
 
             for (int b = 0; b < 256; b++)
-                if (_decode[b] != '\ufffd')
-                    _encode.putIfAbsent((int) _decode[b], (byte) b);
+                if (decode[b] != '\ufffd')
+                    encode.putIfAbsent((int) decode[b], (byte) b);
         }
 
         private static String charsetName(TextEncoding encoding) {
@@ -321,12 +321,12 @@ public final class Encoding {
         String decode(byte[] str) {
             char[] result = new char[str.length];
             for (int i = 0; i < str.length; i++)
-                result[i] = _decode[str[i] & 0xFF];
+                result[i] = decode[str[i] & 0xFF];
             return new String(result);
         }
 
         byte[] encode(String str) {
-            return str.codePoints().map(c -> _encode.getOrDefault(c, (byte) '?'))
+            return str.codePoints().map(c -> encode.getOrDefault(c, (byte) '?'))
                     .collect(ByteArrayOutputStream::new, ByteArrayOutputStream::write,
                             (a, b) -> a.writeBytes(b.toByteArray()))
                     .toByteArray();

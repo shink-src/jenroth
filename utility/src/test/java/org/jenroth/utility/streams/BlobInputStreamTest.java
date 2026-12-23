@@ -19,7 +19,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void MixedBlobAndNonBlobReads() {
+    void mixedBlobAndNonBlobReads() {
         BlobInputStream stream = stream("HelloWorldFoo");
 
         Blob hello = stream.readAsBlob(5);
@@ -36,7 +36,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void SkipThenReadAsBlob() {
+    void skipThenReadAsBlob() {
         BlobInputStream stream = stream("HeaderPayload");
 
         assertEquals(6, stream.skip(6));
@@ -46,7 +46,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void ReadAsBlobThenReadAll() {
+    void readAsBlobThenReadAll() {
         BlobInputStream stream = stream("PrefixSuffix");
 
         Blob prefix = stream.readAsBlob(6);
@@ -57,7 +57,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void ReadAllAsBlobEmpty() {
+    void readAllAsBlobEmpty() {
         BlobInputStream stream = stream("");
 
         Blob result = stream.readAllAsBlob();
@@ -65,7 +65,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void ReadAllAsBlobAfterExhausting() {
+    void readAllAsBlobAfterExhausting() {
         BlobInputStream stream = stream("abc");
 
         assertEquals(3, stream.skip(3));
@@ -74,7 +74,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void ReadAsBlobOrFailThrows() {
+    void readAsBlobOrFailThrows() {
         BlobInputStream stream = stream("short");
 
         OeException e = assertThrows(OeException.class, () -> stream.readAsBlobOrFail(100));
@@ -82,7 +82,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void ReadAsBlobShort() {
+    void readAsBlobShort() {
         BlobInputStream stream = stream("abc");
 
         Blob result = stream.readAsBlob(100);
@@ -90,7 +90,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void CloseIdempotent() {
+    void closeIdempotent() {
         BlobInputStream stream = stream("hello");
         stream.close();
         assertFalse(stream.isOpen());
@@ -99,7 +99,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         BlobInputStream stream = stream("first");
         assertEquals("first", stream.readAllString());
         stream.close();
@@ -110,19 +110,19 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void SizeMatchesBlobSize() {
+    void sizeMatchesBlobSize() {
         BlobInputStream stream = stream("hello world");
         assertEquals(11, stream.size());
     }
 
     @Test
-    void PositionStartsAtZero() {
+    void positionStartsAtZero() {
         BlobInputStream stream = stream("hello");
         assertEquals(0, stream.position());
     }
 
     @Test
-    void PositionAdvancesOnRead() {
+    void positionAdvancesOnRead() {
         BlobInputStream stream = stream("hello world");
 
         stream.readAsBlob(5);
@@ -134,7 +134,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void PositionAfterReadAllAsBlob() {
+    void positionAfterReadAllAsBlob() {
         BlobInputStream stream = stream("data");
 
         stream.readAllAsBlob();
@@ -143,7 +143,7 @@ class BlobInputStreamTest {
     }
 
     @Test
-    void PositionResetsOnReopen() {
+    void positionResetsOnReopen() {
         BlobInputStream stream = stream("first");
         stream.skip(3);
         assertEquals(3, stream.position());

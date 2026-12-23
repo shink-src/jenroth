@@ -23,22 +23,22 @@ interface GameOverDeps {
     }
 
     default Font loadFont(String name) {
-        GUIFont font = GUIFont.LoadFont(name);
+        GUIFont font = GUIFont.loadFont(name);
         return new Font() {
             @Override
-            public int GetHeight() {
-                return font.GetHeight();
+            public int getHeight() {
+                return font.getHeight();
             }
 
             @Override
-            public String WrapText(String inString, int width, int uX) {
-                return font.WrapText(inString, width, uX);
+            public String wrapText(String inString, int width, int uX) {
+                return font.wrapText(inString, width, uX);
             }
 
             @Override
-            public void DrawTitleText(int horizontalMargin, int verticalMargin, Color color, String text,
+            public void drawTitleText(int horizontalMargin, int verticalMargin, Color color, String text,
                                       int lineSpacing, Recti frameRect) {
-                GUIWindow.DrawTitleText(font, horizontalMargin, verticalMargin, color, text, lineSpacing, frameRect);
+                GUIWindow.drawTitleText(font, horizontalMargin, verticalMargin, color, text, lineSpacing, frameRect);
             }
         };
     }
@@ -52,11 +52,11 @@ interface GameOverDeps {
      * {@code GUIFont}, plus {@code GUIWindow::DrawTitleText} drawing with it.
      */
     interface Font {
-        int GetHeight();
+        int getHeight();
 
-        String WrapText(String inString, int width, int uX);
+        String wrapText(String inString, int width, int uX);
 
-        void DrawTitleText(int horizontalMargin, int verticalMargin, Color color, String text, int lineSpacing,
+        void drawTitleText(int horizontalMargin, int verticalMargin, Color color, String text, int lineSpacing,
                            Recti frameRect);
     }
 }

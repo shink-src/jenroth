@@ -62,13 +62,13 @@ class CollisionsTest {
         collision_state.position_hi = new Vec3f(0, y, 100);
         collision_state.velocity = new Vec3f(speedX, 0, 0);
         collision_state.uSectorID = 1;
-        assertFalse(collision_state.PrepareAndCheckIfStationary(TENTH_OF_A_SECOND));
+        assertFalse(collision_state.prepareAndCheckIfStationary(TENTH_OF_A_SECOND));
     }
 
     @Test
     void moverStopsWhenItsSphereTouchesTheWall() {
         startMove(0, 1000);
-        Collisions.CollideIndoorWithGeometry(true);
+        Collisions.collideIndoorWithGeometry(true);
 
         assertEquals(70, collision_state.adjusted_move_distance, 0.001f);
         assertEquals(new Vec3f(100, 0, 31), collision_state.collisionPos);
@@ -78,7 +78,7 @@ class CollisionsTest {
     @Test
     void moverPassingTheEndOfTheWallTouchesItsEdge() {
         startMove(120, 1000);
-        Collisions.CollideIndoorWithGeometry(true);
+        Collisions.collideIndoorWithGeometry(true);
 
         assertEquals(100 - (float) Math.sqrt(30 * 30 - 20 * 20), collision_state.adjusted_move_distance, 0.001f);
         assertEquals(new Vec3f(100, 100, 31), collision_state.collisionPos);
@@ -88,7 +88,7 @@ class CollisionsTest {
     void moverHeadingAwayFromTheWallIsNotStopped() {
         startMove(0, -1000);
         float moveDistance = collision_state.move_distance;
-        Collisions.CollideIndoorWithGeometry(true);
+        Collisions.collideIndoorWithGeometry(true);
 
         assertEquals(moveDistance, collision_state.adjusted_move_distance);
         assertEquals(new Pid(), collision_state.pid);
@@ -96,7 +96,7 @@ class CollisionsTest {
 
     @Test
     void motionlessMoverIsStationary() {
-        assertTrue(collision_state.PrepareAndCheckIfStationary(TENTH_OF_A_SECOND));
+        assertTrue(collision_state.prepareAndCheckIfStationary(TENTH_OF_A_SECOND));
     }
 
     @Test

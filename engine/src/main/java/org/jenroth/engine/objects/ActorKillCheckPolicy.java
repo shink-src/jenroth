@@ -8,15 +8,15 @@ public enum ActorKillCheckPolicy implements IntEnum {
     KILL_CHECK_MONSTERID(2),
     KILL_CHECK_ACTORID(3);
 
-    private final int _value;
+    private final int value;
 
     ActorKillCheckPolicy(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ActorKillCheckPolicy of(int value) {

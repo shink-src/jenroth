@@ -1,6 +1,6 @@
 package org.jenroth.library.lodformats;
 
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.Arrays;
 import java.util.function.Function;
@@ -33,13 +33,13 @@ public final class LodFormats {
     private LodFormats() {}
 
     public static boolean detectCompressedDataMm6(Blob blob) {
-        if (blob.size() < LodCompressionHeader_MM6.SIZE)
+        if (blob.size() < LodCompressionHeaderMm6.SIZE)
             return false;
 
-        LodCompressionHeader_MM6 header = LodCompressionHeader_MM6.read(BinaryReader.of(blob));
+        LodCompressionHeaderMm6 header = LodCompressionHeaderMm6.read(BinaryReader.of(blob));
 
-        return header.dataSize == blob.size() - LodCompressionHeader_MM6.SIZE && header.decompressedSize > 0
-                && Zlib.detect(blob.subBlob(LodCompressionHeader_MM6.SIZE));
+        return header.dataSize == blob.size() - LodCompressionHeaderMm6.SIZE && header.decompressedSize > 0
+                && Zlib.detect(blob.subBlob(LodCompressionHeaderMm6.SIZE));
     }
 
     public static Blob decodeCompressedDataMm6(Blob blob) {
@@ -47,19 +47,19 @@ public final class LodFormats {
             throw new OeException("Cannot decode LOD entry '{}' as LOD compressed data (MM6 format)",
                     blob.displayPath());
         }
-        return decodePayloadWith(blob, LodCompressionHeader_MM6::read);
+        return decodePayloadWith(blob, LodCompressionHeaderMm6::read);
     }
 
     public static Blob encodeCompressedDataMm6(Blob blob) {
         assert blob.size() > 0; // Detection rejects MM6 compressed data with an unpacked size of 0.
-        return encodePayloadWith(blob, new LodCompressionHeader_MM6());
+        return encodePayloadWith(blob, new LodCompressionHeaderMm6());
     }
 
     public static boolean detectCompressedDataMm7(Blob blob) {
-        if (blob.size() < LodCompressionHeader_MM7.SIZE)
+        if (blob.size() < LodCompressionHeaderMm7.SIZE)
             return false;
 
-        LodCompressionHeader_MM7 header = LodCompressionHeader_MM7.read(BinaryReader.of(blob));
+        LodCompressionHeaderMm7 header = LodCompressionHeaderMm7.read(BinaryReader.of(blob));
 
         return header.version == MM7_COMPRESSION_VERSION
                 && Arrays.equals(header.signature, MM7_COMPRESSION_SIGNATURE);
@@ -70,18 +70,18 @@ public final class LodFormats {
             throw new OeException("Cannot decode LOD entry '{}' as LOD compressed data (MM7 format)",
                     blob.displayPath());
         }
-        return decodePayloadWith(blob, LodCompressionHeader_MM7::read);
+        return decodePayloadWith(blob, LodCompressionHeaderMm7::read);
     }
 
     public static Blob encodeCompressedDataMm7(Blob blob) {
-        LodCompressionHeader_MM7 header = new LodCompressionHeader_MM7();
+        LodCompressionHeaderMm7 header = new LodCompressionHeaderMm7();
         header.version = MM7_COMPRESSION_VERSION;
         header.signature = MM7_COMPRESSION_SIGNATURE.clone();
         return encodePayloadWith(blob, header);
     }
 
     public static boolean detectCompressedPseudoImageMm6(Blob blob) {
-        return detectCompressedPseudoImageWith(blob, LodImageHeader_MM6.SIZE, LodImageHeader_MM6::read);
+        return detectCompressedPseudoImageWith(blob, LodImageHeaderMm6.SIZE, LodImageHeaderMm6::read);
     }
 
     public static Blob decodeCompressedPseudoImageMm6(Blob blob) {
@@ -89,17 +89,17 @@ public final class LodFormats {
             throw new OeException("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM6 format)",
                     blob.displayPath());
         }
-        return decodePayloadWith(blob, LodImageHeader_MM6::read);
+        return decodePayloadWith(blob, LodImageHeaderMm6::read);
     }
 
     public static Blob encodeCompressedPseudoImageMm6(Blob blob) {
-        LodImageHeader_MM6 header = new LodImageHeader_MM6();
+        LodImageHeaderMm6 header = new LodImageHeaderMm6();
         header.flags = 256;
         return encodePayloadWith(blob, header);
     }
 
     public static boolean detectCompressedPseudoImageMm8(Blob blob) {
-        return detectCompressedPseudoImageWith(blob, LodImageHeader_MM8.SIZE, LodImageHeader_MM8::read);
+        return detectCompressedPseudoImageWith(blob, LodImageHeaderMm8.SIZE, LodImageHeaderMm8::read);
     }
 
     public static Blob decodeCompressedPseudoImageMm8(Blob blob) {
@@ -107,67 +107,67 @@ public final class LodFormats {
             throw new OeException("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM8 format)",
                     blob.displayPath());
         }
-        return decodePayloadWith(blob, LodImageHeader_MM8::read);
+        return decodePayloadWith(blob, LodImageHeaderMm8::read);
     }
 
     public static Blob encodeCompressedPseudoImageMm8(Blob blob) {
-        LodImageHeader_MM8 header = new LodImageHeader_MM8();
+        LodImageHeaderMm8 header = new LodImageHeaderMm8();
         header.flags = 256;
         return encodePayloadWith(blob, header);
     }
 
     public static boolean detectImageMm6(Blob blob) {
-        return detectImageWith(blob, LodImageHeader_MM6.SIZE, LodImageHeader_MM6::read);
+        return detectImageWith(blob, LodImageHeaderMm6.SIZE, LodImageHeaderMm6::read);
     }
 
     public static LodImage decodeImageMm6(Blob blob) {
         if (!detectImageMm6(blob))
             throw new OeException("Cannot decode LOD entry '{}' as LOD image (MM6 format)", blob.displayPath());
-        return decodeImageWith(blob, LodImageHeader_MM6::read);
+        return decodeImageWith(blob, LodImageHeaderMm6::read);
     }
 
     public static Sizei decodeImageSizeMm6(Blob blob) {
         if (!detectImageMm6(blob))
             throw new OeException("Cannot decode LOD entry '{}' as LOD image (MM6 format)", blob.displayPath());
-        LodImageHeader_MM6 header = LodImageHeader_MM6.read(BinaryReader.of(blob));
+        LodImageHeaderMm6 header = LodImageHeaderMm6.read(BinaryReader.of(blob));
         return new Sizei(header.width, header.height);
     }
 
     public static Blob encodeImageMm6(LodImage image) {
-        return encodeImageWith(image, new LodImageHeader_MM6());
+        return encodeImageWith(image, new LodImageHeaderMm6());
     }
 
     public static boolean detectImageMm8(Blob blob) {
-        return detectImageWith(blob, LodImageHeader_MM8.SIZE, LodImageHeader_MM8::read);
+        return detectImageWith(blob, LodImageHeaderMm8.SIZE, LodImageHeaderMm8::read);
     }
 
     public static LodImage decodeImageMm8(Blob blob) {
         if (!detectImageMm8(blob))
             throw new OeException("Cannot decode LOD entry '{}' as LOD image (MM8 format)", blob.displayPath());
-        return decodeImageWith(blob, LodImageHeader_MM8::read);
+        return decodeImageWith(blob, LodImageHeaderMm8::read);
     }
 
     public static Sizei decodeImageSizeMm8(Blob blob) {
         if (!detectImageMm8(blob))
             throw new OeException("Cannot decode LOD entry '{}' as LOD image (MM8 format)", blob.displayPath());
-        LodImageHeader_MM8 header = LodImageHeader_MM8.read(BinaryReader.of(blob));
+        LodImageHeaderMm8 header = LodImageHeaderMm8.read(BinaryReader.of(blob));
         return new Sizei(header.width, header.height);
     }
 
     public static Blob encodeImageMm8(LodImage image) {
-        return encodeImageWith(image, new LodImageHeader_MM8());
+        return encodeImageWith(image, new LodImageHeaderMm8());
     }
 
     public static boolean detectPaletteMm6(Blob blob) {
-        if (blob.size() < LodImageHeader_MM6.SIZE)
+        if (blob.size() < LodImageHeaderMm6.SIZE)
             return false;
 
-        LodImageHeader_MM6 header = LodImageHeader_MM6.read(BinaryReader.of(blob));
+        LodImageHeaderMm6 header = LodImageHeaderMm6.read(BinaryReader.of(blob));
 
         return header.size == 0 && header.dataSize == 0 && header.width == 0 && header.height == 0
                 && header.widthLn2 == 0 && header.heightLn2 == 0 && header.widthMinus1 == 0
                 && header.heightMinus1 == 0 && header.anotherPaletteId == 0 && header.decompressedSize == 0
-                && header.flags == 0 && blob.size() == LodImageHeader_MM6.SIZE + PALETTE_SIZE;
+                && header.flags == 0 && blob.size() == LodImageHeaderMm6.SIZE + PALETTE_SIZE;
     }
 
     public static Palette decodePaletteMm6(Blob blob) {
@@ -175,23 +175,23 @@ public final class LodFormats {
             throw new OeException("Cannot decode LOD entry '{}' as LOD palette (MM6 format)", blob.displayPath());
 
         BinaryReader reader = BinaryReader.of(blob);
-        LodImageHeader_MM6.read(reader);
+        LodImageHeaderMm6.read(reader);
         return readPalette(reader);
     }
 
     public static Blob encodePaletteMm6(Palette palette) {
-        return concatSerialized(new LodImageHeader_MM6(), writer -> writePalette(palette, writer));
+        return concatSerialized(new LodImageHeaderMm6(), writer -> writePalette(palette, writer));
     }
 
     public static boolean detectSpriteMm6(Blob blob) {
-        if (blob.size() < LodSpriteHeader_MM6.SIZE)
+        if (blob.size() < LodSpriteHeaderMm6.SIZE)
             return false;
 
-        LodSpriteHeader_MM6 header = LodSpriteHeader_MM6.read(BinaryReader.of(blob));
+        LodSpriteHeaderMm6 header = LodSpriteHeaderMm6.read(BinaryReader.of(blob));
 
         return header.dataSize > 0 && header.width > 0 && header.height > 0
                 && header.paletteId > 0 && header.unk_0 == 0 && header.emptyBottomLines <= header.height
-                && blob.size() == LodSpriteHeader_MM6.SIZE + (long) header.height * LodSpriteLine_MM6.SIZE
+                && blob.size() == LodSpriteHeaderMm6.SIZE + (long) header.height * LodSpriteLineMm6.SIZE
                         + header.dataSize;
     }
 
@@ -200,8 +200,8 @@ public final class LodFormats {
             throw new OeException("Cannot decode LOD entry '{}' as LOD sprite (MM6 format)", blob.displayPath());
 
         BinaryReader reader = BinaryReader.of(blob);
-        LodSpriteHeader_MM6 header = LodSpriteHeader_MM6.read(reader);
-        LodSpriteLine_MM6[] lines = reader.array(new LodSpriteLine_MM6[header.height], LodSpriteLine_MM6::read);
+        LodSpriteHeaderMm6 header = LodSpriteHeaderMm6.read(reader);
+        LodSpriteLineMm6[] lines = reader.array(new LodSpriteLineMm6[header.height], LodSpriteLineMm6::read);
 
         Blob pixels = readAsBlobOrFail(reader.stream(), header.dataSize);
         if (header.decompressedSize != 0)
@@ -213,7 +213,7 @@ public final class LodFormats {
         result.image = GrayscaleImage.solid(0, header.width, header.height);
 
         for (int y = 0; y < header.height; y++) {
-            LodSpriteLine_MM6 line = lines[y];
+            LodSpriteLineMm6 line = lines[y];
 
             if (line.begin() == line.end())
                 continue; // Empty line.
@@ -235,12 +235,12 @@ public final class LodFormats {
     public static Sizei decodeSpriteSizeMm6(Blob blob) {
         if (!detectSpriteMm6(blob))
             throw new OeException("Cannot decode LOD entry '{}' as LOD sprite (MM6 format)", blob.displayPath());
-        LodSpriteHeader_MM6 header = LodSpriteHeader_MM6.read(BinaryReader.of(blob));
+        LodSpriteHeaderMm6 header = LodSpriteHeaderMm6.read(BinaryReader.of(blob));
         return new Sizei(header.width, header.height);
     }
 
     public static boolean detectFontMm6(Blob blob) {
-        return detectFontWith(blob, LodFontAtlas_MM6.SIZE, LodFormats::readAtlasMm6);
+        return detectFontWith(blob, LodFontAtlasMm6.SIZE, LodFormats::readAtlasMm6);
     }
 
     public static LodFont decodeFontMm6(Blob blob) {
@@ -250,13 +250,13 @@ public final class LodFormats {
     }
 
     public static Blob encodeFontMm6(LodFont font) {
-        LodFontAtlas_MM6 atlas = new LodFontAtlas_MM6();
+        LodFontAtlasMm6 atlas = new LodFontAtlasMm6();
         LodFormatSnapshots.snapshot(font.atlas(), atlas);
         return encodeFontWith(font, atlas);
     }
 
     public static boolean detectFontMm6Compact(Blob blob) {
-        return detectFontWith(blob, LodFontAtlas_MM6Compact.SIZE, LodFormats::readAtlasMm6Compact);
+        return detectFontWith(blob, LodFontAtlasMm6compact.SIZE, LodFormats::readAtlasMm6Compact);
     }
 
     public static LodFont decodeFontMm6Compact(Blob blob) {
@@ -266,7 +266,7 @@ public final class LodFormats {
     }
 
     public static Blob encodeFontMm6Compact(LodFont font) {
-        LodFontAtlas_MM6Compact atlas = new LodFontAtlas_MM6Compact();
+        LodFontAtlasMm6compact atlas = new LodFontAtlasMm6compact();
         LodFormatSnapshots.snapshot(font.atlas(), atlas);
         return encodeFontWith(font, atlas);
     }
@@ -448,10 +448,10 @@ public final class LodFormats {
         }
 
         if (uncompressed.errors().has(ZlibError.ZLIB_STREAM_ERROR)) {
-            MM_WARNING("LOD entry '{}' is damaged, but still unpacks to the expected size, using it anyway",
+            mmWarning("LOD entry '{}' is damaged, but still unpacks to the expected size, using it anyway",
                     blob.displayPath());
         } else if (uncompressed.errors().has(ZlibError.ZLIB_CHECKSUM_ERROR)) {
-            MM_WARNING("LOD entry '{}' has a checksum that doesn't match its data, using the data anyway",
+            mmWarning("LOD entry '{}' has a checksum that doesn't match its data, using the data anyway",
                     blob.displayPath());
         }
         return result.withDisplayPath(blob.displayPath());
@@ -465,11 +465,11 @@ public final class LodFormats {
      *                                      layout.
      */
     private static boolean detectFontWith(Blob blob, int atlasSize, Function<BinaryReader, LodFontAtlas> readAtlas) {
-        if (blob.size() < LodFontHeader_MM6.SIZE + atlasSize)
+        if (blob.size() < LodFontHeaderMm6.SIZE + atlasSize)
             return false;
 
         BinaryReader reader = BinaryReader.of(blob);
-        LodFontHeader_MM6 header = LodFontHeader_MM6.read(reader);
+        LodFontHeaderMm6 header = LodFontHeaderMm6.read(reader);
         boolean isValidHeader = header.firstChar <= header.lastChar && header.field_3 == 8 && header.field_4 == 0
                 && header.field_5 == 0 && header.height >= LodFont.MIN_HEIGHT && header.height <= LodFont.MAX_HEIGHT
                 && header.field_7 == 0 && header.field_8 == 0 && header.paletteCount == 0
@@ -498,7 +498,7 @@ public final class LodFormats {
      */
     private static LodFont decodeFontWith(Blob blob, Function<BinaryReader, LodFontAtlas> readAtlas) {
         BinaryReader reader = BinaryReader.of(blob);
-        LodFontHeader header = LodFormatSnapshots.reconstruct(LodFontHeader_MM6.read(reader));
+        LodFontHeader header = LodFormatSnapshots.reconstruct(LodFontHeaderMm6.read(reader));
         LodFontAtlas atlas = readAtlas.apply(reader);
         Blob pixels = Blob.view(reader.stream().readAll());
 
@@ -524,13 +524,13 @@ public final class LodFormats {
 
     private static LodFontAtlas readAtlasMm6(BinaryReader reader) {
         LodFontAtlas result = new LodFontAtlas();
-        LodFormatSnapshots.reconstruct(LodFontAtlas_MM6.read(reader), result);
+        LodFormatSnapshots.reconstruct(LodFontAtlasMm6.read(reader), result);
         return result;
     }
 
     private static LodFontAtlas readAtlasMm6Compact(BinaryReader reader) {
         LodFontAtlas result = new LodFontAtlas();
-        LodFormatSnapshots.reconstruct(LodFontAtlas_MM6Compact.read(reader), result);
+        LodFormatSnapshots.reconstruct(LodFontAtlasMm6compact.read(reader), result);
         return result;
     }
 

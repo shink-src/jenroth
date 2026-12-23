@@ -7,7 +7,7 @@ import static org.jenroth.engine.graphics.Camera3D.pCamera3D;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_SeenByParty;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
 import static org.jenroth.engine.graphics.SectorFlag.SECTOR_HAS_BSP;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import org.jenroth.library.geometry.Planef;
 
@@ -18,14 +18,14 @@ public class BspRenderer {
     // TODO(yoctozepto): we should not see it here
     public static BspRenderer pBspRenderer = new BspRenderer();
 
-    public static final class BspRenderer_ViewportNode {
+    public static final class BspRendererViewportNode {
         public int uSectorID = 0; // sector that this node shows
         public int uFaceID = 0; // face id of the portal through which we're seeing this node
         public int parentNodeId = 0;
         // Frustum planes of the portal.
         public final Planef[] ViewportNodeFrustum = {new Planef(), new Planef(), new Planef(), new Planef()};
 
-        private void SetFrustumToCamera() {
+        private void setFrustumToCamera() {
             for (int i = 0; i < FRUSTUM_PLANE_COUNT; i++) {
                 Camera3D.FrustumPlane plane = pCamera3D.FrustumPlanes[i];
                 ViewportNodeFrustum[i] = new Planef(plane.normal(), -plane.w());
@@ -43,7 +43,7 @@ public class BspRenderer {
     public final BspFace[] faces = new BspFace[1500];
 
     public int num_nodes = 0;
-    public final BspRenderer_ViewportNode[] nodes = new BspRenderer_ViewportNode[150];
+    public final BspRendererViewportNode[] nodes = new BspRendererViewportNode[150];
 
     public int uNumVisibleNotEmptySectors = 0;
     public final int[] pVisibleSectorIDs_toDrawDecorsActorsEtcFrom = new int[150];
@@ -56,10 +56,10 @@ public class BspRenderer {
         for (int i = 0; i < faces.length; i++)
             faces[i] = new BspFace();
         for (int i = 0; i < nodes.length; i++)
-            nodes[i] = new BspRenderer_ViewportNode();
+            nodes[i] = new BspRendererViewportNode();
     }
 
-    public void Clear() {
+    public void clear() {
         // reset lists
         num_faces = 0;
         num_nodes = 0;
@@ -67,8 +67,8 @@ public class BspRenderer {
     }
 
     //----- (0043F953) --------------------------------------------------------
-    public void Render() {
-        Clear();
+    public void render() {
+        clear();
 
         if (pBLVRenderParams.uPartySectorID != 0) {
             // set to current sector - using eye sector here because feet can be in other sector on horizontal portal
@@ -76,15 +76,15 @@ public class BspRenderer {
             // this node is being observed directly, not through another face
             nodes[0].uFaceID = -1;
             nodes[0].parentNodeId = -1;
-            nodes[0].SetFrustumToCamera();
-            AddSector(nodes[0].uSectorID);
+            nodes[0].setFrustumToCamera();
+            addSector(nodes[0].uSectorID);
 
-            AddNode();
+            addNode();
         }
     }
 
     //----- (004B0EA8) --------------------------------------------------------
-    private void AddFace(int node_id, int uFaceID) {
+    private void addFace(int node_id, int uFaceID) {
         assert uFaceID > -1 && uFaceID < pIndoor.faces.size() : "please report with a nearby save file";
 
         BLVFace pFace = pIndoor.faces.get(uFaceID);
@@ -96,7 +96,7 @@ public class BspRenderer {
         if (pFace.vertexIds.length < 3)
             return; // nothing to render
 
-        BspRenderer_ViewportNode currentNode = nodes[node_id];
+        BspRendererViewportNode currentNode = nodes[node_id];
 
         // check if any triangle of the face can be seen
 
@@ -109,7 +109,7 @@ public class BspRenderer {
 
         // TODO(yoctozepto): original vertices could have been just Vec3f
         // clip to current viewing node frustum
-        int pNewNumVertices = pCamera3D.ClipFaceToFrustum(AddFace_originalFaceVertices, pFace.vertexIds.length,
+        int pNewNumVertices = pCamera3D.clipFaceToFrustum(AddFace_originalFaceVertices, pFace.vertexIds.length,
                 AddFace_clippedFaceVertices, currentNode.ViewportNodeFrustum).uNumVertices();
 
         if (pNewNumVertices == 0)
@@ -117,16 +117,16 @@ public class BspRenderer {
 
         if (!pFace.isPortal()) {
             // NOTE(yoctozepto): the below happens, e.g., on various stairs
-            if (pFace.Invisible())
+            if (pFace.invisible())
                 return; // nothing to render
 
             // TODO(yoctozepto): does the below happen?
             // TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as
             //                             visible (see also OpenGLRenderer)
-            if (pFace.GetTexture() == null)
+            if (pFace.getTexture() == null)
                 return; // nothing to render
 
-            if (!pCamera3D.is_face_faced_to_camera(pFace))
+            if (!pCamera3D.isFaceFacedToCamera(pFace))
                 return; // we don't see the face, no need to render
 
             assert num_faces < 1500 : "please report with a nearby save file";
@@ -167,15 +167,15 @@ public class BspRenderer {
         //                   (just why?!) - running without this causes the second half of the room to be "seen" both
         //                   normally and via the ceiling (because its normal is in Z and it has frustum reset to
         //                   camera frustum)
-        if (/*(1)*/ node_id != 0 && /*(2)*/ isPortalFlipped == pCamera3D.is_face_faced_to_camera(pFace))
+        if (/*(1)*/ node_id != 0 && /*(2)*/ isPortalFlipped == pCamera3D.isFaceFacedToCamera(pFace))
             return;
 
         assert num_nodes < 150 : "please report with a nearby save file";
 
         // start to construct the new node
-        BspRenderer_ViewportNode newNode = nodes[num_nodes];
+        BspRendererViewportNode newNode = nodes[num_nodes];
 
-        boolean isFrustumBuilt = PortalFunctions.CalcPortalShapePoly(pFace, AddFace_clippedFaceVertices,
+        boolean isFrustumBuilt = PortalFunctions.calcPortalShapePoly(pFace, AddFace_clippedFaceVertices,
                 pNewNumVertices, newNode.ViewportNodeFrustum);
 
         if (!isFrustumBuilt)
@@ -226,7 +226,7 @@ public class BspRenderer {
         //                   hidden stairs
         if (/* (1) */ (node_id == 0 && pFace.boundingBox.intersectsCube(pCamera3D.vCameraPos, boundingslack))
                 || /* (2) */ (pFace.facePlane.normal().z() == 1.0 || pFace.facePlane.normal().z() == -1.0)) {
-            newNode.SetFrustumToCamera();
+            newNode.setFrustumToCamera();
         }
 
         // keep track of new sectors only
@@ -235,34 +235,34 @@ public class BspRenderer {
             //                   in "Temple of Light". There are lots of portals in sight from there
             // drop all sectors beyond config limit
             if (uNumVisibleNotEmptySectors >= engine.config.graphics.MaxVisibleSectors.value()) {
-                MM_WARNING("Hit visible sector limit but needed to add new one!");
+                mmWarning("Hit visible sector limit but needed to add new one!");
             } else {
-                AddSector(newNode.uSectorID);
+                addSector(newNode.uSectorID);
             }
         }
 
-        AddNode(); // can recurse back to this function
+        addNode(); // can recurse back to this function
     }
 
     //----- (00440639) --------------------------------------------------------
-    private void AddNode() {
+    private void addNode() {
         int node_id = num_nodes;
         num_nodes++;
 
         BLVSector pSector = pIndoor.sectors.get(nodes[node_id].uSectorID);
 
         for (int i = 0; i < pSector.nonBspFaceIds.limit(); i++)
-            AddFace(node_id, pSector.nonBspFaceIds.get(i)); // can recurse back to this function
+            addFace(node_id, pSector.nonBspFaceIds.get(i)); // can recurse back to this function
 
         if (pSector.flags.has(SECTOR_HAS_BSP))
-            AddBSPFaces(node_id, pSector.firstBspNode); // can recurse back to this function through AddFace
+            addBSPFaces(node_id, pSector.firstBspNode); // can recurse back to this function through AddFace
     }
 
     //----- (004406BC) --------------------------------------------------------
-    private void AddBSPFaces(int node_id, int initialBSPNodeId) {
+    private void addBSPFaces(int node_id, int initialBSPNodeId) {
         int bspNodeId = initialBSPNodeId; // for tail recursion optimisation, see below
 
-        BspRenderer_ViewportNode node = nodes[node_id];
+        BspRendererViewportNode node = nodes[node_id];
 
         // NOTE(yoctozepto): tail recursion optimisation.
         //                   Normally, this BSP node exploration is recursive on two branches but the second recursion
@@ -273,7 +273,7 @@ public class BspRenderer {
             BSPNode bspNode = pIndoor.nodes.get(bspNodeId);
             BLVFace pFace = pIndoor.faces.get(pSector.faceIds.get(bspNode.uBSPFaceIDOffset));
 
-            boolean isFaceFront = pCamera3D.is_face_faced_to_camera(pFace);
+            boolean isFaceFront = pCamera3D.isFaceFacedToCamera(pFace);
             // NOTE(yoctozepto): if the face is a portal going from a different sector, then its normal is inverted,
             //                   so invert the computed value
             if (pFace.isPortal() && pFace.sectorId != node.uSectorID)
@@ -282,17 +282,17 @@ public class BspRenderer {
             int otherBSPNodeId = isFaceFront ? bspNode.uBack : bspNode.uFront;
 
             if (otherBSPNodeId != -1)
-                AddBSPFaces(node_id, otherBSPNodeId);
+                addBSPFaces(node_id, otherBSPNodeId);
 
             for (int i = 0; i < bspNode.uNumBSPFaces; i++) // can recurse back to this function through AddNode
-                AddFace(node_id, pSector.faceIds.get(bspNode.uBSPFaceIDOffset + i));
+                addFace(node_id, pSector.faceIds.get(bspNode.uBSPFaceIDOffset + i));
 
             // tail recursion optimised call
             bspNodeId = isFaceFront ? bspNode.uFront : bspNode.uBack;
         } while (bspNodeId != -1);
     }
 
-    private void AddSector(int sectorId) {
+    private void addSector(int sectorId) {
         pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[uNumVisibleNotEmptySectors] = sectorId;
         uNumVisibleNotEmptySectors++;
     }

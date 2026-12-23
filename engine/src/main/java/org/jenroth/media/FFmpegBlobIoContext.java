@@ -31,7 +31,7 @@ public class FFmpegBlobIoContext implements AutoCloseable {
         public int call(Pointer opaque, BytePointer buf, int size) {
             FFmpegBlobIoContext ctx = (FFmpegBlobIoContext) Loader.accessGlobalRef(opaque);
             byte[] data = new byte[size];
-            int bytes = ctx._stream.read(data);
+            int bytes = ctx.stream.read(data);
             if (bytes == 0)
                 return AVERROR_EOF;
             buf.capacity(size).put(data, 0, bytes);
@@ -45,14 +45,14 @@ public class FFmpegBlobIoContext implements AutoCloseable {
             FFmpegBlobIoContext ctx = (FFmpegBlobIoContext) Loader.accessGlobalRef(opaque);
 
             if ((whence & AVSEEK_SIZE) != 0)
-                return ctx._blob.size();
+                return ctx.blob.size();
 
-            long pos = ctx._stream.position();
+            long pos = ctx.stream.position();
 
             switch (whence & ~AVSEEK_FORCE) {
-                case SEEK_SET -> pos = clampPosition(offset, ctx._blob.size());
-                case SEEK_CUR -> pos = clampPosition(pos + offset, ctx._blob.size());
-                case SEEK_END -> pos = clampPosition(ctx._blob.size() + offset, ctx._blob.size());
+                case SEEK_SET -> pos = clampPosition(offset, ctx.blob.size());
+                case SEEK_CUR -> pos = clampPosition(pos + offset, ctx.blob.size());
+                case SEEK_END -> pos = clampPosition(ctx.blob.size() + offset, ctx.blob.size());
                 default -> {
                     assert false;
                     return AVERROR_EIO();
@@ -60,26 +60,26 @@ public class FFmpegBlobIoContext implements AutoCloseable {
             }
 
             // Reopen stream and skip to the new position.
-            ctx._stream.close();
-            ctx._stream.open(ctx._blob);
-            return ctx._stream.skip(pos);
+            ctx.stream.close();
+            ctx.stream.open(ctx.blob);
+            return ctx.stream.skip(pos);
         }
     };
 
-    private Blob _blob = new Blob();
-    private final BlobInputStream _stream = new BlobInputStream();
-    private AVIOContext _ctx = null;
-    private Pointer _opaque = null;
+    private Blob blob = new Blob();
+    private final BlobInputStream stream = new BlobInputStream();
+    private AVIOContext ctx = null;
+    private Pointer opaque = null;
 
     public void reset(Blob blob) {
         destroyAvioContext();
-        _blob = blob;
-        _stream.open(_blob);
+        this.blob = blob;
+        stream.open(this.blob);
         createAvioContext();
     }
 
     public AVIOContext avioContext() {
-        return _ctx;
+        return ctx;
     }
 
     @Override
@@ -96,19 +96,19 @@ public class FFmpegBlobIoContext implements AutoCloseable {
         // as we're reading from an in-memory blob.
         final int bufferSize = 4096;
         BytePointer buffer = new BytePointer(av_malloc(bufferSize));
-        _opaque = Loader.newGlobalRef(this);
-        _ctx = avio_alloc_context(buffer, bufferSize, 0, _opaque, ffRead, null, ffSeek);
+        opaque = Loader.newGlobalRef(this);
+        ctx = avio_alloc_context(buffer, bufferSize, 0, opaque, ffRead, null, ffSeek);
     }
 
     private void destroyAvioContext() {
-        if (_ctx == null)
+        if (ctx == null)
             return;
 
-        av_free(_ctx.buffer());
-        avio_context_free(_ctx);
-        _ctx = null;
-        Loader.deleteGlobalRef(_opaque);
-        _opaque = null;
-        _stream.close();
+        av_free(ctx.buffer());
+        avio_context_free(ctx);
+        ctx = null;
+        Loader.deleteGlobalRef(opaque);
+        opaque = null;
+        stream.close();
     }
 }

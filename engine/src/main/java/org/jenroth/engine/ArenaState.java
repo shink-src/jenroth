@@ -7,15 +7,15 @@ public enum ArenaState implements IntEnum {
     ARENA_STATE_FIGHTING(1),
     ARENA_STATE_WON(2);
 
-    private final int _value;
+    private final int value;
 
     ArenaState(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ArenaState of(int value) {

@@ -47,7 +47,7 @@ class GameStatesTest {
         }
 
         @Override
-        public void Play() {
+        public void play() {
             played = true;
         }
 
@@ -62,37 +62,37 @@ class GameStatesTest {
         }
 
         @Override
-        public int GetWidth() {
+        public int getWidth() {
             return 640;
         }
 
         @Override
-        public int GetHeight() {
+        public int getHeight() {
             return 480;
         }
 
         @Override
-        public boolean Stop() {
+        public boolean stop() {
             return true;
         }
 
         @Override
-        public boolean IsPlaying() {
+        public boolean isPlaying() {
             return played && !closed;
         }
 
         @Override
-        public Blob GetFrame() {
+        public Blob getFrame() {
             return new Blob();
         }
 
         @Override
-        public String GetFormat() {
+        public String getFormat() {
             return "bink";
         }
 
         @Override
-        public void PlayBink() {}
+        public void playBink() {}
 
         @Override
         public boolean prepare() {
@@ -123,7 +123,7 @@ class GameStatesTest {
         }
 
         @Override
-        public void FinalInitialization() {
+        public void finalInitialization() {
             calls.add("FinalInitialization");
         }
 
@@ -229,7 +229,7 @@ class GameStatesTest {
         }
 
         @Override
-        public void GUI_UpdateWindows() {}
+        public void guiUpdateWindows() {}
 
         @Override
         public void drawMM7CopyrightWindow() {
@@ -242,23 +242,23 @@ class GameStatesTest {
         }
     }
 
-    private final FakeDeps _deps = new FakeDeps();
-    private GameConfig _config;
-    private NullPlatform _platform;
-    private AssetsManager _previousAssets;
-    private Renderer _previousRenderer;
-    private Flags<EngineFlag> _previousEngineFlags;
+    private final FakeDeps deps = new FakeDeps();
+    private GameConfig config;
+    private NullPlatform platform;
+    private AssetsManager previousAssets;
+    private Renderer previousRenderer;
+    private Flags<EngineFlag> previousEngineFlags;
 
     @BeforeEach
     void setUp() {
-        _config = new GameConfig();
-        _platform = new NullPlatform(new NullPlatformOptions());
-        _previousAssets = AssetsManager.assets;
-        _previousRenderer = Renderer.render;
-        _previousEngineFlags = EngineGlobals.engineFlags;
+        config = new GameConfig();
+        platform = new NullPlatform(new NullPlatformOptions());
+        previousAssets = AssetsManager.assets;
+        previousRenderer = Renderer.render;
+        previousEngineFlags = EngineGlobals.engineFlags;
 
-        Engine.engine = new Engine(_config);
-        EngineGlobals.platform = _platform;
+        Engine.engine = new Engine(config);
+        EngineGlobals.platform = platform;
         Timer.gameTimer = new Timer();
         AudioPlayer.pAudioPlayer = new AudioPlayer();
         EngineFileSystem.ufs = new MemoryFileSystem("ufs");
@@ -266,7 +266,7 @@ class GameStatesTest {
         AssetsManager.assets = new AssetsManager() {
             @Override
             public GraphicsImage getIcon(String name) {
-                return GraphicsImage.Create(8, 8);
+                return GraphicsImage.create(8, 8);
             }
         };
     }
@@ -275,42 +275,42 @@ class GameStatesTest {
     void tearDown() {
         Engine.engine = null;
         EngineGlobals.platform = null;
-        EngineGlobals.engineFlags = _previousEngineFlags;
+        EngineGlobals.engineFlags = previousEngineFlags;
         Timer.gameTimer = null;
         AudioPlayer.pAudioPlayer = null;
         EngineFileSystem.ufs = null;
-        Renderer.render = _previousRenderer;
-        AssetsManager.assets = _previousAssets;
+        Renderer.render = previousRenderer;
+        AssetsManager.assets = previousAssets;
     }
 
     @Test
     void introWithoutVideosLoadsInTwoFramesThenOpensTheMainMenu() {
-        _config.debug.NoVideo.setValue(true);
+        config.debug.NoVideo.setValue(true);
         EngineGlobals.engineFlags = Flags.none();
 
-        try (Fsm fsm = GameFsmBuilder.buildFsm("Start", _deps)) {
-            assertTrue(_deps.movies.isEmpty());
+        try (Fsm fsm = GameFsmBuilder.buildFsm("Start", deps)) {
+            assertTrue(deps.movies.isEmpty());
             assertTrue(EngineGlobals.engineFlags.has(EngineFlag.ENGINE_ESCAPE_ENABLED));
-            assertEquals(List.of(), _deps.calls);
+            assertEquals(List.of(), deps.calls);
 
             fsm.update();
-            assertEquals(List.of("copyright"), _deps.calls);
+            assertEquals(List.of("copyright"), deps.calls);
 
             fsm.update();
             assertEquals(List.of("copyright", "secondaryInitialization", "FinalInitialization", "open main menu",
-                    "MENU_MAIN"), _deps.calls);
+                    "MENU_MAIN"), deps.calls);
         }
     }
 
     @Test
     void videoPausesTheGameAndIsSkippedByAKeyPressButNotByAutoRepeat() {
-        try (Fsm fsm = GameFsmBuilder.buildFsm("IntroVideo", _deps)) {
-            FakeMovie movie = _deps.movies.getFirst();
+        try (Fsm fsm = GameFsmBuilder.buildFsm("IntroVideo", deps)) {
+            FakeMovie movie = deps.movies.getFirst();
             assertEquals("Intro", movie.name);
             assertTrue(movie.played);
             assertTrue(Timer.gameTimer.isPaused());
-            assertFalse(_platform.isCursorShown());
-            assertEquals(ScreenType.SCREEN_VIDEO, _deps.screenType);
+            assertFalse(platform.isCursorShown());
+            assertEquals(ScreenType.SCREEN_VIDEO, deps.screenType);
 
             PlatformKeyEvent event = new PlatformKeyEvent();
             event.type = PlatformEventType.EVENT_KEY_PRESS;
@@ -323,79 +323,79 @@ class GameStatesTest {
             assertTrue(fsm.event(event));
             fsm.update();
             assertTrue(movie.closed);
-            assertTrue(_platform.isCursorShown());
-            assertEquals(ScreenType.SCREEN_GAME, _deps.screenType);
+            assertTrue(platform.isCursorShown());
+            assertEquals(ScreenType.SCREEN_GAME, deps.screenType);
         }
     }
 
     @Test
     void disabledLogosAreSkippedButTheIntroStillPlays() {
-        _config.debug.NoLogo.setValue(true);
+        config.debug.NoLogo.setValue(true);
 
-        try (Fsm fsm = GameFsmBuilder.buildFsm("Start", _deps)) {
-            assertEquals(1, _deps.movies.size());
-            assertEquals("Intro", _deps.movies.getFirst().name);
+        try (Fsm fsm = GameFsmBuilder.buildFsm("Start", deps)) {
+            assertEquals(1, deps.movies.size());
+            assertEquals("Intro", deps.movies.getFirst().name);
         }
-        assertTrue(_deps.movies.getFirst().closed);
+        assertTrue(deps.movies.getFirst().closed);
     }
 
     @Test
     void quickLoadFromTheMainMenuNeedsAQuickSave() {
-        try (Fsm fsm = GameFsmBuilder.buildFsm("MainMenu", _deps)) {
-            _deps.post(UIMessageType.UIMSG_QuickLoad);
+        try (Fsm fsm = GameFsmBuilder.buildFsm("MainMenu", deps)) {
+            deps.post(UIMessageType.UIMSG_QuickLoad);
             fsm.update();
             assertFalse(fsm.hasReachedExitState());
             assertEquals("", Engine.engine._pendingLoadFileName);
 
             EngineFileSystem.ufs.write("saves/quiksave.mm7", Blob.fromString("save"));
-            _deps.post(UIMessageType.UIMSG_QuickLoad);
+            deps.post(UIMessageType.UIMSG_QuickLoad);
             fsm.update();
             assertTrue(fsm.hasReachedExitState());
             assertEquals("quiksave.mm7", Engine.engine._pendingLoadFileName);
             assertEquals(List.of("open main menu", "MENU_MAIN", "MENU_LoadingProcInMainMenu", "close main menu"),
-                    _deps.calls);
+                    deps.calls);
         }
     }
 
     @Test
     void creditsReturnToTheMainMenu() {
-        try (Fsm fsm = GameFsmBuilder.buildFsm("MainMenu", _deps)) {
-            _deps.post(UIMessageType.UIMSG_ShowCredits);
+        try (Fsm fsm = GameFsmBuilder.buildFsm("MainMenu", deps)) {
+            deps.post(UIMessageType.UIMSG_ShowCredits);
             fsm.update();
-            assertEquals(ScreenType.SCREEN_CREATORS, _deps.screenType);
+            assertEquals(ScreenType.SCREEN_CREATORS, deps.screenType);
 
-            _deps.post(UIMessageType.UIMSG_CreditsFinished);
+            deps.post(UIMessageType.UIMSG_CreditsFinished);
             fsm.update();
-            assertEquals(ScreenType.SCREEN_GAME, _deps.screenType);
+            assertEquals(ScreenType.SCREEN_GAME, deps.screenType);
             assertEquals(List.of("open main menu", "MENU_MAIN", "MENU_CREDITS", "close main menu", "open credits",
-                    "MENU_CREDITSPROC", "close credits", "open main menu", "MENU_MAIN"), _deps.calls);
+                    "MENU_CREDITSPROC", "close credits", "open main menu", "MENU_MAIN"), deps.calls);
         }
     }
 
     @Test
     void loadScreenLoadsOnlyASelectedSlotAndEscapeGoesBack() {
-        try (Fsm fsm = GameFsmBuilder.buildFsm("MainMenu", _deps)) {
-            _deps.post(UIMessageType.UIMSG_MainMenu_ShowLoadWindow);
+        try (Fsm fsm = GameFsmBuilder.buildFsm("MainMenu", deps)) {
+            deps.post(UIMessageType.UIMSG_MainMenu_ShowLoadWindow);
             fsm.update();
-            assertEquals(ScreenType.SCREEN_LOADGAME, _deps.screenType);
+            assertEquals(ScreenType.SCREEN_LOADGAME, deps.screenType);
 
             Timer.gameTimer.setPaused(true);
-            _deps.post(UIMessageType.UIMSG_Escape);
+            deps.post(UIMessageType.UIMSG_Escape);
             fsm.update();
             assertFalse(Timer.gameTimer.isPaused());
-            assertEquals(ScreenType.SCREEN_GAME, _deps.screenType);
+            assertEquals(ScreenType.SCREEN_GAME, deps.screenType);
 
-            _deps.post(UIMessageType.UIMSG_MainMenu_ShowLoadWindow);
+            deps.post(UIMessageType.UIMSG_MainMenu_ShowLoadWindow);
             fsm.update();
-            _deps.calls.clear();
-            _deps.post(UIMessageType.UIMSG_LoadGame);
-            _deps.post(UIMessageType.UIMSG_DownArrow);
+            deps.calls.clear();
+            deps.post(UIMessageType.UIMSG_LoadGame);
+            deps.post(UIMessageType.UIMSG_DownArrow);
             fsm.update();
             assertFalse(fsm.hasReachedExitState());
-            assertEquals(List.of("down"), _deps.calls);
+            assertEquals(List.of("down"), deps.calls);
 
-            _deps.messages.add(new GameStateDeps.Message(UIMessageType.UIMSG_SelectLoadSlot, 3, 0));
-            _deps.post(UIMessageType.UIMSG_LoadGame);
+            deps.messages.add(new GameStateDeps.Message(UIMessageType.UIMSG_SelectLoadSlot, 3, 0));
+            deps.post(UIMessageType.UIMSG_LoadGame);
             fsm.update();
             assertTrue(fsm.hasReachedExitState());
             assertEquals("save3.mm7", Engine.engine._pendingLoadFileName);

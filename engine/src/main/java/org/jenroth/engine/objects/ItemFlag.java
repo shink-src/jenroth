@@ -16,15 +16,15 @@ public enum ItemFlag implements IntEnum {
 
     public static final Flags<ItemFlag> ITEM_ENCHANT_ANIMATION_MASK = Flags.fromValue(0xf0);
 
-    private final int _value;
+    private final int value;
 
     ItemFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ItemFlag of(int value) {

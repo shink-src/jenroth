@@ -6,14 +6,14 @@ import static org.jenroth.engine.EngineGlobals.platform;
 import static org.jenroth.engine.EngineGlobals.window;
 import static org.jenroth.engine.resources.EngineFileSystem.ufs;
 import static org.jenroth.io.KeyboardActionMapping.keyboardActionMapping;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import java.util.List;
 import org.jenroth.arcomage.ArcomageGame;
 import org.jenroth.engine.Engine;
 import org.jenroth.engine.EngineFlag;
-import org.jenroth.engine.Mm7_data;
+import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.Timer;
 import org.jenroth.engine.components.control.EngineControlComponent;
 import org.jenroth.engine.components.control.EngineController;
@@ -53,28 +53,28 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
      */
     public record WindowPosition(int display, Vec2i position, Sizei size) {}
 
-    private final Installation _installation = new Installation();
-    private final GameWindowHandlerDeps _deps;
-    private boolean _closing = false;
+    private final Installation installation = new Installation();
+    private final GameWindowHandlerDeps deps;
+    private boolean closing = false;
 
     public GameWindowHandler() {
         this(new GameWindowHandlerDeps() {});
     }
 
     GameWindowHandler(GameWindowHandlerDeps deps) {
-        _deps = deps;
+        this.deps = deps;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     /**
      * @param config                        Config to read.
      * @return                              Window position and size to apply, in desktop coordinates.
      */
-    public WindowPosition GetWindowConfigPosition(GameConfig config) {
+    public WindowPosition getWindowConfigPosition(GameConfig config) {
         List<Recti> displays = platform.displayGeometries();
 
         Vec2i pos = new Vec2i(config.window.PositionX.value(), config.window.PositionY.value());
@@ -102,8 +102,8 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         return new WindowPosition(display, pos, size);
     }
 
-    public WindowPosition GetWindowRelativePosition() {
-        return GetWindowRelativePosition(window.position());
+    public WindowPosition getWindowRelativePosition() {
+        return getWindowRelativePosition(window.position());
     }
 
     /**
@@ -111,7 +111,7 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
      * @return                              The display containing {@code position}, the position relative to it, and
      *                                      the window size. The position is (-1, -1) if no display contains it.
      */
-    public WindowPosition GetWindowRelativePosition(Vec2i position) {
+    public WindowPosition getWindowRelativePosition(Vec2i position) {
         List<Recti> displays = platform.displayGeometries();
 
         // Fallback is centered on display 0.
@@ -129,9 +129,9 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         return new WindowPosition(display, relativePos, window.size());
     }
 
-    public void UpdateWindowFromConfig(GameConfig config) {
+    public void updateWindowFromConfig(GameConfig config) {
         Sizei size = new Sizei(config.window.Width.value(), config.window.Height.value());
-        Vec2i pos = GetWindowConfigPosition(config).position();
+        Vec2i pos = getWindowConfigPosition(config).position();
         PlatformWindowMode mode = config.window.Mode.value();
 
         window.setPosition(pos);
@@ -143,8 +143,8 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         window.setVisible(true);
     }
 
-    public void UpdateConfigFromWindow(GameConfig config) {
-        WindowPosition relative = GetWindowRelativePosition();
+    public void updateConfigFromWindow(GameConfig config) {
+        WindowPosition relative = getWindowRelativePosition();
 
         // Skip updating window position in fullscreen where window always forcefully moved to {0,0} position.
         PlatformWindowMode mode = window.windowMode();
@@ -176,25 +176,25 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
 
     @Override
     public boolean mouseMoveEvent(PlatformMouseEvent event) {
-        OnMouseMove(_deps.mapToRender(event.pos), event.rel, event.buttons.has(PlatformMouseButton.BUTTON_LEFT),
+        onMouseMove(deps.mapToRender(event.pos), event.rel, event.buttons.has(PlatformMouseButton.BUTTON_LEFT),
                 event.buttons.has(PlatformMouseButton.BUTTON_RIGHT));
         return false;
     }
 
     @Override
     public boolean mousePressEvent(PlatformMouseEvent event) {
-        Vec2i position = _deps.mapToRender(event.pos);
+        Vec2i position = deps.mapToRender(event.pos);
         if (event.button == PlatformMouseButton.BUTTON_LEFT) {
             if (event.isDoubleClick) {
-                OnMouseLeftDoubleClick(position);
+                onMouseLeftDoubleClick(position);
             } else {
-                OnMouseLeftClick(position, false);
+                onMouseLeftClick(position, false);
             }
         } else if (event.button == PlatformMouseButton.BUTTON_RIGHT) {
             if (event.isDoubleClick) {
-                OnMouseRightDoubleClick(position);
+                onMouseRightDoubleClick(position);
             } else {
-                OnMouseRightClick(position);
+                onMouseRightClick(position);
             }
         }
         return false;
@@ -203,9 +203,9 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
     @Override
     public boolean mouseReleaseEvent(PlatformMouseEvent event) {
         if (event.button == PlatformMouseButton.BUTTON_LEFT) {
-            OnMouseLeftUp();
+            onMouseLeftUp();
         } else if (event.button == PlatformMouseButton.BUTTON_RIGHT) {
-            OnMouseRightUp();
+            onMouseRightUp();
         }
         return false;
     }
@@ -215,7 +215,7 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         // Move events also fire on toggling fullscreen. The position to restore is the one from before entering
         // fullscreen, not the {0,0} that fullscreen forces the window to.
         if (isPositionable(window.windowMode())) {
-            WindowPosition relative = GetWindowRelativePosition(event.pos);
+            WindowPosition relative = getWindowRelativePosition(event.pos);
             GameConfig config = Engine.engine.config;
             config.window.PositionX.setValue(relative.position().x());
             config.window.PositionY.setValue(relative.position().y());
@@ -226,9 +226,9 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
 
     @Override
     public boolean resizeEvent(PlatformResizeEvent event) {
-        _deps.reinitializeRenderer();
+        deps.reinitializeRenderer();
         if (isPositionable(window.windowMode())) {
-            WindowPosition relative = GetWindowRelativePosition();
+            WindowPosition relative = getWindowRelativePosition();
             GameConfig config = Engine.engine.config;
             config.window.PositionX.setValue(relative.position().x());
             config.window.PositionY.setValue(relative.position().y());
@@ -241,18 +241,18 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
     @Override
     public boolean activationEvent(PlatformWindowEvent event) {
         if (event.type == PlatformEventType.EVENT_WINDOW_ACTIVATE) {
-            OnActivated();
+            onActivated();
         } else if (event.type == PlatformEventType.EVENT_WINDOW_DEACTIVATE) {
-            OnDeactivated();
+            onDeactivated();
         }
         return false;
     }
 
     @Override
     public boolean closeEvent(PlatformWindowEvent event) {
-        if (_closing)
+        if (closing)
             return false;
-        _closing = true;
+        closing = true;
 
         // TODO(captainurist): That's a very convoluted way to exit the game, redo this properly once we have a unified
         //                     event loop.
@@ -263,7 +263,7 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
 
     @Override
     public boolean gamepadConnectionEvent(PlatformGamepadEvent event) {
-        MM_INFO("Gamepad {}, model='{}', serial='{}'",
+        mmInfo("Gamepad {}, model='{}', serial='{}'",
                 event.type == PlatformEventType.EVENT_GAMEPAD_CONNECTED ? "connected" : "disconnected",
                 event.gamepad.model(), event.gamepad.serial());
         return false;
@@ -314,7 +314,7 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
     /**
      * @return                              The character that {@code key} types, or 0 if it doesn't type one.
      */
-    private static char PlatformKeyToChar(PlatformKey key, Flags<PlatformModifier> mods) {
+    private static char platformKeyToChar(PlatformKey key, Flags<PlatformModifier> mods) {
         if (key.value() >= PlatformKey.KEY_DIGIT_0.value() && key.value() <= PlatformKey.KEY_DIGIT_9.value()) {
             return (char) (key.value() - PlatformKey.KEY_DIGIT_0.value() + '0');
         } else if (key.value() >= PlatformKey.KEY_NUMPAD_0.value() && key.value() <= PlatformKey.KEY_NUMPAD_9.value()
@@ -329,66 +329,66 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
     }
 
     private void handleKeyPress(PlatformKey key, Flags<PlatformModifier> mods, boolean isAutoRepeat) {
-        boolean hotkeyHandled = OnChar(key, -1);
+        boolean hotkeyHandled = onChar(key, -1);
 
         if (!isAutoRepeat) // Do not use autorepeat for game actions, only for text input.
-            OnKey(key);
+            onKey(key);
 
-        char c = PlatformKeyToChar(key, mods);
+        char c = platformKeyToChar(key, mods);
 
         // Skip the char call when a button hotkey already consumed the key, both calls fall through to
         // GUI_HandleHotkey and the button message would be posted twice.
         if (c != 0 && !hotkeyHandled)
-            OnChar(key, c);
+            onChar(key, c);
     }
 
-    private boolean OnChar(PlatformKey key, int c) {
-        if (!_deps.hasKeyboardInputHandler())
+    private boolean onChar(PlatformKey key, int c) {
+        if (!deps.hasKeyboardInputHandler())
             return false;
 
         // backspace, enter, esc (text input), controls binding
-        boolean textInputHandled = _deps.processTextInput(key, c);
+        boolean textInputHandled = deps.processTextInput(key, c);
 
         // regular text input
         if (c != -1)
-            textInputHandled |= _deps.processTextInput(PlatformKey.KEY_CHAR, c);
+            textInputHandled |= deps.processTextInput(PlatformKey.KEY_CHAR, c);
 
         if (!textInputHandled)
-            return _deps.GUI_HandleHotkey(key); // try other hotkeys
+            return deps.guiHandleHotkey(key); // try other hotkeys
         return false;
     }
 
-    private void OnKey(PlatformKey key) {
-        if (!_deps.hasKeyboardInputHandler() || keyboardActionMapping == null)
+    private void onKey(PlatformKey key) {
+        if (!deps.hasKeyboardInputHandler() || keyboardActionMapping == null)
             return;
 
         if (isBound(InputAction.INPUT_ACTION_TAKE_SCREENSHOT, key)) {
-            OnScreenshot();
+            onScreenshot();
             return;
         } else if (isBound(InputAction.INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
-            OnToggleWindowMode();
+            onToggleWindowMode();
             return;
         } else if (isBound(InputAction.INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
-            if (_deps.currentScreenType() == ScreenType.SCREEN_GAME)
-                _deps.toggleMouseLook();
+            if (deps.currentScreenType() == ScreenType.SCREEN_GAME)
+                deps.toggleMouseLook();
             return;
         }
 
-        if (_deps.isSelectingKeyBinding()) {
+        if (deps.isSelectingKeyBinding()) {
             // we're setting a key binding in options
-            _deps.processTextInput(key, -1);
+            deps.processTextInput(key, -1);
         } else if (pArcomageGame._gameInProgress) {
             ArcomageGame.onKeyPress(key);
         } else {
-            _deps.stopMovie();
+            deps.stopMovie();
             if (isBound(InputAction.INPUT_ACTION_PARTY_CREATION_DONE, key)) {
-                _deps.UI_OnKeyDown(key);
+                deps.uiOnKeyDown(key);
             } else if (isBound(InputAction.INPUT_ACTION_ESCAPE, key)) {
                 addMessage(UIMessageType.UIMSG_Escape);
             } else if (isBound(InputAction.INPUT_ACTION_OPEN_CONSOLE, key)) {
-                _deps.toggleOverlays();
+                deps.toggleOverlays();
             } else if (isBound(InputAction.INPUT_ACTION_QUICK_SAVE, key)
-                    && _deps.currentScreenType() == ScreenType.SCREEN_GAME) {
+                    && deps.currentScreenType() == ScreenType.SCREEN_GAME) {
                 addMessage(UIMessageType.UIMSG_QuickSave);
             } else if (isBound(InputAction.INPUT_ACTION_QUICK_LOAD, key)) {
                 addMessage(UIMessageType.UIMSG_QuickLoad);
@@ -397,9 +397,9 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
                     || isBound(InputAction.INPUT_ACTION_DIALOG_UP, key)
                     || isBound(InputAction.INPUT_ACTION_DIALOG_DOWN, key)
                     || isBound(InputAction.INPUT_ACTION_DIALOG_PRESS, key)) {
-                ScreenType screen = _deps.currentScreenType();
+                ScreenType screen = deps.currentScreenType();
                 if (screen != ScreenType.SCREEN_GAME && screen != ScreenType.SCREEN_GAMEOVER_WINDOW)
-                    _deps.UI_OnKeyDown(key);
+                    deps.uiOnKeyDown(key);
             }
         }
     }
@@ -409,17 +409,17 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
     }
 
     private void addMessage(UIMessageType message) {
-        _deps.addMessageCurrentFrame(message, _deps.isSpeakingInHouse() ? 1 : 0, 0);
+        deps.addMessageCurrentFrame(message, deps.isSpeakingInHouse() ? 1 : 0, 0);
     }
 
-    private void OnScreenshot() {
+    private void onScreenshot() {
         GameConfig config = Engine.engine.config;
         config.settings.ScreenshotNumber.increment();
         String path = String.format("screenshots/screenshot_%05d.png", config.settings.ScreenshotNumber.value());
-        ufs.write(path, Png.encode(_deps.makeFullScreenshot()));
+        ufs.write(path, Png.encode(deps.makeFullScreenshot()));
     }
 
-    private void OnToggleWindowMode() {
+    private void onToggleWindowMode() {
         PlatformWindowMode mode = switch (window.windowMode()) {
             case WINDOW_MODE_WINDOWED, WINDOW_MODE_BORDERLESS -> PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS;
             case WINDOW_MODE_FULLSCREEN_BORDERLESS -> PlatformWindowMode.WINDOW_MODE_WINDOWED;
@@ -430,47 +430,47 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         config.window.Mode.setValue(mode);
         if (isPositionable(mode)) {
             window.resize(new Sizei(config.window.Width.value(), config.window.Height.value()));
-            window.setPosition(GetWindowConfigPosition(config).position());
+            window.setPosition(getWindowConfigPosition(config).position());
         }
-        _deps.reinitializeRenderer();
+        deps.reinitializeRenderer();
     }
 
-    private void OnMouseLeftClick(Vec2i position, boolean isDoubleClick) {
+    private void onMouseLeftClick(Vec2i position, boolean isDoubleClick) {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseClick(0, true);
+            ArcomageGame.onMouseClick(0, true);
         } else {
-            _deps.stopMovie();
+            deps.stopMovie();
 
-            position = _deps.setMousePosition(position);
+            position = deps.setMousePosition(position);
 
-            if (_deps.currentMenuId() == MenuType.MENU_CREATEPARTY)
-                _deps.UI_OnKeyDown(PlatformKey.KEY_SELECT);
+            if (deps.currentMenuId() == MenuType.MENU_CREATEPARTY)
+                deps.uiOnKeyDown(PlatformKey.KEY_SELECT);
 
             if (Engine.engine != null)
-                _deps.pickMouseForClick(position);
+                deps.pickMouseForClick(position);
 
-            _deps.mouseLeftClick(isDoubleClick);
+            deps.mouseLeftClick(isDoubleClick);
         }
     }
 
-    private void OnMouseRightClick(Vec2i position) {
+    private void onMouseRightClick(Vec2i position) {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseClick(1, true);
+            ArcomageGame.onMouseClick(1, true);
             return;
         }
 
-        _deps.stopMovie();
-        position = _deps.setMousePosition(position);
+        deps.stopMovie();
+        position = deps.setMousePosition(position);
 
         if (Engine.engine != null)
-            _deps.pickMouseForInfo(position);
+            deps.pickMouseForInfo(position);
 
         // Decide here whether the right-press should enter "show popup" mode.
-        if (_deps.currentScreenType() == ScreenType.SCREEN_VIDEO || _deps.currentMenuId() == MenuType.MENU_MAIN)
+        if (deps.currentScreenType() == ScreenType.SCREEN_VIDEO || deps.currentMenuId() == MenuType.MENU_MAIN)
             return; // No popup mode on these screens.
 
         if (position.x() < 1 || position.y() < 1 || position.x() > 638 || position.y() > 478) {
-            _deps.back_to_game(); // Explicit cancel via edge of screen.
+            deps.backToGame(); // Explicit cancel via edge of screen.
             return;
         }
 
@@ -479,60 +479,60 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         // popup rendering (called from `GUI_UpdateWindows`) and one for press-time actions (called from here). When
         // that split happens, this `tryUseItemOnPortrait` call should be folded into the actions function so all
         // "right-click mutates something" paths sit alongside each other in the press handler.
-        if (_deps.tryUseItemOnPortrait(position))
+        if (deps.tryUseItemOnPortrait(position))
             return; // Item used on character, do not enter popup mode.
 
         // OK, enter popup mode!
         Timer.gameTimer.setPaused(true);
-        _deps.setHoldingMouseRightButton(true);
+        deps.setHoldingMouseRightButton(true);
     }
 
-    private void OnMouseLeftUp() {
+    private void onMouseLeftUp() {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseClick(0, false);
-        } else if (!_deps.isHoldingMouseRightButton()) {
-            _deps.back_to_game();
+            ArcomageGame.onMouseClick(0, false);
+        } else if (!deps.isHoldingMouseRightButton()) {
+            deps.backToGame();
         }
     }
 
-    private void OnMouseRightUp() {
+    private void onMouseRightUp() {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseClick(1, false);
+            ArcomageGame.onMouseClick(1, false);
         } else {
-            _deps.back_to_game();
+            deps.backToGame();
         }
     }
 
-    private void OnMouseLeftDoubleClick(Vec2i position) {
+    private void onMouseLeftDoubleClick(Vec2i position) {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseClick(0, true);
+            ArcomageGame.onMouseClick(0, true);
         } else {
-            OnMouseLeftClick(position, true);
+            onMouseLeftClick(position, true);
         }
     }
 
-    private void OnMouseRightDoubleClick(Vec2i position) {
+    private void onMouseRightDoubleClick(Vec2i position) {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseClick(1, true);
+            ArcomageGame.onMouseClick(1, true);
         } else {
-            OnMouseRightClick(position);
+            onMouseRightClick(position);
         }
     }
 
-    private void OnMouseMove(Vec2i position, Vec2i relative, boolean left_button, boolean right_button) {
+    private void onMouseMove(Vec2i position, Vec2i relative, boolean left_button, boolean right_button) {
         if (pArcomageGame._gameInProgress) {
-            ArcomageGame.OnMouseMove(position);
-            ArcomageGame.OnMouseClick(0, left_button);
-            ArcomageGame.OnMouseClick(1, right_button);
+            ArcomageGame.onMouseMove(position);
+            ArcomageGame.onMouseClick(0, left_button);
+            ArcomageGame.onMouseClick(1, right_button);
         } else {
-            _deps.setMousePosition(position);
-            _deps.doMouseLook(relative);
+            deps.setMousePosition(position);
+            deps.doMouseLook(relative);
         }
     }
 
-    private void OnActivated() {
+    private void onActivated() {
         if (engineFlags.has(EngineFlag.ENGINE_APP_INACTIVE)) {
-            _deps.reinitializeRenderer();
+            deps.reinitializeRenderer();
 
             engineFlags = engineFlags.without(EngineFlag.ENGINE_APP_INACTIVE);
 
@@ -550,12 +550,12 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
             }
 
             pAudioPlayer.resumeSounds();
-            if (!Mm7_data.GameOverNoSound && !_deps.isMoviePlaying()) // continue an audio track
-                pAudioPlayer.MusicResume();
+            if (!Mm7Data.GameOverNoSound && !deps.isMoviePlaying()) // continue an audio track
+                pAudioPlayer.musicResume();
         }
     }
 
-    private void OnDeactivated() {
+    private void onDeactivated() {
         if (!engineFlags.has(EngineFlag.ENGINE_APP_INACTIVE)) {
             engineFlags = engineFlags.with(EngineFlag.ENGINE_APP_INACTIVE);
             if (Timer.gameTimer != null) {
@@ -576,7 +576,7 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
 
             if (pAudioPlayer != null) {
                 pAudioPlayer.pauseAllSounds();
-                pAudioPlayer.MusicPause();
+                pAudioPlayer.musicPause();
             }
         }
     }

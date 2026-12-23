@@ -24,23 +24,23 @@ public class OpenALAudioDataSource implements IAudioDataSource {
     }
 
     @Override
-    public boolean Open() {
+    public boolean open() {
         if (_buffers.length != 0)
             return true;
 
-        if (!_baseDataSource.Open())
+        if (!_baseDataSource.open())
             return false;
 
         boolean result = true;
-        int al_sample_rate = GetSampleRate();
-        int al_format = OpenALSoundProvider.formatForChannels(GetChannelCount(), AL_FORMAT_STEREO16);
+        int al_sample_rate = getSampleRate();
+        int al_format = OpenALSoundProvider.formatForChannels(getChannelCount(), AL_FORMAT_STEREO16);
 
         while (true) {
-            Blob buffer = _baseDataSource.GetNextBuffer();
+            Blob buffer = _baseDataSource.getNextBuffer();
             if (buffer.isEmpty())
                 break;
 
-            if (!OpenALSoundProvider.IsContextCurrent()) {
+            if (!OpenALSoundProvider.isContextCurrent()) {
                 result = false;
                 break;
             }
@@ -61,42 +61,42 @@ public class OpenALAudioDataSource implements IAudioDataSource {
             _buffers[_buffers.length - 1] = al_buffer;
         }
 
-        _baseDataSource.Close();
+        _baseDataSource.closeSource();
 
         return result && _buffers.length != 0;
     }
 
     @Override
-    public void Close() {
-        _baseDataSource.Close();
+    public void closeSource() {
+        _baseDataSource.closeSource();
     }
 
     @Override
     public void close() {
         _baseDataSource.close();
-        if (_buffers.length != 0 && OpenALSoundProvider.IsContextCurrent())
+        if (_buffers.length != 0 && OpenALSoundProvider.isContextCurrent())
             alDeleteBuffers(_buffers);
         _buffers = new int[0];
     }
 
     @Override
-    public int GetSampleRate() {
-        return _baseDataSource.GetSampleRate();
+    public int getSampleRate() {
+        return _baseDataSource.getSampleRate();
     }
 
     @Override
-    public int GetChannelCount() {
-        return _baseDataSource.GetChannelCount();
+    public int getChannelCount() {
+        return _baseDataSource.getChannelCount();
     }
 
     @Override
-    public Blob GetNextBuffer() {
-        return _baseDataSource.GetNextBuffer();
+    public Blob getNextBuffer() {
+        return _baseDataSource.getNextBuffer();
     }
 
     @Override
-    public float GetDuration() {
-        return _baseDataSource.GetDuration();
+    public float getDuration() {
+        return _baseDataSource.getDuration();
     }
 
     public boolean linkSource(int al_source) {
@@ -104,7 +104,7 @@ public class OpenALAudioDataSource implements IAudioDataSource {
         return !checkOpenALError();
     }
 
-    public static IAudioDataSource PlatformDataSourceInitialize(IAudioDataSource baseDataSource) {
+    public static IAudioDataSource platformDataSourceInitialize(IAudioDataSource baseDataSource) {
         return new OpenALAudioDataSource(baseDataSource);
     }
 }

@@ -6,9 +6,9 @@ public enum DecalFlag implements IntEnum {
     DecalFlagsNone(0x0),
     DecalFlagsFade(0x1);
 
-    private final int _value;
-    DecalFlag(int value) { _value = value; }
-    @Override public int value() { return _value; }
+    private final int value;
+    DecalFlag(int value) { this.value = value; }
+    @Override public int value() { return value; }
 
     public static DecalFlag of(int value) { return IntEnum.of(DecalFlag.class, value); }
 }

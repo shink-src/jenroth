@@ -1,12 +1,12 @@
 package org.jenroth.engine;
 
-import static org.jenroth.engine.Mm7_data.maxPartyAxisDistance;
+import static org.jenroth.engine.Mm7Data.maxPartyAxisDistance;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
 import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLevelType;
-import static org.jenroth.engine.graphics.OutdoorLocation.ODM_GetFloorLevel;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.engine.graphics.OutdoorLocation.odmGetFloorLevel;
+import static org.jenroth.library.logger.Logger.mmError;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import org.jenroth.library.geometry.Vec3f;
 
@@ -37,22 +37,22 @@ public record PartyPlacement(Vec3f pos, int yaw, int pitch, int zSpeed) {
         Vec3f pos = placement.pos;
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            if (pIndoor.GetSector(pos) == 0) {
-                MM_ERROR("placeParty - Cannot GetSector for target position ({}, {}, {}), skipping teleport",
+            if (pIndoor.getSector(pos) == 0) {
+                mmError("placeParty - Cannot GetSector for target position ({}, {}, {}), skipping teleport",
                         pos.x(), pos.y(), pos.z());
                 return;
             }
         } else {
-            float newFloorLevel = ODM_GetFloorLevel(pos).z();
+            float newFloorLevel = odmGetFloorLevel(pos).z();
             if (pos.x() < -maxPartyAxisDistance || pos.x() > maxPartyAxisDistance
                     || pos.y() < -maxPartyAxisDistance || pos.y() > maxPartyAxisDistance) {
-                MM_ERROR("placeParty - Target position ({}, {}, {}) is out of bounds, skipping teleport",
+                mmError("placeParty - Target position ({}, {}, {}) is out of bounds, skipping teleport",
                         pos.x(), pos.y(), pos.z());
                 return;
             }
             // Warn about teleport height - party will be correctly z positioned on next update
             if (pos.z() < newFloorLevel)
-                MM_WARNING("placeParty - Target position ({}, {}, {}) is below the floor level of {}",
+                mmWarning("placeParty - Target position ({}, {}, {}) is below the floor level of {}",
                         pos.x(), pos.y(), pos.z(), newFloorLevel);
         }
 

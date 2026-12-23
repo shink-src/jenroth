@@ -23,7 +23,7 @@ public final class AudioBindings implements IBindings {
             return 0;
         });
         setFunction(lua, "playMusic", state -> {
-            pAudioPlayer.MusicPlayTrack(IntEnum.of(MusicId.class, (int) checkInteger(state, 1)));
+            pAudioPlayer.musicPlayTrack(IntEnum.of(MusicId.class, (int) checkInteger(state, 1)));
             return 0;
         });
     }

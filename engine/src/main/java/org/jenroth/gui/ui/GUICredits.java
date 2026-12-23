@@ -20,49 +20,49 @@ import static org.jenroth.library.color.ColorTable.colorTable;
 public class GUICredits extends GUIWindow {
     private static final Recti creditsRect = new Recti(389, 19, 250, 440);
 
-    private final GUIFont _fontQuick;
-    private final GUIFont _fontCChar;
+    private final GUIFont fontQuick;
+    private final GUIFont fontCChar;
 
-    private final GraphicsImage _mm6TitleTexture;
-    private final GraphicsImage _creditsTexture;
-    private float _moveY = 0;
+    private final GraphicsImage mm6TitleTexture;
+    private final GraphicsImage creditsTexture;
+    private float moveY = 0;
 
     public GUICredits() {
-        super(WindowType.WINDOW_CREDITS, new Vec2i(0, 0), render.GetRenderDimensions());
-        _fontQuick = GUIFont.LoadFont("quick.fnt");
-        _fontCChar = GUIFont.LoadFont("cchar.fnt");
+        super(WindowType.WINDOW_CREDITS, new Vec2i(0, 0), render.getRenderDimensions());
+        fontQuick = GUIFont.loadFont("quick.fnt");
+        fontCChar = GUIFont.loadFont("cchar.fnt");
 
-        _mm6TitleTexture = assets.getIcon("mm6title.pcx");
+        mm6TitleTexture = assets.getIcon("mm6title.pcx");
 
         String text = new String(engine.resources().eventsText("credits.txt").toByteArray(), StandardCharsets.ISO_8859_1);
 
-        int height = _fontQuick.GetStringHeightWithSecondFont(_fontCChar, text, creditsRect.w(), 0) + 2 * creditsRect.h();
+        int height = fontQuick.getStringHeightWithSecondFont(fontCChar, text, creditsRect.w(), 0) + 2 * creditsRect.h();
 
         RgbaImage credits = RgbaImage.solid(new Color(), creditsRect.w(), height);
-        _fontQuick.DrawCreditsEntry(_fontCChar, 0, creditsRect.h(), creditsRect.w(), height, colorTable.CornFlowerBlue,
+        fontQuick.drawCreditsEntry(fontCChar, 0, creditsRect.h(), creditsRect.w(), height, colorTable.CornFlowerBlue,
                 colorTable.Primrose, colorTable.Black, text, credits);
-        _creditsTexture = GraphicsImage.Create(credits);
+        creditsTexture = GraphicsImage.create(credits);
     }
 
     @Override
     public void close() {
-        assets.evict(_mm6TitleTexture);
-        _creditsTexture.close();
-        _fontCChar.close();
-        _fontQuick.close();
+        assets.evict(mm6TitleTexture);
+        creditsTexture.close();
+        fontCChar.close();
+        fontQuick.close();
         super.close();
     }
 
     @Override
-    public void Update() {
-        render.DrawQuad2D(_mm6TitleTexture, new Vec2i(0, 0));
-        render.SetUIClipRect(creditsRect);
-        render.DrawQuad2D(_creditsTexture, new Vec2i(creditsRect.x(), (int) (creditsRect.y() - _moveY)));
-        render.ResetUIClipRect();
+    public void update() {
+        render.drawQuad2D(mm6TitleTexture, new Vec2i(0, 0));
+        render.setUIClipRect(creditsRect);
+        render.drawQuad2D(creditsTexture, new Vec2i(creditsRect.x(), (int) (creditsRect.y() - moveY)));
+        render.resetUIClipRect();
 
-        _moveY += 0.25f; // TODO(captainurist): #time gotta be dt-based.
+        moveY += 0.25f; // TODO(captainurist): #time gotta be dt-based.
 
-        if (_moveY >= _creditsTexture.height())
+        if (moveY >= creditsTexture.height())
             engine._messageQueue.addMessageCurrentFrame(UIMSG_CreditsFinished);
     }
 }

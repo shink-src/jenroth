@@ -1,6 +1,6 @@
 package org.jenroth.library.config;
 
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.List;
 import java.util.Map;
@@ -18,7 +18,7 @@ import org.jenroth.utility.system.OePath;
  * Base class for configs. Sections register themselves on construction, so subclasses declare them as fields.
  */
 public class Config {
-    private final Map<String, ConfigSection> _sectionByName = new TreeMap<>();
+    private final Map<String, ConfigSection> sectionByName = new TreeMap<>();
 
     public void load(OePath path) {
         try (FileInputStream stream = new FileInputStream(path)) { // Will throw if file doesn't exist.
@@ -48,7 +48,7 @@ public class Config {
                 try {
                     entry.setString(iniValue.getValue());
                 } catch (RuntimeException e) {
-                    MM_WARNING("Could not load config entry '[{}]/{}': {}. Value unchanged.",
+                    mmWarning("Could not load config entry '[{}]/{}': {}. Value unchanged.",
                             iniSection.getKey(), iniValue.getKey(), e.getMessage());
                 }
             }
@@ -81,16 +81,16 @@ public class Config {
 
     public void registerSection(ConfigSection section) {
         assert section != null;
-        assert !_sectionByName.containsKey(section.name());
+        assert !sectionByName.containsKey(section.name());
 
-        _sectionByName.put(section.name(), section);
+        sectionByName.put(section.name(), section);
     }
 
     public ConfigSection section(String name) {
-        return _sectionByName.get(name);
+        return sectionByName.get(name);
     }
 
     public List<ConfigSection> sections() {
-        return List.copyOf(_sectionByName.values());
+        return List.copyOf(sectionByName.values());
     }
 }

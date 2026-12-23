@@ -18,11 +18,11 @@ import org.jenroth.engine.objects.OeCharacter;
 import org.jenroth.engine.objects.Sex;
 import org.jenroth.engine.objects.Skill;
 import org.jenroth.engine.tables.NPCData;
-import org.jenroth.gui.ui.GUIWindow_BranchlessDialogue;
-import org.jenroth.gui.ui.GUIWindow_Chest;
-import org.jenroth.gui.ui.GUIWindow_GameOver;
-import org.jenroth.gui.ui.GUIWindow_House;
-import org.jenroth.gui.ui.GUIWindow_MessageScroll;
+import org.jenroth.gui.ui.GUIWindowBranchlessDialogue;
+import org.jenroth.gui.ui.GUIWindowChest;
+import org.jenroth.gui.ui.GUIWindowGameOver;
+import org.jenroth.gui.ui.GUIWindowHouse;
+import org.jenroth.gui.ui.GUIWindowMessageScroll;
 import org.jenroth.gui.ui.TargetedSpellUI;
 import org.jenroth.gui.ui.UIPopup;
 import org.jenroth.io.InputAction;
@@ -41,12 +41,12 @@ import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.EngineGlobals.platform;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.party_buff_icons;
-import static org.jenroth.engine.Mm7_data.skillMaxMasteryPerClass;
-import static org.jenroth.engine.Mm7_data.uGameUIFontMain;
-import static org.jenroth.engine.Mm7_data.uGameUIFontShadow;
-import static org.jenroth.engine.Mm7_data.uIconIdx_FlySpell;
-import static org.jenroth.engine.Mm7_data.uIconIdx_WaterWalk;
+import static org.jenroth.engine.Mm7Data.party_buff_icons;
+import static org.jenroth.engine.Mm7Data.skillMaxMasteryPerClass;
+import static org.jenroth.engine.Mm7Data.uGameUIFontMain;
+import static org.jenroth.engine.Mm7Data.uGameUIFontShadow;
+import static org.jenroth.engine.Mm7Data.uIconIdx_FlySpell;
+import static org.jenroth.engine.Mm7Data.uIconIdx_WaterWalk;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
 import static org.jenroth.engine.Timer.gameTimer;
@@ -72,7 +72,7 @@ import static org.jenroth.gui.ui.UIGame.*;
 import static org.jenroth.gui.ui.UIPopup.*;
 import static org.jenroth.io.KeyboardActionMapping.keyboardActionMapping;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
+import static org.jenroth.library.logger.Logger.mmTrace;
 
 /**
  * A window of the game UI. Windows register themselves in {@link #lWindowList} on construction, and {@link #close()}
@@ -81,13 +81,13 @@ import static org.jenroth.library.logger.Logger.MM_TRACE;
 public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputTarget {
     public static GUIWindow pPrimaryWindow;
     public static GUIWindow pGUIWindow_CurrentMenu;
-    public static GUIWindow_Chest pGUIWindow_CurrentChest;
-    public static GUIWindow_House window_SpeakInHouse;
+    public static GUIWindowChest pGUIWindow_CurrentChest;
+    public static GUIWindowHouse window_SpeakInHouse;
     public static GUIWindow pDialogueWindow;
-    public static GUIWindow_MessageScroll pGUIWindow_ScrollWindow; // reading a message scroll
+    public static GUIWindowMessageScroll pGUIWindow_ScrollWindow; // reading a message scroll
     public static TargetedSpellUI pGUIWindow_CastTargetedSpell;
-    public static GUIWindow_GameOver pGameOverWindow;
-    public static GUIWindow_BranchlessDialogue pGUIWindow_BranchlessDialogue;
+    public static GUIWindowGameOver pGameOverWindow;
+    public static GUIWindowBranchlessDialogue pGUIWindow_BranchlessDialogue;
 
     public static WindowType current_character_screen_window = WindowType.WINDOW_CHARACTER_STATS;
     public static final LinkedList<GUIWindow> lWindowList = new LinkedList<>();
@@ -221,7 +221,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
 
     public GUIWindow(WindowType windowType, Vec2i position, Sizei dimensions, String hint) {
         eWindowType = windowType;
-        MM_TRACE("New window: {}", windowType);
+        mmTrace("New window: {}", windowType);
         lWindowList.addFirst(this);
         frameRect = new Recti(position, dimensions);
         sHint = hint;
@@ -235,9 +235,9 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
 
     @Override
     public void close() {
-        DeleteButtons();
+        deleteButtons();
         lWindowList.remove(this);
-        MM_TRACE("Release window: {}", eWindowType);
+        mmTrace("Release window: {}", eWindowType);
     }
 
     /**
@@ -264,14 +264,14 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         return next;
     }
 
-    public void Update() {}
+    public void update() {}
 
-    public void DeleteButtons() {
+    public void deleteButtons() {
         while (!vButtons.isEmpty())
-            vButtons.get(0).Release();
+            vButtons.get(0).release();
     }
 
-    public GUIButton GetControl(int uID) {
+    public GUIButton getControl(int uID) {
         if (uID >= vButtons.size())
             return null;
 
@@ -297,17 +297,17 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         }
     }
 
-    public GUIButton CreateButton(Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
+    public GUIButton createButton(Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
                                   UIMessageType msg, int msg_param) {
-        return CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, InputAction.INPUT_ACTION_INVALID);
+        return createButton(position, dimensions, uButtonType, uData, msg, msg_param, InputAction.INPUT_ACTION_INVALID);
     }
 
-    public GUIButton CreateButton(Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
+    public GUIButton createButton(Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
                                   UIMessageType msg, int msg_param, InputAction action) {
-        return CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, "");
+        return createButton(position, dimensions, uButtonType, uData, msg, msg_param, action, "");
     }
 
-    public GUIButton CreateButton(Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
+    public GUIButton createButton(Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
                                   UIMessageType msg, int msg_param, InputAction action, String label,
                                   GraphicsImage... textures) {
         GUIButton pButton = new GUIButton();
@@ -332,82 +332,82 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         return pButton;
     }
 
-    public GUIButton CreateButton(String id, Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
+    public GUIButton createButton(String id, Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
                                   UIMessageType msg, int msg_param) {
-        return CreateButton(id, position, dimensions, uButtonType, uData, msg, msg_param,
+        return createButton(id, position, dimensions, uButtonType, uData, msg, msg_param,
                 InputAction.INPUT_ACTION_INVALID);
     }
 
-    public GUIButton CreateButton(String id, Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
+    public GUIButton createButton(String id, Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
                                   UIMessageType msg, int msg_param, InputAction action) {
-        return CreateButton(id, position, dimensions, uButtonType, uData, msg, msg_param, action, "");
+        return createButton(id, position, dimensions, uButtonType, uData, msg, msg_param, action, "");
     }
 
-    public GUIButton CreateButton(String id, Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
+    public GUIButton createButton(String id, Vec2i position, Sizei dimensions, ButtonType uButtonType, int uData,
                                   UIMessageType msg, int msg_param, InputAction action, String label,
                                   GraphicsImage... textures) {
-        GUIButton result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label,
+        GUIButton result = createButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label,
                 textures);
         result.id = id;
         return result;
     }
 
-    public void CreateCharacterButtons() {
+    public void createCharacterButtons() {
         ButtonType character = ButtonType.BUTTON_TYPE_CHARACTER;
         ButtonType normal = ButtonType.BUTTON_TYPE_NORMAL;
         Sizei portraitSize = new Sizei(63, 81);
-        CreateButton("Game_Character1", new Vec2i(29, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 0,
+        createButton("Game_Character1", new Vec2i(29, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 0,
                 InputAction.INPUT_ACTION_SELECT_CHAR_1); // buttons for portraits
-        CreateButton("Game_Character2", new Vec2i(145, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 1,
+        createButton("Game_Character2", new Vec2i(145, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 1,
                 InputAction.INPUT_ACTION_SELECT_CHAR_2);
-        CreateButton("Game_Character3", new Vec2i(260, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 2,
+        createButton("Game_Character3", new Vec2i(260, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 2,
                 InputAction.INPUT_ACTION_SELECT_CHAR_3);
-        CreateButton("Game_Character4", new Vec2i(375, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 3,
+        createButton("Game_Character4", new Vec2i(375, 383), portraitSize, character, 94, UIMSG_SelectCharacter, 3,
                 InputAction.INPUT_ACTION_SELECT_CHAR_4);
 
         for (int i = 0; i < 4; ++i) // buttons for HP
-            CreateButton(new Vec2i(pHealthBarPos[i], pHealthManaBarYPos), new Sizei(5, 49), normal,
+            createButton(new Vec2i(pHealthBarPos[i], pHealthManaBarYPos), new Sizei(5, 49), normal,
                     UIMSG_ShowStatus_ManaHP.value(), UIMSG_0, i + 1);
 
         for (int i = 0; i < 4; ++i) // buttons for SP
-            CreateButton(new Vec2i(pManaBarPos[i], pHealthManaBarYPos), new Sizei(5, 49), normal,
+            createButton(new Vec2i(pManaBarPos[i], pHealthManaBarYPos), new Sizei(5, 49), normal,
                     UIMSG_ShowStatus_ManaHP.value(), UIMSG_0, i + 1);
     }
 
-    public boolean Contains(int x, int y) {
+    public boolean contains(int x, int y) {
         return frameRect.contains(new Vec2i(x, y));
     }
 
-    public static void InitializeGUI() {
-        SetUserInterface(PartyAlignment.PartyAlignment_Neutral);
-        MainMenuUI_LoadFontsAndSomeStuff();
+    public static void initializeGUI() {
+        setUserInterface(PartyAlignment.PartyAlignment_Neutral);
+        mainMenuUILoadFontsAndSomeStuff();
     }
 
     //----- (0044CE08) --------------------------------------------------------
-    public static void DrawText(GUIFont font, Vec2i position, Color color, String text, Recti frameRect) {
-        DrawText(font, position, color, text, frameRect, 0, colorTable.Black);
+    public static void drawText(GUIFont font, Vec2i position, Color color, String text, Recti frameRect) {
+        drawText(font, position, color, text, frameRect, 0, colorTable.Black);
     }
 
-    public static void DrawText(GUIFont font, Vec2i position, Color color, String text, Recti frameRect, int maxY,
+    public static void drawText(GUIFont font, Vec2i position, Color color, String text, Recti frameRect, int maxY,
                                 Color shadowColor) {
         if (engine.callObserver != null)
             engine.callObserver.notify(EngineCall.CALL_GUIWINDOW_DRAWTEXT, text);
-        font.DrawText(frameRect, position, color, text, maxY, shadowColor);
+        font.drawText(frameRect, position, color, text, maxY, shadowColor);
     }
 
     //----- (0044CB4F) --------------------------------------------------------
-    public int DrawTextInRect(GUIFont pFont, Vec2i position, Color uColor, String text, int rect_width,
+    public int drawTextInRect(GUIFont pFont, Vec2i position, Color uColor, String text, int rect_width,
                               int reverse_text) {
-        return pFont.DrawTextInRect(frameRect, position, uColor, text, rect_width, reverse_text);
+        return pFont.drawTextInRect(frameRect, position, uColor, text, rect_width, reverse_text);
     }
 
     //----- (0044D406) --------------------------------------------------------
-    public static void DrawTitleText(GUIFont pFont, int horizontalMargin, int verticalMargin, Color color,
+    public static void drawTitleText(GUIFont pFont, int horizontalMargin, int verticalMargin, Color color,
                                      String text, int lineSpacing, Recti frameRect) {
         if (engine.callObserver != null)
             engine.callObserver.notify(EngineCall.CALL_GUIWINDOW_DRAWTEXT, text);
         int width = frameRect.w() - horizontalMargin;
-        String resString = pFont.WrapText(text, frameRect.w(), horizontalMargin);
+        String resString = pFont.wrapText(text, frameRect.w(), horizontalMargin);
         int x = horizontalMargin + frameRect.x();
         int y = verticalMargin + frameRect.y();
         Color lastcolor = color;
@@ -416,23 +416,23 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
             if (end < 0)
                 end = resString.length();
             String line = resString.substring(start, end);
-            int x_offset = pFont.AlignText_Center(width, line);
-            lastcolor = pFont.DrawTextLine(line, lastcolor, color, new Vec2i(x + x_offset, y));
-            y += pFont.GetHeight() - lineSpacing;
+            int x_offset = pFont.alignTextCenter(width, line);
+            lastcolor = pFont.drawTextLine(line, lastcolor, color, new Vec2i(x + x_offset, y));
+            y += pFont.getHeight() - lineSpacing;
         }
     }
 
-    public static void DrawFlashingInputCursor(int uX, int uY, GUIFont a2, Recti frameRect) {
+    public static void drawFlashingInputCursor(int uX, int uY, GUIFont a2, Recti frameRect) {
         // TODO(pskelton): check tickcount usage here
         if (platform.tickCount() % 1000 > 500)
-            DrawText(a2, new Vec2i(uX, uY), colorTable.White, "_", frameRect);
+            drawText(a2, new Vec2i(uX, uY), colorTable.White, "_", frameRect);
     }
 
     //----- (004B1854) --------------------------------------------------------
-    public static void DrawShops_next_generation_time_string(org.jenroth.core.time.Duration time, Recti frameRect) {
-        String str = MakeDateTimeString(time);
-        DrawTitleText(assets.pFontArrus, 0,
-                (212 - assets.pFontArrus.CalcTextHeight(str, frameRect.w(), 0)) / 2 + 101, colorTable.PaleCanary,
+    public static void drawShopsNextGenerationTimeString(org.jenroth.core.time.Duration time, Recti frameRect) {
+        String str = makeDateTimeString(time);
+        drawTitleText(assets.pFontArrus, 0,
+                (212 - assets.pFontArrus.calcTextHeight(str, frameRect.w(), 0)) / 2 + 101, colorTable.PaleCanary,
                 localization.str(LSTR_PLEASE_TRY_BACK_IN) + str, 3, frameRect);
     }
 
@@ -443,12 +443,12 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
      * @param sHint                         Text to draw in the box.
      * @return                              The box, moved so that it stays on screen.
      */
-    public static Recti DrawMessageBox(Recti frameRect, String sHint) {
+    public static Recti drawMessageBox(Recti frameRect, String sHint) {
         // TODO(pskelton): Derived Messagebox types for different kinds of popup boxes
         if (engine.callObserver != null)
             engine.callObserver.notify(EngineCall.CALL_DRAW_MESSAGE_BOX, sHint);
 
-        Sizei renDims = render.GetRenderDimensions();
+        Sizei renDims = render.getRenderDimensions();
 
         Vec2i cursor = deps.mousePosition();
         int x = frameRect.x();
@@ -478,7 +478,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         Recti current_window = new Recti(x + 12, y + 12, frameRect.w() - 28, frameRect.h() - 12);
         int uBoxHeight;
         if (!sHint.isEmpty()) {
-            uBoxHeight = assets.pFontLucida.CalcTextHeight(sHint, current_window.w(), 0) + 24;
+            uBoxHeight = assets.pFontLucida.calcTextHeight(sHint, current_window.w(), 0) + 24;
         } else {
             uBoxHeight = frameRect.h();
         }
@@ -486,10 +486,10 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
             uBoxHeight = 64;
         if (uBoxHeight + y > 479)
             uBoxHeight = 479 - y;
-        UIPopup.DrawPopupWindow(x, y, frameRect.w(), uBoxHeight);
+        UIPopup.drawPopupWindow(x, y, frameRect.w(), uBoxHeight);
         if (!sHint.isEmpty()) {
-            DrawTitleText(assets.pFontLucida, 0,
-                    (uBoxHeight - assets.pFontLucida.CalcTextHeight(sHint, current_window.w(), 0)) / 2 - 14,
+            drawTitleText(assets.pFontLucida, 0,
+                    (uBoxHeight - assets.pFontLucida.calcTextHeight(sHint, current_window.w(), 0)) / 2 - 14,
                     colorTable.White, sHint, 3, current_window);
         }
         return result;
@@ -501,7 +501,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
      *
      * @param text                          Text to display in the panel. If empty, nothing is drawn.
      */
-    public void DrawDialoguePanel(String text) {
+    public void drawDialoguePanel(String text) {
         if (text.isEmpty())
             return;
 
@@ -509,29 +509,29 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         int indent = 12;
 
         GUIFont font = assets.pFontArrus;
-        int textHeight = font.CalcTextHeight(text, frameWidth, indent) + 7;
+        int textHeight = font.calcTextHeight(text, frameWidth, indent) + 7;
         if (352 - textHeight < 8) {
             font = assets.pFontCreate;
-            textHeight = font.CalcTextHeight(text, frameWidth, indent) + 7;
+            textHeight = font.calcTextHeight(text, frameWidth, indent) + 7;
         }
 
         int leatherWidth = ui_leather_mm7.width();
-        render.DrawQuad2D(ui_leather_mm7, new Recti(0, 0, leatherWidth, textHeight),
+        render.drawQuad2D(ui_leather_mm7, new Recti(0, 0, leatherWidth, textHeight),
                 new Recti(8, 352 - textHeight, leatherWidth, textHeight));
-        render.DrawQuad2D(_591428_endcap, new Vec2i(8, 347 - textHeight));
-        DrawText(font, new Vec2i(indent, 354 - textHeight), colorTable.White,
-                font.WrapText(text, frameWidth, indent), frameRect);
+        render.drawQuad2D(_591428_endcap, new Vec2i(8, 347 - textHeight));
+        drawText(font, new Vec2i(indent, 354 - textHeight), colorTable.White,
+                font.wrapText(text, frameWidth, indent), frameRect);
     }
 
-    public static void SetCurrentMenuID(MenuType uMenu) {
+    public static void setCurrentMenuID(MenuType uMenu) {
         sCurrentMenuID = uMenu;
     }
 
-    public static MenuType GetCurrentMenuID() {
+    public static MenuType getCurrentMenuID() {
         return sCurrentMenuID;
     }
 
-    public static boolean PauseGameDrawing() {
+    public static boolean pauseGameDrawing() {
         if (current_screen_type != ScreenType.SCREEN_GAME &&
                 current_screen_type != ScreenType.SCREEN_NPC_DIALOGUE &&
                 current_screen_type != ScreenType.SCREEN_CHANGE_LOCATION) {
@@ -543,7 +543,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         return false;
     }
 
-    public static GUIButton GUI_HandleHotkey(PlatformKey hotkey) {
+    public static GUIButton guiHandleHotkey(PlatformKey hotkey) {
         for (GUIWindow pWindow : lWindowList) {
             for (GUIButton result : pWindow.vButtons) {
                 if (result.action != InputAction.INPUT_ACTION_INVALID
@@ -553,7 +553,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                 }
             }
 
-            int width = render.GetPresentDimensions().w();
+            int width = render.getPresentDimensions().w();
             // TODO(captainurist): Sus. Comparing height to width?
             if (pWindow.frameRect.x() == 0 && pWindow.frameRect.y() == 0 &&
                     pWindow.frameRect.w() == width && pWindow.frameRect.h() == width) {
@@ -563,7 +563,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         return null;
     }
 
-    public static String MakeDateTimeString(org.jenroth.core.time.Duration time) {
+    public static String makeDateTimeString(org.jenroth.core.time.Duration time) {
         org.jenroth.core.time.CivilDuration d = time.toCivilDuration();
 
         StringBuilder str = new StringBuilder();
@@ -593,16 +593,16 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         return str.toString();
     }
 
-    public static void DialogueEnding() {
+    public static void dialogueEnding() {
         speakingNpcId = 0;
         pDialogueWindow = release(pDialogueWindow);
         animTimer.setPaused(false);
         gameTimer.setPaused(false);
     }
 
-    public static void GUI_UpdateWindows() {
-        if (GetCurrentMenuID() != MenuType.MENU_CREATEPARTY)
-            deps.UI_OnKeyDown(PlatformKey.KEY_PAGEDOWN); // hack to highlight dialog options under mouse cursor
+    public static void guiUpdateWindows() {
+        if (getCurrentMenuID() != MenuType.MENU_CREATEPARTY)
+            deps.uiOnKeyDown(PlatformKey.KEY_PAGEDOWN); // hack to highlight dialog options under mouse cursor
 
         // should never activate this - gameui window should always be open
         assert !lWindowList.isEmpty();
@@ -611,25 +611,25 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         List<GUIWindow> tmpWindowList = new ArrayList<>(lWindowList);
         Collections.reverse(tmpWindowList);
         for (GUIWindow pWindow : tmpWindowList)
-            pWindow.Update();
+            pWindow.update();
 
-        if (GetCurrentMenuID() == MenuType.MENU_NONE)
-            GameUI_DrawFoodAndGold();
+        if (getCurrentMenuID() == MenuType.MENU_NONE)
+            gameUIDrawFoodAndGold();
 
         if (isHoldingMouseRightButton())
-            UIPopup.UI_OnMouseRightClick(deps.mousePosition());
+            UIPopup.uiOnMouseRightClick(deps.mousePosition());
     }
 
     //----- (004226EF) --------------------------------------------------------
     private static PartyAlignment SetUserInterface_intAlign;
 
-    public static void SetUserInterface(PartyAlignment align) {
+    public static void setUserInterface(PartyAlignment align) {
         // TODO(captainurist): function-local static, the applied alignment should live next to the UI skin it caches.
         if (SetUserInterface_intAlign == align)
             return;
         SetUserInterface_intAlign = align;
 
-        set_default_ui_skin_colors();
+        setDefaultUiSkinColors();
 
         if (parchment == null)
             parchment = assets.getIcon("parchment");
@@ -703,12 +703,12 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         messagebox_border_top = assets.getIcon("edge_top" + hudSuffix);
         _591428_endcap = assets.getIcon("endcap" + hudSuffix);
 
-        UI_Create();
+        uiCreate();
     }
 
-    public static void DrawBuff_remaining_time_string(int uY, Recti window,
+    public static void drawBuffRemainingTimeString(int uY, Recti window,
                                                       org.jenroth.core.time.Duration remaining_time, GUIFont font) {
-        DrawText(font, new Vec2i(32, uY), colorTable.White, "\r020" + MakeDateTimeString(remaining_time), window);
+        drawText(font, new Vec2i(32, uY), colorTable.White, "\r020" + makeDateTimeString(remaining_time), window);
     }
 
     /**
@@ -721,7 +721,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
     /**
      * @offset 0x417AD4
      */
-    public static Color GetSkillColor(CharacterClass uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery) {
+    public static Color getSkillColor(CharacterClass uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery) {
         if (skillMaxMasteryPerClass.get(uPlayerClass).get(uPlayerSkillType).value() >= skill_mastery.value())
             return ui_character_skillinfo_can_learn;
         for (CharacterClass promotionClass : promotionsForClass(uPlayerClass))
@@ -733,17 +733,17 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
     /**
      * @offset 0x495461
      */
-    public static String BuildDialogueString(String str, int uPlayerID, NPCData npc) {
-        return BuildDialogueString(str, uPlayerID, npc, null, HouseId.HOUSE_INVALID, ShopScreen.SHOP_SCREEN_INVALID,
+    public static String buildDialogueString(String str, int uPlayerID, NPCData npc) {
+        return buildDialogueString(str, uPlayerID, npc, null, HouseId.HOUSE_INVALID, ShopScreen.SHOP_SCREEN_INVALID,
                 null);
     }
 
-    public static String BuildDialogueString(String str, int uPlayerID, NPCData npc, Item item, HouseId houseId,
+    public static String buildDialogueString(String str, int uPlayerID, NPCData npc, Item item, HouseId houseId,
                                              ShopScreen shop_screen) {
-        return BuildDialogueString(str, uPlayerID, npc, item, houseId, shop_screen, null);
+        return buildDialogueString(str, uPlayerID, npc, item, houseId, shop_screen, null);
     }
 
-    public static String BuildDialogueString(String str, int uPlayerID, NPCData npc, Item item, HouseId houseId,
+    public static String buildDialogueString(String str, int uPlayerID, NPCData npc, Item item, HouseId houseId,
                                              ShopScreen shop_screen, org.jenroth.core.time.Time a6) {
         String v1 = "";
         OeCharacter pPlayer = pParty.pCharacters[uPlayerID];
@@ -767,7 +767,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                 }
                 case 3, 4 -> result.append(v1);
                 case 5 -> {
-                    int hour = pParty.GetPlayingTime().toCivilTime().hour();
+                    int hour = pParty.getPlayingTime().toCivilTime().hour();
                     if (hour >= 11 && hour < 20) {
                         result.append(localization.str(LSTR_DAY_LOWERCASE));
                     } else if (hour >= 5 && hour < 11) {
@@ -800,10 +800,10 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                 case 9 -> result.append(localization.str(npc.sex == Sex.SEX_FEMALE ? LSTR_HER : LSTR_HIS));
                 case 10 -> result.append(localization.str(
                         pPlayer.uSex == Sex.SEX_FEMALE ? LSTR_LADY_CAPITALIZED : LSTR_LORD));
-                case 11 -> result.append(GetReputationString(pParty.GetPartyReputation()));
-                case 12 -> result.append(GetReputationString(npc.rep));
+                case 11 -> result.append(getReputationString(pParty.getPartyReputation()));
+                case 12 -> result.append(getReputationString(npc.rep));
                 case 13 -> result.append(
-                        pNPCStats.sub_495366_MispronounceName(pPlayer.name.charAt(0), pPlayer.uSex));
+                        pNPCStats.sub495366MispronounceName(pPlayer.name.charAt(0), pPlayer.uSex));
                 case 14, 16 -> result.append(localization.str(npc.sex == Sex.SEX_FEMALE ? LSTR_SISTER : LSTR_BROTHER));
                 case 15 -> result.append(localization.str(LSTR_DAUGHTER));
                 case 17 -> { // hired npc text
@@ -814,7 +814,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                     result.append(v1);
                 }
                 case 18, 19, 20, 21, 22, 26 -> {
-                    v1 = BuildDialogueString_number(str, i + 1);
+                    v1 = buildDialogueStringNumber(str, i + 1);
                     result.append(v1);
                 }
                 case 23 -> {
@@ -825,7 +825,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                     }
                 }
                 case 24 -> { // item name
-                    v1 = Format.format("{::}{}\f00000\n", colorTable.PaleCanary.tag(), item.GetDisplayName());
+                    v1 = Format.format("{::}{}\f00000\n", colorTable.PaleCanary.tag(), item.getDisplayName());
                     result.append(v1);
                 }
                 case 25 -> { // base prices
@@ -833,27 +833,27 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                     int v29 = switch (shop_screen) {
                         case SHOP_SCREEN_INVALID -> {
                             assert false;
-                            yield deps.baseItemBuyingPrice(item.GetValue(), priceMultiplier);
+                            yield deps.baseItemBuyingPrice(item.getValue(), priceMultiplier);
                         }
-                        case SHOP_SCREEN_BUY -> deps.baseItemBuyingPrice(item.GetValue(), priceMultiplier);
-                        case SHOP_SCREEN_SELL -> deps.baseItemSellingPrice(item.GetValue(), priceMultiplier);
+                        case SHOP_SCREEN_BUY -> deps.baseItemBuyingPrice(item.getValue(), priceMultiplier);
+                        case SHOP_SCREEN_SELL -> deps.baseItemSellingPrice(item.getValue(), priceMultiplier);
                         case SHOP_SCREEN_IDENTIFY -> deps.baseItemIdentifyPrice(priceMultiplier);
-                        case SHOP_SCREEN_REPAIR -> deps.baseItemRepairPrice(item.GetValue(), priceMultiplier);
+                        case SHOP_SCREEN_REPAIR -> deps.baseItemRepairPrice(item.getValue(), priceMultiplier);
                         case SHOP_SCREEN_SELL_FOR_CHEAP ->
-                                deps.baseItemSellingPrice(item.GetValue(), priceMultiplier) / 2;
+                                deps.baseItemSellingPrice(item.getValue(), priceMultiplier) / 2;
                     };
                     v1 = Format.format("{}", v29);
                     result.append(v1);
                 }
                 case 27 -> { // actual price
                     float priceMultiplier = houseTable.get(houseId).fPriceMultiplier;
-                    int v29 = deps.itemBuyingPriceForPlayer(pPlayer, item.GetValue(), priceMultiplier);
+                    int v29 = deps.itemBuyingPriceForPlayer(pPlayer, item.getValue(), priceMultiplier);
                     if (shop_screen == ShopScreen.SHOP_SCREEN_SELL) {
                         v29 = deps.itemSellingPriceForPlayer(pPlayer, item, priceMultiplier);
                     } else if (shop_screen == ShopScreen.SHOP_SCREEN_IDENTIFY) {
                         v29 = deps.itemIdentificationPriceForPlayer(pPlayer, priceMultiplier);
                     } else if (shop_screen == ShopScreen.SHOP_SCREEN_REPAIR) {
-                        v29 = deps.itemRepairPriceForPlayer(pPlayer, item.GetValue(), priceMultiplier);
+                        v29 = deps.itemRepairPriceForPlayer(pPlayer, item.getValue(), priceMultiplier);
                     } else if (shop_screen == ShopScreen.SHOP_SCREEN_SELL_FOR_CHEAP) {
                         // TODO(captainurist): encapsulate this logic in PriceCalculator
                         v29 = deps.itemSellingPriceForPlayer(pPlayer, item, priceMultiplier) / 2;
@@ -885,7 +885,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                 case 31, 32, 33, 34 -> result.append(pParty.pCharacters[mask - 31].name);
                 default -> {
                     if (mask <= 50 || mask > 70) {
-                        v1 = BuildDialogueString_number(str, i + 1);
+                        v1 = buildDialogueStringNumber(str, i + 1);
                         result.append(v1);
                     } else {
                         appendDate(result, pParty.PartyTimes._s_times[mask - 51]);
@@ -897,7 +897,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         return result.toString();
     }
 
-    private static String BuildDialogueString_number(String str, int pos) {
+    private static String buildDialogueStringNumber(String str, int pos) {
         String result = str.substring(pos, Math.min(pos + 2, str.length()));
         if (result.startsWith("0"))
             result = result.substring(1);
@@ -910,28 +910,28 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
                 time.year()));
     }
 
-    public static void MainMenuUI_LoadFontsAndSomeStuff() {
+    public static void mainMenuUILoadFontsAndSomeStuff() {
         if (assets.pFontArrus == null)
-            assets.pFontArrus = GUIFont.LoadFont("arrus.fnt");
+            assets.pFontArrus = GUIFont.loadFont("arrus.fnt");
         if (assets.pFontLucida == null)
-            assets.pFontLucida = GUIFont.LoadFont("lucida.fnt");
+            assets.pFontLucida = GUIFont.loadFont("lucida.fnt");
         if (assets.pFontCreate == null)
-            assets.pFontCreate = GUIFont.LoadFont("create.fnt");
+            assets.pFontCreate = GUIFont.loadFont("create.fnt");
         if (assets.pFontSmallnum == null)
-            assets.pFontSmallnum = GUIFont.LoadFont("smallnum.fnt");
+            assets.pFontSmallnum = GUIFont.loadFont("smallnum.fnt");
         if (assets.pFontComic == null)
-            assets.pFontComic = GUIFont.LoadFont("comic.fnt");
+            assets.pFontComic = GUIFont.loadFont("comic.fnt");
     }
 
-    private static void LoadPartyBuffIcons() {
+    private static void loadPartyBuffIcons() {
         for (int i = 0; i < 14; ++i)
-            party_buff_icons[i] = assets.getImage_Buff(Format.format("isn-{:02}", i + 1));
+            party_buff_icons[i] = assets.getImageBuff(Format.format("isn-{:02}", i + 1));
 
         uIconIdx_FlySpell = pIconsFrameTable.animationId("spell21");
         uIconIdx_WaterWalk = pIconsFrameTable.animationId("spell27");
     }
 
-    public static void UI_Create() {
+    public static void uiCreate() {
         for (int i = 0; i < 8; ++i)
             game_ui_minimap_dirs[i] = assets.getIcon("MAPDIR" + (i + 1));
 
@@ -955,34 +955,34 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         ButtonType normal = ButtonType.BUTTON_TYPE_NORMAL;
         InputAction invalid = InputAction.INPUT_ACTION_INVALID;
         pPrimaryWindow = replace(pPrimaryWindow,
-                new GUIWindow(WindowType.WINDOW_GAME_UI, new Vec2i(0, 0), render.GetRenderDimensions()));
-        pPrimaryWindow.CreateButton("Game_Viewport", new Vec2i(7, 8), new Sizei(460, 343), normal, 0,
+                new GUIWindow(WindowType.WINDOW_GAME_UI, new Vec2i(0, 0), render.getRenderDimensions()));
+        pPrimaryWindow.createButton("Game_Viewport", new Vec2i(7, 8), new Sizei(460, 343), normal, 0,
                 UIMSG_MouseLeftClickInGame, 0);
 
-        pPrimaryWindow.CreateCharacterButtons();
+        pPrimaryWindow.createCharacterButtons();
 
         game_ui_tome_quests = assets.getIcon("ib-td1-A");
-        pBtn_Quests = pPrimaryWindow.CreateButton(new Vec2i(491, 353), game_ui_tome_quests.size(), normal, 0,
+        pBtn_Quests = pPrimaryWindow.createButton(new Vec2i(491, 353), game_ui_tome_quests.size(), normal, 0,
                 UIMSG_OpenQuestBook, 0, InputAction.INPUT_ACTION_OPEN_QUESTS, localization.str(LSTR_CURRENT_QUESTS),
                 game_ui_tome_quests);
 
         game_ui_tome_autonotes = assets.getIcon("ib-td2-A");
-        pBtn_Autonotes = pPrimaryWindow.CreateButton(new Vec2i(527, 353), game_ui_tome_autonotes.size(), normal, 0,
+        pBtn_Autonotes = pPrimaryWindow.createButton(new Vec2i(527, 353), game_ui_tome_autonotes.size(), normal, 0,
                 UIMSG_OpenAutonotes, 0, InputAction.INPUT_ACTION_OPEN_AUTONOTES, localization.str(LSTR_AUTO_NOTES),
                 game_ui_tome_autonotes);
 
         game_ui_tome_maps = assets.getIcon("ib-td3-A");
-        pBtn_Maps = pPrimaryWindow.CreateButton(new Vec2i(546, 353), game_ui_tome_maps.size(), normal, 0,
+        pBtn_Maps = pPrimaryWindow.createButton(new Vec2i(546, 353), game_ui_tome_maps.size(), normal, 0,
                 UIMSG_OpenMapBook, 0, InputAction.INPUT_ACTION_OPEN_MAP, localization.str(LSTR_MAPS),
                 game_ui_tome_maps);
 
         game_ui_tome_calendar = assets.getIcon("ib-td4-A");
-        pBtn_Calendar = pPrimaryWindow.CreateButton(new Vec2i(570, 353), game_ui_tome_calendar.size(), normal, 0,
+        pBtn_Calendar = pPrimaryWindow.createButton(new Vec2i(570, 353), game_ui_tome_calendar.size(), normal, 0,
                 UIMSG_OpenCalendar, 0, InputAction.INPUT_ACTION_OPEN_CALENDAR, localization.str(LSTR_CALENDAR),
                 game_ui_tome_calendar);
 
         game_ui_tome_storyline = assets.getIcon("ib-td5-A");
-        pBtn_History = pPrimaryWindow.CreateButton(new Vec2i(600, 361), game_ui_tome_storyline.size(), normal, 0,
+        pBtn_History = pPrimaryWindow.createButton(new Vec2i(600, 361), game_ui_tome_storyline.size(), normal, 0,
                 UIMSG_OpenHistoryBook, 0, InputAction.INPUT_ACTION_OPEN_HISTORY, localization.str(LSTR_HISTORY),
                 game_ui_tome_storyline);
 
@@ -990,40 +990,40 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         bFlashQuestBook = false;
         bFlashHistoryBook = false;
 
-        pBtn_ZoomIn = pPrimaryWindow.CreateButton(new Vec2i(519, 136), game_ui_btn_zoomin.size(), normal, 0,
+        pBtn_ZoomIn = pPrimaryWindow.createButton(new Vec2i(519, 136), game_ui_btn_zoomin.size(), normal, 0,
                 UIMSG_ClickZoomInBtn, 0, InputAction.INPUT_ACTION_ZOOM_IN, localization.str(LSTR_ZOOM_IN),
                 game_ui_btn_zoomin);
 
-        pBtn_ZoomOut = pPrimaryWindow.CreateButton(new Vec2i(574, 136), game_ui_btn_zoomout.size(), normal, 0,
+        pBtn_ZoomOut = pPrimaryWindow.createButton(new Vec2i(574, 136), game_ui_btn_zoomout.size(), normal, 0,
                 UIMSG_ClickZoomOutBtn, 0, InputAction.INPUT_ACTION_ZOOM_OUT, localization.str(LSTR_ZOOM_OUT),
                 game_ui_btn_zoomout);
 
-        pPrimaryWindow.CreateButton(new Vec2i(484, 15), new Sizei(138, 116), normal,
+        pPrimaryWindow.createButton(new Vec2i(484, 15), new Sizei(138, 116), normal,
                 UIMSG_ShowStatus_DateTime.value(), UIMSG_0, 0);
-        pPrimaryWindow.CreateButton("Game_Hireling1", new Vec2i(491, 149), new Sizei(64, 74), normal, 0,
+        pPrimaryWindow.createButton("Game_Hireling1", new Vec2i(491, 149), new Sizei(64, 74), normal, 0,
                 UIMSG_StartHireling1Dialogue, 0, InputAction.INPUT_ACTION_SELECT_NPC_1);
-        pPrimaryWindow.CreateButton("Game_Hireling2", new Vec2i(561, 149), new Sizei(64, 74), normal, 0,
+        pPrimaryWindow.createButton("Game_Hireling2", new Vec2i(561, 149), new Sizei(64, 74), normal, 0,
                 UIMSG_StartHireling2Dialogue, 0, InputAction.INPUT_ACTION_SELECT_NPC_2);
-        pPrimaryWindow.CreateButton(new Vec2i(476, 322), new Sizei(77, 17), normal,
+        pPrimaryWindow.createButton(new Vec2i(476, 322), new Sizei(77, 17), normal,
                 UIMSG_ShowStatus_Food.value(), UIMSG_0, 0);
-        pPrimaryWindow.CreateButton(new Vec2i(555, 322), new Sizei(77, 17), normal,
+        pPrimaryWindow.createButton(new Vec2i(555, 322), new Sizei(77, 17), normal,
                 UIMSG_ShowStatus_Funds.value(), UIMSG_0, 0);
 
-        pBtn_CastSpell = pPrimaryWindow.CreateButton("Game_CastSpell", new Vec2i(476, 450), game_ui_btn_cast.size(),
+        pBtn_CastSpell = pPrimaryWindow.createButton("Game_CastSpell", new Vec2i(476, 450), game_ui_btn_cast.size(),
                 normal, 0, UIMSG_SpellBookWindow, 0, InputAction.INPUT_ACTION_OPEN_SPELLBOOK,
                 localization.str(LSTR_CAST_SPELL), game_ui_btn_cast);
-        pBtn_Rest = pPrimaryWindow.CreateButton("Game_Rest", new Vec2i(518, 450), game_ui_btn_rest.size(), normal, 0,
+        pBtn_Rest = pPrimaryWindow.createButton("Game_Rest", new Vec2i(518, 450), game_ui_btn_rest.size(), normal, 0,
                 UIMSG_RestWindow, 0, InputAction.INPUT_ACTION_REST, localization.str(LSTR_REST), game_ui_btn_rest);
-        pBtn_QuickReference = pPrimaryWindow.CreateButton(new Vec2i(560, 450), game_ui_btn_quickref.size(), normal, 0,
+        pBtn_QuickReference = pPrimaryWindow.createButton(new Vec2i(560, 450), game_ui_btn_quickref.size(), normal, 0,
                 UIMSG_QuickReference, 0, InputAction.INPUT_ACTION_OPEN_QUICK_REFERENCE,
                 localization.str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
-        pBtn_GameSettings = pPrimaryWindow.CreateButton(new Vec2i(602, 450), game_ui_btn_settings.size(), normal, 0,
+        pBtn_GameSettings = pPrimaryWindow.createButton(new Vec2i(602, 450), game_ui_btn_settings.size(), normal, 0,
                 UIMSG_GameMenuButton, 0, invalid, localization.str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
-        pBtn_NPCLeft = pPrimaryWindow.CreateButton(new Vec2i(469, 178), ui_btn_npc_left.size(), normal, 0,
+        pBtn_NPCLeft = pPrimaryWindow.createButton(new Vec2i(469, 178), ui_btn_npc_left.size(), normal, 0,
                 UIMSG_ScrollNPCPanel, 0, invalid, "", ui_btn_npc_left);
-        pBtn_NPCRight = pPrimaryWindow.CreateButton(new Vec2i(626, 178), ui_btn_npc_right.size(), normal, 0,
+        pBtn_NPCRight = pPrimaryWindow.createButton(new Vec2i(626, 178), ui_btn_npc_right.size(), normal, 0,
                 UIMSG_ScrollNPCPanel, 1, invalid, "", ui_btn_npc_right);
 
-        LoadPartyBuffIcons();
+        loadPartyBuffIcons();
     }
 }

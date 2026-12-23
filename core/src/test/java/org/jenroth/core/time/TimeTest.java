@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TimeTest {
     @Test
-    void GameStart() {
+    void gameStart() {
         // A new game should start at 9am on the first day of 1168.
         CivilTime civil = Time.gameStartingTime.toCivilTime();
         assertEquals(1168, civil.year());
@@ -20,7 +20,7 @@ class TimeTest {
     }
 
     @Test
-    void AmPm() {
+    void amPm() {
         // Noon should be 12pm, and the afternoon hours should count from 1pm.
         int[][] cases = {{11, 11, 0}, {12, 12, 1}, {13, 1, 1}, {23, 11, 1}};
         for (int[] c : cases) {
@@ -32,7 +32,7 @@ class TimeTest {
     }
 
     @Test
-    void Calendar() {
+    void calendar() {
         // Days should roll into seven-day weeks, four-week months and twelve-month years.
         CivilTime secondWeek = Time.fromDays(7).toCivilTime();
         assertEquals(2, secondWeek.week());
@@ -51,7 +51,7 @@ class TimeTest {
     }
 
     @Test
-    void Arithmetic() {
+    void arithmetic() {
         // A duration should move a time later when added and back when subtracted, and the two times should differ by it.
         Time later = Time.gameStartingTime.plus(Duration.fromHours(2));
         assertEquals(Duration.fromHours(2), later.minus(Time.gameStartingTime));
@@ -65,7 +65,7 @@ class TimeTest {
     }
 
     @Test
-    void GameUnits() {
+    void gameUnits() {
         // Times and durations should convert game units the same way.
         assertEquals(Duration.fromSeconds(1), Time.fromSeconds(1).minus(new Time()));
         assertEquals(Duration.fromMinutes(1), Time.fromMinutes(1).minus(new Time()));
@@ -76,7 +76,7 @@ class TimeTest {
     }
 
     @Test
-    void DurationSinceSilence() {
+    void durationSinceSilence() {
         // Time counts from 1168, so a duration since the Silence should add 1168 years and convert back unchanged.
         assertEquals(1168, Time.gameStartingTime.toDurationSinceSilence().years());
         assertEquals(Time.gameStartingTime,
@@ -84,7 +84,7 @@ class TimeTest {
     }
 
     @Test
-    void Validity() {
+    void validity() {
         // A default-constructed time should be invalid, and any later time valid.
         assertFalse(new Time().isValid());
         assertTrue(Time.fromTicks(1).isValid());

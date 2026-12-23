@@ -10,16 +10,16 @@ import org.jenroth.utility.memory.Blob;
  * Base class for all data output streams.
  * <p>
  * Manages an internal write buffer and implements all write operations on top of it. Subclasses provide the actual I/O
- * by overriding {@link #_overflow}, {@link #_flush} and {@link #_close}.
+ * by overriding {@link #doOverflow}, {@link #doFlush} and {@link #doClose}.
  */
 public abstract class OutputStream implements AutoCloseable {
     private static final byte[] EMPTY = new byte[0];
 
-    private byte[] _buffer = EMPTY;
-    private int _bufferUsed = 0;
-    private long _bufferBase = 0; // Stream position of the start of the buffer.
-    private boolean _isOpen = false;
-    private String _displayPath = "";
+    private byte[] buffer = EMPTY;
+    private int bufferUsed = 0;
+    private long bufferBase = 0; // Stream position of the start of the buffer.
+    private boolean isOpen = false;
+    private String displayPath = "";
 
     /** Writes straight into a stream's buffer, returns the number of bytes written. */
     @FunctionalInterface
@@ -66,18 +66,18 @@ public abstract class OutputStream implements AutoCloseable {
         if (remaining() == 0)
             overflow(EMPTY, 0, 0);
 
-        MemorySegment free = MemorySegment.ofArray(_buffer).asSlice(_bufferUsed);
+        MemorySegment free = MemorySegment.ofArray(buffer).asSlice(bufferUsed);
         int bytesWritten = callback.write(free);
         assert bytesWritten >= 0 && bytesWritten <= free.byteSize();
-        _bufferUsed += bytesWritten;
+        bufferUsed += bytesWritten;
         return bytesWritten;
     }
 
     public final void flush() {
         assert isOpen();
         long pos = position();
-        _flush();
-        _bufferBase = pos - _bufferUsed;
+        doFlush();
+        bufferBase = pos - bufferUsed;
     }
 
     /** Does nothing if the stream is already closed. */
@@ -86,22 +86,22 @@ public abstract class OutputStream implements AutoCloseable {
         if (!isOpen())
             return;
         try {
-            _close();
+            doClose();
         } finally {
-            _buffer = EMPTY;
-            _bufferUsed = 0;
-            _bufferBase = 0;
-            _isOpen = false;
-            _displayPath = "";
+            buffer = EMPTY;
+            bufferUsed = 0;
+            bufferBase = 0;
+            isOpen = false;
+            displayPath = "";
         }
     }
 
     public final boolean isOpen() {
-        return _isOpen;
+        return isOpen;
     }
 
     public final long position() {
-        return _bufferBase + _bufferUsed;
+        return bufferBase + bufferUsed;
     }
 
     /** Same as {@code position()}, for symmetry with {@link InputStream}. */
@@ -110,7 +110,7 @@ public abstract class OutputStream implements AutoCloseable {
     }
 
     public final String displayPath() {
-        return _displayPath;
+        return displayPath;
     }
 
     /** Adapter for APIs that need a {@link java.io.OutputStream}. Closing the adapter doesn't close this stream. */
@@ -134,36 +134,36 @@ public abstract class OutputStream implements AutoCloseable {
     }
 
     protected final void open(String displayPath) {
-        _buffer = EMPTY;
-        _bufferUsed = 0;
-        _bufferBase = 0;
-        _isOpen = true;
-        _displayPath = displayPath;
+        buffer = EMPTY;
+        bufferUsed = 0;
+        bufferBase = 0;
+        isOpen = true;
+        this.displayPath = displayPath;
     }
 
     /** The buffer, bytes before {@link #bufferUsed} haven't been written out yet. */
     protected final byte[] buffer() {
-        return _buffer;
+        return buffer;
     }
 
     protected final int bufferUsed() {
-        return _bufferUsed;
+        return bufferUsed;
     }
 
     protected final void setBuffer(byte[] buffer, int used) {
-        _buffer = buffer;
-        _bufferUsed = used;
+        this.buffer = buffer;
+        bufferUsed = used;
     }
 
     protected final int remaining() {
-        return _buffer.length - _bufferUsed;
+        return buffer.length - bufferUsed;
     }
 
     /** Copies as much of the data as fits into the buffer, returns the number of bytes copied. */
     protected final int append(byte[] data, int offset, int size) {
         int count = Math.min(size, remaining());
-        System.arraycopy(data, offset, _buffer, _bufferUsed, count);
-        _bufferUsed += count;
+        System.arraycopy(data, offset, buffer, bufferUsed, count);
+        bufferUsed += count;
         return count;
     }
 
@@ -172,19 +172,19 @@ public abstract class OutputStream implements AutoCloseable {
      * in a full buffer ({@code size == 0}). Must consume all the data, and in the latter case leave a buffer with free
      * space.
      */
-    protected abstract void _overflow(byte[] data, int offset, int size);
+    protected abstract void doOverflow(byte[] data, int offset, int size);
 
     /** Flushes buffered data to the underlying target. */
-    protected abstract void _flush();
+    protected abstract void doFlush();
 
     /** Flushes the remaining buffered data and releases the resources. */
-    protected abstract void _close();
+    protected abstract void doClose();
 
     private void overflow(byte[] data, int offset, int size) {
         assert size > remaining() || (size == 0 && remaining() == 0);
         long pos = position();
-        _overflow(data, offset, size);
-        _bufferBase = pos + size - _bufferUsed;
+        doOverflow(data, offset, size);
+        bufferBase = pos + size - bufferUsed;
         assert size > 0 || remaining() > 0;
     }
 }

@@ -20,11 +20,11 @@ public final class MonsterTable {
             IndexedArray.filled(Segment.of(MONSTER_FIRST, MONSTER_LAST), MonsterData::new);
 
     //----- (0044FA08) --------------------------------------------------------
-    public MonsterId GetMonsterIDByName(String name) {
+    public MonsterId getMonsterIDByName(String name) {
         for (MonsterId i : monsters.indices())
             if (Ascii.noCaseEquals(monsters.get(i).internalMonsterName, name))
                 return i;
-        Logger.MM_ERROR("Monster not found: {}", name);
+        Logger.mmError("Monster not found: {}", name);
         return MONSTER_INVALID;
     }
 
@@ -34,6 +34,6 @@ public final class MonsterTable {
      */
     public MonsterType monsterTypeByName(String name) {
         // TODO(captainurist): MM6 has no space before the tier letter.
-        return MonsterEnumFunctions.monsterTypeForMonsterId(GetMonsterIDByName(name + " A"));
+        return MonsterEnumFunctions.monsterTypeForMonsterId(getMonsterIDByName(name + " A"));
     }
 }

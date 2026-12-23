@@ -35,8 +35,8 @@ public final class CollisionState {
     public float heightOffset = 0.0f; // Height offset from low point for slide origin calc.
     public Vec3f collisionPos = new Vec3f(); // Point at which nearest collision occurs (touching radii).
 
-    public boolean PrepareAndCheckIfStationary() {
-        return PrepareAndCheckIfStationary(new Duration());
+    public boolean prepareAndCheckIfStationary() {
+        return prepareAndCheckIfStationary(new Duration());
     }
 
     /**
@@ -46,7 +46,7 @@ public final class CollisionState {
      * @return                              Whether there is no movement.
      * @offset 0x0047050A.
      */
-    public boolean PrepareAndCheckIfStationary(Duration dt) {
+    public boolean prepareAndCheckIfStationary(Duration dt) {
         float dtf = dt.isNonZero() ? dt.realtimeSecondsFloat() : gameTimer.dt().realtimeSecondsFloat();
 
         speed = velocity.length();

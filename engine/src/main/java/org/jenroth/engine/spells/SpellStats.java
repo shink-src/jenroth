@@ -36,7 +36,7 @@ public class SpellStats {
             IndexedArray.filled(Segment.of(SPELL_FIRST_REGULAR, SPELL_LAST_REGULAR), SpellInfo::new);
 
     //----- (0045384A) --------------------------------------------------------
-    public void Initialize(Blob spells) {
+    public void initialize(Blob spells) {
         // spells.txt table structure: index | ... | name (localized) | school (not localized) | ...
         // Section header lines have an empty first column and are skipped.
         for (String line : TableText.dataLines(spells, 2)) {

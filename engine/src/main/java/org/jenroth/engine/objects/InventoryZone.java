@@ -20,15 +20,15 @@ public enum InventoryZone implements IntEnum {
     /** Item is worn by a character. Applies only to character inventory. */
     INVENTORY_ZONE_EQUIPMENT(3);
 
-    private final int _value;
+    private final int value;
 
     InventoryZone(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static InventoryZone of(int value) {

@@ -106,7 +106,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void SkillComparisonIsByLevelUpTo63AndByJoinedValueAbove() {
+    void skillComparisonIsByLevelUpTo63AndByJoinedValueAbove() {
         character.pActiveSkills.set(Skill.SKILL_STAFF, CombinedSkillValue.fromJoined(0x45)); // Expert, level 5.
         assertTrue(compareEvtVariable(character, VAR_StaffSkill, 5));
         assertFalse(compareEvtVariable(character, VAR_StaffSkill, 6));
@@ -115,7 +115,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void StatWritesKeepTheGameWidths() {
+    void statWritesKeepTheGameWidths() {
         Engine.engine = new Engine(new GameConfig());
         Engine.engine.config.settings.VoiceLevel.setValue(0); // Speech samples aren't loaded.
         EngineRandom.vrng = new SequentialRandomEngine();
@@ -133,7 +133,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void CounterComparisonNeedsTheHoursToHavePassed() {
+    void counterComparisonNeedsTheHoursToHavePassed() {
         pParty.playing_time = new Time().plus(Duration.fromHours(100));
         assertFalse(compareEvtVariable(character, VAR_Counter3, 0));
         addEvtVariable(character, VAR_Counter3, 0);
@@ -143,7 +143,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void HistoryEventKeepsItsFirstTime() {
+    void historyEventKeepsItsFirstTime() {
         Time first = new Time().plus(Duration.fromHours(1));
         pParty.playing_time = first;
         setEvtVariable(character, VAR_History_2, 0);
@@ -154,7 +154,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void SubtractionFailsWhenTheBankDoesNotHoldEnough() {
+    void subtractionFailsWhenTheBankDoesNotHoldEnough() {
         setEvtVariable(character, VAR_GoldInBank, 100);
         assertFalse(subtractEvtVariable(character, VAR_GoldInBank, 101));
         assertTrue(subtractEvtVariable(character, VAR_GoldInBank, 40));
@@ -162,7 +162,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void CountsClampAndWrap() {
+    void countsClampAndWrap() {
         setEvtVariable(character, VAR_NumSkillPoints, 5);
         assertTrue(subtractEvtVariable(character, VAR_NumSkillPoints, 6));
         assertEquals(0, character.uSkillPoints);
@@ -176,7 +176,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void PlayerBitsAreSetPerCharacter() {
+    void playerBitsAreSetPerCharacter() {
         setEvtVariable(character, VAR_PlayerBits, 3);
         assertTrue(compareEvtVariable(character, VAR_PlayerBits, 3));
         assertFalse(compareEvtVariable(pParty.pCharacters[0], VAR_PlayerBits, 3));
@@ -185,7 +185,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void HiredNpcIsDismissedBySpeciality() {
+    void hiredNpcIsDismissedBySpeciality() {
         NPCData npc = NPCStats.pNPCStats.pNPCData[7];
         NPCStats.pNPCStats.uNumNewNPCs = 8;
         npc.name = "Smith";
@@ -202,7 +202,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void SkillValues() {
+    void skillValues() {
         assertTrue(isEvtVariableValueValid(EVENT_Set, VAR_StaffSkill, 0x41)); // Expert, level 1.
         assertFalse(isEvtVariableValueValid(EVENT_Set, VAR_StaffSkill, 0x40)); // Expert without a level.
         assertTrue(isEvtVariableValueValid(EVENT_Compare, VAR_StaffSkill, 0x40));
@@ -213,7 +213,7 @@ class EvtVariablesTest {
     }
 
     @Test
-    void Ranges() {
+    void ranges() {
         assertTrue(isEvtVariableValueValid(EVENT_Set, VAR_Sex, 1));
         assertFalse(isEvtVariableValueValid(EVENT_Set, VAR_Sex, 2));
         assertFalse(isEvtVariableValueValid(EVENT_Add, VAR_RandomGold, 0));

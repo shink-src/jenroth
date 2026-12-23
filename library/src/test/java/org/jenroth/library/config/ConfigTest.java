@@ -34,20 +34,20 @@ public class ConfigTest {
         public void write(LogCategory category, LogLevel level, String message) {}
     }
 
-    private Logger _logger;
+    private Logger logger;
 
     @BeforeEach
     void setUp() {
-        _logger = new Logger(LogLevel.LOG_TRACE, new NullLogSink());
+        logger = new Logger(LogLevel.LOG_TRACE, new NullLogSink());
     }
 
     @AfterEach
     void tearDown() {
-        _logger.close();
+        logger.close();
     }
 
     @Test
-    public void InvalidValueIsIgnoredAndPreviousValueKept() {
+    public void invalidValueIsIgnoredAndPreviousValueKept() {
         // Loading an invalid value should log a warning and leave the entry unchanged.
         TestConfig config = new TestConfig();
         config.test.value.setValue(99);
@@ -59,7 +59,7 @@ public class ConfigTest {
     }
 
     @Test
-    public void ValidValueIsLoaded() {
+    public void validValueIsLoaded() {
         TestConfig config = new TestConfig();
 
         String ini = "[test]\nvalue = 7\n";

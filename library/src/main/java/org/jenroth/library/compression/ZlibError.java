@@ -9,14 +9,14 @@ public enum ZlibError implements IntEnum {
     /** The zlib header or the deflate stream is broken or cut short. */
     ZLIB_STREAM_ERROR(0x2);
 
-    private final int _value;
+    private final int value;
 
     ZlibError(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

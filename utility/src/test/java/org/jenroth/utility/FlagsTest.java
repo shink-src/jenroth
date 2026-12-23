@@ -10,20 +10,20 @@ class FlagsTest {
     private enum Flag implements IntEnum {
         ONE(0x1), TWO(0x2), HIGH(0x80000000);
 
-        private final int _value;
+        private final int value;
 
         Flag(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
     }
 
     @Test
-    void Operations() {
+    void operations() {
         Flags<Flag> none = Flags.none();
         assertTrue(none.isEmpty());
         assertEquals(0, none.value());

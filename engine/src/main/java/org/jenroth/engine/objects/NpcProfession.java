@@ -66,15 +66,15 @@ public enum NpcProfession implements IntEnum {
     public static final NpcProfession NPC_PROFESSION_FIRST = NPC_PROFESSION_SMITH;
     public static final NpcProfession NPC_PROFESSION_LAST = NPC_PROFESSION_HUNTER;
 
-    private final int _value;
+    private final int value;
 
     NpcProfession(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static NpcProfession of(int value) {

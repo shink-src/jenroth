@@ -17,7 +17,7 @@ import org.jenroth.utility.OeException;
  * <p>Note that {@link org.jenroth.utility.Flags} have to be serialized through a {@link FlagsSerializer}.
  */
 public final class Serialization {
-    private static final Map<Class<?>, StringSerializer<?>> _serializers = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, StringSerializer<?>> serializers = new ConcurrentHashMap<>();
 
     static {
         put(Boolean.class, boolean.class, CommonSerialization.BOOL);
@@ -26,14 +26,14 @@ public final class Serialization {
         put(Long.class, long.class, CommonSerialization.LONG_LONG);
         put(Float.class, float.class, CommonSerialization.FLOAT);
         put(Double.class, double.class, CommonSerialization.DOUBLE);
-        _serializers.put(String.class, CommonSerialization.STRING);
+        serializers.put(String.class, CommonSerialization.STRING);
     }
 
     private Serialization() {}
 
     private static <T> void put(Class<T> boxed, Class<T> primitive, StringSerializer<T> serializer) {
-        _serializers.put(boxed, serializer);
-        _serializers.put(primitive, serializer);
+        serializers.put(boxed, serializer);
+        serializers.put(primitive, serializer);
     }
 
     /**
@@ -41,7 +41,7 @@ public final class Serialization {
      * @param serializer                    Serializer, which must be the only one registered for {@code type}.
      */
     public static <T> void register(Class<T> type, StringSerializer<T> serializer) {
-        StringSerializer<?> previous = _serializers.putIfAbsent(type, serializer);
+        StringSerializer<?> previous = serializers.putIfAbsent(type, serializer);
         assert previous == null : "Serializer for " + type.getName() + " is already registered";
     }
 
@@ -51,14 +51,14 @@ public final class Serialization {
      */
     @SuppressWarnings("unchecked")
     public static <T> StringSerializer<T> serializer(Class<T> type) {
-        StringSerializer<?> result = _serializers.get(type);
+        StringSerializer<?> result = serializers.get(type);
         if (result == null) {
             try {
                 Class.forName(type.getName(), true, type.getClassLoader());
             } catch (ClassNotFoundException e) {
                 throw new OeException(e, "Cannot initialize class {}", type.getName());
             }
-            result = _serializers.get(type);
+            result = serializers.get(type);
         }
         if (result == null)
             throw new OeException("No string serialization is registered for type {}", type.getName());

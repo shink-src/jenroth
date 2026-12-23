@@ -9,15 +9,15 @@ public enum PlatformWindowOrientation implements IntEnum {
     PORTRAIT_UP(0x04),
     PORTRAIT_DOWN(0x08);
 
-    private final int _value;
+    private final int value;
 
     PlatformWindowOrientation(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PlatformWindowOrientation of(int value) {

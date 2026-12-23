@@ -43,15 +43,15 @@ public enum CharacterClass implements IntEnum {
     public static final CharacterClass CLASS_FIRST = CLASS_KNIGHT;
     public static final CharacterClass CLASS_LAST = CLASS_LICH;
 
-    private final int _value;
+    private final int value;
 
     CharacterClass(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static CharacterClass of(int value) {

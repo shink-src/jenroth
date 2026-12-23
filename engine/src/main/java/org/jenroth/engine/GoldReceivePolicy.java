@@ -10,15 +10,15 @@ public enum GoldReceivePolicy implements IntEnum {
     GOLD_RECEIVE_NOSHARE_MSG(1), // receive gold without sharing, displays status message
     GOLD_RECEIVE_NOSHARE_SILENT(2); // receive gold without sharing and status message
 
-    private final int _value;
+    private final int value;
 
     GoldReceivePolicy(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static GoldReceivePolicy of(int value) {

@@ -37,7 +37,7 @@ public final class MapTable {
     public final IndexedArray<MapId, MapData> pInfos =
             IndexedArray.filled(Segment.of(MapId.MAP_FIRST, MapId.MAP_LAST), MapData::new);
 
-    public void Initialize(Blob mapStats, MonsterTable monsterTable) {
+    public void initialize(Blob mapStats, MonsterTable monsterTable) {
         // mapstats.txt table structure: map id | name (localized) | file name | ... |
         //                               map designer (set only in mm6, not used) | dev notes | parent map (not used).
         for (String line : TableText.dataLines(mapStats, 3)) {
@@ -67,7 +67,7 @@ public final class MapTable {
         }
     }
 
-    public MapId GetMapInfo(String fileName) {
+    public MapId getMapInfo(String fileName) {
         String mapName = Ascii.toLower(fileName);
 
         for (MapId i : pInfos.indices())
@@ -101,7 +101,7 @@ public final class MapTable {
         if (result.monsterType != MonsterType.MONSTER_TYPE_INVALID
                 && (result.difficulty < 1 || result.difficulty > 5)) {
             int clamped = Math.clamp(result.difficulty, 1, 5);
-            Logger.MM_WARNING("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", name,
+            Logger.mmWarning("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", name,
                     mapFileName, result.difficulty, clamped);
             result.difficulty = clamped;
         }
@@ -111,7 +111,7 @@ public final class MapTable {
         int minCount = Math.clamp(result.minCount, 0, 255);
         int maxCount = Math.clamp(result.maxCount, 0, 255);
         if (minCount != result.minCount || maxCount != result.maxCount) {
-            Logger.MM_WARNING("Encounter '{}' on map '{}' has count range {}-{}, expected 0 to 255, using {}-{}", name,
+            Logger.mmWarning("Encounter '{}' on map '{}' has count range {}-{}, expected 0 to 255, using {}-{}", name,
                     mapFileName, result.minCount, result.maxCount, minCount, maxCount);
             result.minCount = minCount;
             result.maxCount = maxCount;

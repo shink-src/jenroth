@@ -9,7 +9,7 @@ import static org.jenroth.engine.graphics.renderer.Renderer.render;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 public class OnCancel extends GUIWindow {
-    private final GUIButton _button;
+    private final GUIButton button;
 
     public OnCancel(Vec2i position, Sizei dimensions, GUIButton button) {
         this(position, dimensions, button, "");
@@ -17,14 +17,14 @@ public class OnCancel extends GUIWindow {
 
     public OnCancel(Vec2i position, Sizei dimensions, GUIButton button, String hint) {
         super(WindowType.WINDOW_GENERIC_CANCEL, position, dimensions, hint);
-        _button = button;
+        this.button = button;
     }
 
     @Override
-    public void Update() {
+    public void update() {
         if (sHint.isEmpty())
             pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
-        render.DrawQuad2D(_button.vTextures.get(0), frameRect.topLeft());
+        render.drawQuad2D(button.vTextures.get(0), frameRect.topLeft());
         engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
         close();
     }

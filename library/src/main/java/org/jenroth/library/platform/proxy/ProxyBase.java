@@ -10,26 +10,26 @@ package org.jenroth.library.platform.proxy;
  * @param <T>                               Platform interface to proxy, e.g. a {@code PlatformWindow}.
  */
 public final class ProxyBase<T> {
-    private T _base;
+    private T base;
 
     public ProxyBase() {
         this(null);
     }
 
     public ProxyBase(T base) {
-        _base = base;
+        this.base = base;
     }
 
     public T base() {
-        return _base;
+        return base;
     }
 
     public void setBase(T base) {
-        _base = base;
+        this.base = base;
     }
 
     public T nonNullBase() {
-        assert _base != null;
-        return _base;
+        assert base != null;
+        return base;
     }
 }

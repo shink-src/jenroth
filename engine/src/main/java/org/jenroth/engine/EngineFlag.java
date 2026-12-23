@@ -23,15 +23,15 @@ public enum EngineFlag implements IntEnum {
     ENGINE_LOADING_SAVEGAME(8192), // The map being loaded comes from a save, don't respawn or reinitialize it.
     ENGINE_ESCAPE_ENABLED(16384); // Escape can leave party creation. Vanilla MM7 also gates skipping movies on it.
 
-    private final int _value;
+    private final int value;
 
     EngineFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static EngineFlag of(int value) {

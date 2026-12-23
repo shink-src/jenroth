@@ -39,11 +39,11 @@ public final class OpenGLVertexBuffer<V extends OpenGLVertexBuffer.Vertex> imple
         void write(FloatBuffer out);
     }
 
-    private int _vao = 0;
-    private int _vbo = 0;
-    private int _usage = GL_DYNAMIC_DRAW;
-    private int _floatsPerVertex = 0;
-    private FloatBuffer _data = null;
+    private int vao = 0;
+    private int vbo = 0;
+    private int usage = GL_DYNAMIC_DRAW;
+    private int floatsPerVertex = 0;
+    private FloatBuffer data = null;
 
     /**
      * Initializes the VAO/VBO with the specified attribute layout.
@@ -54,22 +54,22 @@ public final class OpenGLVertexBuffer<V extends OpenGLVertexBuffer.Vertex> imple
     public void reset(int usage, int... attributeSizes) {
         assert attributeSizes.length > 0 : "At least one attribute required";
 
-        if (_vao != 0)
+        if (vao != 0)
             reset();
 
-        _usage = usage;
-        _floatsPerVertex = Arrays.stream(attributeSizes).sum();
+        this.usage = usage;
+        floatsPerVertex = Arrays.stream(attributeSizes).sum();
 
-        _vao = glGenVertexArrays();
-        _vbo = glGenBuffers();
+        vao = glGenVertexArrays();
+        vbo = glGenBuffers();
 
-        glBindVertexArray(_vao);
-        glBindBuffer(GL_ARRAY_BUFFER, _vbo);
+        glBindVertexArray(vao);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
         int offset = 0;
         for (int location = 0; location < attributeSizes.length; location++) {
             glVertexAttribPointer(location, attributeSizes[location], GL_FLOAT, false,
-                    _floatsPerVertex * Float.BYTES, (long) offset * Float.BYTES);
+                    floatsPerVertex * Float.BYTES, (long) offset * Float.BYTES);
             glEnableVertexAttribArray(location);
             offset += attributeSizes[location];
         }
@@ -82,17 +82,17 @@ public final class OpenGLVertexBuffer<V extends OpenGLVertexBuffer.Vertex> imple
      * Releases OpenGL resources.
      */
     public void reset() {
-        if (_vbo != 0) {
-            glDeleteBuffers(_vbo);
-            _vbo = 0;
+        if (vbo != 0) {
+            glDeleteBuffers(vbo);
+            vbo = 0;
         }
-        if (_vao != 0) {
-            glDeleteVertexArrays(_vao);
-            _vao = 0;
+        if (vao != 0) {
+            glDeleteVertexArrays(vao);
+            vao = 0;
         }
-        if (_data != null) {
-            MemoryUtil.memFree(_data);
-            _data = null;
+        if (data != null) {
+            MemoryUtil.memFree(data);
+            data = null;
         }
     }
 
@@ -122,7 +122,7 @@ public final class OpenGLVertexBuffer<V extends OpenGLVertexBuffer.Vertex> imple
      * Binds the VAO for drawing.
      */
     public void bind() {
-        glBindVertexArray(_vao);
+        glBindVertexArray(vao);
     }
 
     /**
@@ -136,24 +136,24 @@ public final class OpenGLVertexBuffer<V extends OpenGLVertexBuffer.Vertex> imple
      * @return                              Whether the buffer has been initialized.
      */
     public boolean isValid() {
-        return _vao != 0;
+        return vao != 0;
     }
 
     private FloatBuffer stagingBuffer(int vertexCount) {
-        int floats = vertexCount * _floatsPerVertex;
-        if (_data == null || _data.capacity() < floats) {
-            if (_data != null)
-                MemoryUtil.memFree(_data);
-            _data = MemoryUtil.memAllocFloat(Math.max(floats, 64));
+        int floats = vertexCount * floatsPerVertex;
+        if (data == null || data.capacity() < floats) {
+            if (data != null)
+                MemoryUtil.memFree(data);
+            data = MemoryUtil.memAllocFloat(Math.max(floats, 64));
         }
-        return _data.clear();
+        return data.clear();
     }
 
     private void upload(FloatBuffer data, int vertexCount) {
         data.flip();
-        assert data.remaining() == vertexCount * _floatsPerVertex : "Vertex doesn't match the buffer layout";
-        glBindBuffer(GL_ARRAY_BUFFER, _vbo);
-        glBufferData(GL_ARRAY_BUFFER, data, _usage);
+        assert data.remaining() == vertexCount * floatsPerVertex : "Vertex doesn't match the buffer layout";
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glBufferData(GL_ARRAY_BUFFER, data, usage);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 }

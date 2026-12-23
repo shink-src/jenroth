@@ -56,7 +56,7 @@ public final class ItemGrid {
             x += 16;
             y += 16;
             // We need to calulate the image width and height and then define the item offset from that
-            GraphicsImage pTexture = assets.getIcon(heldItem.GetIconName());
+            GraphicsImage pTexture = assets.getIcon(heldItem.getIconName());
             x -= itemOffset(pTexture.width());
             y -= itemOffset(pTexture.height());
         }

@@ -11,20 +11,20 @@ class IntEnumTest {
     private enum Aliased implements IntEnum {
         FIRST(-1), SECOND(5), SECOND_ALIAS(5), LAST(100);
 
-        private final int _value;
+        private final int value;
 
         Aliased(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
     }
 
     @Test
-    void Lookup() {
+    void lookup() {
         assertSame(Aliased.FIRST, IntEnum.of(Aliased.class, -1));
         assertSame(Aliased.LAST, IntEnum.of(Aliased.class, 100));
         assertSame(Aliased.SECOND, IntEnum.of(Aliased.class, 5)); // Aliases resolve to the first constant.

@@ -15,7 +15,7 @@ class DurationTest {
     }
 
     @Test
-    void GameUnits() {
+    void gameUnits() {
         // Game time should run 30 times faster than real time, with four-week months and twelve-month years.
         assertEquals(Duration.fromSeconds(30), Duration.fromRealtimeSeconds(1));
         assertEquals(Duration.fromMinutes(1), ticks(256));
@@ -27,7 +27,7 @@ class DurationTest {
     }
 
     @Test
-    void Accessors() {
+    void accessors() {
         // Accessors should return whole units, dropping the remainder.
         Duration duration = new Duration(15, 4, 3, 2, 0, 0, 0);
         assertEquals(2, duration.days());
@@ -46,7 +46,7 @@ class DurationTest {
     }
 
     @Test
-    void CivilDuration() {
+    void civilDuration() {
         // Civil durations should split a duration into calendar units, and only long ones should count months and years.
         CivilDuration civil = new Duration(15, 4, 3, 30, 0, 0, 0).toCivilDuration();
         assertEquals(new CivilDuration(30, 3, 4, 15), civil);
@@ -60,7 +60,7 @@ class DurationTest {
     }
 
     @Test
-    void Rounding() {
+    void rounding() {
         // Rounding should snap to a multiple of the period, and leave multiples alone.
         Duration hour = Duration.fromHours(1);
         assertEquals(Duration.fromHours(2), Duration.fromMinutes(61).roundedUp(hour));
@@ -71,7 +71,7 @@ class DurationTest {
     }
 
     @Test
-    void Arithmetic() {
+    void arithmetic() {
         // Durations should add, subtract, scale and compare like numbers, and divide into a whole count and a remainder.
         assertEquals(ticks(7), ticks(3).plus(ticks(4)));
         assertEquals(ticks(-1), ticks(3).minus(ticks(4)));
@@ -84,7 +84,7 @@ class DurationTest {
     }
 
     @Test
-    void Validity() {
+    void validity() {
         // A zero duration should be false, and any other duration true, negative ones included.
         assertFalse(new Duration().isNonZero());
         assertTrue(ticks(1).isNonZero());
@@ -92,7 +92,7 @@ class DurationTest {
     }
 
     @Test
-    void Realtime() {
+    void realtime() {
         // Realtime conversions should run at 128 ticks a second, and the integer accessors should drop the remainder.
         assertEquals(ticks(128), Duration.fromRealtimeSeconds(1));
         assertEquals(ticks(16), Duration.fromRealtimeMilliseconds(125));
@@ -103,7 +103,7 @@ class DurationTest {
     }
 
     @Test
-    void BetweenTicks() {
+    void betweenTicks() {
         // Conversions and arithmetic that land between two ticks should drop the fraction of a tick.
         assertEquals(12, Duration.fromRealtimeMilliseconds(100).ticks());
         assertEquals(8, Duration.fromSeconds(2).ticks());
@@ -112,7 +112,7 @@ class DurationTest {
     }
 
     @Test
-    void Random() {
+    void random() {
         // Random durations should hit every whole tick in [lo, hi).
         SequentialRandomEngine rng = new SequentialRandomEngine();
 

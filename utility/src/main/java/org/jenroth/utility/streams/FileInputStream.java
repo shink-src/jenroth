@@ -18,9 +18,9 @@ import org.jenroth.utility.system.OePath;
 public class FileInputStream extends InputStream {
     public static final int DEFAULT_BUFFER_SIZE = 1024 * 1024;
 
-    private FileChannel _handle;
-    private byte[] _buf;
-    private int _bufSize = 0;
+    private FileChannel handle;
+    private byte[] buf;
+    private int bufSize = 0;
 
     public FileInputStream() {}
 
@@ -51,30 +51,30 @@ public class FileInputStream extends InputStream {
             Path nioPath = path.toNio();
             if (Files.isDirectory(nioPath))
                 throw new OeException("{}: Is a directory", displayString);
-            _handle = FileChannel.open(nioPath, StandardOpenOption.READ);
+            handle = FileChannel.open(nioPath, StandardOpenOption.READ);
             boolean sized = Files.isRegularFile(nioPath) && !isProcFile(nioPath);
-            size = sized ? _handle.size() : -1;
+            size = sized ? handle.size() : -1;
         } catch (IOException e) {
             closeHandle();
             throw OeException.fromIoException(e, displayString);
         }
 
-        _bufSize = bufferSize;
+        bufSize = bufferSize;
         open(MemorySegment.ofArray(new byte[0]), size, displayString);
     }
 
     @Override
-    protected long _underflow(byte[] data, int offset, long size) {
-        if (_buf == null)
-            _buf = new byte[_bufSize];
+    protected long underflow(byte[] data, int offset, long size) {
+        if (buf == null)
+            buf = new byte[bufSize];
 
-        if (size < _bufSize) {
+        if (size < bufSize) {
             // Small read, skip or refill: fill the internal buffer.
-            int bytesRead = readFile(_buf, 0, _bufSize);
+            int bytesRead = readFile(buf, 0, bufSize);
             int consumed = (int) Math.min(size, bytesRead);
             if (data != null)
-                System.arraycopy(_buf, 0, data, offset, consumed);
-            setBuffer(MemorySegment.ofArray(_buf).asSlice(0, bytesRead), consumed);
+                System.arraycopy(buf, 0, data, offset, consumed);
+            setBuffer(MemorySegment.ofArray(buf).asSlice(0, bytesRead), consumed);
             return consumed;
         }
 
@@ -85,8 +85,8 @@ public class FileInputStream extends InputStream {
         // TODO(captainurist): seek in a regular file instead of reading through it.
         long bytesSkipped = 0;
         while (bytesSkipped < size) {
-            int chunkSize = (int) Math.min(size - bytesSkipped, _bufSize);
-            int bytesRead = readFile(_buf, 0, chunkSize);
+            int chunkSize = (int) Math.min(size - bytesSkipped, bufSize);
+            int bytesRead = readFile(buf, 0, chunkSize);
             bytesSkipped += bytesRead;
             if (bytesRead < chunkSize)
                 break;
@@ -96,16 +96,16 @@ public class FileInputStream extends InputStream {
     }
 
     @Override
-    protected void _close() {
-        _buf = null;
-        _bufSize = 0;
+    protected void doClose() {
+        buf = null;
+        bufSize = 0;
         try {
-            if (_handle != null)
-                _handle.close();
+            if (handle != null)
+                handle.close();
         } catch (IOException e) {
             throw OeException.fromIoException(e, displayPath());
         } finally {
-            _handle = null;
+            handle = null;
         }
     }
 
@@ -114,7 +114,7 @@ public class FileInputStream extends InputStream {
         ByteBuffer target = ByteBuffer.wrap(data, offset, size);
         try {
             while (target.hasRemaining())
-                if (_handle.read(target) < 0)
+                if (handle.read(target) < 0)
                     break;
         } catch (IOException e) {
             throw OeException.fromIoException(e, displayPath());
@@ -129,11 +129,11 @@ public class FileInputStream extends InputStream {
 
     private void closeHandle() {
         try {
-            if (_handle != null)
-                _handle.close();
+            if (handle != null)
+                handle.close();
         } catch (IOException ignored) {
             // Already reporting an earlier error.
         }
-        _handle = null;
+        handle = null;
     }
 }

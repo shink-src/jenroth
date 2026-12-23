@@ -20,7 +20,7 @@ import org.jenroth.utility.system.FileType;
 
 class MemoryFileSystemTest {
     @Test
-    void EmptyRoot() {
+    void emptyRoot() {
         // Make sure accessing root works as expected.
         MemoryFileSystem fs = new MemoryFileSystem("");
         assertTrue(fs.ls("").isEmpty());
@@ -37,7 +37,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void Ls() {
+    void ls() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         fs.write("a/b", new Blob());
@@ -56,7 +56,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void ReadWrite() {
+    void readWrite() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         fs.write("a", new Blob());
@@ -69,7 +69,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void ReadDir() {
+    void readDir() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         fs.write("a/b/c", new Blob());
@@ -78,7 +78,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void ExistsStat() {
+    void existsStat() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         fs.write("a/b/c", Blob.fromString("123"));
@@ -91,7 +91,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void Streaming() {
+    void streaming() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         assertThrows(RuntimeException.class, () -> fs.openForReading("a"));
@@ -132,7 +132,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void ReadBlobBlocksWriting() {
+    void readBlobBlocksWriting() {
         // A Blob returned by read() keeps the content it had, and doesn't block writing.
         MemoryFileSystem fs = new MemoryFileSystem("");
         fs.write("a", Blob.fromString("123"));
@@ -155,7 +155,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void Remove() {
+    void remove() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         fs.write("a", Blob.fromString("123"));
@@ -175,7 +175,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void Lifetime() {
+    void lifetime() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         fs.write("a", Blob.fromString("123"));
@@ -196,7 +196,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void DestructorFlushesData() {
+    void destructorFlushesData() {
         MemoryFileSystem fs = new MemoryFileSystem("");
 
         try (OutputStream output = fs.openForWriting("a")) {
@@ -208,7 +208,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void FlushUpdatesSize() {
+    void flushUpdatesSize() {
         // Opening an entry for writing should truncate it, a flush should update its size, and closing should give it
         // its content.
         MemoryFileSystem fs = new MemoryFileSystem("");
@@ -226,7 +226,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void Overwrite() {
+    void overwrite() {
         MemoryFileSystem fs = new MemoryFileSystem("");
         fs.write("a", Blob.fromString("a"));
 
@@ -238,7 +238,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void DisplayPathInvalidUtf8() {
+    void displayPathInvalidUtf8() {
         // displayPath guarantees a string without unpaired surrogates, and file names can contain them.
         MemoryFileSystem fs = new MemoryFileSystem("mem");
 
@@ -250,7 +250,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void DisplayPath() {
+    void displayPath() {
         MemoryFileSystem fs = new MemoryFileSystem("mem");
         fs.write("a", Blob.fromString("a"));
 
@@ -269,7 +269,7 @@ class MemoryFileSystemTest {
     }
 
     @Test
-    void ExceptionMessage() {
+    void exceptionMessage() {
         MemoryFileSystem fs = new MemoryFileSystem("mem");
 
         assertThrowsMessage(() -> fs.read("a"), "mem://a");

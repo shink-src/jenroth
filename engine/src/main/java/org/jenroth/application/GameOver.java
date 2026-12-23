@@ -4,7 +4,7 @@ import static org.jenroth.core.time.Time.gameStartingTime;
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.EngineGlobals.engineFlags;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.GameOverNoSound;
+import static org.jenroth.engine.Mm7Data.GameOverNoSound;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
 import static org.jenroth.engine.resources.EngineFileSystem.ufs;
@@ -27,11 +27,11 @@ public final class GameOver {
     private GameOver() {}
 
     //----- (004BF91E) --------------------------------------------------------
-    public static void GameOver_Setup() {
-        GameOver_Setup(ENGINE_DEPS);
+    public static void gameOverSetup() {
+        gameOverSetup(ENGINE_DEPS);
     }
 
-    static void GameOver_Setup(GameOverDeps deps) {
+    static void gameOverSetup(GameOverDeps deps) {
         engineFlags = engineFlags.without(EngineFlag.ENGINE_ESCAPE_ENABLED);
         GameOverNoSound = true;
         pAudioPlayer.stopSounds();
@@ -45,18 +45,18 @@ public final class GameOver {
      *
      * @return                          Image of the certificate.
      */
-    public static GraphicsImage CreateWinnerCertificate() {
-        return CreateWinnerCertificate(ENGINE_DEPS);
+    public static GraphicsImage createWinnerCertificate() {
+        return createWinnerCertificate(ENGINE_DEPS);
     }
 
-    static GraphicsImage CreateWinnerCertificate(GameOverDeps deps) {
-        render.Present();
-        render.BeginScene2D();
+    static GraphicsImage createWinnerCertificate(GameOverDeps deps) {
+        render.present();
+        render.beginScene2D();
         GraphicsImage background = assets.getIcon("winbg.pcx");
-        render.DrawQuad2D(background, new Vec2i(0, 0));
+        render.drawQuad2D(background, new Vec2i(0, 0));
 
         try (GameOverDeps.Window tempwindow_SpeakInHouse =
-                deps.openWinnerCertificateWindow(render.GetRenderDimensions())) {
+                deps.openWinnerCertificateWindow(render.getRenderDimensions())) {
             Recti frameRect = new Recti(75, 60, 469, 338);
             GameOverDeps.Font pFont = deps.loadFont("endgame.fnt");
 
@@ -69,7 +69,7 @@ public final class GameOver {
                 throw new AssertionError("The party is neither good nor evil");
             }
 
-            Duration play_time = pParty.GetPlayingTime().minus(gameStartingTime);
+            Duration play_time = pParty.getPlayingTime().minus(gameStartingTime);
 
             int totalDays = play_time.days();
             if (totalDays == 0) totalDays = 1;
@@ -79,25 +79,25 @@ public final class GameOver {
             int months = duration.months();
             int days = duration.days();
 
-            pFont.DrawTitleText(1, 0x23, colorTable.Black, localization.str(LstrId.LSTR_CONGRATULATIONS), 3,
+            pFont.drawTitleText(1, 0x23, colorTable.Black, localization.str(LstrId.LSTR_CONGRATULATIONS), 3,
                     frameRect);
             long v23 = 0;
             for (int i = 0; i < 4; i++) {
-                pFont.DrawTitleText(
+                pFont.drawTitleText(
                         1,
-                        i * (pFont.GetHeight() - 2) + pFont.GetHeight() + 46,
+                        i * (pFont.getHeight() - 2) + pFont.getHeight() + 46,
                         colorTable.Black,
                         localization.format(
                                 LstrId.LSTR_S_THE_LEVEL_U_S,
                                 pParty.pCharacters[i].name,
-                                pParty.pCharacters[i].GetBaseLevel(),
+                                pParty.pCharacters[i].getBaseLevel(),
                                 localization.className(pParty.pCharacters[i].classType)),
                         3, frameRect);
                 v23 += pParty.pCharacters[i].experience;
             }
             v23 = v23 / totalDays;
-            String v6 = pFont.WrapText(pInString, frameRect.w(), 12);
-            pFont.DrawTitleText(1, 5 * (pFont.GetHeight() + 11), colorTable.Black, v6, 0, frameRect);
+            String v6 = pFont.wrapText(pInString, frameRect.w(), 12);
+            pFont.drawTitleText(1, 5 * (pFont.getHeight() + 11), colorTable.Black, v6, 0, frameRect);
 
             String v7 = localization.str(LstrId.LSTR_DAY_CAPITALIZED);
             if (days != 1) v7 = localization.str(LstrId.LSTR_DAYS);
@@ -108,24 +108,24 @@ public final class GameOver {
             String v9 = localization.str(LstrId.LSTR_YEAR);
             if (years != 1) v9 = localization.str(LstrId.LSTR_YEARS);
 
-            pFont.DrawTitleText(
-                    1, frameRect.h() - 2 * pFont.GetHeight() - 5, colorTable.Black,
+            pFont.drawTitleText(
+                    1, frameRect.h() - 2 * pFont.getHeight() - 5, colorTable.Black,
                     localization.str(LstrId.LSTR_TOTAL_TIME) + " " + years + " " + v9 + ", " + months + " " + v8 + ", "
                             + days + " " + v7 + " ",
                     3, frameRect);
 
-            pFont.DrawTitleText(1, frameRect.h(), colorTable.Black,
+            pFont.drawTitleText(1, frameRect.h(), colorTable.Black,
                     localization.format(LstrId.LSTR_YOUR_SCORE_LU, v23), 3, frameRect);
             engineFlags = engineFlags.with(EngineFlag.ENGINE_ESCAPE_ENABLED);
 
             // flush draw buffer so cert is drawn
-            render.DrawTwodVerts();
-            render.EndLines2D();
-            render.EndTextNew();
+            render.drawTwodVerts();
+            render.endLines2D();
+            render.endTextNew();
 
-            RgbaImage pixels = render.MakeFullScreenshot();
+            RgbaImage pixels = render.makeFullScreenshot();
             ufs.write("MM7_Win.Pcx", Pcx.encode(pixels));
-            GraphicsImage result = GraphicsImage.Create(pixels);
+            GraphicsImage result = GraphicsImage.create(pixels);
 
             assets.evict(background);
 

@@ -25,10 +25,10 @@ public final class ZlibOutputStream extends OutputStream {
     private static final int ON_DEMAND_BUFFER_SIZE = 64 * 1024;
     private static final int FINISH = 4; // Z_FINISH, Deflater has no constant for it.
 
-    private OutputStream _target;
-    private Deflater _zstream; // Null once broken or closed.
-    private byte[] _buf;
-    private int _requestedBufSize = 0; // As passed to open(). When zero, _buf is 64K once writeInPlace needs it.
+    private OutputStream target;
+    private Deflater zstream; // Null once broken or closed.
+    private byte[] buf;
+    private int requestedBufSize = 0; // As passed to open(). When zero, _buf is 64K once writeInPlace needs it.
 
     public ZlibOutputStream() {}
 
@@ -65,22 +65,22 @@ public final class ZlibOutputStream extends OutputStream {
 
         close();
 
-        _zstream = new Deflater();
-        _target = target;
-        _requestedBufSize = bufferSize;
+        zstream = new Deflater();
+        this.target = target;
+        requestedBufSize = bufferSize;
         open(target.displayPath());
     }
 
     @Override
-    protected void _overflow(byte[] data, int offset, int size) {
-        if (size < _requestedBufSize || size == 0) {
+    protected void doOverflow(byte[] data, int offset, int size) {
+        if (size < requestedBufSize || size == 0) {
             // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
             int head = append(data, offset, size);
             deflateToTarget(buffer(), 0, bufferUsed(), Deflater.NO_FLUSH);
-            int capacity = _requestedBufSize > 0 ? _requestedBufSize : ON_DEMAND_BUFFER_SIZE;
-            if (_buf == null)
-                _buf = new byte[capacity];
-            setBuffer(_buf, 0);
+            int capacity = requestedBufSize > 0 ? requestedBufSize : ON_DEMAND_BUFFER_SIZE;
+            if (buf == null)
+                buf = new byte[capacity];
+            setBuffer(buf, 0);
             append(data, offset + head, size - head);
         } else {
             // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
@@ -91,25 +91,25 @@ public final class ZlibOutputStream extends OutputStream {
     }
 
     @Override
-    protected void _flush() {
+    protected void doFlush() {
         deflateToTarget(buffer(), 0, bufferUsed(), Deflater.SYNC_FLUSH);
         setBuffer(buffer(), 0);
     }
 
     @Override
-    protected void _close() {
+    protected void doClose() {
         try {
             deflateToTarget(buffer(), 0, bufferUsed(), FINISH);
         } finally {
             release();
-            _buf = null;
-            _requestedBufSize = 0;
-            _target = null;
+            buf = null;
+            requestedBufSize = 0;
+            target = null;
         }
     }
 
     private void deflateToTarget(byte[] data, int offset, int size, int flushMode) {
-        if (_zstream == null) {
+        if (zstream == null) {
             throw new OeException("Cannot write into '{}': the zlib stream broke on an earlier error",
                     displayPath());
         }
@@ -119,9 +119,9 @@ public final class ZlibOutputStream extends OutputStream {
 
         boolean success = false;
         try {
-            _zstream.setInput(data, offset, size);
+            zstream.setInput(data, offset, size);
             if (flushMode == FINISH)
-                _zstream.finish();
+                zstream.finish();
             int flush = flushMode == FINISH ? Deflater.NO_FLUSH : flushMode;
 
             boolean[] outputFilled = {false};
@@ -131,22 +131,22 @@ public final class ZlibOutputStream extends OutputStream {
                 // ends. writeInPlace makes room only when the target has none, so it can't be asked for more, and a
                 // sync flush into that little room goes through a chunk instead.
                 boolean[] tooLittleRoom = {false};
-                _target.writeInPlace(buffer -> {
+                target.writeInPlace(buffer -> {
                     tooLittleRoom[0] = flushMode == Deflater.SYNC_FLUSH && buffer.byteSize() <= 6;
                     if (tooLittleRoom[0])
                         return 0;
                     ByteBuffer output = buffer.asByteBuffer();
-                    int written = _zstream.deflate(output, flush);
+                    int written = zstream.deflate(output, flush);
                     outputFilled[0] = !output.hasRemaining();
                     return written;
                 });
                 if (tooLittleRoom[0]) {
                     byte[] chunk = new byte[64];
-                    int written = _zstream.deflate(chunk, 0, chunk.length, flush);
+                    int written = zstream.deflate(chunk, 0, chunk.length, flush);
                     outputFilled[0] = written == chunk.length;
-                    _target.write(chunk, 0, written);
+                    target.write(chunk, 0, written);
                 }
-            } while (!_zstream.needsInput() || (outputFilled[0] && !_zstream.finished()));
+            } while (!zstream.needsInput() || (outputFilled[0] && !zstream.finished()));
             success = true;
         } finally {
             if (!success)
@@ -155,8 +155,8 @@ public final class ZlibOutputStream extends OutputStream {
     }
 
     private void release() {
-        if (_zstream != null)
-            _zstream.end();
-        _zstream = null;
+        if (zstream != null)
+            zstream.end();
+        zstream = null;
     }
 }

@@ -23,10 +23,10 @@ class SpriteFrameTableTest {
         }
         table.pSpriteEFrames.addAll(List.of(2, 0, 1));
 
-        assertEquals(2, table.FastFindSprite("ARROW"));
-        assertEquals(1, table.FastFindSprite("Spell11"));
-        assertEquals(0, table.FastFindSprite("bow"));
-        assertEquals(0, table.FastFindSprite("zombie"));
+        assertEquals(2, table.fastFindSprite("ARROW"));
+        assertEquals(1, table.fastFindSprite("Spell11"));
+        assertEquals(0, table.fastFindSprite("bow"));
+        assertEquals(0, table.fastFindSprite("zombie"));
     }
 
     @Test
@@ -62,19 +62,19 @@ class SpriteFrameTableTest {
         SpriteFrame b = table.pSpriteSFrames.get(1);
         SpriteFrame c = table.pSpriteSFrames.get(2);
 
-        assertSame(a, table.GetFrame(0, Duration.fromTicks(9)));
-        assertSame(b, table.GetFrame(0, Duration.fromTicks(10)));
-        assertSame(c, table.GetFrame(0, Duration.fromTicks(29)));
-        assertSame(a, table.GetFrame(0, Duration.fromTicks(30)));
-        assertSame(c, table.GetFrameReversed(0, Duration.fromTicks(1)));
-        assertSame(a, table.GetFrameReversed(0, Duration.fromTicks(25)));
+        assertSame(a, table.getFrame(0, Duration.fromTicks(9)));
+        assertSame(b, table.getFrame(0, Duration.fromTicks(10)));
+        assertSame(c, table.getFrame(0, Duration.fromTicks(29)));
+        assertSame(a, table.getFrame(0, Duration.fromTicks(30)));
+        assertSame(c, table.getFrameReversed(0, Duration.fromTicks(1)));
+        assertSame(a, table.getFrameReversed(0, Duration.fromTicks(25)));
 
         c.sprites[0] = null;
-        assertSame(b, table.GetFrame(0, Duration.fromTicks(29)));
+        assertSame(b, table.getFrame(0, Duration.fromTicks(29)));
     }
 
     private static GraphicsImage image() {
-        return GraphicsImage.Create(new ImageLoader("test") {
+        return GraphicsImage.create(new ImageLoader("test") {
             @Override
             public RgbaImage loadRgba() {
                 throw new AssertionError();

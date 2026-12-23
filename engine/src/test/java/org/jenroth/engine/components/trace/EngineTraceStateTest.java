@@ -80,7 +80,7 @@ public class EngineTraceStateTest {
             for (int i = 0; i < 4; i++) {
                 Party.pParty.pCharacters[i] = new OeCharacter() {
                     @Override
-                    public int GetActualStat(Attribute stat) {
+                    public int getActualStat(Attribute stat) {
                         return 100 + stat.ordinal();
                     }
                 };
@@ -124,7 +124,7 @@ public class EngineTraceStateTest {
         AudioPlayer previous = AudioPlayer.pAudioPlayer;
         AudioPlayer.pAudioPlayer = new AudioPlayer() {
             @Override
-            public void UpdateVolumeFromConfig() {
+            public void updateVolumeFromConfig() {
                 volumeUpdates[0]++;
             }
         };

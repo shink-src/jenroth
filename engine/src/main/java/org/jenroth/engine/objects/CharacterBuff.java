@@ -31,15 +31,15 @@ public enum CharacterBuff implements IntEnum {
     public static final CharacterBuff CHARACTER_BUFF_FIRST = CHARACTER_BUFF_RESIST_AIR;
     public static final CharacterBuff CHARACTER_BUFF_LAST = CHARACTER_BUFF_WATER_WALK;
 
-    private final int _value;
+    private final int value;
 
     CharacterBuff(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static CharacterBuff of(int value) {

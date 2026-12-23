@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.jenroth.engine.Pid;
-import org.jenroth.engine.SpellFX_Billboard;
+import org.jenroth.engine.SpellFxBillboard;
 import org.jenroth.engine.graphics.BillboardFlag;
 import org.jenroth.engine.graphics.Decal;
 import org.jenroth.engine.graphics.GraphicsImage;
@@ -43,33 +43,33 @@ public class RecordingRenderer extends Renderer {
     }
 
     @Override
-    public Sizei GetRenderDimensions() {
+    public Sizei getRenderDimensions() {
         return new Sizei(640, 480);
     }
 
     @Override
-    public Sizei GetPresentDimensions() {
+    public Sizei getPresentDimensions() {
         return new Sizei(640, 480);
     }
 
     @Override
-    public TextureRenderId CreateTexture(RgbaImage image) {
+    public TextureRenderId createTexture(RgbaImage image) {
         return new TextureRenderId(++textures);
     }
 
     @Override
-    public void DeleteTexture(TextureRenderId id) {
+    public void deleteTexture(TextureRenderId id) {
         deletedTextures++;
     }
 
     @Override
-    public void DrawImage(GraphicsImage image, Recti rect, int paletteid, Color colourmask32) {
+    public void drawImage(GraphicsImage image, Recti rect, int paletteid, Color colourmask32) {
         images.add(image.rgba().pixels().clone());
         imageRects.add(rect);
     }
 
     @Override
-    public void DrawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
+    public void drawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
         if (texture == solidFillTexture()) {
             fills.add(color);
         } else {
@@ -78,133 +78,133 @@ public class RecordingRenderer extends Renderer {
     }
 
     @Override
-    public void BeginScene2D() {}
+    public void beginScene2D() {}
 
     @Override
-    public void ClearTarget() {}
+    public void clearTarget() {}
 
     @Override
-    public void Present() {}
+    public void present() {}
 
     @Override
-    public void BeginLines2D() {}
+    public void beginLines2D() {}
 
     @Override
-    public void RasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor) {}
+    public void rasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor) {}
 
     @Override
-    public void EndLines2D() {}
+    public void endLines2D() {}
 
     @Override
-    public void Initialize() {
+    public void initialize() {
         throw unexpected();
     }
 
     @Override
-    public RgbaImage ReadScreenPixels() {
+    public RgbaImage readScreenPixels() {
         throw unexpected();
     }
 
     @Override
-    public void BeginScene3D() {
+    public void beginScene3D() {
         throw unexpected();
     }
 
     @Override
-    public void MakeParticleBillboardAndPush(Particle p) {
+    public void makeParticleBillboardAndPush(Particle p) {
         throw unexpected();
     }
 
     @Override
-    public void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
+    public void drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene() {
         throw unexpected();
     }
 
     @Override
-    public void BillboardSphereSpellFX(SpellFX_Billboard a1, Color diffuse) {
+    public void billboardSphereSpellFX(SpellFxBillboard a1, Color diffuse) {
         throw unexpected();
     }
 
     @Override
-    public void TransformBillboards() {
+    public void transformBillboards() {
         throw unexpected();
     }
 
     @Override
-    public boolean AddBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
+    public boolean addBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
             Flags<BillboardFlag> flags, Pid id, int sector) {
         throw unexpected();
     }
 
     @Override
-    public void DrawProjectile(float srcX, float srcY, float a3, float a4, float dstX, float dstY, float a7, float a8,
+    public void drawProjectile(float srcX, float srcY, float a3, float a4, float dstX, float dstY, float a7, float a8,
             GraphicsImage texture) {
         throw unexpected();
     }
 
     @Override
-    public void ScreenFade(Color color, float t) {
+    public void screenFade(Color color, float t) {
         throw unexpected();
     }
 
     @Override
-    public void SetUIClipRect(Recti rect) {
+    public void setUIClipRect(Recti rect) {
         throw unexpected();
     }
 
     @Override
-    public void ResetUIClipRect() {
+    public void resetUIClipRect() {
         throw unexpected();
     }
 
     @Override
-    public void BlendTextures(int a2, int a3, GraphicsImage a4, GraphicsImage a5, int t, int start_opacity,
+    public void blendTextures(int a2, int a3, GraphicsImage a4, GraphicsImage a5, int t, int start_opacity,
             int end_opacity) {
         throw unexpected();
     }
 
     @Override
-    public void DrawMonsterPortrait(Recti rc, SpriteFrame Portrait_Sprite, int Y_Offset) {
+    public void drawMonsterPortrait(Recti rc, SpriteFrame Portrait_Sprite, int Y_Offset) {
         throw unexpected();
     }
 
     @Override
-    public void BeginTextNew(GraphicsImage texture) {
+    public void beginTextNew(GraphicsImage texture) {
         throw unexpected();
     }
 
     @Override
-    public void EndTextNew() {
+    public void endTextNew() {
         throw unexpected();
     }
 
     @Override
-    public void DrawTextNew(Recti srcRect, Recti dstRect, TextColors colors) {
+    public void drawTextNew(Recti srcRect, Recti dstRect, TextColors colors) {
         throw unexpected();
     }
 
     @Override
-    public void DrawOutdoorBuildings() {
+    public void drawOutdoorBuildings() {
         throw unexpected();
     }
 
     @Override
-    public void DrawOutdoorSky() {
+    public void drawOutdoorSky() {
         throw unexpected();
     }
 
     @Override
-    public void DrawOutdoorTerrain() {
+    public void drawOutdoorTerrain() {
         throw unexpected();
     }
 
     @Override
-    public RgbaImage MakeViewportScreenshot(int width, int height) {
+    public RgbaImage makeViewportScreenshot(int width, int height) {
         throw unexpected();
     }
 
     @Override
-    public RgbaImage MakeFullScreenshot() {
+    public RgbaImage makeFullScreenshot() {
         throw unexpected();
     }
 
@@ -214,67 +214,67 @@ public class RecordingRenderer extends Renderer {
     }
 
     @Override
-    public void BeginDecals() {
+    public void beginDecals() {
         throw unexpected();
     }
 
     @Override
-    public void EndDecals() {
+    public void endDecals() {
         throw unexpected();
     }
 
     @Override
-    public void DrawDecal(Decal pDecal, float z_bias) {
+    public void drawDecal(Decal pDecal, float z_bias) {
         throw unexpected();
     }
 
     @Override
-    public void DrawSpecialEffectsQuad(GraphicsImage texture, int palette) {
+    public void drawSpecialEffectsQuad(GraphicsImage texture, int palette) {
         throw unexpected();
     }
 
     @Override
-    public void DrawIndoorFaces() {
+    public void drawIndoorFaces() {
         throw unexpected();
     }
 
     @Override
-    public void ReleaseTerrain() {
+    public void releaseTerrain() {
         throw unexpected();
     }
 
     @Override
-    public void ReleaseBSP() {
+    public void releaseBSP() {
         throw unexpected();
     }
 
     @Override
-    public void DrawTwodVerts() {
+    public void drawTwodVerts() {
         throw unexpected();
     }
 
     @Override
-    public Vec2i MapToRender(Vec2i position) {
+    public Vec2i mapToRender(Vec2i position) {
         throw unexpected();
     }
 
     @Override
-    public Vec2i MapToPresent(Vec2i position) {
+    public Vec2i mapToPresent(Vec2i position) {
         throw unexpected();
     }
 
     @Override
-    public boolean Reinitialize(boolean firstInit) {
+    public boolean reinitialize(boolean firstInit) {
         throw unexpected();
     }
 
     @Override
-    public boolean ReloadShaders() {
+    public boolean reloadShaders() {
         throw unexpected();
     }
 
     @Override
-    public void DoRenderBillboards_D3D() {
+    public void doRenderBillboardsD3d() {
         throw unexpected();
     }
 

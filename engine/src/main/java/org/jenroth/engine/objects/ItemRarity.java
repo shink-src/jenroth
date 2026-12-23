@@ -9,15 +9,15 @@ public enum ItemRarity implements IntEnum {
     RARITY_SPECIAL(3); // Pretty much just weak artifacts, and often quest items. Not in the loot table, so can
     // only be found where the level designers have put them.
 
-    private final int _value;
+    private final int value;
 
     ItemRarity(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ItemRarity of(int value) {

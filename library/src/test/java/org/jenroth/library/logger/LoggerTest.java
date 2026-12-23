@@ -24,7 +24,7 @@ class LoggerTest {
     }
 
     @Test
-    void GlobalLoggerIsAlwaysUsable() {
+    void globalLoggerIsAlwaysUsable() {
         // The global logger is never null - it points at the fallback until a user-created `Logger` takes over.
         assertNotNull(Logger.logger());
         assertSame(Logger.fallbackLogger(), Logger.logger());
@@ -32,14 +32,14 @@ class LoggerTest {
     }
 
     @Test
-    void FallbackLoggerWritesToStderr() {
+    void fallbackLoggerWritesToStderr() {
         assertSame(Logger.fallbackLogger(), Logger.logger()); // Otherwise a stray user-created logger is installed.
 
         PrintStream stderr = System.err;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         System.setErr(new PrintStream(captured, true, StandardCharsets.UTF_8));
         try {
-            Logger.MM_ERROR("fallback message");
+            Logger.mmError("fallback message");
         } finally {
             System.setErr(stderr);
         }
@@ -50,13 +50,13 @@ class LoggerTest {
     }
 
     @Test
-    void UserLoggerReplacesFallbackAndGivesItBack() {
+    void userLoggerReplacesFallbackAndGivesItBack() {
         assertSame(Logger.fallbackLogger(), Logger.logger());
 
         TestLogSink sink = new TestLogSink();
         try (Logger userLogger = new Logger(LogLevel.LOG_TRACE, sink)) {
             assertSame(userLogger, Logger.logger());
-            Logger.MM_INFO("routed to the sink");
+            Logger.mmInfo("routed to the sink");
             assertEquals(List.of("routed to the sink"), sink.messages);
         }
 

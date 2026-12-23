@@ -35,7 +35,7 @@ class CompressionTest {
     }
 
     @Test
-    void Uncompress_NoErrors() {
+    void uncompressNoErrors() {
         // Intact data should unpack in full either way, with no errors reported.
         byte[] original = testData();
         Blob compressed = Zlib.compress(Blob.view(original));
@@ -47,7 +47,7 @@ class CompressionTest {
     }
 
     @Test
-    void Uncompress_BrokenChecksum() {
+    void uncompressBrokenChecksum() {
         // A broken checksum should make uncompress throw, and without throwing, unpack the data in full and report it.
         byte[] original = testData();
         Blob broken = withBrokenChecksum(Zlib.compress(Blob.view(original)));
@@ -60,7 +60,7 @@ class CompressionTest {
     }
 
     @Test
-    void Uncompress_TruncatedStream() {
+    void uncompressTruncatedStream() {
         // A stream cut short should make uncompress throw, and without throwing, return what unpacks before the cut and
         // report it.
         byte[] original = testData();
@@ -78,7 +78,7 @@ class CompressionTest {
     }
 
     @Test
-    void Uncompress_Empty() {
+    void uncompressEmpty() {
         // An empty blob isn't a zlib stream, so uncompress should throw, and without throwing, unpack it into nothing
         // and report it.
         assertThrows(OeException.class, () -> Zlib.uncompress(new Blob()));
@@ -89,7 +89,7 @@ class CompressionTest {
     }
 
     @Test
-    void CompressEmpty() {
+    void compressEmpty() {
         // Compressing an empty blob should finish and round trip.
         Blob compressed = Zlib.compress(new Blob());
 
@@ -98,7 +98,7 @@ class CompressionTest {
     }
 
     @Test
-    void Detect() {
+    void detect() {
         // detect accepts the headers zlib writes, and rejects the ones zlib can't decode or that fail their checksum.
         assertTrue(Zlib.detect(Zlib.compress(Blob.fromString("A".repeat(1000)))));
         assertTrue(Zlib.detect(bytes(0x78, 0x01)));

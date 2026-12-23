@@ -28,11 +28,11 @@ import org.jenroth.utility.streams.InputStream;
 public final class ZlibInputStream extends InputStream {
     private static final int ON_DEMAND_BUFFER_SIZE = 64 * 1024;
 
-    private InputStream _source;
-    private Inflater _zstream; // Null once broken or closed.
-    private byte[] _buf;
-    private int _requestedBufSize = 0; // As passed to open(). When zero, _buf is 64K once a refill needs it.
-    private boolean _streamEnded = false;
+    private InputStream source;
+    private Inflater zstream; // Null once broken or closed.
+    private byte[] buf;
+    private int requestedBufSize = 0; // As passed to open(). When zero, _buf is 64K once a refill needs it.
+    private boolean streamEnded = false;
 
     public ZlibInputStream() {}
 
@@ -69,62 +69,62 @@ public final class ZlibInputStream extends InputStream {
 
         close();
 
-        _zstream = new Inflater();
-        _source = source;
-        _requestedBufSize = bufferSize;
+        zstream = new Inflater();
+        this.source = source;
+        requestedBufSize = bufferSize;
         open(MemorySegment.ofArray(new byte[0]), -1, source.displayPath());
     }
 
     @Override
-    protected long _underflow(byte[] data, int offset, long size) {
-        if (data != null && size >= _requestedBufSize)
+    protected long underflow(byte[] data, int offset, long size) {
+        if (data != null && size >= requestedBufSize)
             return inflateInto(data, offset, (int) size);
 
         if (data == null && size > 0) {
             // Skip: inflate into a scratch chunk and drop it.
             byte[] chunk = new byte[16 * 1024];
             long bytesSkipped = 0;
-            while (bytesSkipped < size && !_streamEnded)
+            while (bytesSkipped < size && !streamEnded)
                 bytesSkipped += inflateInto(chunk, 0, (int) Math.min(size - bytesSkipped, chunk.length));
             return bytesSkipped;
         }
 
         // Small read, or a refill for readUntil or readInPlace, which needs a buffer even on a stream without one.
-        int capacity = _requestedBufSize > 0 ? _requestedBufSize : ON_DEMAND_BUFFER_SIZE;
-        if (_buf == null)
-            _buf = new byte[capacity];
-        int bytesBuffered = inflateInto(_buf, 0, capacity);
+        int capacity = requestedBufSize > 0 ? requestedBufSize : ON_DEMAND_BUFFER_SIZE;
+        if (buf == null)
+            buf = new byte[capacity];
+        int bytesBuffered = inflateInto(buf, 0, capacity);
         int bytesRead = data != null ? (int) Math.min(size, bytesBuffered) : 0;
         if (bytesRead > 0)
-            System.arraycopy(_buf, 0, data, offset, bytesRead);
-        setBuffer(MemorySegment.ofArray(_buf).asSlice(0, bytesBuffered), bytesRead);
+            System.arraycopy(buf, 0, data, offset, bytesRead);
+        setBuffer(MemorySegment.ofArray(buf).asSlice(0, bytesBuffered), bytesRead);
         return bytesRead;
     }
 
     @Override
-    protected void _close() {
+    protected void doClose() {
         try {
             // Unless decompressed data is left unread in the buffer, this reaches the end and checks the checksum, or
             // stops at the first byte still compressed.
-            if (_zstream != null && position() == _zstream.getBytesWritten())
+            if (zstream != null && position() == zstream.getBytesWritten())
                 inflateInto(new byte[1], 0, 1);
         } finally {
             release();
-            _source = null;
-            _buf = null;
-            _requestedBufSize = 0;
-            _streamEnded = false;
+            source = null;
+            buf = null;
+            requestedBufSize = 0;
+            streamEnded = false;
         }
     }
 
     private int inflateInto(byte[] data, int offset, int size) {
-        if (_zstream == null)
+        if (zstream == null)
             throw new OeException("Cannot decompress '{}': the zlib stream broke on an earlier error", displayPath());
 
         int bytesRead = 0;
         boolean success = false;
         try {
-            while (bytesRead < size && !_streamEnded)
+            while (bytesRead < size && !streamEnded)
                 bytesRead += inflateOnce(data, offset + bytesRead, size - bytesRead);
             success = true;
         } finally {
@@ -137,28 +137,28 @@ public final class ZlibInputStream extends InputStream {
     private int inflateOnce(byte[] data, int offset, int size) {
         int[] written = {0};
         boolean[] corrupt = {false};
-        long consumed = _source.readInPlace(input -> {
+        long consumed = source.readInPlace(input -> {
             ByteBuffer buffer = input.asSlice(0, Math.min(input.byteSize(), Integer.MAX_VALUE)).asByteBuffer();
-            _zstream.setInput(buffer);
+            zstream.setInput(buffer);
             try {
-                written[0] = _zstream.inflate(data, offset, size);
+                written[0] = zstream.inflate(data, offset, size);
             } catch (DataFormatException e) {
                 corrupt[0] = true;
             }
-            return buffer.limit() - _zstream.getRemaining();
+            return buffer.limit() - zstream.getRemaining();
         });
 
-        if (_zstream.finished()) {
-            _streamEnded = true;
-        } else if (corrupt[0] || _zstream.needsDictionary() || (written[0] == 0 && consumed == 0)) {
+        if (zstream.finished()) {
+            streamEnded = true;
+        } else if (corrupt[0] || zstream.needsDictionary() || (written[0] == 0 && consumed == 0)) {
             throw new OeException("Cannot decompress '{}': the zlib stream is corrupt", displayPath());
         }
         return written[0];
     }
 
     private void release() {
-        if (_zstream != null)
-            _zstream.end();
-        _zstream = null;
+        if (zstream != null)
+            zstream.end();
+        zstream = null;
     }
 }

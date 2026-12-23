@@ -1,8 +1,8 @@
 package org.jenroth.engine;
 
 import static org.jenroth.engine.AssetsManager.assets;
-import static org.jenroth.engine.Mm7_data._4E94D3_light_type;
-import static org.jenroth.engine.Mm7_data.pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing;
+import static org.jenroth.engine.Mm7Data._4E94D3_light_type;
+import static org.jenroth.engine.Mm7Data.pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
 import static org.jenroth.engine.Timer.gameTimer;
@@ -22,7 +22,7 @@ import static org.jenroth.library.color.ColorTable.colorTable;
 import org.jenroth.core.time.Duration;
 import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.ParticleEngine;
-import org.jenroth.engine.graphics.Particle_sw;
+import org.jenroth.engine.graphics.ParticleSw;
 import org.jenroth.engine.graphics.RenderVertexSoft;
 import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.objects.Actor;
@@ -75,7 +75,7 @@ public class SpellFxRenderer {
         }
     }
 
-    public static class stru6_stru2 {
+    public static class Stru6Stru2 {
         public float flt_0_x = 0;
         public float flt_4_y = 0;
         public float flt_8_z = 0;
@@ -83,14 +83,14 @@ public class SpellFxRenderer {
     }
 
     public int field_0 = 0; // count of have many stored in array_4
-    public final stru6_stru2[] array_4 = new stru6_stru2[32]; // stores source position
+    public final Stru6Stru2[] array_4 = new Stru6Stru2[32]; // stores source position
 
     public int field_204 = 0; // fireball sphere tally
 
     public final PlayerBuffAnim[] pCharacterBuffs = new PlayerBuffAnim[4];
     public final ProjectileAnim[] pProjectiles = new ProjectileAnim[32];
     public int uNumProjectiles = 0;
-    public SpellFX_Billboard _spellFXSphereInstance = null;
+    public SpellFxBillboard _spellFXSphereInstance = null;
     public int field_5D0 = 0;
     public Duration uAnimLength = new Duration();
     public Duration uFadeTime = new Duration();
@@ -107,18 +107,18 @@ public class SpellFxRenderer {
     //----- (004A7155) --------------------------------------------------------
     public SpellFxRenderer(ParticleEngine particle_engine) {
         for (int i = 0; i < array_4.length; i++)
-            array_4[i] = new stru6_stru2();
+            array_4[i] = new Stru6Stru2();
         for (int i = 0; i < pProjectiles.length; i++)
             pProjectiles[i] = new ProjectileAnim();
         resetPlayerBuffAnims();
 
         this.particle_engine = particle_engine;
 
-        _spellFXSphereInstance = new SpellFX_Billboard();
+        _spellFXSphereInstance = new SpellFxBillboard();
     }
 
     //----- (004A71FE) --------------------------------------------------------
-    public void DoAddProjectile(float srcX, float srcY, float srcZ, float dstX, float dstY, float dstZ,
+    public void doAddProjectile(float srcX, float srcY, float srcZ, float dstX, float dstY, float dstZ,
             GraphicsImage texture) {
         if (uNumProjectiles < 32) {
             pProjectiles[uNumProjectiles].srcX = srcX;
@@ -133,7 +133,7 @@ public class SpellFxRenderer {
     }
 
     //----- (004A7298) --------------------------------------------------------
-    public void DrawProjectiles() {
+    public void drawProjectiles() {
         RenderVertexSoft[] v = {new RenderVertexSoft(), new RenderVertexSoft()};
 
         for (int i = 0; i < uNumProjectiles; ++i) {
@@ -141,16 +141,16 @@ public class SpellFxRenderer {
 
             v[0].vWorldPosition = new Vec3f(p.srcX, p.srcY, p.srcZ);
             v[1].vWorldPosition = new Vec3f(p.dstX, p.dstY, p.dstZ);
-            pCamera3D.ViewTransform(v, 2);
+            pCamera3D.viewTransform(v, 2);
 
-            ClipProjectileToViewPlane(v);
+            clipProjectileToViewPlane(v);
 
-            pCamera3D.Project(v, 2, false);
+            pCamera3D.project(v, 2, false);
 
             // 20.0f is width scaling factor
             float dstWidthScale = pCamera3D.ViewPlaneDistPixels / v[1].vWorldViewPosition.x() * 20.0f;
             float srcWidthScale = pCamera3D.ViewPlaneDistPixels / v[0].vWorldViewPosition.x() * 20.0f;
-            render.DrawProjectile(v[0].vWorldViewProj.x(), v[0].vWorldViewProj.y(),
+            render.drawProjectile(v[0].vWorldViewProj.x(), v[0].vWorldViewProj.y(),
                     v[0].vWorldViewPosition.x(), srcWidthScale,
                     v[1].vWorldViewProj.x(), v[1].vWorldViewProj.y(),
                     v[1].vWorldViewPosition.x(), dstWidthScale, p.texture);
@@ -158,7 +158,7 @@ public class SpellFxRenderer {
     }
 
     //----- (004A73AA) --------------------------------------------------------
-    public void _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(SpriteObject a2, Color uDiffuse,
+    public void hangingTraceParticlesLikeFireStrikeIceBlastEtc(SpriteObject a2, Color uDiffuse,
             GraphicsImage texture) {
         // check if enough time has passed to add particle into the trail
         if (a2._lastParticleTime.plus(a2._ticksPerParticle).compareTo(animTimer.time()) < 0) {
@@ -167,14 +167,14 @@ public class SpellFxRenderer {
             return;
         }
 
-        Particle_sw local_0 = new Particle_sw();
+        ParticleSw local_0 = new ParticleSw();
         local_0.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Ascending);
         local_0.uDiffuse = uDiffuse;
         local_0.particle_size = 1.0f;
         local_0.texture = texture;
 
         if (a2.field_54 != 0) {
-            stru6_stru2 v7 = array_4[a2.field_54 & 0x1F];
+            Stru6Stru2 v7 = array_4[a2.field_54 & 0x1F];
             float x = (a2.vPosition.x() - v7.flt_0_x) * 0.5f + v7.flt_0_x;
             float y = (a2.vPosition.y() - v7.flt_4_y) * 0.5f + v7.flt_4_y;
             float z = (a2.vPosition.z() - v7.flt_8_z) * 0.5f + v7.flt_8_z;
@@ -183,15 +183,15 @@ public class SpellFxRenderer {
             local_0.z = z;
             // was either 750 or 1250 ms, we made it into [750, 1250).
             local_0.timeToLive = Duration.randomRealtimeMilliseconds(vrng, 750, 1250);
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             local_0.x = x - 4.0f;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             local_0.x = a2.vPosition.x() + 4.0f;
             local_0.y = a2.vPosition.y();
             local_0.z = a2.vPosition.z();
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             local_0.x = a2.vPosition.x() - 4.0f;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             storeSourcePosition(a2);
         } else {
             a2.field_54 = field_0++;
@@ -200,22 +200,22 @@ public class SpellFxRenderer {
             local_0.y = a2.vPosition.y();
             local_0.z = a2.vPosition.z();
             local_0.timeToLive = Duration.randomRealtimeSeconds(vrng, 1, 2);
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             local_0.x = a2.vPosition.x() - 4.0f;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
         }
     }
 
     private void storeSourcePosition(SpriteObject sprite) {
-        stru6_stru2 slot = array_4[sprite.field_54 & 0x1F];
+        Stru6Stru2 slot = array_4[sprite.field_54 & 0x1F];
         slot.flt_0_x = sprite.vPosition.x();
         slot.flt_4_y = sprite.vPosition.y();
         slot.flt_8_z = sprite.vPosition.z();
     }
 
     //----- (004A75CC) --------------------------------------------------------
-    public void _4A75CC_single_spell_collision_particle(SpriteObject a1, Color uDiffuse, GraphicsImage texture) {
-        Particle_sw local_0 = new Particle_sw();
+    public void singleSpellCollisionParticle(SpriteObject a1, Color uDiffuse, GraphicsImage texture) {
+        ParticleSw local_0 = new ParticleSw();
         local_0.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Dropping);
         local_0.x = a1.vPosition.x();
         local_0.y = a1.vPosition.y();
@@ -227,17 +227,17 @@ public class SpellFxRenderer {
         addScatteredParticles(local_0);
     }
 
-    private void addScatteredParticles(Particle_sw particle) {
+    private void addScatteredParticles(ParticleSw particle) {
         for (int i = 0; i < 10; i++) {
             particle.shiftX = vrng.random(0x200) - 255.0f;
             particle.shiftY = vrng.random(0x200) - 255.0f;
             particle.shiftZ = vrng.random(0x200) - 255.0f;
-            particle_engine.AddParticle(particle);
+            particle_engine.addParticle(particle);
         }
     }
 
-    public void _4A7688_fireball_collision_particle(SpriteObject a2) {
-        double v3 = (double) a2.timeSinceCreated.ticks() / (double) a2.GetLifetime().ticks();
+    public void fireballCollisionParticle(SpriteObject a2) {
+        double v3 = (double) a2.timeSinceCreated.ticks() / (double) a2.getLifetime().ticks();
         double v4;
         if (v3 >= 0.75) {
             v4 = (1.0 - v3) * 4.0;
@@ -245,7 +245,7 @@ public class SpellFxRenderer {
             v4 = v3 * 1.333333333333333;
         }
 
-        Particle_sw local_0 = new Particle_sw();
+        ParticleSw local_0 = new ParticleSw();
         local_0.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Dropping);
         local_0.uDiffuse = colorTable.OrangeyRed;
         local_0.x = a2.vPosition.x();
@@ -258,13 +258,13 @@ public class SpellFxRenderer {
         // 10 fireball sparks
         addScatteredParticles(local_0);
 
-        _spellFXSphereInstance._47829F_sphere_particle(a2.vPosition,
+        _spellFXSphereInstance.sphereParticle(a2.vPosition,
                 (float) Math.floor((float) (0.5f + (512.0 * v3))),
-                ModulateColor(colorTable.OrangeyRed, (float) v4));
+                modulateColor(colorTable.OrangeyRed, (float) v4));
     }
 
-    public void _4A77FD_implosion_particle_d3d(SpriteObject a1) {
-        double v4 = (double) a1.timeSinceCreated.ticks() / (double) a1.GetLifetime().ticks();
+    public void implosionParticleD3d(SpriteObject a1) {
+        double v4 = (double) a1.timeSinceCreated.ticks() / (double) a1.getLifetime().ticks();
         double v5;
         if (v4 >= 0.75) {
             v5 = v4 * 4.0;
@@ -272,14 +272,14 @@ public class SpellFxRenderer {
             v5 = v4 * 1.333333333333333;
         }
 
-        _spellFXSphereInstance._47829F_sphere_particle(a1.vPosition,
+        _spellFXSphereInstance.sphereParticle(a1.vPosition,
                 (float) Math.floor((float) (0.5f + (512.0f - v4 * 512.0f))),
-                ModulateColor(colorTable.MediumGrey, (float) v5));
+                modulateColor(colorTable.MediumGrey, (float) v5));
     }
 
     //----- (004A7948) --------------------------------------------------------
-    public void _4A7948_mind_blast_after_effect(SpriteObject a1) {
-        Particle_sw Dst = new Particle_sw();
+    public void mindBlastAfterEffect(SpriteObject a1) {
+        ParticleSw Dst = new ParticleSw();
         Dst.type = Flags.of(ParticleType_Sprite, ParticleType_Rotating, ParticleType_Dropping);
         Dst.uDiffuse = colorTable.MediumGrey;
         Dst.x = a1.vPosition.x();
@@ -292,14 +292,14 @@ public class SpellFxRenderer {
     }
 
     //----- (004A7A27) --------------------------------------------------------
-    public boolean AddMobileLight(SpriteObject a1, Color uDiffuse, int uRadius) {
-        return pMobileLightsStack.AddLight(a1.vPosition, a1.uSectorID, uRadius, uDiffuse, (byte) _4E94D3_light_type);
+    public boolean addMobileLight(SpriteObject a1, Color uDiffuse, int uRadius) {
+        return pMobileLightsStack.addLight(a1.vPosition, a1.uSectorID, uRadius, uDiffuse, (byte) _4E94D3_light_type);
     }
 
     //----- (004A7A66) --------------------------------------------------------
-    public void _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(SpriteObject a1,
+    public void miltipleSpellCollisionPartiflesLikeAfterSparksOrLightning(SpriteObject a1,
             Color uDiffuse, GraphicsImage texture, float a4) {
-        Particle_sw local_0 = new Particle_sw();
+        ParticleSw local_0 = new ParticleSw();
         local_0.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Dropping);
         local_0.x = a1.vPosition.x();
         local_0.y = a1.vPosition.y();
@@ -318,17 +318,17 @@ public class SpellFxRenderer {
             local_0.shiftX = direction[0];
             local_0.shiftY = direction[1];
             local_0.shiftZ = a4;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
         }
     }
 
-    public void _4A7C07_stun_spell_fx(SpriteObject a2) {
-        Particle_sw local_0 = new Particle_sw();
+    public void stunSpellFx(SpriteObject a2) {
+        ParticleSw local_0 = new ParticleSw();
         local_0.type = Flags.of(ParticleType_Sprite);
         local_0.uDiffuse = colorTable.White;
 
         if (a2.field_54 != 0) {
-            stru6_stru2 v6 = array_4[a2.field_54 & 0x1F];
+            Stru6Stru2 v6 = array_4[a2.field_54 & 0x1F];
             local_0.x = (a2.vPosition.x() - v6.flt_0_x) * 0.5f + v6.flt_0_x;
             local_0.y = (a2.vPosition.y() - v6.flt_4_y) * 0.5f + v6.flt_4_y;
             local_0.z = (a2.vPosition.z() - v6.flt_8_z) * 0.5f + v6.flt_8_z;
@@ -337,13 +337,13 @@ public class SpellFxRenderer {
             local_0.timeToLive = Duration.randomRealtimeMilliseconds(vrng, 500, 1000);
             local_0.texture = a2.spriteFrame().sprites[0];
             local_0.paletteID = a2.spriteFrame().paletteId;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             local_0.particle_size = 2.0f; // was 4.0 - reduce size of stun ring
             local_0.x = a2.vPosition.x();
             local_0.y = a2.vPosition.y();
             local_0.z = a2.vPosition.z();
             local_0.timeToLive = Duration.randomRealtimeMilliseconds(vrng, 500, 1000);
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             storeSourcePosition(a2);
         } else {
             a2.field_54 = field_0++;
@@ -355,15 +355,15 @@ public class SpellFxRenderer {
             local_0.timeToLive = Duration.randomRealtimeMilliseconds(vrng, 500, 1000);
             local_0.texture = a2.spriteFrame().sprites[0];
             local_0.paletteID = a2.spriteFrame().paletteId;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
         }
     }
 
     //----- (004A7E05) --------------------------------------------------------
-    public void AddProjectile(SpriteObject a2, int a3, GraphicsImage texture) {
+    public void addProjectile(SpriteObject a2, int a3, GraphicsImage texture) {
         if (a2.field_54 != 0) {
-            stru6_stru2 source = array_4[a2.field_54 & 0x1F];
-            DoAddProjectile(source.flt_0_x, source.flt_4_y, source.flt_8_z,
+            Stru6Stru2 source = array_4[a2.field_54 & 0x1F];
+            doAddProjectile(source.flt_0_x, source.flt_4_y, source.flt_8_z,
                     a2.vPosition.x(), a2.vPosition.y(), a2.vPosition.z(), texture);
         } else {
             a2.field_54 = field_0++;
@@ -377,7 +377,7 @@ public class SpellFxRenderer {
 
     //----- (004A7E89) --------------------------------------------------------
     public void sparklesOnActorAfterItCastsBuff(Actor pActor, Color uDiffuse) {
-        Particle_sw particle = new Particle_sw();
+        ParticleSw particle = new ParticleSw();
 
         particle.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Ascending);
         particle.timeToLive = Duration.randomRealtimeSeconds(vrng, 1, 2);
@@ -395,7 +395,7 @@ public class SpellFxRenderer {
                 particle.uDiffuse = new Color(vrng.random(0x100), vrng.random(0x100), vrng.random(0x100),
                         vrng.random(0x100));
             }
-            particle_engine.AddParticle(particle);
+            particle_engine.addParticle(particle);
         }
     }
 
@@ -405,7 +405,7 @@ public class SpellFxRenderer {
      * @param pos                       World position of the particle.
      */
     public void addFireParticle(Vec3f pos) {
-        Particle_sw particle = new Particle_sw();
+        ParticleSw particle = new ParticleSw();
         particle.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Ascending);
         particle.uDiffuse = colorTable.OrangeyRed;
         particle.x = pos.x();
@@ -415,12 +415,12 @@ public class SpellFxRenderer {
         particle.timeToLive = Duration.randomRealtimeSeconds(vrng, 1, 2); // was either 1 or 2 secs, we made it
                                                                           // into [1, 2).
         particle.texture = effpar01;
-        particle_engine.AddParticle(particle);
+        particle_engine.addParticle(particle);
     }
 
     //----- (004A7F74) --------------------------------------------------------
-    public void _4A7F74(int x, int y, int z) {
-        Particle_sw local_0 = new Particle_sw();
+    public void fn4a7f74(int x, int y, int z) {
+        ParticleSw local_0 = new ParticleSw();
         local_0.type = Flags.of(ParticleType_Bitmap, ParticleType_Rotating, ParticleType_Dropping);
         local_0.uDiffuse = colorTable.MediumGrey;
         local_0.particle_size = 1.0f;
@@ -437,13 +437,13 @@ public class SpellFxRenderer {
             local_0.shiftX = vrng.randomFloat() * 400.0f - 200.0f;
             local_0.shiftY = vrng.randomFloat() * 400.0f - 200.0f;
             local_0.shiftZ = vrng.randomFloat() * 150.0f + 50.0f;
-            particle_engine.AddParticle(local_0);
+            particle_engine.addParticle(local_0);
             --v6;
         } while (v6 != 0);
     }
 
     //----- (004A806F) --------------------------------------------------------
-    public float _4A806F_get_mass_distortion_value(Actor pActor) {
+    public float getMassDistortionValue(Actor pActor) {
         if (!pActor.massDistortionTime.isNonZero())
             return 1.0f;
 
@@ -464,7 +464,7 @@ public class SpellFxRenderer {
     }
 
     //----- (004A81CA) --------------------------------------------------------
-    public boolean RenderAsSprite(SpriteObject a2) {
+    public boolean renderAsSprite(SpriteObject a2) {
         switch (a2.spriteId.value()) {
             case SpriteId.Values.SPRITE_PROJECTILE_AIR_BOLT, SpriteId.Values.SPRITE_PROJECTILE_SPIRIT_BOLT -> {
                 trail(a2, colorTable.Azure, effpar01);
@@ -540,11 +540,11 @@ public class SpellFxRenderer {
                 return true;
             }
             case SpriteId.Values.SPRITE_PROJECTILE_BLASTER_IMPACT -> {
-                AddMobileLight(a2, colorTable.Red, 256);
+                addMobileLight(a2, colorTable.Red, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_OBJECT_EXPLODE_IMPACT -> {
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 return true;
             }
             case SpriteId.Values.SPRITE_546, SpriteId.Values.SPRITE_547, SpriteId.Values.SPRITE_548,
@@ -573,19 +573,19 @@ public class SpellFxRenderer {
             }
             case SpriteId.Values.SPRITE_SPELL_FIRE_FIRE_BOLT, SpriteId.Values.SPRITE_SPELL_FIRE_FIREBALL -> {
                 trail(a2, colorTable.OrangeyRed, effpar01);
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT -> {
                 collision(a2, colorTable.OrangeyRed, effpar01);
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_FIRE_FIREBALL_IMPACT -> {
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 if (a2.spell_caster_pid.type() != ObjectType.OBJECT_Sprite && field_204 != 4) {
                     field_204++;
-                    _4A7688_fireball_collision_particle(a2);
+                    fireballCollisionParticle(a2);
                 }
                 return true; // sphere and sprite
             }
@@ -594,7 +594,7 @@ public class SpellFxRenderer {
             }
             case SpriteId.Values.SPRITE_SPELL_FIRE_FIRE_SPIKE_IMPACT -> {
                 burst(a2, colorTable.OrangeyRed, effpar01, 250.0f);
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_FIRE_METEOR_SHOWER -> {
@@ -604,7 +604,7 @@ public class SpellFxRenderer {
                 burst(a2, colorTable.OrangeyRed, effpar01, 300.0f);
                 burst(a2, colorTable.OrangeyRed, effpar01, 250.0f);
                 burst(a2, colorTable.OrangeyRed, effpar01, 200.0f);
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_FIRE_INFERNO -> {
@@ -617,7 +617,7 @@ public class SpellFxRenderer {
             case SpriteId.Values.SPRITE_SPELL_FIRE_INCINERATE_IMPACT -> {
                 collision(a2, colorTable.OrangeyRed, effpar01);
                 collision(a2, colorTable.OrangeyRed, effpar01);
-                AddMobileLight(a2, colorTable.OrangeyRed, 256);
+                addMobileLight(a2, colorTable.OrangeyRed, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_AIR_SPARKS -> {
@@ -628,16 +628,16 @@ public class SpellFxRenderer {
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_AIR_LIGHTNING_BOLT -> {
-                AddProjectile(a2, 100, assets.getBitmap("sp18h" + vrng.randomInSegment(1, 6)));
+                addProjectile(a2, 100, assets.getBitmap("sp18h" + vrng.randomInSegment(1, 6)));
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_AIR_LIGHTNING_BOLT_IMPACT -> {
                 burst(a2, colorTable.MustardYellow, effpar02, 200.0f);
-                AddMobileLight(a2, colorTable.MustardYellow, 256);
+                addMobileLight(a2, colorTable.MustardYellow, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_AIR_IMPLOSION, SpriteId.Values.SPRITE_SPELL_AIR_IMPLOSION_IMPACT -> {
-                _4A77FD_implosion_particle_d3d(a2);
+                implosionParticleD3d(a2);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_AIR_STARBURST -> {
@@ -645,18 +645,18 @@ public class SpellFxRenderer {
             }
             case SpriteId.Values.SPRITE_SPELL_AIR_STARBURST_1 -> {
                 burst(a2, colorTable.MustardYellow, effpar01, 200.0f);
-                AddMobileLight(a2, colorTable.MustardYellow, 256);
+                addMobileLight(a2, colorTable.MustardYellow, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_WATER_POISON_SPRAY,
                     SpriteId.Values.SPRITE_SPELL_WATER_ACID_BURST -> {
                 trail(a2, colorTable.GreenTeal, effpar01);
-                AddMobileLight(a2, colorTable.GreenTeal, 256);
+                addMobileLight(a2, colorTable.GreenTeal, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_WATER_POISON_SPRAY_IMPACT -> {
                 collision(a2, colorTable.GreenTeal, effpar01);
-                AddMobileLight(a2, colorTable.GreenTeal, 256);
+                addMobileLight(a2, colorTable.GreenTeal, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_WATER_ICE_BOLT -> {
@@ -665,7 +665,7 @@ public class SpellFxRenderer {
             case SpriteId.Values.SPRITE_SPELL_WATER_ICE_BOLT_IMPACT,
                     SpriteId.Values.SPRITE_SPELL_WATER_ICE_BLAST_IMPACT -> {
                 collision(a2, colorTable.CarolinaBlue, effpar01);
-                AddMobileLight(a2, colorTable.CarolinaBlue, 256);
+                addMobileLight(a2, colorTable.CarolinaBlue, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_WATER_ACID_BURST_IMPACT -> {
@@ -679,7 +679,7 @@ public class SpellFxRenderer {
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_EARTH_STUN -> {
-                _4A7C07_stun_spell_fx(a2);
+                stunSpellFx(a2);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_EARTH_DEADLY_SWARM,
@@ -692,7 +692,7 @@ public class SpellFxRenderer {
             }
             case SpriteId.Values.SPRITE_SPELL_EARTH_BLADES_IMPACT,
                     SpriteId.Values.SPRITE_SPELL_MIND_MIND_BLAST_IMPACT -> {
-                _4A7948_mind_blast_after_effect(a2);
+                mindBlastAfterEffect(a2);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_EARTH_DEATH_BLOSSOM -> {
@@ -713,7 +713,7 @@ public class SpellFxRenderer {
                 return true;
             }
             case SpriteId.Values.SPRITE_SPELL_BODY_HARM -> {
-                AddMobileLight(a2, colorTable.GreenishBrown, 128);
+                addMobileLight(a2, colorTable.GreenishBrown, 128);
                 return true;
             }
             case SpriteId.Values.SPRITE_SPELL_BODY_HARM_IMPACT -> {
@@ -725,21 +725,21 @@ public class SpellFxRenderer {
             }
             case SpriteId.Values.SPRITE_SPELL_BODY_FLYING_FIST_IMPACT -> {
                 collision(a2, colorTable.BloodRed, effpar01);
-                AddMobileLight(a2, colorTable.BloodRed, 256);
+                addMobileLight(a2, colorTable.BloodRed, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_LIGHT_LIGHT_BOLT -> {
                 trail(a2, colorTable.White, effpar03);
-                AddMobileLight(a2, colorTable.White, 128);
+                addMobileLight(a2, colorTable.White, 128);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_LIGHT_LIGHT_BOLT_IMPACT -> {
                 collision(a2, colorTable.White, effpar02);
-                AddMobileLight(a2, colorTable.White, 256);
+                addMobileLight(a2, colorTable.White, 256);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_LIGHT_DESTROY_UNDEAD -> {
-                AddMobileLight(a2, colorTable.White, 64);
+                addMobileLight(a2, colorTable.White, 64);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_LIGHT_PARALYZE, SpriteId.Values.SPRITE_SPELL_LIGHT_SUMMON_ELEMENTAL,
@@ -747,8 +747,8 @@ public class SpellFxRenderer {
                 return true;
             }
             case SpriteId.Values.SPRITE_SPELL_LIGHT_SUNRAY -> {
-                AddMobileLight(a2, colorTable.White, 128);
-                AddProjectile(a2, 100, null);
+                addMobileLight(a2, colorTable.White, 128);
+                addProjectile(a2, 100, null);
                 return false;
             }
             case SpriteId.Values.SPRITE_SPELL_LIGHT_SUNRAY_IMPACT -> {
@@ -769,19 +769,19 @@ public class SpellFxRenderer {
     }
 
     private void trail(SpriteObject sprite, Color color, GraphicsImage texture) {
-        _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(sprite, color, texture);
+        hangingTraceParticlesLikeFireStrikeIceBlastEtc(sprite, color, texture);
     }
 
     private void collision(SpriteObject sprite, Color color, GraphicsImage texture) {
-        _4A75CC_single_spell_collision_particle(sprite, color, texture);
+        singleSpellCollisionParticle(sprite, color, texture);
     }
 
     private void burst(SpriteObject sprite, Color color, GraphicsImage texture, float speed) {
-        _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(sprite, color, texture, speed);
+        miltipleSpellCollisionPartiflesLikeAfterSparksOrLightning(sprite, color, texture, speed);
     }
 
     //----- (004A89BD) --------------------------------------------------------
-    public void SetPlayerBuffAnim(SpellId uSpellID, int uPlayerID) {
+    public void setPlayerBuffAnim(SpellId uSpellID, int uPlayerID) {
         PlayerBuffAnim pBuffAnim = pCharacterBuffs[uPlayerID];
 
         pBuffAnim.uSpellAnimTimeElapsed = new Duration();
@@ -831,27 +831,27 @@ public class SpellFxRenderer {
             pCharacterBuffs[i] = new PlayerBuffAnim();
     }
 
-    public void SetPartyBuffAnim(SpellId uSpellID) {
+    public void setPartyBuffAnim(SpellId uSpellID) {
         for (int i = 0; i < pParty.pCharacters.length; i++)
-            SetPlayerBuffAnim(uSpellID, i);
+            setPlayerBuffAnim(uSpellID, i);
     }
 
     //----- (004A8BDF) --------------------------------------------------------
-    public void FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiffuseColor, Duration uFadeTime) {
+    public void fadeScreenLikeTurnUndeadAndMbArmageddon(Color uDiffuseColor, Duration uFadeTime) {
         this.uFadeTime = uFadeTime;
         this.uFadeLength = uFadeTime;
         this.uFadeColor = uDiffuseColor;
     }
 
     //----- (004A8BFC) --------------------------------------------------------
-    public void _4A8BFC_prismatic_light() { // for SPELL_LIGHT_PRISMATIC_LIGHT
-        uAnimLength = pSpriteFrameTable.pSpriteSFrames.get(pSpriteFrameTable.FastFindSprite("spell84")).animationLength;
+    public void prismaticLight() { // for SPELL_LIGHT_PRISMATIC_LIGHT
+        uAnimLength = pSpriteFrameTable.pSpriteSFrames.get(pSpriteFrameTable.fastFindSprite("spell84")).animationLength;
     }
 
     //----- (004A8C27) --------------------------------------------------------
-    public void RenderSpecialEffects() {
+    public void renderSpecialEffects() {
         if (uNumProjectiles != 0) {
-            DrawProjectiles();
+            drawProjectiles();
             uNumProjectiles = 0;
         }
 
@@ -861,23 +861,23 @@ public class SpellFxRenderer {
             double fadeAmount = 1.0 - fadeProgress * fadeProgress;
             if (fadeAmount > 0.9)
                 fadeAmount = 1.0 - (fadeAmount - 0.9) * 10.0;
-            render.ScreenFade(uFadeColor, (float) fadeAmount);
+            render.screenFade(uFadeColor, (float) fadeAmount);
             uFadeTime = uFadeTime.minus(gameTimer.dt());
         }
 
         if (uAnimLength.ticks() > 0) {
             // prismatic light
-            int spriteId = pSpriteFrameTable.FastFindSprite("spell84");
+            int spriteId = pSpriteFrameTable.fastFindSprite("spell84");
             Duration animElapsed = pSpriteFrameTable.pSpriteSFrames.get(spriteId).animationLength.minus(uAnimLength);
-            SpriteFrame prismaticFrame = pSpriteFrameTable.GetFrame(spriteId, animElapsed);
+            SpriteFrame prismaticFrame = pSpriteFrameTable.getFrame(spriteId, animElapsed);
             uAnimLength = uAnimLength.minus(gameTimer.dt());
 
-            render.DrawSpecialEffectsQuad(prismaticFrame.sprites[0], prismaticFrame.paletteId);
+            render.drawSpecialEffectsQuad(prismaticFrame.sprites[0], prismaticFrame.paletteId);
         }
     }
 
     //----- (004A902A) --------------------------------------------------------
-    public void DrawPlayerBuffAnims() {
+    public void drawPlayerBuffAnims() {
         for (int i = 0; i < 4; ++i) {
             PlayerBuffAnim buff = pCharacterBuffs[i];
             if (buff.bRender == 0)
@@ -890,7 +890,7 @@ public class SpellFxRenderer {
             }
 
             GraphicsImage icon = pIconsFrameTable.animationFrame(buff.uSpellIconID, buff.uSpellAnimTimeElapsed);
-            render.DrawQuad2D(icon, new Vec2i(pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 385));
+            render.drawQuad2D(icon, new Vec2i(pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 385));
         }
     }
 
@@ -901,7 +901,7 @@ public class SpellFxRenderer {
         effpar03 = assets.getBitmap("effpar03");
     }
 
-    private static Color ModulateColor(Color diffuse, float multiplier) {
+    private static Color modulateColor(Color diffuse, float multiplier) {
         return new Color(modulate(diffuse.r(), multiplier), modulate(diffuse.g(), multiplier),
                 modulate(diffuse.b(), multiplier), modulate(diffuse.a(), multiplier));
     }
@@ -917,7 +917,7 @@ public class SpellFxRenderer {
      * @return                          False if the projectile is completely behind the view plane.
      */
     //----- (0042620A) --------------------------------------------------------
-    static boolean ClipProjectileToViewPlane(RenderVertexSoft[] p) { // maybe near clipping on projectiles
+    static boolean clipProjectileToViewPlane(RenderVertexSoft[] p) { // maybe near clipping on projectiles
         float viewPlane = pCamera3D.ViewPlaneDistPixels;
         boolean pBehind = p[0].vWorldViewPosition.x() < viewPlane;
         boolean pInFront = viewPlane < p[1].vWorldViewPosition.x();

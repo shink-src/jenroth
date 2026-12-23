@@ -29,9 +29,9 @@ import org.jenroth.utility.string.Format;
  * @see EngineTraceRecorder
  */
 public class EngineTracePlayer implements PlatformApplicationAware {
-    private final Installation _installation = new Installation();
-    private Flags<EngineTracePlaybackFlag> _flags = Flags.none();
-    private EventTrace _trace;
+    private final Installation installation = new Installation();
+    private Flags<EngineTracePlaybackFlag> flags = Flags.none();
+    private EventTrace trace;
 
     /**
      * Plays a previously recorded trace. Can be called only from a control thread of {@code EngineControlComponent}.
@@ -46,23 +46,23 @@ public class EngineTracePlayer implements PlatformApplicationAware {
                           Flags<EngineTracePlaybackFlag> flags, Runnable postLoadCallback) {
         assert !isPlaying();
 
-        _flags = flags;
-        _trace = EventTrace.fromJsonBlob(recording.trace(), application().window());
+        this.flags = flags;
+        trace = EventTrace.fromJsonBlob(recording.trace(), application().window());
 
         try {
-            checkSaveFileSize(recording, _trace.header.saveFileSize);
+            checkSaveFileSize(recording, trace.header.saveFileSize);
 
             game.resizeWindow(640, 480);
             game.tick();
 
-            EngineTraceStateAccessor.prepareForPlayback(engine.config, _trace.header.config);
+            EngineTraceStateAccessor.prepareForPlayback(engine.config, trace.header.config);
             int frameTimeMs = engine.config.debug.TraceFrameTimeMs.value();
             RandomEngineType rngType = engine.config.debug.TraceRandomEngine.value();
 
             game.goToMainMenu(); // This might call into a random engine.
             component(EngineDeterministicComponent.class).restart(frameTimeMs, rngType);
             game.loadGame(recording.save());
-            checkAfterLoadRng(recording, _trace.header.afterLoadRandomState);
+            checkAfterLoadRng(recording, trace.header.afterLoadRandomState);
             component(EngineDeterministicComponent.class).restart(frameTimeMs, rngType);
             component(KeyboardController.class).reset(); // Reset all pressed buttons.
 
@@ -75,27 +75,27 @@ public class EngineTracePlayer implements PlatformApplicationAware {
             ramFs.write("saves/!!!save.mm7", recording.save());
             Runnable rollback = EngineTraceRecorder.swapUserFileSystem(ramFs);
             try {
-                checkState(recording, _trace.header.startState, true);
-                component(EngineTraceSimplePlayer.class).playTrace(game, _trace.events,
-                        recording.trace().displayPath(), _flags);
-                checkState(recording, _trace.header.endState, false);
+                checkState(recording, trace.header.startState, true);
+                component(EngineTraceSimplePlayer.class).playTrace(game, trace.events,
+                        recording.trace().displayPath(), this.flags);
+                checkState(recording, trace.header.endState, false);
             } finally {
                 rollback.run();
             }
         } finally {
-            _flags = Flags.none();
-            _trace = null;
+            this.flags = Flags.none();
+            trace = null;
             component(EngineDeterministicComponent.class).finish();
         }
     }
 
     public boolean isPlaying() {
-        return _trace != null;
+        return trace != null;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     private void checkSaveFileSize(EngineTraceRecording recording, int expectedSaveFileSize) {
@@ -107,7 +107,7 @@ public class EngineTracePlayer implements PlatformApplicationAware {
     }
 
     private void checkAfterLoadRng(EngineTraceRecording recording, int expectedRandomState) {
-        if (_flags.has(TRACE_PLAYBACK_SKIP_RANDOM_CHECKS))
+        if (flags.has(TRACE_PLAYBACK_SKIP_RANDOM_CHECKS))
             return;
 
         int randomState = grng.peek(1024 * 1024);
@@ -118,7 +118,7 @@ public class EngineTracePlayer implements PlatformApplicationAware {
     }
 
     private void checkState(EngineTraceRecording recording, EventTraceGameState expectedState, boolean isStart) {
-        if (_flags.has(TRACE_PLAYBACK_SKIP_STATE_CHECKS))
+        if (flags.has(TRACE_PLAYBACK_SKIP_STATE_CHECKS))
             return;
 
         compareState(recording.trace().displayPath(), expectedState, EngineTraceStateAccessor.makeGameState(),

@@ -17,7 +17,7 @@ class IndexedBitsetTest {
     }
 
     @Test
-    void All() {
+    void all() {
         IndexedBitset<Index> a = new IndexedBitset<>(Segment.of(Index.A, Index.D));
         a.set(Index.A, true);
         assertTrue(a.test(Index.A));

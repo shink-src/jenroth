@@ -23,9 +23,9 @@ import org.jenroth.utility.system.OePath;
  * into the first available directory, which is consistent with the vanilla behaviour.
  */
 public final class LodReader implements AutoCloseable {
-    private Blob _lod = new Blob();
-    private LodInfo _info = new LodInfo();
-    private Map<String, LodRegion> _files = new HashMap<>();
+    private Blob lod = new Blob();
+    private LodInfo info = new LodInfo();
+    private Map<String, LodRegion> files = new HashMap<>();
 
     private record LodRegion(long offset, long size) {}
 
@@ -81,7 +81,7 @@ public final class LodReader implements AutoCloseable {
     public void open(Blob blob, Flags<LodOpenFlag> openFlags) {
         close();
 
-        long expectedSize = LodHeader_MM6.SIZE + LodEntry_MM6.SIZE; // Header + directory entry.
+        long expectedSize = LodHeaderMm6.SIZE + LodEntryMm6.SIZE; // Header + directory entry.
         if (blob.size() < expectedSize) {
             throw new OeException("File '{}' is not a valid LOD: expected file size at least {} bytes, got {} bytes",
                     blob.displayPath(), expectedSize, blob.size());
@@ -110,25 +110,25 @@ public final class LodReader implements AutoCloseable {
         }
 
         // All good, this is a valid LOD, can update `this`.
-        _lod = blob;
-        _info = new LodInfo();
-        _info.version = version;
-        _info.description = header.description;
-        _info.rootName = rootEntry.name;
-        _files = files;
+        lod = blob;
+        info = new LodInfo();
+        info.version = version;
+        info.description = header.description;
+        info.rootName = rootEntry.name;
+        this.files = files;
     }
 
     /** Closes this LOD reader and frees all associated resources. */
     @Override
     public void close() {
         // Double-closing is OK.
-        _lod = new Blob();
-        _info = new LodInfo();
-        _files = new HashMap<>();
+        lod = new Blob();
+        info = new LodInfo();
+        files = new HashMap<>();
     }
 
     public boolean isOpen() {
-        return !_lod.isEmpty();
+        return !lod.isEmpty();
     }
 
     /**
@@ -138,7 +138,7 @@ public final class LodReader implements AutoCloseable {
     public boolean exists(String filename) {
         assert isOpen();
 
-        return _files.containsKey(Ascii.toLower(filename));
+        return files.containsKey(Ascii.toLower(filename));
     }
 
     /**
@@ -149,11 +149,11 @@ public final class LodReader implements AutoCloseable {
     public Blob read(String filename) {
         assert isOpen();
 
-        LodRegion region = _files.get(Ascii.toLower(filename));
+        LodRegion region = files.get(Ascii.toLower(filename));
         if (region == null)
-            throw new OeException("Entry '{}' doesn't exist in LOD file '{}'", filename, _lod.displayPath());
+            throw new OeException("Entry '{}' doesn't exist in LOD file '{}'", filename, lod.displayPath());
 
-        return _lod.subBlob(region.offset(), region.size()).withDisplayPath(displayPath(filename));
+        return lod.subBlob(region.offset(), region.size()).withDisplayPath(displayPath(filename));
     }
 
     /**
@@ -163,7 +163,7 @@ public final class LodReader implements AutoCloseable {
      *                                      entries.
      */
     public String displayPath(String filename) {
-        return Format.format("{}/{}", _lod.displayPath(), filename);
+        return Format.format("{}/{}", lod.displayPath(), filename);
     }
 
     /**
@@ -172,7 +172,7 @@ public final class LodReader implements AutoCloseable {
     public List<String> ls() {
         assert isOpen();
 
-        List<String> result = new ArrayList<>(_files.keySet());
+        List<String> result = new ArrayList<>(files.keySet());
         result.sort(null);
         return result;
     }
@@ -184,14 +184,14 @@ public final class LodReader implements AutoCloseable {
     public LodInfo info() {
         assert isOpen();
 
-        return _info.copy();
+        return info.copy();
     }
 
     private static LodHeader parseHeader(BinaryReader reader) {
         String displayPath = reader.stream().displayPath();
 
         LodHeader header = new LodHeader();
-        LodSnapshots.reconstruct(LodHeader_MM6.read(reader), header);
+        LodSnapshots.reconstruct(LodHeaderMm6.read(reader), header);
 
         if (!header.signature.equals("LOD")) {
             throw new OeException("File '{}' is not a valid LOD: expected signature '{}', got '{}'",
@@ -216,7 +216,7 @@ public final class LodReader implements AutoCloseable {
 
     private static LodEntry parseDirectoryEntry(BinaryReader reader, LodVersion version, long lodSize) {
         LodEntry result = new LodEntry();
-        LodSnapshots.reconstruct(LodEntry_MM6.read(reader), result);
+        LodSnapshots.reconstruct(LodEntryMm6.read(reader), result);
 
         long expectedDataSize = result.numItems * LodSnapshots.fileEntrySize(version);
         if (result.dataSize < expectedDataSize) {
@@ -238,9 +238,9 @@ public final class LodReader implements AutoCloseable {
         for (long i = 0; i < directoryEntry.numItems; i++) {
             LodEntry entry = new LodEntry();
             if (version == LodVersion.LOD_VERSION_MM8) {
-                LodSnapshots.reconstruct(LodFileEntry_MM8.read(reader), entry);
+                LodSnapshots.reconstruct(LodFileEntryMm8.read(reader), entry);
             } else {
-                LodSnapshots.reconstruct(LodEntry_MM6.read(reader), entry);
+                LodSnapshots.reconstruct(LodEntryMm6.read(reader), entry);
             }
             result.add(entry);
         }

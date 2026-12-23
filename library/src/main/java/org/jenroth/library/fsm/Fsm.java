@@ -16,43 +16,43 @@ public final class Fsm implements FsmEventHandler, AutoCloseable {
 
     public static final LogCategory fsmLogCategory = new LogCategory("Fsm");
 
-    private final Map<String, FsmStateEntry> _states;
-    private FsmStateEntry _currentState = null;
-    private boolean _hasReachedExitState = false;
+    private final Map<String, FsmStateEntry> states;
+    private FsmStateEntry currentState = null;
+    private boolean hasReachedExitState = false;
 
     /**
      * @param states                        States by name, the Fsm takes ownership of them.
      * @param startStateName                Name of the state to enter right away.
      */
     public Fsm(Map<String, FsmStateEntry> states, String startStateName) {
-        _states = states;
+        this.states = states;
         goToState(startStateName);
     }
 
     /** Updates the current state of the Fsm and executes any transition. */
     public void update() {
-        if (_hasReachedExitState)
+        if (hasReachedExitState)
             return;
 
-        FsmAction action = _currentState.state.update();
+        FsmAction action = currentState.state.update();
         performAction(action);
     }
 
     /** @return                             Whether the Fsm has reached its internal {@link #exitState}. */
     public boolean hasReachedExitState() {
-        return _hasReachedExitState;
+        return hasReachedExitState;
     }
 
     @Override
     public boolean event(PlatformEvent event) {
-        if (_currentState != null)
-            return _currentState.state.event(event);
+        if (currentState != null)
+            return currentState.state.event(event);
         return false;
     }
 
     @Override
     public void close() {
-        for (FsmStateEntry entry : _states.values()) {
+        for (FsmStateEntry entry : states.values()) {
             if (entry.state instanceof AutoCloseable closeable) {
                 try {
                     closeable.close();
@@ -63,19 +63,19 @@ public final class Fsm implements FsmEventHandler, AutoCloseable {
                 }
             }
         }
-        _states.clear();
-        _currentState = null;
+        states.clear();
+        currentState = null;
     }
 
     private void goToState(String stateName) {
-        FsmStateEntry nextState = _states.get(stateName);
+        FsmStateEntry nextState = states.get(stateName);
         if (nextState == null)
             throw new OeException("Cannot jump to state [{}]. The state does not exist.", stateName);
 
-        if (_currentState != null)
-            _currentState.state.exit();
-        _currentState = nextState;
-        FsmAction action = _currentState.state.enter();
+        if (currentState != null)
+            currentState.state.exit();
+        currentState = nextState;
+        FsmAction action = currentState.state.enter();
         performAction(action);
     }
 
@@ -86,10 +86,10 @@ public final class Fsm implements FsmEventHandler, AutoCloseable {
 
     private void executeTransition(String transition) {
         // Look for the correct transition
-        List<FsmTransitionTarget> targets = _currentState.transitions.get(transition);
+        List<FsmTransitionTarget> targets = currentState.transitions.get(transition);
         if (targets == null)
             throw new OeException("Cannot execute transition from state [{}]. Transition [{}] does not exist.",
-                    _currentState.name, transition);
+                    currentState.name, transition);
 
         // Check if there's at least one transition condition that evaluates to true
         FsmTransitionTarget transitionTarget = null;
@@ -101,11 +101,11 @@ public final class Fsm implements FsmEventHandler, AutoCloseable {
         }
         if (transitionTarget == null)
             throw new OeException("Cannot execute transition [{}] from state [{}]. No condition evaluated to true",
-                    transition, _currentState.name);
+                    transition, currentState.name);
 
-        _hasReachedExitState = transitionTarget.stateName().equals(exitState);
-        if (_hasReachedExitState) {
-            _currentState.state.exit();
+        hasReachedExitState = transitionTarget.stateName().equals(exitState);
+        if (hasReachedExitState) {
+            currentState.state.exit();
             return;
         }
 

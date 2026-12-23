@@ -2,10 +2,9 @@ package org.jenroth.engine.objects;
 
 import static org.jenroth.engine.AttackList.attackList;
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Localization.NameAndTitle;
-import static org.jenroth.engine.Localization.localization;
+import static org.jenroth.engine.Localization.nameAndTitle;
 import static org.jenroth.engine.MapEnums.MODEL_INDOOR;
-import static org.jenroth.engine.Mm7_data.*;
+import static org.jenroth.engine.Mm7Data.*;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.gameTimer;
 import static org.jenroth.engine.data.HouseEnumFunctions.allTownhallHouses;
@@ -51,7 +50,6 @@ import org.jenroth.engine.GoldReceivePolicy;
 import org.jenroth.engine.LevelType;
 import org.jenroth.engine.LocationInfo;
 import org.jenroth.engine.LstrId;
-import org.jenroth.engine.MapEnums;
 import org.jenroth.engine.MapId;
 import org.jenroth.engine.ObjectType;
 import org.jenroth.engine.PartyFlag;
@@ -63,7 +61,6 @@ import org.jenroth.engine.data.MapData;
 import org.jenroth.engine.data.MapEncounter;
 import org.jenroth.engine.data.MonsterData;
 import org.jenroth.engine.data.SoundId;
-import org.jenroth.engine.data.SoundPlaybackMode;
 import org.jenroth.engine.graphics.BLVFace;
 import org.jenroth.engine.graphics.BLVSector;
 import org.jenroth.engine.graphics.GraphicsImage;
@@ -86,7 +83,7 @@ import org.jenroth.utility.math.TrigTableLookup;
 import static org.jenroth.utility.math.TrigTableLookup.TrigLUT;
 
 public class Actor {
-    private static final int[] _4DF380_hostilityRanges = {0, 1024, 2560, 5120, 10240}; // By MonsterHostility.
+    private static final int[] hostilityRanges = {0, 1024, 2560, 5120, 10240}; // By MonsterHostility.
 
     /** Indexed by mapstats.txt encounter difficulty. */
     private static final int[][] monsterTierChances = {
@@ -212,19 +209,19 @@ public class Actor {
         massDistortionTime = other.massDistortionTime;
     }
 
-    public String GetDisplayName() {
+    public String getDisplayName() {
         if (uniqueNameIndex != 0)
             return MonsterStats.pMonsterStats.uniqueNames[uniqueNameIndex];
         if (npcId != 0)
-            return NameAndTitle(getNPCData(npcId));
+            return nameAndTitle(getNPCData(npcId));
         return pMonsterStats.infos.get(monsterInfo.id).name;
     }
 
     //----- (0044FD29) --------------------------------------------------------
-    public void SummonMinion(int summonerId) {
+    public void summonMinion(int summonerId) {
         int actorSector = 0;
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR)
-            actorSector = pIndoor.GetSector(this.pos);
+            actorSector = pIndoor.getSector(this.pos);
 
         MonsterType group = this.hostilityGroup;
         int distance = uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR ? 128 : 64;
@@ -233,10 +230,10 @@ public class Actor {
         int y = (int) (TrigLUT.sin(angle) * distance + this.pos.y());
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            int sector = pIndoor.GetSector(x, y, this.pos.z());
+            int sector = pIndoor.getSector(x, y, this.pos.z());
             if (sector != actorSector)
                 return;
-            int z = (int) BLV_GetFloorLevel(new Vec3f(x, y, distance), sector).z();
+            int z = (int) blvGetFloorLevel(new Vec3f(x, y, distance), sector).z();
             if (z == -30000)
                 return;
             if (Math.abs(z - distance) > 1024)
@@ -263,7 +260,7 @@ public class Actor {
         if (summonMonsterId == MonsterId.MONSTER_INVALID)
             return;
 
-        Actor actor = AllocateActor();
+        Actor actor = allocateActor();
         if (actor == null)
             return;
 
@@ -283,39 +280,39 @@ public class Actor {
 
         actor.tetherDistance = 256;
         actor.sectorId = actorSector;
-        actor.PrepareSprites(0);
+        actor.prepareSprites(0);
         actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
         actor.hostilityGroup = group;
         actor.currentActionTime = new Duration();
         actor.group = this.group;
         actor.aiState = AIState.Materializing;
         actor.currentActionLength = Duration.fromTicks(256);
-        actor.UpdateAnimation();
+        actor.updateAnimation();
 
         ++this.monsterInfo.specialAbilityDamageDiceBonus;
-        if (ActorEnemy())
+        if (actorEnemy())
             actor.attributes = actor.attributes.with(ACTOR_AGGRESSOR);
         actor.summonerId = new Pid(ObjectType.OBJECT_Actor, summonerId);
     }
 
     //----- (00459671) --------------------------------------------------------
-    public void Reset() {
+    public void reset() {
         int id = this.id;
         assign(new Actor());
         this.id = id;
     }
 
     //----- (00459667) --------------------------------------------------------
-    public void Remove() {
+    public void remove() {
         this.aiState = AIState.Removed;
     }
 
     //----- (0045959A) --------------------------------------------------------
-    public void PrepareSprites(int load_sounds_if_bit1_set) {
+    public void prepareSprites(int load_sounds_if_bit1_set) {
         MonsterData data = pMonsterTable.monsters.get(monsterInfo.id);
         MonsterInfo info = pMonsterStats.infos.get(monsterInfo.id);
         for (ActorAnimation i : spriteIds.indices())
-            spriteIds.set(i, pSpriteFrameTable.FastFindSprite(data.spriteNames.get(i)));
+            spriteIds.set(i, pSpriteFrameTable.fastFindSprite(data.spriteNames.get(i)));
         height = data.monsterHeight;
         radius = data.monsterRadius;
         moveSpeed = (int) info.baseSpeed;
@@ -325,8 +322,8 @@ public class Actor {
     }
 
     //----- (0045976D) --------------------------------------------------------
-    public void UpdateAnimation() {
-        ResetAnimation();
+    public void updateAnimation() {
+        resetAnimation();
         switch (aiState) {
             case Tethered -> currentActionAnimation = ActorAnimation.ANIM_Walking;
             case AttackingMelee -> {
@@ -359,7 +356,7 @@ public class Actor {
             }
             case Dead -> {
                 int deadSpriteId = spriteIds.get(ActorAnimation.ANIM_Dead);
-                SpriteFrameTable.pSpriteFrameTable.InitializeSprite(deadSpriteId);
+                SpriteFrameTable.pSpriteFrameTable.initializeSprite(deadSpriteId);
                 if (SpriteFrameTable.pSpriteFrameTable.pSpriteSFrames.get(deadSpriteId).sprites[0] == null) {
                     aiState = AIState.Removed;
                 } else {
@@ -391,7 +388,7 @@ public class Actor {
 
         for (SpellBuff buff : buffs)
             if (buff.isExpired(now))
-                buff.Reset();
+                buff.reset();
     }
 
     /**
@@ -410,7 +407,7 @@ public class Actor {
      * @return                              Hostility level (aggro range) between the two.
      */
     //----- (0040104C) --------------------------------------------------------
-    public MonsterHostility GetActorsRelation(Actor otherActPtr) {
+    public MonsterHostility getActorsRelation(Actor otherActPtr) {
         MonsterType thisGroup;
         MonsterType otherGroup;
 
@@ -419,9 +416,9 @@ public class Actor {
             return MonsterHostility.HOSTILITY_FRIENDLY;
 
         // Resolve this actor's faction for hostility table lookup.
-        if (this.buffs.get(ACTOR_BUFF_BERSERK).Active())
+        if (this.buffs.get(ACTOR_BUFF_BERSERK).active())
             return MonsterHostility.HOSTILITY_LONG;
-        if (this.buffs.get(ACTOR_BUFF_ENSLAVED).Active()) {
+        if (this.buffs.get(ACTOR_BUFF_ENSLAVED).active()) {
             thisGroup = MonsterType.MONSTER_TYPE_INVALID;
         } else {
             thisGroup = this.hostilityGroup;
@@ -429,9 +426,9 @@ public class Actor {
 
         // Resolve other actor's faction, or party (MONSTER_TYPE_INVALID) if null.
         if (otherActPtr != null) {
-            if (otherActPtr.buffs.get(ACTOR_BUFF_BERSERK).Active())
+            if (otherActPtr.buffs.get(ACTOR_BUFF_BERSERK).active())
                 return MonsterHostility.HOSTILITY_LONG;
-            if (otherActPtr.buffs.get(ACTOR_BUFF_ENSLAVED).Active()) {
+            if (otherActPtr.buffs.get(ACTOR_BUFF_ENSLAVED).active()) {
                 otherGroup = MonsterType.MONSTER_TYPE_INVALID;
             } else {
                 otherGroup = otherActPtr.hostilityGroup;
@@ -441,15 +438,15 @@ public class Actor {
         }
 
         // Charm: makes charmed monster friendly to the party only, doesn't make it fight other monsters.
-        if (this.buffs.get(ACTOR_BUFF_CHARM).Active() && otherGroup == MonsterType.MONSTER_TYPE_INVALID
-                || otherActPtr != null && otherActPtr.buffs.get(ACTOR_BUFF_CHARM).Active()
+        if (this.buffs.get(ACTOR_BUFF_CHARM).active() && otherGroup == MonsterType.MONSTER_TYPE_INVALID
+                || otherActPtr != null && otherActPtr.buffs.get(ACTOR_BUFF_CHARM).active()
                         && thisGroup == MonsterType.MONSTER_TYPE_INVALID)
             return MonsterHostility.HOSTILITY_FRIENDLY;
-        if (!this.buffs.get(ACTOR_BUFF_ENSLAVED).Active() && this.ActorEnemy()
+        if (!this.buffs.get(ACTOR_BUFF_ENSLAVED).active() && this.actorEnemy()
                 && otherGroup == MonsterType.MONSTER_TYPE_INVALID)
             return MonsterHostility.HOSTILITY_LONG;
         if (thisGroup == MonsterType.MONSTER_TYPE_INVALID) {
-            if ((otherActPtr == null || this.buffs.get(ACTOR_BUFF_ENSLAVED).Active() && otherActPtr.ActorFriend())
+            if ((otherActPtr == null || this.buffs.get(ACTOR_BUFF_ENSLAVED).active() && otherActPtr.actorFriend())
                     && pHostilityTable.relations.get(otherGroup).get(MonsterType.MONSTER_TYPE_INVALID)
                             == MonsterHostility.HOSTILITY_FRIENDLY) {
                 return pHostilityTable.relations.get(MonsterType.MONSTER_TYPE_INVALID).get(otherGroup);
@@ -462,7 +459,7 @@ public class Actor {
     }
 
     //----- (004086E9) --------------------------------------------------------
-    public void SetRandomGoldIfTheresNoItem() {
+    public void setRandomGoldIfTheresNoItem() {
         if (this.items[3].itemId == ItemId.ITEM_NULL) {
             if (this.monsterInfo.goldDiceRolls != 0) {
                 int gold = grng.randomDice(this.monsterInfo.goldDiceRolls, this.monsterInfo.goldDiceSides);
@@ -479,81 +476,81 @@ public class Actor {
     }
 
     //----- (0040894B) --------------------------------------------------------
-    public boolean CanAct() {
-        boolean stoned = this.buffs.get(ACTOR_BUFF_STONED).Active();
-        boolean paralyzed = this.buffs.get(ACTOR_BUFF_PARALYZED).Active();
+    public boolean canAct() {
+        boolean stoned = this.buffs.get(ACTOR_BUFF_STONED).active();
+        boolean paralyzed = this.buffs.get(ACTOR_BUFF_PARALYZED).active();
         return !(stoned || paralyzed || this.aiState == AIState.Dying
                 || this.aiState == AIState.Dead || this.aiState == AIState.Removed
                 || this.aiState == AIState.Materializing || this.aiState == AIState.Disabled);
     }
 
-    public boolean CanBeDamaged() {
+    public boolean canBeDamaged() {
         // Stoned monsters are invulnerable statues, and materializing ones aren't solid yet.
-        boolean stoned = this.buffs.get(ACTOR_BUFF_STONED).Active();
+        boolean stoned = this.buffs.get(ACTOR_BUFF_STONED).active();
         return !(stoned || this.aiState == AIState.Dying || this.aiState == AIState.Dead
                 || this.aiState == AIState.Removed || this.aiState == AIState.Materializing
                 || this.aiState == AIState.Disabled);
     }
 
     //----- (004089C7) --------------------------------------------------------
-    public boolean IsNotAlive() {
-        boolean stoned = this.buffs.get(ACTOR_BUFF_STONED).Active();
+    public boolean isNotAlive() {
+        boolean stoned = this.buffs.get(ACTOR_BUFF_STONED).active();
         return (stoned || (aiState == AIState.Dying) || (aiState == AIState.Dead)
                 || (aiState == AIState.Removed) || (aiState == AIState.Materializing)
                 || (aiState == AIState.Disabled));
     }
 
     //----- (00438B9B) --------------------------------------------------------
-    public boolean IsPeasant() {
+    public boolean isPeasant() {
         return MonsterEnumFunctions.isPeasant(this.hostilityGroup);
     }
 
-    public void ResetAnimation() {
+    public void resetAnimation() {
         attributes = attributes.without(ACTOR_ANIMATION);
     }
 
-    public void ResetQueue() {
+    public void resetQueue() {
         attributes = attributes.without(ACTOR_STAND_IN_QUEUE);
     }
 
-    public void ResetActive() {
+    public void resetActive() {
         attributes = attributes.without(ACTOR_ACTIVE);
     }
 
-    public void ResetFullAiState() {
+    public void resetFullAiState() {
         attributes = attributes.without(ACTOR_FULL_AI_STATE);
     }
 
-    public void ResetHasItem() {
+    public void resetHasItem() {
         attributes = attributes.without(ACTOR_HAS_ITEM);
     }
 
-    public void ResetHostile() {
+    public void resetHostile() {
         attributes = attributes.without(ACTOR_HOSTILE);
     }
 
-    public void ResetAggressor() {
+    public void resetAggressor() {
         attributes = attributes.without(ACTOR_AGGRESSOR);
     }
 
-    public boolean ActorEnemy() {
+    public boolean actorEnemy() {
         return attributes.has(ACTOR_AGGRESSOR);
     }
 
-    public boolean ActorFriend() {
+    public boolean actorFriend() {
         return !attributes.has(ACTOR_AGGRESSOR);
     }
 
-    public boolean ActorHasItem() {
+    public boolean actorHasItem() {
         return attributes.has(ACTOR_HAS_ITEM);
     }
 
-    public boolean ActorNearby() {
+    public boolean actorNearby() {
         return attributes.has(ACTOR_NEARBY);
     }
 
     //----- (00401221) --------------------------------------------------------
-    public static Pid _SelectTarget(int uActorID, boolean can_target_party) {
+    public static Pid selectTarget(int uActorID, boolean can_target_party) {
         // TODO(pskelton): change to PID_INVALID and sort logic in calling funcs
         Pid result = new Pid();
         int closestId = 0;
@@ -570,12 +567,12 @@ public class Actor {
             MonsterHostility relation;
             if (!thisActor.lastCharacterIdToHit.isValid()
                     || !new Pid(ObjectType.OBJECT_Actor, 0).equals(thisActor.lastCharacterIdToHit)) {
-                relation = thisActor.GetActorsRelation(actor);
+                relation = thisActor.getActorsRelation(actor);
                 if (relation == MonsterHostility.HOSTILITY_FRIENDLY)
                     continue;
-            } else if (thisActor.IsNotAlive()) {
+            } else if (thisActor.isNotAlive()) {
                 thisActor.lastCharacterIdToHit = new Pid();
-                relation = thisActor.GetActorsRelation(actor);
+                relation = thisActor.getActorsRelation(actor);
                 if (relation == MonsterHostility.HOSTILITY_FRIENDLY)
                     continue;
             } else {
@@ -585,12 +582,12 @@ public class Actor {
             }
             if (thisActor.monsterInfo.hostilityType != MonsterHostility.HOSTILITY_FRIENDLY)
                 relation = pMonsterStats.infos.get(thisActor.monsterInfo.id).hostilityType;
-            long range = _4DF380_hostilityRanges[relation.value()];
+            long range = hostilityRanges[relation.value()];
             long dx = (long) Math.abs(thisActor.pos.x() - actor.pos.x());
             long dy = (long) Math.abs(thisActor.pos.y() - actor.pos.y());
             long dz = (long) Math.abs(thisActor.pos.z() - actor.pos.z());
             if (dx <= range && dy <= range && dz <= range
-                    && Detect_Between_Objects(new Pid(ObjectType.OBJECT_Actor, i),
+                    && detectBetweenObjects(new Pid(ObjectType.OBJECT_Actor, i),
                             new Pid(ObjectType.OBJECT_Actor, uActorID))
                     && dx * dx + dy * dy + dz * dz < lowestRadius) {
                 lowestRadius = dx * dx + dy * dy + dz * dz;
@@ -601,20 +598,20 @@ public class Actor {
         if (lowestRadius != Long.MAX_VALUE)
             result = new Pid(ObjectType.OBJECT_Actor, closestId);
 
-        if (can_target_party && !pParty.Invisible()) {
+        if (can_target_party && !pParty.invisible()) {
             MonsterHostility relation;
-            if (thisActor.ActorEnemy()
-                    && !thisActor.buffs.get(ACTOR_BUFF_ENSLAVED).Active()
-                    && !thisActor.buffs.get(ACTOR_BUFF_CHARM).Active()
-                    && !thisActor.buffs.get(ACTOR_BUFF_SUMMONED).Active()) {
+            if (thisActor.actorEnemy()
+                    && !thisActor.buffs.get(ACTOR_BUFF_ENSLAVED).active()
+                    && !thisActor.buffs.get(ACTOR_BUFF_CHARM).active()
+                    && !thisActor.buffs.get(ACTOR_BUFF_SUMMONED).active()) {
                 relation = MonsterHostility.HOSTILITY_LONG;
             } else {
-                relation = thisActor.GetActorsRelation(null);
+                relation = thisActor.getActorsRelation(null);
             }
             if (relation != MonsterHostility.HOSTILITY_FRIENDLY) {
                 long range = thisActor.monsterInfo.hostilityType == MonsterHostility.HOSTILITY_FRIENDLY
-                        ? _4DF380_hostilityRanges[relation.value()]
-                        : _4DF380_hostilityRanges[MonsterHostility.HOSTILITY_LONG.value()];
+                        ? hostilityRanges[relation.value()]
+                        : hostilityRanges[MonsterHostility.HOSTILITY_LONG.value()];
                 long dx = (long) Math.abs(thisActor.pos.x() - pParty.pos.x());
                 long dy = (long) Math.abs(thisActor.pos.y() - pParty.pos.y());
                 long dz = (long) Math.abs(thisActor.pos.z() - pParty.pos.z());
@@ -626,7 +623,7 @@ public class Actor {
     }
 
     //----- (00402686) --------------------------------------------------------
-    public static void AI_Pursue3(int uActorID, Pid a2, Duration uActionLength, AIDirection a4) {
+    public static void aiPursue3(int uActorID, Pid a2, Duration uActionLength, AIDirection a4) {
         int wantedZ = 0;
         Actor actor = pActors.get(uActorID);
         if (actor.monsterInfo.flying && pParty.bFlying == 0) {
@@ -638,17 +635,17 @@ public class Actor {
             }
         }
         if (a4 == null)
-            a4 = GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), a2, wantedZ);
+            a4 = getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), a2, wantedZ);
         if (supertypeForMonsterId(actor.monsterInfo.id) == MonsterSupertype.MONSTER_SUPERTYPE_TREANT) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActorID, Pid.character(0), uActionLength, a4);
+            aiStandOrBored(uActorID, Pid.character(0), uActionLength, a4);
             return;
         }
         if (a4.uDistance < meleeRange) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActorID, a2, uActionLength, a4);
+            aiStandOrBored(uActorID, a2, uActionLength, a4);
             return;
         }
         if (uActionLength.isNonZero()) {
@@ -674,11 +671,11 @@ public class Actor {
         actor.aiState = AIState.Pursuing;
         if (vrng.random(100) < 2)
             playSound(uActorID, ActorSound.ACTOR_PAIN_SOUND);
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 
     //----- (0040281C) --------------------------------------------------------
-    public static void AI_Pursue2(int uActorID, Pid a2, Duration uActionLength, AIDirection pDir, int a5) {
+    public static void aiPursue2(int uActorID, Pid a2, Duration uActionLength, AIDirection pDir, int a5) {
         int wantedZ = 0;
         Actor actor = pActors.get(uActorID);
         if (actor.monsterInfo.flying && pParty.bFlying == 0) {
@@ -691,17 +688,17 @@ public class Actor {
         }
         AIDirection dir = pDir != null
                 ? pDir
-                : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), a2, wantedZ);
+                : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), a2, wantedZ);
         if (supertypeForMonsterId(actor.monsterInfo.id) == MonsterSupertype.MONSTER_SUPERTYPE_TREANT) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActorID, Pid.character(0), uActionLength, dir);
+            aiStandOrBored(uActorID, Pid.character(0), uActionLength, dir);
             return;
         }
         if ((int) dir.uDistance < a5) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActorID, a2, uActionLength, dir);
+            aiStandOrBored(uActorID, a2, uActionLength, dir);
             return;
         }
         if (uActionLength.isNonZero()) {
@@ -719,23 +716,23 @@ public class Actor {
         actor.currentActionTime = new Duration();
         actor.pitchAngle = dir.uPitchAngle & 0xFFFF;
         actor.aiState = AIState.Pursuing;
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 
     //----- (00402968) --------------------------------------------------------
-    public static void AI_Flee(int uActorID, Pid sTargetPid, Duration uActionLength, AIDirection a4) {
+    public static void aiFlee(int uActorID, Pid sTargetPid, Duration uActionLength, AIDirection a4) {
         Actor actor = pActors.get(uActorID);
-        if (!actor.CanAct())
+        if (!actor.canAct())
             return;
         Pid self = new Pid(ObjectType.OBJECT_Actor, uActorID);
         if (a4 == null)
-            a4 = GetDirectionInfo(self, sTargetPid, 0);
-        AIDirection toParty = GetDirectionInfo(self, Pid.character(0), 0);
+            a4 = getDirectionInfo(self, sTargetPid, 0);
+        AIDirection toParty = getDirectionInfo(self, Pid.character(0), 0);
         if (supertypeForMonsterId(actor.monsterInfo.id) == MonsterSupertype.MONSTER_SUPERTYPE_TREANT
                 || sTargetPid.type() == ObjectType.OBJECT_Actor && toParty.uDistance < meleeRange) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActorID, Pid.character(0), uActionLength, toParty);
+            aiStandOrBored(uActorID, Pid.character(0), uActionLength, toParty);
         } else {
             if (actor.moveSpeed != 0) {
                 actor.currentActionLength = Duration.fromTicks((int) (a4.uDistanceXZ * 128) / actor.moveSpeed);
@@ -750,12 +747,12 @@ public class Actor {
             actor.currentActionTime = new Duration();
             actor.pitchAngle = a4.uPitchAngle & 0xFFFF;
             actor.aiState = AIState.Fleeing;
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         }
     }
 
     //----- (00402AD7) --------------------------------------------------------
-    public static void AI_Pursue1(int uActorID, Pid a2, int arg0, Duration uActionLength, AIDirection pDir) {
+    public static void aiPursue1(int uActorID, Pid a2, int arg0, Duration uActionLength, AIDirection pDir) {
         int wantedZ = 0;
         Actor actor = pActors.get(uActorID);
         if (actor.monsterInfo.flying && pParty.bFlying == 0) {
@@ -768,21 +765,21 @@ public class Actor {
 
         AIDirection dir = pDir != null
                 ? pDir
-                : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), a2, wantedZ);
+                : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), a2, wantedZ);
         if (supertypeForMonsterId(actor.monsterInfo.id) == MonsterSupertype.MONSTER_SUPERTYPE_TREANT) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActorID, Pid.character(0), uActionLength, dir);
+            aiStandOrBored(uActorID, Pid.character(0), uActionLength, dir);
             return;
         }
         if (dir.uDistance < meleeRange) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_Stand(uActorID, a2, uActionLength, dir);
+            aiStand(uActorID, a2, uActionLength, dir);
             return;
         }
         if (actor.moveSpeed == 0) {
-            AI_Stand(uActorID, a2, uActionLength, dir);
+            aiStand(uActorID, a2, uActionLength, dir);
             return;
         }
         int sway = arg0 % 2 != 0 ? -16 : 16;
@@ -793,7 +790,7 @@ public class Actor {
         actor.currentActionLength = uActionLength.isNonZero() ? uActionLength : Duration.fromTicks(128);
         actor.pitchAngle = dir.uPitchAngle & 0xFFFF;
         actor.aiState = AIState.Pursuing;
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 
     /**
@@ -807,7 +804,7 @@ public class Actor {
     }
 
     //----- (00402D6E) --------------------------------------------------------
-    public static void Die(int uActorID) {
+    public static void die(int uActorID) {
         Actor actor = pActors.get(uActorID);
 
         actor.currentActionTime = new Duration();
@@ -815,20 +812,20 @@ public class Actor {
         actor.currentActionAnimation = ActorAnimation.ANIM_Dying;
         actor.hp = 0;
         actor.currentActionLength = actor.animationLength(ActorAnimation.ANIM_Dying);
-        actor.buffs.get(ACTOR_BUFF_PARALYZED).Reset();
-        actor.buffs.get(ACTOR_BUFF_STONED).Reset();
+        actor.buffs.get(ACTOR_BUFF_PARALYZED).reset();
+        actor.buffs.get(ACTOR_BUFF_STONED).reset();
         playSound(uActorID, ActorSound.ACTOR_DEATH_SOUND);
-        actor.UpdateAnimation();
+        actor.updateAnimation();
 
         for (HouseId house : allTownhallHouses())
             if (pParty.monster_id_for_hunting.get(house) == actor.monsterInfo.id)
                 pParty.monster_for_hunting_killed.set(house, true);
 
         for (SpellBuff buff : actor.buffs)
-            buff.Reset();
+            buff.reset();
 
         Item drop = new Item();
-        drop.Reset();
+        drop.reset();
         drop.itemId = itemDropForMonsterType(monsterTypeForMonsterId(actor.monsterInfo.id));
 
         if (grng.random(100) < 20 && drop.itemId != ItemId.ITEM_NULL) {
@@ -837,7 +834,7 @@ public class Actor {
         }
 
         if (actor.monsterInfo.specialAbilityType == MonsterSpecialAbility.MONSTER_SPECIAL_ABILITY_EXPLODE)
-            Explode(uActorID);
+            explode(uActorID);
     }
 
     //----- (00402F27) --------------------------------------------------------
@@ -849,7 +846,7 @@ public class Actor {
         actor.currentActionLength = actor.animationLength(ActorAnimation.ANIM_Dying);
         actor.hp = (short) actor.monsterInfo.hp;
         playSound(uActorID, ActorSound.ACTOR_DEATH_SOUND);
-        actor.UpdateAnimation();
+        actor.updateAnimation();
 
         actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
         // TODO(pskelton): vanilla behaviour but does it make sense to drop all carried treasure
@@ -859,11 +856,11 @@ public class Actor {
         actor.monsterInfo.treasureLevel = ItemTreasureLevel.ITEM_TREASURE_LEVEL_INVALID;
         actor.monsterInfo.treasureType = RandomItemType.RANDOM_ITEM_ANY;
         actor.hostilityGroup = MonsterType.MONSTER_TYPE_INVALID;
-        actor.ResetAggressor();
+        actor.resetAggressor();
         actor.group = 0;
-        actor.buffs.get(ACTOR_BUFF_BERSERK).Reset();
-        actor.buffs.get(ACTOR_BUFF_CHARM).Reset();
-        actor.buffs.get(ACTOR_BUFF_ENSLAVED).Reset();
+        actor.buffs.get(ACTOR_BUFF_BERSERK).reset();
+        actor.buffs.get(ACTOR_BUFF_CHARM).reset();
+        actor.buffs.get(ACTOR_BUFF_ENSLAVED).reset();
     }
 
     private Duration animationLength(ActorAnimation animation) {
@@ -871,11 +868,11 @@ public class Actor {
     }
 
     //----- (00402F87) --------------------------------------------------------
-    public static void AI_Bored(int uActorID, Pid uObjID, AIDirection a4) {
+    public static void aiBored(int uActorID, Pid uObjID, AIDirection a4) {
         Actor actor = pActors.get(uActorID);
 
         if (a4 == null)
-            a4 = GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), uObjID, 0);
+            a4 = getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), uObjID, 0);
 
         actor.currentActionLength = actor.animationLength(ActorAnimation.ANIM_Bored);
 
@@ -884,7 +881,7 @@ public class Actor {
         int turn = TrigTableLookup.uIntegerPi + actor.yawAngle + (TrigTableLookup.uIntegerPi >> 3) - toCamera;
 
         if ((turn & 0x700) != 0) { // turned away - just stand
-            AI_Stand(uActorID, uObjID, actor.currentActionLength, a4);
+            aiStand(uActorID, uObjID, actor.currentActionLength, a4);
         } else { // facing player - play bored anim
             actor.aiState = AIState.Fidgeting;
             actor.currentActionTime = new Duration();
@@ -892,12 +889,12 @@ public class Actor {
             actor.velocity = new Vec3f();
             if (vrng.random(100) < 5)
                 playSound(uActorID, ActorSound.ACTOR_BORED_SOUND);
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         }
     }
 
     //----- (004030AD) --------------------------------------------------------
-    public static void AI_Pain(int uActorID, Pid edx0, int painRegardlessOfState) {
+    public static void aiPain(int uActorID, Pid edx0, int painRegardlessOfState) {
         Actor actor = pActors.get(uActorID);
         if (actor.aiState == AIState.Fleeing)
             actor.attributes = actor.attributes.with(ACTOR_FLEEING);
@@ -905,10 +902,10 @@ public class Actor {
             actor.attributes = actor.attributes.without(ACTOR_UNKNOWN_4);
             actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_LONG;
         }
-        if (actor.buffs.get(ACTOR_BUFF_CHARM).Active())
-            actor.buffs.get(ACTOR_BUFF_CHARM).Reset();
-        if (actor.buffs.get(ACTOR_BUFF_AFRAID).Active())
-            actor.buffs.get(ACTOR_BUFF_AFRAID).Reset();
+        if (actor.buffs.get(ACTOR_BUFF_CHARM).active())
+            actor.buffs.get(ACTOR_BUFF_CHARM).reset();
+        if (actor.buffs.get(ACTOR_BUFF_AFRAID).active())
+            actor.buffs.get(ACTOR_BUFF_AFRAID).reset();
         if (painRegardlessOfState != 0
                 || (actor.aiState != AIState.InPain
                         && actor.aiState != AIState.AttackingRanged1
@@ -916,25 +913,25 @@ public class Actor {
                         && actor.aiState != AIState.AttackingRanged3
                         && actor.aiState != AIState.AttackingRanged4
                         && actor.aiState != AIState.AttackingMelee)) {
-            AIDirection dir = GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), edx0, 0);
+            AIDirection dir = getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), edx0, 0);
             actor.yawAngle = dir.uYawAngle & 0xFFFF;
             actor.currentActionTime = new Duration();
             actor.aiState = AIState.InPain;
             actor.currentActionLength = actor.animationLength(ActorAnimation.ANIM_GotHit);
             playSound(uActorID, ActorSound.ACTOR_PAIN_SOUND);
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         }
     }
 
     //----- (004031C1) --------------------------------------------------------
-    public static byte _4031C1_update_job_never_gets_called(int uActorID, int a2, int a3) {
+    public static byte updateJobNeverGetsCalled(int uActorID, int a2, int a3) {
         // attempted to implement something like jobs for actors, but
         // apparently was never finished
         return 0;
     }
 
     //----- (004032B2) --------------------------------------------------------
-    public static void AI_RandomMove(int uActor_id, Pid uTarget_id, int radius, Duration uActionLength) {
+    public static void aiRandomMove(int uActor_id, Pid uTarget_id, int radius, Duration uActionLength) {
         // TODO(captainurist): yaw/pitch angles are actually initialized to 0 despite the name!
         AIDirection doNotInitializeBecauseShouldBeRandom = new AIDirection();
         Actor actor = pActors.get(uActor_id);
@@ -951,23 +948,23 @@ public class Actor {
         if (supertypeForMonsterId(actor.monsterInfo.id) == MonsterSupertype.MONSTER_SUPERTYPE_TREANT) {
             if (!uActionLength.isNonZero())
                 uActionLength = Duration.fromTicks(256);
-            AI_StandOrBored(uActor_id, new Pid(ObjectType.OBJECT_Character, 0), uActionLength,
+            aiStandOrBored(uActor_id, new Pid(ObjectType.OBJECT_Character, 0), uActionLength,
                     doNotInitializeBecauseShouldBeRandom);
             return;
         }
         if (actor.monsterInfo.movementType == MonsterMovementType.MONSTER_MOVEMENT_TYPE_GLOBAL && absx < 128) {
-            AI_Stand(uActor_id, uTarget_id, Duration.fromTicks(256), doNotInitializeBecauseShouldBeRandom);
+            aiStand(uActor_id, uTarget_id, Duration.fromTicks(256), doNotInitializeBecauseShouldBeRandom);
             return;
         }
         absx += (grng.random(0x10) * radius) / 16;
         int heading = (TrigTableLookup.uIntegerDoublePi - 1) & TrigLUT.atan2(x, y);
         if (grng.random(100) < 25) {
-            StandAwhile(uActor_id);
+            standAwhile(uActor_id);
             return;
         }
         int yaw = heading + grng.random(256) - 128;
         if (Math.abs(yaw - actor.yawAngle) > 256 && !actor.attributes.has(ACTOR_ANIMATION)) {
-            AI_Stand(uActor_id, uTarget_id, Duration.fromTicks(256), doNotInitializeBecauseShouldBeRandom);
+            aiStand(uActor_id, uTarget_id, Duration.fromTicks(256), doNotInitializeBecauseShouldBeRandom);
             return;
         }
         actor.yawAngle = yaw & 0xFFFF;
@@ -980,7 +977,7 @@ public class Actor {
         actor.aiState = AIState.Tethered;
         if (vrng.random(100) < 2)
             playSound(uActor_id, ActorSound.ACTOR_BORED_SOUND);
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 
     /**
@@ -998,7 +995,7 @@ public class Actor {
     }
 
     private boolean hasLineOfSightTo(Vec3f target) {
-        return Check_LineOfSight(target, new Vec3f(pos.x(), pos.y(), pos.z() + height * 0.75f));
+        return checkLineOfSight(target, new Vec3f(pos.x(), pos.y(), pos.z() + height * 0.75f));
     }
 
     private void startAttack(ActorAnimation animation, AIState state, AIDirection dir) {
@@ -1014,7 +1011,7 @@ public class Actor {
      */
     private Duration attackRecoveryTime() {
         Duration result = pMonsterStats.infos.get(monsterInfo.id).recoveryTime;
-        if (buffs.get(ACTOR_BUFF_SLOWED).Active())
+        if (buffs.get(ACTOR_BUFF_SLOWED).active())
             result = result.times(2);
         return result;
     }
@@ -1024,7 +1021,7 @@ public class Actor {
     }
 
     //----- (00403476) --------------------------------------------------------
-    public static void AI_MissileAttack1(int uActorID, Pid sTargetPid, AIDirection pDir) {
+    public static void aiMissileAttack1(int uActorID, Pid sTargetPid, AIDirection pDir) {
         Actor actor = pActors.get(uActorID);
         Vec3f target;
         if (sTargetPid.type() == ObjectType.OBJECT_Actor || sTargetPid.type() == ObjectType.OBJECT_Character) {
@@ -1036,45 +1033,45 @@ public class Actor {
         if (actor.hasLineOfSightTo(target)) {
             AIDirection dir = pDir != null
                     ? pDir
-                    : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
+                    : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
             actor.startAttack(ActorAnimation.ANIM_AtkRanged, AIState.AttackingRanged1, dir);
             Duration recovery = actor.attackRecoveryTime();
             actor.monsterInfo.recoveryTime = pParty.bTurnBasedModeOn
                     ? recovery
                     : actor.currentActionLength.plus(realTimeRecovery(recovery));
             actor.velocity = new Vec3f();
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         } else {
-            AI_Pursue1(uActorID, sTargetPid, uActorID, Duration.fromTicks(64), pDir);
+            aiPursue1(uActorID, sTargetPid, uActorID, Duration.fromTicks(64), pDir);
         }
     }
 
     //----- (0040368B) --------------------------------------------------------
-    public static void AI_MissileAttack2(int uActorID, Pid sTargetPid, AIDirection pDir) {
+    public static void aiMissileAttack2(int uActorID, Pid sTargetPid, AIDirection pDir) {
         Actor actor = pActors.get(uActorID);
         if (actor.hasLineOfSightTo(attackPoint(sTargetPid))) {
             AIDirection dir = pDir != null
                     ? pDir
-                    : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
+                    : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
             actor.startAttack(ActorAnimation.ANIM_AtkRanged, AIState.AttackingRanged2, dir);
             Duration recovery = actor.attackRecoveryTime();
             actor.monsterInfo.recoveryTime = pParty.bTurnBasedModeOn ? recovery : realTimeRecovery(recovery);
             actor.velocity = new Vec3f();
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         } else {
-            AI_Pursue1(uActorID, sTargetPid, uActorID, Duration.fromTicks(64), pDir);
+            aiPursue1(uActorID, sTargetPid, uActorID, Duration.fromTicks(64), pDir);
         }
     }
 
     //----- (00403854) --------------------------------------------------------
-    public static void AI_SpellAttack1(int uActorID, Pid sTargetPid, AIDirection pDir) {
+    public static void aiSpellAttack1(int uActorID, Pid sTargetPid, AIDirection pDir) {
         // TODO(pskelton): Consider adding potshots if no LOS
         spellAttack(uActorID, sTargetPid, pDir, AIState.AttackingRanged3,
                 pActors.get(uActorID).monsterInfo.spell1Id);
     }
 
     //----- (00403A60) --------------------------------------------------------
-    public static void AI_SpellAttack2(int uActorID, Pid sTargetPid, AIDirection pDir) {
+    public static void aiSpellAttack2(int uActorID, Pid sTargetPid, AIDirection pDir) {
         spellAttack(uActorID, sTargetPid, pDir, AIState.AttackingRanged4,
                 pActors.get(uActorID).monsterInfo.spell2Id);
     }
@@ -1084,67 +1081,67 @@ public class Actor {
         if (actor.hasLineOfSightTo(attackPoint(sTargetPid))) {
             AIDirection dir = pDir != null
                     ? pDir
-                    : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
+                    : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
             actor.startAttack(ActorAnimation.ANIM_AtkRanged, state, dir);
             Duration recovery = actor.attackRecoveryTime();
             actor.monsterInfo.recoveryTime = pParty.bTurnBasedModeOn
                     ? recovery
                     : actor.currentActionLength.plus(realTimeRecovery(recovery));
             actor.velocity = new Vec3f();
-            if (ShouldMonsterPlayAttackAnim(spell)) {
+            if (shouldMonsterPlayAttackAnim(spell)) {
                 actor.currentActionLength = Duration.fromTicks(64);
                 actor.currentActionTime = new Duration();
                 actor.aiState = AIState.Fidgeting;
-                actor.UpdateAnimation();
+                actor.updateAnimation();
                 actor.aiState = state;
             } else {
-                actor.UpdateAnimation();
+                actor.updateAnimation();
             }
         } else {
-            AI_Pursue1(uActorID, sTargetPid, uActorID, Duration.fromTicks(64), pDir);
+            aiPursue1(uActorID, sTargetPid, uActorID, Duration.fromTicks(64), pDir);
         }
     }
 
     //----- (00403C6C) --------------------------------------------------------
-    public static void AI_MeleeAttack(int uActorID, Pid sTargetPid, AIDirection arg0) {
+    public static void aiMeleeAttack(int uActorID, Pid sTargetPid, AIDirection arg0) {
         Actor actor = pActors.get(uActorID);
 
         if (actor.monsterInfo.movementType == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY
                 && actor.monsterInfo.aiType == MonsterAiType.MONSTER_AI_WIMP) {
-            AI_Stand(uActorID, sTargetPid, new Duration(), arg0);
+            aiStand(uActorID, sTargetPid, new Duration(), arg0);
             return;
         }
 
         if (actor.hasLineOfSightTo(attackPoint(sTargetPid))) {
             AIDirection dir = arg0 != null
                     ? arg0
-                    : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
+                    : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), sTargetPid, 0);
             actor.startAttack(ActorAnimation.ANIM_AtkMelee, AIState.AttackingMelee, dir);
             Duration recovery = actor.attackRecoveryTime();
             actor.monsterInfo.recoveryTime = pParty.bTurnBasedModeOn ? recovery : realTimeRecovery(recovery);
             actor.velocity = new Vec3f();
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         } else {
-            AI_Pursue1(uActorID, sTargetPid, grng.random(2), Duration.fromTicks(64), arg0);
+            aiPursue1(uActorID, sTargetPid, grng.random(2), Duration.fromTicks(64), arg0);
         }
     }
 
     //----- (00403E61) --------------------------------------------------------
-    public static void StandAwhile(int uActorID) {
+    public static void standAwhile(int uActorID) {
         Actor actor = pActors.get(uActorID);
         actor.currentActionLength = Duration.randomRealtimeSeconds(EngineRandom.grng, 1, 2);
         actor.currentActionTime = new Duration();
         actor.aiState = AIState.Standing;
         actor.velocity = new Vec3f();
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 
     //----- (00403EB6) --------------------------------------------------------
-    public static void AI_Stand(int uActorID, Pid object_to_face_pid, Duration uActionLength, AIDirection a4) {
+    public static void aiStand(int uActorID, Pid object_to_face_pid, Duration uActionLength, AIDirection a4) {
         assert uActorID >= 0 && uActorID < pActors.size();
 
         if (a4 == null)
-            a4 = GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), object_to_face_pid, 0);
+            a4 = getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), object_to_face_pid, 0);
 
         Actor actor = pActors.get(uActorID);
         actor.aiState = AIState.Standing;
@@ -1157,24 +1154,24 @@ public class Actor {
         actor.yawAngle = a4.uYawAngle & 0xFFFF;
         actor.pitchAngle = a4.uPitchAngle & 0xFFFF;
         actor.velocity = new Vec3f();
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 
     //----- (00403F58) --------------------------------------------------------
-    public static void AI_StandOrBored(int uActorID, Pid uObjID, Duration uActionLength, AIDirection a4) {
+    public static void aiStandOrBored(int uActorID, Pid uObjID, Duration uActionLength, AIDirection a4) {
         if (EngineRandom.grng.random(2) != 0) { // 0 or 1
-            AI_Bored(uActorID, uObjID, a4);
+            aiBored(uActorID, uObjID, a4);
         } else {
-            AI_Stand(uActorID, uObjID, uActionLength, a4);
+            aiStand(uActorID, uObjID, uActionLength, a4);
         }
     }
 
     //----- (00404030) --------------------------------------------------------
-    public static void AI_FaceObject(int uActorID, Pid uObjID, AIDirection Dir_In) {
+    public static void aiFaceObject(int uActorID, Pid uObjID, AIDirection Dir_In) {
         if (EngineRandom.grng.random(100) >= 5) {
             AIDirection Dir_Out = Dir_In != null
                     ? Dir_In
-                    : GetDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), uObjID, 0);
+                    : getDirectionInfo(new Pid(ObjectType.OBJECT_Actor, uActorID), uObjID, 0);
 
             Actor actor = pActors.get(uActorID);
             actor.yawAngle = Dir_Out.uYawAngle & 0xFFFF;
@@ -1183,9 +1180,9 @@ public class Actor {
             actor.pitchAngle = Dir_Out.uPitchAngle & 0xFFFF;
             actor.currentActionLength = Duration.fromRealtimeSeconds(2);
             actor.aiState = AIState.Interacting;
-            actor.UpdateAnimation();
+            actor.updateAnimation();
         } else {
-            AI_Bored(uActorID, uObjID, Dir_In);
+            aiBored(uActorID, uObjID, Dir_In);
         }
     }
 
@@ -1194,7 +1191,7 @@ public class Actor {
      * @param p2                            To Vec3f.
      * @return                              The AIDirection from p1 to p2.
      */
-    public static AIDirection GetDirectionInfo(Vec3f p1, Vec3f p2) {
+    public static AIDirection getDirectionInfo(Vec3f p1, Vec3f p2) {
         // TODO(pskelton): Should this be moved somewhere else - not actor related
         AIDirection pOut = new AIDirection();
         Vec3f dir = p2.minus(p1);
@@ -1226,7 +1223,7 @@ public class Actor {
      * @return                              Direction, distance and angles from the first object to the second.
      */
     //----- (004040E9) --------------------------------------------------------
-    public static AIDirection GetDirectionInfo(Pid uObj1ID, Pid uObj2ID, int PreferedZ) {
+    public static AIDirection getDirectionInfo(Pid uObj1ID, Pid uObj2ID, int PreferedZ) {
         Vec3f out1;
         Vec3f out2;
 
@@ -1270,7 +1267,7 @@ public class Actor {
             default -> out2 = new Vec3f();
         }
 
-        return GetDirectionInfo(out1, out2);
+        return getDirectionInfo(out1, out2);
     }
 
     private static Vec3f faceCenter(int faceId) {
@@ -1280,22 +1277,22 @@ public class Actor {
     }
 
     //----- (00404736) --------------------------------------------------------
-    public static void Explode(int uActorID) { // death explosion for some actors eg gogs
+    public static void explode(int uActorID) { // death explosion for some actors eg gogs
         SpriteObject sprite = new SpriteObject();
         sprite.spriteId = SpriteId.SPRITE_OBJECT_EXPLODE;
-        sprite.uObjectDescID = pObjectTable.ObjectIDByItemID(sprite.spriteId);
+        sprite.uObjectDescID = pObjectTable.objectIDByItemID(sprite.spriteId);
         sprite.uSpellID = SpellId.SPELL_NONE;
         sprite.spell_level = 0;
         sprite.spell_skill = Mastery.MASTERY_NONE;
         Actor actor = pActors.get(uActorID);
         sprite.vPosition = actor.pos.withZ(actor.pos.z() + actor.height * 0.75f);
         sprite.uFacing = 0;
-        sprite.uSectorID = pIndoor.GetSector(sprite.vPosition);
+        sprite.uSectorID = pIndoor.getSector(sprite.vPosition);
         sprite.spell_caster_pid = new Pid(ObjectType.OBJECT_Actor, uActorID);
         sprite.spell_target_pid = new Pid();
         sprite.field_60_distance_related_prolly_lod = 3;
         sprite.spellCasterAbility = ActorAbility.ABILITY_SPECIAL;
-        sprite.Create(0, 0, 0, 0);
+        sprite.create(0, 0, 0, 0);
     }
 
     private static byte distanceMod(float distance) {
@@ -1309,15 +1306,15 @@ public class Actor {
     }
 
     //----- (00404874) --------------------------------------------------------
-    public static void AI_RangedAttack(int uActorID, AIDirection pDir, MonsterProjectile type, ActorAbility a4) {
+    public static void aiRangedAttack(int uActorID, AIDirection pDir, MonsterProjectile type, ActorAbility a4) {
         if (type == MonsterProjectile.MONSTER_PROJECTILE_NONE)
             return;
 
         SpriteObject sprite = new SpriteObject();
         sprite.spriteId = spriteForMonsterProjectile(type);
-        sprite.uObjectDescID = pObjectTable.ObjectIDByItemID(sprite.spriteId);
+        sprite.uObjectDescID = pObjectTable.objectIDByItemID(sprite.spriteId);
         if (sprite.uObjectDescID == 0) {
-            Logger.MM_ERROR("Item not found");
+            Logger.mmError("Item not found");
             return;
         }
         Actor actor = pActors.get(uActorID);
@@ -1326,14 +1323,14 @@ public class Actor {
         sprite.spell_level = 0;
         sprite.spell_skill = Mastery.MASTERY_NONE;
         sprite.uFacing = pDir.uYawAngle;
-        sprite.uSectorID = pIndoor.GetSector(sprite.vPosition);
+        sprite.uSectorID = pIndoor.getSector(sprite.vPosition);
         sprite.spell_caster_pid = new Pid(ObjectType.OBJECT_Actor, uActorID);
         sprite.spell_target_pid = new Pid();
         sprite.field_60_distance_related_prolly_lod = distanceMod(pDir.uDistance);
         sprite.spellCasterAbility = a4;
 
         int speed = pObjectTable.pObjects.get(sprite.uObjectDescID).uSpeed;
-        sprite.Create(pDir.uYawAngle, pDir.uPitchAngle, speed, 0);
+        sprite.create(pDir.uYawAngle, pDir.uPitchAngle, speed, 0);
 
         if (actor.monsterInfo.specialAbilityType == MonsterSpecialAbility.MONSTER_SPECIAL_ABILITY_MULTI_SHOT) {
             int shots = actor.monsterInfo.specialAbilityDamageDiceBonus;
@@ -1344,17 +1341,17 @@ public class Actor {
             } else {
                 if (shots != 3)
                     return;
-                sprite.Create(pDir.uYawAngle + 30, pDir.uPitchAngle, speed, 0); // spray of 3
+                sprite.create(pDir.uYawAngle + 30, pDir.uPitchAngle, speed, 0); // spray of 3
                 yaw = pDir.uYawAngle - 30;
             }
-            sprite.Create(yaw, pDir.uPitchAngle, speed, 0);
+            sprite.create(yaw, pDir.uPitchAngle, speed, 0);
         }
     }
 
     private static SpriteObject spellSprite(int uActorID, AIDirection pDir, SpellId spell, int spellLevel) {
         SpriteObject sprite = new SpriteObject();
         sprite.spriteId = SpellSpriteMapping.get(spell);
-        sprite.uObjectDescID = GetObjDescId(spell);
+        sprite.uObjectDescID = getObjDescId(spell);
         sprite.uSpellID = spell;
         sprite.spell_level = spellLevel;
         sprite.spell_skill = Mastery.MASTERY_NONE; // TODO(captainurist): why do we ignore passed skill mastery?
@@ -1366,7 +1363,7 @@ public class Actor {
 
     private static void placeAtActor(SpriteObject sprite, Actor actor) {
         sprite.vPosition = actor.pos.plus(new Vec3f(0, 0, actor.height / 2));
-        sprite.uSectorID = pIndoor.GetSector(sprite.vPosition);
+        sprite.uSectorID = pIndoor.getSector(sprite.vPosition);
     }
 
     private static int createSpray(SpriteObject sprite, AIDirection pDir, int count) {
@@ -1375,13 +1372,13 @@ public class Actor {
         int speed = pObjectTable.pObjects.get(sprite.uObjectDescID).uSpeed;
         for (int angle = oneThirdPi / -2; angle <= oneThirdPi / 2; angle += oneThirdPi / (count - 1)) {
             sprite.uFacing = angle + pDir.uYawAngle;
-            spriteId = sprite.Create(sprite.uFacing, pDir.uPitchAngle, speed, 0);
+            spriteId = sprite.create(sprite.uFacing, pDir.uPitchAngle, speed, 0);
         }
         return spriteId;
     }
 
     private void applySpellBuff(ActorBuff buff, Duration length, Mastery mastery, int power) {
-        buffs.get(buff).Apply(pParty.GetPlayingTime().plus(length), mastery, power, 0, -1);
+        buffs.get(buff).apply(pParty.getPlayingTime().plus(length), mastery, power, 0, -1);
     }
 
     private static <T> T byMastery(Mastery mastery, T novice, T expert, T master, T grandmaster) {
@@ -1395,7 +1392,7 @@ public class Actor {
     }
 
     //----- (00404AC7) --------------------------------------------------------
-    public static void AI_SpellAttack(int uActorID, AIDirection pDir, SpellId uSpellID, ActorAbility a4,
+    public static void aiSpellAttack(int uActorID, AIDirection pDir, SpellId uSpellID, ActorAbility a4,
                                       CombinedSkillValue uSkillMastery) {
         Actor actor = pActors.get(uActorID);
         int realPoints = uSkillMastery.level();
@@ -1415,7 +1412,7 @@ public class Actor {
                 sprite.field_60_distance_related_prolly_lod = distancemod;
                 sprite.spellCasterAbility = ActorAbility.ABILITY_SPELL1;
 
-                spriteId = sprite.Create(pDir.uYawAngle, pDir.uPitchAngle,
+                spriteId = sprite.create(pDir.uYawAngle, pDir.uPitchAngle,
                         pObjectTable.pObjects.get(sprite.uObjectDescID).uSpeed, 0);
                 if (spriteId != -1)
                     playSpriteSpellSound(uSpellID, spriteId);
@@ -1454,7 +1451,7 @@ public class Actor {
                     sprite.field_60_distance_related_prolly_lod = distancemod;
                     sprite.spellCasterAbility = ActorAbility.ABILITY_SPELL1;
 
-                    spriteId = sprite.Create(yaw, pitch, pObjectTable.pObjects.get(sprite.uObjectDescID).uSpeed, 0);
+                    spriteId = sprite.create(yaw, pitch, pObjectTable.pObjects.get(sprite.uObjectDescID).uSpeed, 0);
                     j = grng.random(1024) - 512;
                     k = grng.random(1024) - 512;
                 }
@@ -1521,16 +1518,16 @@ public class Actor {
                 // TODO(pskelton): This is a vanilla bug - monsters with instant targeting spells can't actually use
                 //                 them - #1246
                 if (uSpellID == SpellId.SPELL_LIGHT_PARALYZE)
-                    Logger.MM_INFO("Spell Paralyze cast - replaced with dispel");
+                    Logger.mmInfo("Spell Paralyze cast - replaced with dispel");
                 for (SpellBuff buff : pParty.pPartyBuffs)
-                    buff.Reset();
+                    buff.reset();
                 for (OeCharacter character : pParty.pCharacters) {
-                    int willCheck = character.GetParameterBonus(character.GetActualPersonality()) / 2;
-                    int intCheck = character.GetParameterBonus(character.GetActualIntelligence()) / 2;
-                    int luckCheck = character.GetParameterBonus(character.GetActualLuck()) + 30;
+                    int willCheck = character.getParameterBonus(character.getActualPersonality()) / 2;
+                    int intCheck = character.getParameterBonus(character.getActualIntelligence()) / 2;
+                    int luckCheck = character.getParameterBonus(character.getActualLuck()) + 30;
                     if (grng.random(willCheck + intCheck + luckCheck) < 30)
                         for (SpellBuff buff : character.pCharacterBuffs)
-                            buff.Reset();
+                            buff.reset();
                 }
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_EXCLUSIVE, actorPid);
             }
@@ -1573,7 +1570,7 @@ public class Actor {
     }
 
     //----- (0043B1B0) --------------------------------------------------------
-    public static void ActorDamageFromMonster(Pid attacker_id, int actor_id, Vec3f pVelocity, ActorAbility a4) {
+    public static void actorDamageFromMonster(Pid attacker_id, int actor_id, Vec3f pVelocity, ActorAbility a4) {
         int v4 = 0;
         if (attacker_id.type() == ObjectType.OBJECT_Sprite) {
             v4 = pSpriteObjects.get(attacker_id.id()).field_60_distance_related_prolly_lod;
@@ -1581,25 +1578,25 @@ public class Actor {
         }
         if (attacker_id.type() == ObjectType.OBJECT_Actor) {
             Actor target = pActors.get(actor_id);
-            if (!target.IsNotAlive()) {
+            if (!target.isNotAlive()) {
                 Actor attacker = pActors.get(attacker_id.id());
                 target.lastCharacterIdToHit = attacker_id;
                 if (target.aiState == AIState.Fleeing)
                     target.attributes = target.attributes.with(ACTOR_FLEEING);
-                if (attacker._4273BB_DoesHitOtherActor(target, v4, 0)) {
-                    int dmgToRecv = attacker._43B3E0_CalcDamage(a4);
-                    if (attacker.buffs.get(ACTOR_BUFF_SHRINK).Active()) {
+                if (attacker.doesHitOtherActor(target, v4, 0)) {
+                    int dmgToRecv = attacker.calcDamage(a4);
+                    if (attacker.buffs.get(ACTOR_BUFF_SHRINK).active()) {
                         if (attacker.buffs.get(ACTOR_BUFF_SHRINK).power > 0)
                             dmgToRecv = dmgToRecv / attacker.buffs.get(ACTOR_BUFF_SHRINK).power;
                     }
-                    if (target.buffs.get(ACTOR_BUFF_STONED).Active())
+                    if (target.buffs.get(ACTOR_BUFF_STONED).active())
                         dmgToRecv = 0;
                     DamageType v12;
                     if (a4 == ActorAbility.ABILITY_ATTACK1) {
                         v12 = attacker.monsterInfo.attack1Type;
                     } else if (a4 == ActorAbility.ABILITY_ATTACK2) {
                         v12 = attacker.monsterInfo.attack2Type;
-                        if (target.buffs.get(ACTOR_BUFF_SHIELD).Active())
+                        if (target.buffs.get(ACTOR_BUFF_SHIELD).active())
                             dmgToRecv = dmgToRecv / 2;
                     } else if (a4 == ActorAbility.ABILITY_SPELL1) {
                         v12 = pSpellStats.pInfos.get(attacker.monsterInfo.spell1Id).damageType;
@@ -1610,23 +1607,23 @@ public class Actor {
                     } else {
                         v12 = DamageType.DAMAGE_PHYSICAL;
                     }
-                    int finalDmg = target.CalcMagicalDamageToActor(v12, dmgToRecv);
+                    int finalDmg = target.calcMagicalDamageToActor(v12, dmgToRecv);
                     target.hp = (short) (target.hp - finalDmg);
                     if (finalDmg != 0) {
                         if (target.hp > 0) {
-                            AI_Pain(actor_id, attacker_id, 0);
+                            aiPain(actor_id, attacker_id, 0);
                         } else {
-                            Die(actor_id);
+                            die(actor_id);
                         }
-                        AggroSurroundingPeasants(actor_id, 0);
+                        aggroSurroundingPeasants(actor_id, 0);
                         int pushDistance = (int) (20 * finalDmg / target.monsterInfo.hp);
                         if (pushDistance > 10)
                             pushDistance = 10;
                         if (supertypeForMonsterId(target.monsterInfo.id) != MonsterSupertype.MONSTER_SUPERTYPE_TREANT)
                             target.velocity = pVelocity.times(50 * pushDistance);
-                        AddOnDamageOverlay(actor_id, 1, finalDmg);
+                        addOnDamageOverlay(actor_id, 1, finalDmg);
                     } else {
-                        AI_Pain(actor_id, attacker_id, 0);
+                        aiPain(actor_id, attacker_id, 0);
                     }
                 }
             }
@@ -1641,22 +1638,22 @@ public class Actor {
         return DamageType.DAMAGE_MAGIC;
     }
 
-    public static int GetObjDescId(SpellId spellId) {
-        return pObjectTable.ObjectIDByItemID(SpellSpriteMapping.get(spellId));
+    public static int getObjDescId(SpellId spellId) {
+        return pObjectTable.objectIDByItemID(SpellSpriteMapping.get(spellId));
     }
 
     //----- (0043AC45) --------------------------------------------------------
-    public static void AggroSurroundingPeasants(int uActorID, int a2) {
+    public static void aggroSurroundingPeasants(int uActorID, int a2) {
         Actor victim = pActors.get(uActorID);
         if (a2 == 1)
             victim.attributes = victim.attributes.with(ACTOR_AGGRESSOR);
 
         for (int i = 0; i < pActors.size(); ++i) {
             Actor actor = pActors.get(i);
-            if (!actor.CanAct() || i == uActorID)
+            if (!actor.canAct() || i == uActorID)
                 continue;
 
-            if (ArePeasantsOfSameFaction(victim, actor)) {
+            if (arePeasantsOfSameFaction(victim, actor)) {
                 int deltaX = (int) (actor.pos.x() - victim.pos.x());
                 int deltaY = (int) (actor.pos.y() - victim.pos.y());
                 int deltaZ = (int) (actor.pos.z() - victim.pos.z());
@@ -1669,7 +1666,7 @@ public class Actor {
         }
     }
 
-    public static boolean ArePeasantsOfSameFaction(Actor a1, Actor a2) {
+    public static boolean arePeasantsOfSameFaction(Actor a1, Actor a2) {
         MonsterType v2 = a1.hostilityGroup;
         MonsterType v3 = a2.hostilityGroup;
 
@@ -1679,23 +1676,23 @@ public class Actor {
     }
 
     //----- (0042EBEE) --------------------------------------------------------
-    public static void StealFrom(int uActorID) {
+    public static void stealFrom(int uActorID) {
         int v4 = 0;
 
         OeCharacter pPlayer = pParty.activeCharacter();
-        if (pPlayer.CanAct()) {
+        if (pPlayer.canAct()) {
             CastSpellInfoHelpers.cancelSpellCastInProgress();
             if (engine._currentLoadedMapId != MapId.MAP_INVALID)
                 v4 = pMapTable.pInfos.get(engine._currentLoadedMapId).baseStealingFine;
             LocationInfo v6 = currentLocationInfo();
-            pPlayer.StealFromActor(uActorID, v4, v6.reputation++);
-            Duration v8 = pPlayer.GetAttackRecoveryTime(false);
+            pPlayer.stealFromActor(uActorID, v4, v6.reputation++);
+            Duration v8 = pPlayer.getAttackRecoveryTime(false);
             Duration minRecovery = Duration.fromTicks(engine.config.gameplay.MinRecoveryMelee.value());
             if (v8.compareTo(minRecovery) < 0)
                 v8 = minRecovery;
             if (!pParty.bTurnBasedModeOn)
-                pPlayer.SetRecoveryTime(v8.times(debug_non_combat_recovery_mul * flt_debugrecmod3));
-            pTurnEngine.ApplyPlayerAction();
+                pPlayer.setRecoveryTime(v8.times(debug_non_combat_recovery_mul * flt_debugrecmod3));
+            pTurnEngine.applyPlayerAction();
         }
     }
 
@@ -1717,9 +1714,9 @@ public class Actor {
                 if (actor.carriedItemId == uItemID) {
                     actor.carriedItemId = ItemId.ITEM_NULL;
                 } else if (actor.items[0].itemId == uItemID) {
-                    actor.items[0].Reset();
+                    actor.items[0].reset();
                 } else if (actor.items[1].itemId == uItemID) {
-                    actor.items[1].Reset();
+                    actor.items[1].reset();
                 }
             }
         }
@@ -1742,9 +1739,9 @@ public class Actor {
     }
 
     //----- (00438CF3) --------------------------------------------------------
-    public static void ApplyFineForKillingPeasant(int uActorID) {
+    public static void applyFineForKillingPeasant(int uActorID) {
         MapId mapId = engine._currentLoadedMapId;
-        if (mapId == MapId.MAP_INVALID || !pActors.get(uActorID).IsPeasant())
+        if (mapId == MapId.MAP_INVALID || !pActors.get(uActorID).isPeasant())
             return;
 
         if ((mapId == MapId.MAP_BRACADA_DESERT || mapId == MapId.MAP_CELESTE) && pParty.isPartyEvil())
@@ -1755,7 +1752,7 @@ public class Actor {
 
         pParty.uFine += 100 * (pMapTable.pInfos.get(mapId).baseStealingFine
                 + pActors.get(uActorID).monsterInfo.level
-                + pParty.GetPartyReputation());
+                + pParty.getPartyReputation());
         if (pParty.uFine < 0)
             pParty.uFine = 0;
         if (pParty.uFine > 4000000)
@@ -1771,7 +1768,7 @@ public class Actor {
     }
 
     //----- (0041AF52) --------------------------------------------------------
-    public static void DrawHealthBar(Actor actor, Recti window) {
+    public static void drawHealthBar(Actor actor, Recti window) {
         // bar length
         int bar_length;
         if (actor.monsterInfo.hp <= 25) {
@@ -1798,20 +1795,20 @@ public class Actor {
         // centralise for clipping and draw
         int uX = window.x() + (window.w() - bar_length) / 2;
 
-        render.SetUIClipRect(new Recti(uX, window.y() + 32, bar_length, 20));
-        render.DrawQuad2D(game_ui_monster_hp_background, new Vec2i(uX, window.y() + 32));
+        render.setUIClipRect(new Recti(uX, window.y() + 32, bar_length, 20));
+        render.drawQuad2D(game_ui_monster_hp_background, new Vec2i(uX, window.y() + 32));
 
-        render.SetUIClipRect(new Recti(uX, window.y() + 32, bar_filled_length, 20));
-        render.DrawQuad2D(bar_image, new Vec2i(uX, window.y() + 34));
+        render.setUIClipRect(new Recti(uX, window.y() + 32, bar_filled_length, 20));
+        render.drawQuad2D(bar_image, new Vec2i(uX, window.y() + 34));
 
         // draw hp bar ends
-        render.ResetUIClipRect();
-        render.DrawQuad2D(game_ui_monster_hp_border_left, new Vec2i(uX - 5, window.y() + 32));
-        render.DrawQuad2D(game_ui_monster_hp_border_right, new Vec2i(uX + bar_length, window.y() + 32));
+        render.resetUIClipRect();
+        render.drawQuad2D(game_ui_monster_hp_border_left, new Vec2i(uX - 5, window.y() + 32));
+        render.drawQuad2D(game_ui_monster_hp_border_right, new Vec2i(uX + bar_length, window.y() + 32));
     }
 
     //----- (0043B3E0) --------------------------------------------------------
-    public int _43B3E0_CalcDamage(ActorAbility dmgSource) {
+    public int calcDamage(ActorAbility dmgSource) {
         int damageDiceRolls;
         int damageDiceSides;
         int damageBonus;
@@ -1819,12 +1816,12 @@ public class Actor {
 
         switch (dmgSource) {
             case ABILITY_ATTACK1 -> {
-                if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).Active())
+                if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).active())
                     spellPower = this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).power;
-                if (this.buffs.get(ACTOR_BUFF_HEROISM).Active()
+                if (this.buffs.get(ACTOR_BUFF_HEROISM).active()
                         && this.buffs.get(ACTOR_BUFF_HEROISM).power > spellPower)
                     spellPower = this.buffs.get(ACTOR_BUFF_HEROISM).power;
-                if (this.buffs.get(ACTOR_BUFF_HAMMERHANDS).Active())
+                if (this.buffs.get(ACTOR_BUFF_HAMMERHANDS).active())
                     spellPower += this.buffs.get(ACTOR_BUFF_HAMMERHANDS).power;
                 damageDiceRolls = this.monsterInfo.attack1DamageDiceRolls;
                 damageDiceSides = this.monsterInfo.attack1DamageDiceSides;
@@ -1837,11 +1834,11 @@ public class Actor {
             }
             case ABILITY_SPELL1 -> {
                 CombinedSkillValue skill = this.monsterInfo.spell1SkillMastery;
-                return CalcSpellDamage(this.monsterInfo.spell1Id, skill.level(), skill.mastery(), 0);
+                return calcSpellDamage(this.monsterInfo.spell1Id, skill.level(), skill.mastery(), 0);
             }
             case ABILITY_SPELL2 -> {
                 CombinedSkillValue skill = this.monsterInfo.spell2SkillMastery;
-                return CalcSpellDamage(this.monsterInfo.spell2Id, skill.level(), skill.mastery(), 0);
+                return calcSpellDamage(this.monsterInfo.spell2Id, skill.level(), skill.mastery(), 0);
             }
             default -> {
                 return 0;
@@ -1856,33 +1853,33 @@ public class Actor {
     }
 
     //----- (0043AE80) --------------------------------------------------------
-    public static void AddOnDamageOverlay(int uActorID, int overlayType, int damage) {
+    public static void addOnDamageOverlay(int uActorID, int overlayType, int damage) {
         Pid actorPID = new Pid(ObjectType.OBJECT_Actor, uActorID);
         switch (overlayType) {
             case 1, 2, 3, 4 -> {
                 if (damage != 0)
-                    pActiveOverlayList._4418B6(903 + overlayType, actorPID, new Duration(),
-                            (int) (sub_43AE12(damage) * 65536.0), (short) 0);
+                    pActiveOverlayList.fn4418b6(903 + overlayType, actorPID, new Duration(),
+                            (int) (sub43ae12(damage) * 65536.0), (short) 0);
             }
-            case 5 -> pActiveOverlayList._4418B6(901, actorPID, new Duration(), 0, (short) 0);
-            case 6 -> pActiveOverlayList._4418B6(902, actorPID, new Duration(), 0, (short) 0);
-            case 7 -> pActiveOverlayList._4418B6(903, actorPID, new Duration(), 0, (short) 0);
-            case 8 -> pActiveOverlayList._4418B6(900, actorPID, new Duration(), 0, (short) 0);
-            case 9 -> pActiveOverlayList._4418B6(909, actorPID, new Duration(), 0, (short) 0);
-            case 10 -> pActiveOverlayList._4418B6(908, actorPID, new Duration(), 0, (short) 0);
+            case 5 -> pActiveOverlayList.fn4418b6(901, actorPID, new Duration(), 0, (short) 0);
+            case 6 -> pActiveOverlayList.fn4418b6(902, actorPID, new Duration(), 0, (short) 0);
+            case 7 -> pActiveOverlayList.fn4418b6(903, actorPID, new Duration(), 0, (short) 0);
+            case 8 -> pActiveOverlayList.fn4418b6(900, actorPID, new Duration(), 0, (short) 0);
+            case 9 -> pActiveOverlayList.fn4418b6(909, actorPID, new Duration(), 0, (short) 0);
+            case 10 -> pActiveOverlayList.fn4418b6(908, actorPID, new Duration(), 0, (short) 0);
             default -> {}
         }
     }
 
     //----- (004BBF61) --------------------------------------------------------
-    public static void Arena_summon_actor(MonsterId monster_id, Vec3f pos) {
-        Actor actor = AllocateActor();
+    public static void arenaSummonActor(MonsterId monster_id, Vec3f pos) {
+        Actor actor = allocateActor();
         if (actor == null)
             return;
 
         int v16 = 0;
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR)
-            v16 = pIndoor.GetSector(pos);
+            v16 = pIndoor.getSector(pos);
 
         actor.hp = (short) pMonsterStats.infos.get(monster_id).hp;
         actor.monsterInfo = pMonsterStats.infos.get(monster_id).copy();
@@ -1903,11 +1900,11 @@ public class Actor {
         actor.sectorId = v16;
         actor.group = 1;
         actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_LONG;
-        actor.PrepareSprites(0);
+        actor.prepareSprites(0);
     }
 
     //----- (00439474) --------------------------------------------------------
-    public static int DamageMonsterFromParty(Pid a1, int uActorID_Monster, Vec3f pVelocity) {
+    public static int damageMonsterFromParty(Pid a1, int uActorID_Monster, Vec3f pVelocity) {
         SpriteObject projectileSprite = null;
         int skillLevel = 0;
         boolean IsAdditionalDamagePossible = false;
@@ -1926,7 +1923,7 @@ public class Actor {
         assert a1.id() < 4;
         OeCharacter character = pParty.pCharacters[a1.id()];
         Actor pMonster = pActors.get(uActorID_Monster);
-        if (pMonster.IsNotAlive())
+        if (pMonster.isNotAlive())
             return 0;
 
         pMonster.attributes = pMonster.attributes.with(ACTOR_NEARBY).with(ACTOR_ACTIVE);
@@ -1965,7 +1962,7 @@ public class Actor {
                 }
             }
             attackElement = DamageType.DAMAGE_PHYSICAL;
-            uDamageAmount = character.CalculateMeleeDamageTo(false, false, pMonster.monsterInfo.id);
+            uDamageAmount = character.calculateMeleeDamageTo(false, false, pMonster.monsterInfo.id);
             if (!character.characterHitOrMiss(pMonster, v61, skillLevel)) {
                 character.playReaction(SpeechId.SPEECH_ATTACK_MISS);
                 return 0;
@@ -1995,7 +1992,7 @@ public class Actor {
                             >= Mastery.MASTERY_MASTER.value())
                         skillLevel = character.getSkillValue(Skill.SKILL_BLASTER).level();
                     attackElement = DamageType.DAMAGE_PHYSICAL;
-                    uDamageAmount = character.CalculateMeleeDamageTo(true, true, MonsterId.MONSTER_INVALID);
+                    uDamageAmount = character.calculateMeleeDamageTo(true, true, MonsterId.MONSTER_INVALID);
                     if (!character.characterHitOrMiss(pMonster, v61, skillLevel)) {
                         character.playReaction(SpeechId.SPEECH_ATTACK_MISS);
                         return 0;
@@ -2003,8 +2000,8 @@ public class Actor {
                 }
                 case SPELL_101 -> {
                     attackElement = DamageType.DAMAGE_FIRE;
-                    uDamageAmount = character.CalculateRangedDamageTo(MonsterId.MONSTER_INVALID);
-                    if (pMonster.buffs.get(ACTOR_BUFF_SHIELD).Active())
+                    uDamageAmount = character.calculateRangedDamageTo(MonsterId.MONSTER_INVALID);
+                    if (pMonster.buffs.get(ACTOR_BUFF_SHIELD).active())
                         uDamageAmount >>= 1;
                     IsAdditionalDamagePossible = true;
                     if (!character.characterHitOrMiss(pMonster, v61, skillLevel)) {
@@ -2015,9 +2012,9 @@ public class Actor {
                 case SPELL_EARTH_BLADES -> {
                     skillLevel = 5 * projectileSprite.spell_level;
                     attackElement = pSpellStats.pInfos.get(SpellId.SPELL_EARTH_BLADES).damageType;
-                    uDamageAmount = CalcSpellDamage(SpellId.SPELL_EARTH_BLADES, projectileSprite.spell_level,
+                    uDamageAmount = calcSpellDamage(SpellId.SPELL_EARTH_BLADES, projectileSprite.spell_level,
                             projectileSprite.spell_skill, pMonster.hp);
-                    if (pMonster.buffs.get(ACTOR_BUFF_SHIELD).Active())
+                    if (pMonster.buffs.get(ACTOR_BUFF_SHIELD).active())
                         uDamageAmount >>= 1;
                     IsAdditionalDamagePossible = false;
                     if (!character.characterHitOrMiss(pMonster, v61, skillLevel)) {
@@ -2036,8 +2033,8 @@ public class Actor {
                 }
                 case SPELL_BOW_ARROW -> {
                     attackElement = DamageType.DAMAGE_PHYSICAL;
-                    uDamageAmount = character.CalculateRangedDamageTo(pMonster.monsterId);
-                    if (pMonster.buffs.get(ACTOR_BUFF_SHIELD).Active())
+                    uDamageAmount = character.calculateRangedDamageTo(pMonster.monsterId);
+                    if (pMonster.buffs.get(ACTOR_BUFF_SHIELD).active())
                         uDamageAmount /= 2;
                     IsAdditionalDamagePossible = true;
                     if (projectileSprite.containing_item.itemId != ItemId.ITEM_NULL
@@ -2052,40 +2049,40 @@ public class Actor {
                 default -> {
                     attackElement = pSpellStats.pInfos.get(projectileSprite.uSpellID).damageType;
                     IsAdditionalDamagePossible = false;
-                    uDamageAmount = CalcSpellDamage(projectileSprite.uSpellID, projectileSprite.spell_level,
+                    uDamageAmount = calcSpellDamage(projectileSprite.uSpellID, projectileSprite.spell_level,
                             projectileSprite.spell_skill, pMonster.hp);
                 }
             }
         }
 
-        if (character.IsWeak())
+        if (character.isWeak())
             uDamageAmount /= 2;
-        if (pMonster.buffs.get(ACTOR_BUFF_STONED).Active())
+        if (pMonster.buffs.get(ACTOR_BUFF_STONED).active())
             uDamageAmount = 0;
-        v61 = pMonster.CalcMagicalDamageToActor(attackElement, uDamageAmount);
-        if (projectileSprite == null && character.IsUnarmed()
-                && character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HAMMERHANDS).Active()) {
-            v61 += pMonster.CalcMagicalDamageToActor(DamageType.DAMAGE_BODY,
+        v61 = pMonster.calcMagicalDamageToActor(attackElement, uDamageAmount);
+        if (projectileSprite == null && character.isUnarmed()
+                && character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HAMMERHANDS).active()) {
+            v61 += pMonster.calcMagicalDamageToActor(DamageType.DAMAGE_BODY,
                     character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HAMMERHANDS).power);
         }
         uDamageAmount = v61;
         if (IsAdditionalDamagePossible) {
             if (projectileSprite != null) {
                 Item.AdditionalDamage additional =
-                        projectileSprite.containing_item._439DF3_get_additional_damage();
+                        projectileSprite.containing_item.getAdditionalDamage();
                 attackElement = additional.damageType();
                 if (additional.vampiyr() && pMonster.hp > 0)
                     lifeSteal(character, v61);
-                uDamageAmount += pMonster.CalcMagicalDamageToActor(attackElement, additional.damage());
+                uDamageAmount += pMonster.calcMagicalDamageToActor(attackElement, additional.damage());
             } else {
                 for (ItemSlot i : new ItemSlot[] {ItemSlot.ITEM_SLOT_OFF_HAND, ItemSlot.ITEM_SLOT_MAIN_HAND}) {
                     InventoryEntry item = character.inventory.functionalEntry(i);
                     if (item.isValid()) {
-                        Item.AdditionalDamage additional = item.get()._439DF3_get_additional_damage();
+                        Item.AdditionalDamage additional = item.get().getAdditionalDamage();
                         attackElement = additional.damageType();
                         if (additional.vampiyr() && pMonster.hp > 0)
                             lifeSteal(character, v61);
-                        uDamageAmount += pMonster.CalcMagicalDamageToActor(attackElement, additional.damage());
+                        uDamageAmount += pMonster.calcMagicalDamageToActor(attackElement, additional.damage());
                     }
                 }
             }
@@ -2096,23 +2093,23 @@ public class Actor {
             return 0;
         }
         if (pMonster.hp > 0) {
-            AI_Pain(uActorID_Monster, a1, 0);
-            AggroSurroundingPeasants(uActorID_Monster, 1);
+            aiPain(uActorID_Monster, a1, 0);
+            aggroSurroundingPeasants(uActorID_Monster, 1);
             if (engine.config.settings.ShowHits.value()) {
                 if (projectileSprite != null) {
                     engine._statusBar.setEvent(LstrId.LSTR_S_SHOOTS_S_FOR_LU_POINTS, character.name,
-                            pMonster.GetDisplayName(), uDamageAmount);
+                            pMonster.getDisplayName(), uDamageAmount);
                 } else {
                     engine._statusBar.setEvent(LstrId.LSTR_S_HITS_S_FOR_LU_DAMAGE, character.name,
-                            pMonster.GetDisplayName(), uDamageAmount);
+                            pMonster.getDisplayName(), uDamageAmount);
                 }
             }
         } else {
-            Die(uActorID_Monster);
-            ApplyFineForKillingPeasant(uActorID_Monster);
-            AggroSurroundingPeasants(uActorID_Monster, 1);
+            die(uActorID_Monster);
+            applyFineForKillingPeasant(uActorID_Monster);
+            aggroSurroundingPeasants(uActorID_Monster, 1);
             if (pMonster.monsterInfo.exp != 0)
-                pParty.GivePartyExp((int) pMonsterStats.infos.get(pMonster.monsterInfo.id).exp);
+                pParty.givePartyExp((int) pMonsterStats.infos.get(pMonster.monsterInfo.id).exp);
             SpeechId speech = SpeechId.SPEECH_ATTACK_HIT;
             if (vrng.random(100) < 20)
                 speech = pMonster.monsterInfo.hp >= 100
@@ -2121,82 +2118,82 @@ public class Actor {
             character.playReaction(speech);
             if (engine.config.settings.ShowHits.value())
                 engine._statusBar.setEvent(LstrId.LSTR_S_INFLICTS_LU_POINTS_KILLING_S, character.name,
-                        uDamageAmount, pMonster.GetDisplayName());
+                        uDamageAmount, pMonster.getDisplayName());
         }
-        if (pMonster.buffs.get(ACTOR_BUFF_PAIN_REFLECTION).Active() && uDamageAmount != 0)
+        if (pMonster.buffs.get(ACTOR_BUFF_PAIN_REFLECTION).active() && uDamageAmount != 0)
             character.receiveDamage(uDamageAmount, attackElement);
         int knockbackValue = 20 * v61 / (int) pMonster.monsterInfo.hp;
-        if ((character.GetSpecialItemBonus(ItemEnchantment.ITEM_ENCHANTMENT_OF_FORCE) != 0 || hit_will_stun)
-                && pMonster.DoesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
+        if ((character.getSpecialItemBonus(ItemEnchantment.ITEM_ENCHANTMENT_OF_FORCE) != 0 || hit_will_stun)
+                && pMonster.doesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
             Duration extraRecoveryTime = Duration.fromTicks(20);
             knockbackValue = 10;
             if (!pParty.bTurnBasedModeOn)
                 extraRecoveryTime = Duration.fromTicks(20).times(debug_combat_recovery_mul * flt_debugrecmod3);
             pMonster.monsterInfo.recoveryTime = pMonster.monsterInfo.recoveryTime.plus(extraRecoveryTime);
             if (engine.config.settings.ShowHits.value())
-                engine._statusBar.setEvent(LstrId.LSTR_S_STUNS_S, character.name, pMonster.GetDisplayName());
+                engine._statusBar.setEvent(LstrId.LSTR_S_STUNS_S, character.name, pMonster.getDisplayName());
         }
-        if (hit_will_paralyze && pMonster.CanAct() && pMonster.DoesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
+        if (hit_will_paralyze && pMonster.canAct() && pMonster.doesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
             CombinedSkillValue maceSkill = character.getActualSkillValue(Skill.SKILL_MACE);
-            pMonster.buffs.get(ACTOR_BUFF_PARALYZED).Apply(
-                    pParty.GetPlayingTime().plus(Duration.fromMinutes(maceSkill.level())), maceSkill.mastery(), 0, 0,
+            pMonster.buffs.get(ACTOR_BUFF_PARALYZED).apply(
+                    pParty.getPlayingTime().plus(Duration.fromMinutes(maceSkill.level())), maceSkill.mastery(), 0, 0,
                     -1);
             if (engine.config.settings.ShowHits.value())
-                engine._statusBar.setEvent(LstrId.LSTR_S_PARALYZES_S, character.name, pMonster.GetDisplayName());
+                engine._statusBar.setEvent(LstrId.LSTR_S_PARALYZES_S, character.name, pMonster.getDisplayName());
         }
-        if (hit_will_halve_armor && pMonster.CanBeDamaged()
-                && pMonster.DoesDmgTypeDoDamage(DamageType.DAMAGE_PHYSICAL)) {
+        if (hit_will_halve_armor && pMonster.canBeDamaged()
+                && pMonster.doesDmgTypeDoDamage(DamageType.DAMAGE_PHYSICAL)) {
             CombinedSkillValue axeSkill = character.getActualSkillValue(Skill.SKILL_AXE);
-            pMonster.buffs.get(ACTOR_BUFF_HALVED_ARMOR).Apply(
-                    pParty.GetPlayingTime().plus(Duration.fromMinutes(axeSkill.level())), axeSkill.mastery(), 0, 0,
+            pMonster.buffs.get(ACTOR_BUFF_HALVED_ARMOR).apply(
+                    pParty.getPlayingTime().plus(Duration.fromMinutes(axeSkill.level())), axeSkill.mastery(), 0, 0,
                     -1);
             if (engine.config.settings.ShowHits.value())
-                engine._statusBar.setEvent(LstrId.LSTR_S_HALVES_ARMOR_OF_S, character.name, pMonster.GetDisplayName());
+                engine._statusBar.setEvent(LstrId.LSTR_S_HALVES_ARMOR_OF_S, character.name, pMonster.getDisplayName());
         }
         if (knockbackValue > 10)
             knockbackValue = 10;
         if (supertypeForMonsterId(pMonster.monsterInfo.id) != MonsterSupertype.MONSTER_SUPERTYPE_TREANT)
             pMonster.velocity = pVelocity.times(50 * knockbackValue);
-        AddOnDamageOverlay(uActorID_Monster, 1, v61);
+        addOnDamageOverlay(uActorID_Monster, 1, v61);
 
         return uDamageAmount;
     }
 
     private static void lifeSteal(OeCharacter character, int damage) {
         character.health += damage / 5;
-        if (character.health > character.GetMaxHealth())
-            character.health = character.GetMaxHealth();
+        if (character.health > character.getMaxHealth())
+            character.health = character.getMaxHealth();
     }
 
     //----- (004014E6) --------------------------------------------------------
-    public static void MakeActorAIList_ODM() {
+    public static void makeActorAIListOdm() {
         pParty.uFlags = pParty.uFlags.without(PartyFlag.PARTY_FLAG_ALERT_RED_OR_YELLOW);
 
         List<ActorDistance> activeActorsDistances = new ArrayList<>(); // pair<id, distance>
 
         for (int i = 0; i < pActors.size(); ++i) {
             Actor actor = pActors.get(i);
-            actor.ResetFullAiState();
-            if (!actor.CanAct()) {
-                actor.ResetActive();
+            actor.resetFullAiState();
+            if (!actor.canAct()) {
+                actor.resetActive();
                 continue;
             }
 
             int distance = Math.max(partyDistance(actor) - actor.radius, 0);
 
             if (distance < 5632) {
-                actor.ResetHostile();
-                if (actor.ActorEnemy() || actor.GetActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY) {
+                actor.resetHostile();
+                if (actor.actorEnemy() || actor.getActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY) {
                     actor.attributes = actor.attributes.with(ACTOR_HOSTILE);
                     if (distance < 5120)
-                        pParty.SetYellowAlert();
+                        pParty.setYellowAlert();
                     if (distance < 307)
-                        pParty.SetRedAlert();
+                        pParty.setRedAlert();
                 }
                 actor.attributes = actor.attributes.with(ACTOR_ACTIVE);
                 activeActorsDistances.add(new ActorDistance(i, distance));
             } else {
-                actor.ResetActive();
+                actor.resetActive();
             }
         }
 
@@ -2227,7 +2224,7 @@ public class Actor {
     }
 
     //----- (004016FA) --------------------------------------------------------
-    public static int MakeActorAIList_BLV() {
+    public static int makeActorAIListBlv() {
         List<ActorDistance> activeActorsDistances = new ArrayList<>(); // pair<id, distance>
         List<Integer> pickedActorIds = new ArrayList<>();
 
@@ -2237,9 +2234,9 @@ public class Actor {
         // find actors that are in range and can act
         for (int i = 0; i < pActors.size(); ++i) {
             Actor actor = pActors.get(i);
-            actor.ResetFullAiState();
-            if (!actor.CanAct()) {
-                actor.ResetActive();
+            actor.resetFullAiState();
+            if (!actor.canAct()) {
+                actor.resetActive();
                 continue;
             }
 
@@ -2247,17 +2244,17 @@ public class Actor {
 
             // actor is in range
             if (distance < 10240) {
-                actor.ResetHostile();
-                if (actor.ActorEnemy() || actor.GetActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY) {
+                actor.resetHostile();
+                if (actor.actorEnemy() || actor.getActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY) {
                     actor.attributes = actor.attributes.with(ACTOR_HOSTILE);
-                    if (!pParty.GetRedAlert() && distance < meleeRange)
-                        pParty.SetRedAlert();
-                    if (!pParty.GetYellowAlert() && distance < 5120)
-                        pParty.SetYellowAlert();
+                    if (!pParty.getRedAlert() && distance < meleeRange)
+                        pParty.setRedAlert();
+                    if (!pParty.getYellowAlert() && distance < 5120)
+                        pParty.setYellowAlert();
                 }
                 activeActorsDistances.add(new ActorDistance(i, distance));
             } else {
-                actor.ResetActive();
+                actor.resetActive();
             }
         }
 
@@ -2267,7 +2264,7 @@ public class Actor {
         // checks nearby actors can detect player and add to list
         for (int i = 0; i < activeActorsDistances.size(); i++) {
             int actorID = activeActorsDistances.get(i).id();
-            if (pActors.get(actorID).ActorNearby() || Detect_Between_Objects(
+            if (pActors.get(actorID).actorNearby() || detectBetweenObjects(
                     new Pid(ObjectType.OBJECT_Actor, actorID), new Pid(ObjectType.OBJECT_Character, 0))) {
                 Actor actor = pActors.get(actorID);
                 actor.attributes = actor.attributes.with(ACTOR_NEARBY);
@@ -2279,7 +2276,7 @@ public class Actor {
 
         // add any actors than can act and are in the same sector
         for (int i = 0; i < pActors.size(); ++i) {
-            if (pActors.get(i).CanAct() && pActors.get(i).sectorId == pBLVRenderParams.uPartySectorID) {
+            if (pActors.get(i).canAct() && pActors.get(i).sectorId == pBLVRenderParams.uPartySectorID) {
                 if (!pickedActorIds.contains(i)) {
                     pActors.get(i).attributes = pActors.get(i).attributes.with(ACTOR_ACTIVE);
                     pickedActorIds.add(i);
@@ -2291,7 +2288,7 @@ public class Actor {
         for (ActorDistance actorDistance : activeActorsDistances) {
             int actorID = actorDistance.id();
             Actor actor = pActors.get(actorID);
-            if (actor.attributes.hasAny(Flags.of(ACTOR_ACTIVE, ACTOR_NEARBY)) && actor.CanAct()) {
+            if (actor.attributes.hasAny(Flags.of(ACTOR_ACTIVE, ACTOR_NEARBY)) && actor.canAct()) {
                 if (!pickedActorIds.contains(actorID)) {
                     actor.attributes = actor.attributes.with(ACTOR_ACTIVE);
                     pickedActorIds.add(actorID);
@@ -2313,7 +2310,7 @@ public class Actor {
     }
 
     //----- (00401A91) --------------------------------------------------------
-    public static void UpdateActorAI() {
+    public static void updateActorAI() {
         double v42;
         double v43;
         ActorAbility v45;
@@ -2326,9 +2323,9 @@ public class Actor {
 
         // Build AI array
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            MakeActorAIList_ODM();
+            makeActorAIListOdm();
         } else {
-            MakeActorAIList_BLV();
+            makeActorAIListBlv();
         }
 
         // Armageddon damage mechanic
@@ -2338,11 +2335,11 @@ public class Actor {
         // TODO(captainurist): should this be if (!paused)?
         // this is also called in EventProcessor if paused.
         for (Actor actor : pActors)
-            actor.updateBuffs(pParty.GetPlayingTime());
+            actor.updateBuffs(pParty.getPlayingTime());
 
         // Turn-based mode: return.
         if (pParty.bTurnBasedModeOn) {
-            pTurnEngine.AITurnBasedAction();
+            pTurnEngine.aiTurnBasedAction();
             return;
         }
 
@@ -2358,16 +2355,16 @@ public class Actor {
 
             // Kill actor if HP == 0
             if (pActor.hp == 0 && pActor.aiState != AIState.Dying) {
-                Die(i);
+                die(i);
             }
 
             // Kill buffs if expired
-            if (pActor.buffs.get(ACTOR_BUFF_CHARM).Active()) {
+            if (pActor.buffs.get(ACTOR_BUFF_CHARM).active()) {
                 pActor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
             }
 
             // If actor is Paralyzed or Stoned: skip
-            if (pActor.buffs.get(ACTOR_BUFF_PARALYZED).Active() || pActor.buffs.get(ACTOR_BUFF_STONED).Active())
+            if (pActor.buffs.get(ACTOR_BUFF_PARALYZED).active() || pActor.buffs.get(ACTOR_BUFF_STONED).active())
                 continue;
 
             // Don't force background actors into Standing while in pain: that would cancel a FORCE recoil after one
@@ -2388,7 +2385,7 @@ public class Actor {
                 pActor.aiState = AIState.Dead;
             } else {
                 if (pActor.aiState != AIState.Materializing) {
-                    AI_StandOrBored(i, new Pid(ObjectType.OBJECT_Character, 0), Duration.fromTicks(256), null);
+                    aiStandOrBored(i, new Pid(ObjectType.OBJECT_Character, 0), Duration.fromTicks(256), null);
                     continue;
                 }
                 pActor.aiState = AIState.Standing;
@@ -2396,7 +2393,7 @@ public class Actor {
 
             pActor.currentActionTime = new Duration();
             pActor.currentActionLength = new Duration();
-            pActor.UpdateAnimation();
+            pActor.updateAnimation();
         }
 
         // loops over for the actors in "full" ai state
@@ -2407,7 +2404,7 @@ public class Actor {
 
             Duration v47 = pActor.monsterInfo.recoveryTime.times(flt_debugrecmod3);
 
-            ai_near_actors_targets_pid.set(actor_id, _SelectTarget(actor_id, true));
+            ai_near_actors_targets_pid.set(actor_id, selectTarget(actor_id, true));
 
             if (pActor.monsterInfo.hostilityType != MonsterHostility.HOSTILITY_FRIENDLY
                     && !ai_near_actors_targets_pid.get(actor_id).isValid())
@@ -2430,15 +2427,15 @@ public class Actor {
 
             // Kill actor if HP == 0
             if (pActor.hp == 0)
-                Die(actor_id);
+                die(actor_id);
 
             // Kill charm if expired
-            if (pActor.buffs.get(ACTOR_BUFF_CHARM).Active()) {
+            if (pActor.buffs.get(ACTOR_BUFF_CHARM).active()) {
                 pActor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
             }
 
             // If actor is stoned or paralyzed: skip
-            if (pActor.buffs.get(ACTOR_BUFF_STONED).Active() || pActor.buffs.get(ACTOR_BUFF_PARALYZED).Active())
+            if (pActor.buffs.get(ACTOR_BUFF_STONED).active() || pActor.buffs.get(ACTOR_BUFF_PARALYZED).active())
                 continue;
 
             // Calculate RecoveryTime
@@ -2446,10 +2443,10 @@ public class Actor {
                     new Duration());
 
             pActor.currentActionTime = pActor.currentActionTime.plus(gameTimer.dt());
-            if (!pActor.ActorNearby())
+            if (!pActor.actorNearby())
                 pActor.attributes = pActor.attributes.with(ACTOR_NEARBY);
 
-            a3 = GetDirectionInfo(actorPid, target_pid, 0);
+            a3 = getDirectionInfo(actorPid, target_pid, 0);
             float uDistance = a3.uDistance;
 
             // TODO(captainurist): this condition should always be true.
@@ -2464,16 +2461,16 @@ public class Actor {
                     continue;
                 } else if (pActor.aiState == AIState.AttackingMelee) {
                     AttackList.pushMeleeAttack(actorPid, pActor.pos.plus(new Vec3f(0, 0, pActor.height / 2)),
-                            pActor.special_ability_use_check(actor_id));
+                            pActor.specialAbilityUseCheck(actor_id));
                 } else if (pActor.aiState == AIState.AttackingRanged1) {
-                    AI_RangedAttack(actor_id, a3, pActor.monsterInfo.attack1MissileType, ActorAbility.ABILITY_ATTACK1);
+                    aiRangedAttack(actor_id, a3, pActor.monsterInfo.attack1MissileType, ActorAbility.ABILITY_ATTACK1);
                 } else if (pActor.aiState == AIState.AttackingRanged2) {
-                    AI_RangedAttack(actor_id, a3, pActor.monsterInfo.attack2MissileType, ActorAbility.ABILITY_ATTACK2);
+                    aiRangedAttack(actor_id, a3, pActor.monsterInfo.attack2MissileType, ActorAbility.ABILITY_ATTACK2);
                 } else if (pActor.aiState == AIState.AttackingRanged3) {
-                    AI_SpellAttack(actor_id, a3, pActor.monsterInfo.spell1Id, ActorAbility.ABILITY_SPELL1,
+                    aiSpellAttack(actor_id, a3, pActor.monsterInfo.spell1Id, ActorAbility.ABILITY_SPELL1,
                             pActor.monsterInfo.spell1SkillMastery);
                 } else if (pActor.aiState == AIState.AttackingRanged4) {
-                    AI_SpellAttack(actor_id, a3, pActor.monsterInfo.spell2Id, ActorAbility.ABILITY_SPELL2,
+                    aiSpellAttack(actor_id, a3, pActor.monsterInfo.spell2Id, ActorAbility.ABILITY_SPELL2,
                             pActor.monsterInfo.spell2SkillMastery);
                 }
             }
@@ -2504,11 +2501,11 @@ public class Actor {
             }
 
             // If actor afraid: flee or if out of range random move
-            if (pActor.buffs.get(ACTOR_BUFF_AFRAID).Active()) {
+            if (pActor.buffs.get(ACTOR_BUFF_AFRAID).active()) {
                 if (distanceToTarget >= 10240) {
-                    AI_RandomMove(actor_id, target_pid, 1024, new Duration());
+                    aiRandomMove(actor_id, target_pid, 1024, new Duration());
                 } else {
-                    AI_Flee(actor_id, target_pid, new Duration(), a3);
+                    aiFlee(actor_id, target_pid, new Duration(), a3);
                 }
                 continue;
             }
@@ -2519,9 +2516,9 @@ public class Actor {
             if (pActor.monsterInfo.hostilityType == MonsterHostility.HOSTILITY_LONG && target_pid.isValid()) {
                 if (pActor.monsterInfo.aiType == MonsterAiType.MONSTER_AI_WIMP) {
                     if (pActor.monsterInfo.movementType == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
-                        AI_Stand(actor_id, target_pid, pActor.monsterInfo.recoveryTime.times(flt_debugrecmod3), a3);
+                        aiStand(actor_id, target_pid, pActor.monsterInfo.recoveryTime.times(flt_debugrecmod3), a3);
                     } else {
-                        AI_Flee(actor_id, target_pid, new Duration(), a3);
+                        aiFlee(actor_id, target_pid, new Duration(), a3);
                         continue;
                     }
                 }
@@ -2533,7 +2530,7 @@ public class Actor {
                                 : pActor.monsterInfo.hp * 0.1;
                         v42 = pActor.hp;
                         if (v43 > v42 && distanceToTarget < 10240) {
-                            AI_Flee(actor_id, target_pid, new Duration(), a3);
+                            aiFlee(actor_id, target_pid, new Duration(), a3);
                             continue;
                         }
                     }
@@ -2547,18 +2544,18 @@ public class Actor {
                 // should hostile actors use this to reset ??
                 pActor.attributes = pActor.attributes.without(ACTOR_LAST_SPELL_MISSED);
                 if (v81 < 5120) {
-                    v45 = pActor.special_ability_use_check(actor_id);
+                    v45 = pActor.specialAbilityUseCheck(actor_id);
                     if (v45 == ActorAbility.ABILITY_ATTACK1) {
                         if (pActor.monsterInfo.attack1MissileType != MonsterProjectile.MONSTER_PROJECTILE_NONE) {
                             if (pActor.monsterInfo.recoveryTime.compareTo(new Duration()) <= 0) {
-                                AI_MissileAttack1(actor_id, target_pid, a3);
+                                aiMissileAttack1(actor_id, target_pid, a3);
                             } else if (pActor.monsterInfo.movementType
                                     == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
-                                AI_Stand(actor_id, target_pid, v47, a3);
+                                aiStand(actor_id, target_pid, v47, a3);
                             } else if (radiusMultiplier * meleeRange > v81) {
-                                AI_Stand(actor_id, target_pid, v47, a3);
+                                aiStand(actor_id, target_pid, v47, a3);
                             } else {
-                                AI_Pursue1(actor_id, target_pid, actor_id, v47, a3);
+                                aiPursue1(actor_id, target_pid, actor_id, v47, a3);
                             }
                         } else {
                             meleeAttackOrPursue(actor_id, target_pid, a3, v81, v47, radiusMultiplier, new Duration());
@@ -2571,16 +2568,16 @@ public class Actor {
                         if (spell != SpellId.SPELL_NONE) {
                             if (pActor.monsterInfo.recoveryTime.compareTo(new Duration()) <= 0) {
                                 if (v45 == ActorAbility.ABILITY_SPELL1) {
-                                    AI_SpellAttack1(actor_id, target_pid, a3);
+                                    aiSpellAttack1(actor_id, target_pid, a3);
                                 } else {
-                                    AI_SpellAttack2(actor_id, target_pid, a3);
+                                    aiSpellAttack2(actor_id, target_pid, a3);
                                 }
                             } else if (radiusMultiplier * meleeRange > v81
                                     || pActor.monsterInfo.movementType
                                     == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
-                                AI_Stand(actor_id, target_pid, v47, a3);
+                                aiStand(actor_id, target_pid, v47, a3);
                             } else {
-                                AI_Pursue1(actor_id, target_pid, actor_id, v47, a3);
+                                aiPursue1(actor_id, target_pid, actor_id, v47, a3);
                             }
                         } else {
                             // v45 == ABILITY_ATTACK2
@@ -2596,16 +2593,16 @@ public class Actor {
                     || v81 >= 5120 || v45 != ActorAbility.ABILITY_ATTACK2) {
                 switch (pActor.monsterInfo.movementType) {
                     case MONSTER_MOVEMENT_TYPE_SHORT ->
-                            AI_RandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 1024, new Duration());
+                            aiRandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 1024, new Duration());
                     case MONSTER_MOVEMENT_TYPE_MEDIUM ->
-                            AI_RandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 2560, new Duration());
+                            aiRandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 2560, new Duration());
                     case MONSTER_MOVEMENT_TYPE_LONG ->
-                            AI_RandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 5120, new Duration());
+                            aiRandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 5120, new Duration());
                     case MONSTER_MOVEMENT_TYPE_FREE ->
-                            AI_RandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 10240, new Duration());
+                            aiRandomMove(actor_id, new Pid(ObjectType.OBJECT_Character, 0), 10240, new Duration());
                     case MONSTER_MOVEMENT_TYPE_STATIONARY -> {
-                        a3 = GetDirectionInfo(actorPid, new Pid(ObjectType.OBJECT_Character, 0), 0);
-                        AI_Stand(actor_id, new Pid(ObjectType.OBJECT_Character, 0),
+                        a3 = getDirectionInfo(actorPid, new Pid(ObjectType.OBJECT_Character, 0), 0);
+                        aiStand(actor_id, new Pid(ObjectType.OBJECT_Character, 0),
                                 pActor.monsterInfo.recoveryTime.times(flt_debugrecmod3), a3);
                     }
                     default -> {}
@@ -2615,12 +2612,12 @@ public class Actor {
             } else if (pActor.monsterInfo.recoveryTime.compareTo(new Duration()) > 0) {
                 if (radiusMultiplier * meleeRange > v81
                         || pActor.monsterInfo.movementType == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
-                    AI_Stand(actor_id, target_pid, v47, a3);
+                    aiStand(actor_id, target_pid, v47, a3);
                 } else {
-                    AI_Pursue1(actor_id, target_pid, actor_id, v47, a3);
+                    aiPursue1(actor_id, target_pid, actor_id, v47, a3);
                 }
             } else {
-                AI_MissileAttack2(actor_id, target_pid, a3);
+                aiMissileAttack2(actor_id, target_pid, a3);
             }
         }
     }
@@ -2631,16 +2628,16 @@ public class Actor {
         Actor actor = pActors.get(actorId);
         if (distance >= radiusMultiplier * meleeRange) {
             if (actor.monsterInfo.movementType == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
-                AI_Stand(actorId, target, standTime, dir);
+                aiStand(actorId, target, standTime, dir);
             } else if (distance >= 1024) {
-                AI_Pursue3(actorId, target, pursueTime, dir);
+                aiPursue3(actorId, target, pursueTime, dir);
             } else {
-                AI_Pursue2(actorId, target, new Duration(), dir, (int) (radiusMultiplier * meleeRange));
+                aiPursue2(actorId, target, new Duration(), dir, (int) (radiusMultiplier * meleeRange));
             }
         } else if (actor.monsterInfo.recoveryTime.compareTo(new Duration()) > 0) {
-            AI_Stand(actorId, target, standTime, dir);
+            aiStand(actorId, target, standTime, dir);
         } else {
-            AI_MeleeAttack(actorId, target, dir);
+            aiMeleeAttack(actorId, target, dir);
         }
     }
 
@@ -2655,7 +2652,7 @@ public class Actor {
     }
 
     //----- (00408768) --------------------------------------------------------
-    public static void InitializeActors() {
+    public static void initializeActors() {
         boolean celestia = engine._currentLoadedMapId == MapId.MAP_CELESTE;
         boolean pit = engine._currentLoadedMapId == MapId.MAP_PIT;
         boolean good = pParty.isPartyGood();
@@ -2666,22 +2663,22 @@ public class Actor {
 
         for (int i = 0; i < pActors.size(); ++i) {
             Actor actor = pActors.get(i);
-            if (actor.CanAct() || actor.aiState == AIState.Disabled) {
+            if (actor.canAct() || actor.aiState == AIState.Disabled) {
                 actor.pos = actor.initialPosition;
                 actor.hp = (short) actor.monsterInfo.hp;
                 if (actor.aiState != AIState.Disabled) {
-                    AI_Stand(i, ai_near_actors_targets_pid.get(i), actor.monsterInfo.recoveryTime, null);
+                    aiStand(i, ai_near_actors_targets_pid.get(i), actor.monsterInfo.recoveryTime, null);
                 }
             }
 
             actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
-            if ((!celestia || good) && (!pit || evil) && actor.IsPeasant()) {
-                actor.ResetAggressor();
+            if ((!celestia || good) && (!pit || evil) && actor.isPeasant()) {
+                actor.resetAggressor();
             }
 
-            actor.ResetHasItem();
+            actor.resetHasItem();
             if (actor.attributes.has(ACTOR_UNKNOW9)) {
-                _4031C1_update_job_never_gets_called(i, pParty.uCurrentHour, 1);
+                updateJobNeverGetsCalled(i, pParty.uCurrentHour, 1);
             }
         }
     }
@@ -2739,20 +2736,20 @@ public class Actor {
      */
     public static DeadActors searchDeadActorsByID(int id) {
         Actor actor = pActors.get(id);
-        if (actor.attributes.has(ACTOR_UNKNOW7) != GetAlertStatus())
+        if (actor.attributes.has(ACTOR_UNKNOW7) != getAlertStatus())
             return new DeadActors(0, 0);
-        return new DeadActors(actor.IsNotAlive() ? 1 : 0, 1);
+        return new DeadActors(actor.isNotAlive() ? 1 : 0, 1);
     }
 
     private static DeadActors searchDeadActorsIf(Predicate<Actor> matches) {
         int deadActors = 0;
         int totalActors = 0;
-        boolean alert = GetAlertStatus();
+        boolean alert = getAlertStatus();
 
         for (Actor actor : pActors) {
             if (actor.attributes.has(ACTOR_UNKNOW7) == alert && matches.test(actor)) {
                 totalActors++;
-                if (actor.IsNotAlive())
+                if (actor.isNotAlive())
                     deadActors++;
             }
         }
@@ -2761,25 +2758,25 @@ public class Actor {
     }
 
     //----- (00426A5A) --------------------------------------------------------
-    public void LootActor() {
+    public void lootActor() {
         pParty.placeHeldItemInInventoryOrDrop();
         Item Dst = new Item();
         boolean itemFound = false;
         int foundGold = 0;
-        if (!ActorHasItem()) {
+        if (!actorHasItem()) {
             foundGold = grng.randomDice(this.monsterInfo.goldDiceRolls, this.monsterInfo.goldDiceSides);
             if (foundGold != 0)
                 pParty.partyFindsGold(foundGold, GoldReceivePolicy.GOLD_RECEIVE_SHARE);
         } else {
             if (this.items[3].isGold()) {
                 foundGold = this.items[3].goldAmount;
-                this.items[3].Reset();
+                this.items[3].reset();
                 if (foundGold != 0)
                     pParty.partyFindsGold(foundGold, GoldReceivePolicy.GOLD_RECEIVE_SHARE);
             }
         }
         if (this.carriedItemId != ItemId.ITEM_NULL) {
-            Dst.Reset();
+            Dst.reset();
             Dst.itemId = this.carriedItemId;
             Dst.postGenerate(ItemSource.ITEM_SOURCE_MONSTER);
 
@@ -2794,16 +2791,16 @@ public class Actor {
                         pParty.placeHeldItemInInventoryOrDrop();
                         pParty.setHoldingItem(this.items[i]);
                     }
-                    this.items[i].Reset();
+                    this.items[i].reset();
                 }
             }
-            this.Remove();
+            this.remove();
             return;
         }
-        if (this.ActorHasItem()) {
+        if (this.actorHasItem()) {
             if (this.items[3].itemId != ItemId.ITEM_NULL) {
                 Dst = this.items[3].copy();
-                this.items[3].Reset();
+                this.items[3].reset();
 
                 statusBarItemFound(foundGold, pItemTable.items.get(Dst.itemId).unidentifiedName);
 
@@ -2830,11 +2827,11 @@ public class Actor {
                     pParty.setHoldingItem(this.items[i]);
                     itemFound = true;
                 }
-                this.items[i].Reset();
+                this.items[i].reset();
             }
         }
         if (!itemFound || grng.random(100) < 90) // for repeatedly get gold and item
-            this.Remove();
+            this.remove();
     }
 
     private static void statusBarItemFound(int gold, String itemName) {
@@ -2846,21 +2843,21 @@ public class Actor {
     }
 
     //----- (00427102) --------------------------------------------------------
-    public boolean _427102_IsOkToCastSpell(SpellId spell) {
+    public boolean isOkToCastSpell(SpellId spell) {
         return switch (spell) {
             // TODO(pskelton): Only cure below half health?
             case SPELL_BODY_POWER_CURE -> Integer.toUnsignedLong(this.hp) < this.monsterInfo.hp;
             case SPELL_LIGHT_DISPEL_MAGIC -> anyPartyBuffActive();
-            case SPELL_LIGHT_DAY_OF_PROTECTION -> !this.buffs.get(ACTOR_BUFF_DAY_OF_PROTECTION).Active();
-            case SPELL_LIGHT_HOUR_OF_POWER -> !this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).Active();
-            case SPELL_DARK_PAIN_REFLECTION -> !this.buffs.get(ACTOR_BUFF_PAIN_REFLECTION).Active();
-            case SPELL_BODY_HAMMERHANDS -> !this.buffs.get(ACTOR_BUFF_HAMMERHANDS).Active();
-            case SPELL_FIRE_HASTE -> !this.buffs.get(ACTOR_BUFF_HASTE).Active();
-            case SPELL_AIR_SHIELD -> !this.buffs.get(ACTOR_BUFF_SHIELD).Active();
-            case SPELL_EARTH_STONESKIN -> !this.buffs.get(ACTOR_BUFF_STONESKIN).Active();
-            case SPELL_SPIRIT_BLESS -> !this.buffs.get(ACTOR_BUFF_BLESS).Active();
-            case SPELL_SPIRIT_FATE -> !this.buffs.get(ACTOR_BUFF_FATE).Active();
-            case SPELL_SPIRIT_HEROISM -> !this.buffs.get(ACTOR_BUFF_HEROISM).Active();
+            case SPELL_LIGHT_DAY_OF_PROTECTION -> !this.buffs.get(ACTOR_BUFF_DAY_OF_PROTECTION).active();
+            case SPELL_LIGHT_HOUR_OF_POWER -> !this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).active();
+            case SPELL_DARK_PAIN_REFLECTION -> !this.buffs.get(ACTOR_BUFF_PAIN_REFLECTION).active();
+            case SPELL_BODY_HAMMERHANDS -> !this.buffs.get(ACTOR_BUFF_HAMMERHANDS).active();
+            case SPELL_FIRE_HASTE -> !this.buffs.get(ACTOR_BUFF_HASTE).active();
+            case SPELL_AIR_SHIELD -> !this.buffs.get(ACTOR_BUFF_SHIELD).active();
+            case SPELL_EARTH_STONESKIN -> !this.buffs.get(ACTOR_BUFF_STONESKIN).active();
+            case SPELL_SPIRIT_BLESS -> !this.buffs.get(ACTOR_BUFF_BLESS).active();
+            case SPELL_SPIRIT_FATE -> !this.buffs.get(ACTOR_BUFF_FATE).active();
+            case SPELL_SPIRIT_HEROISM -> !this.buffs.get(ACTOR_BUFF_HEROISM).active();
             case SPELL_NONE -> false;
             default -> true;
         };
@@ -2868,18 +2865,18 @@ public class Actor {
 
     private static boolean anyPartyBuffActive() {
         for (SpellBuff buff : pParty.pPartyBuffs)
-            if (buff.Active())
+            if (buff.active())
                 return true;
         for (OeCharacter character : pParty.pCharacters)
             for (SpellBuff buff : character.pCharacterBuffs)
-                if (buff.Active())
+                if (buff.active())
                     return true;
         return false;
     }
 
     //----- (0042FB5C) --------------------------------------------------------
     /** Whether the monster should play its attack animation when casting {@code spell}. */
-    private static boolean ShouldMonsterPlayAttackAnim(SpellId spell) {
+    private static boolean shouldMonsterPlayAttackAnim(SpellId spell) {
         return switch (spell) {
             case SPELL_FIRE_HASTE, SPELL_AIR_SHIELD, SPELL_EARTH_STONESKIN, SPELL_SPIRIT_BLESS, SPELL_SPIRIT_FATE,
                     SPELL_SPIRIT_HEROISM, SPELL_BODY_HAMMERHANDS, SPELL_BODY_POWER_CURE, SPELL_LIGHT_DISPEL_MAGIC,
@@ -2889,13 +2886,13 @@ public class Actor {
     }
 
     //----- (0042704B) --------------------------------------------------------
-    public ActorAbility special_ability_use_check(int a2) {
+    public ActorAbility specialAbilityUseCheck(int a2) {
         if (this.monsterInfo.specialAbilityType == MonsterSpecialAbility.MONSTER_SPECIAL_ABILITY_SUMMON
                 && this.monsterInfo.specialAbilityDamageDiceBonus < 3 && EngineRandom.grng.random(100) < 5)
-            this.SummonMinion(a2);
+            this.summonMinion(a2);
 
-        boolean okToCastSpell1 = this._427102_IsOkToCastSpell(this.monsterInfo.spell1Id);
-        boolean okToCastSpell2 = this._427102_IsOkToCastSpell(this.monsterInfo.spell2Id);
+        boolean okToCastSpell1 = this.isOkToCastSpell(this.monsterInfo.spell1Id);
+        boolean okToCastSpell2 = this.isOkToCastSpell(this.monsterInfo.spell2Id);
         if (okToCastSpell1 && this.monsterInfo.spell1UseChance != 0
                 && EngineRandom.grng.random(100) < this.monsterInfo.spell1UseChance)
             return ActorAbility.ABILITY_SPELL1;
@@ -2908,53 +2905,53 @@ public class Actor {
     }
 
     //----- (004273BB) --------------------------------------------------------
-    public boolean _4273BB_DoesHitOtherActor(Actor defender, int a3, int a4) {
+    public boolean doesHitOtherActor(Actor defender, int a3, int a4) {
         int v6 = (int) defender.monsterInfo.ac;
         int v7 = 0;
         int a2a = 0;
-        if (defender.buffs.get(ACTOR_BUFF_HALVED_ARMOR).Active())
+        if (defender.buffs.get(ACTOR_BUFF_HALVED_ARMOR).active())
             v6 /= 2;
-        if (defender.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).Active())
+        if (defender.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).active())
             v7 = defender.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).power;
-        if (defender.buffs.get(ACTOR_BUFF_STONESKIN).Active()
+        if (defender.buffs.get(ACTOR_BUFF_STONESKIN).active()
                 && defender.buffs.get(ACTOR_BUFF_STONESKIN).power > v7)
             v7 = defender.buffs.get(ACTOR_BUFF_STONESKIN).power;
         int armorSum = v7 + v6;
-        if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).Active())
+        if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).active())
             a2a = this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).power;
-        if (this.buffs.get(ACTOR_BUFF_BLESS).Active()
+        if (this.buffs.get(ACTOR_BUFF_BLESS).active()
                 && this.buffs.get(ACTOR_BUFF_BLESS).power > a2a)
             a2a = this.buffs.get(ACTOR_BUFF_BLESS).power;
-        if (this.buffs.get(ACTOR_BUFF_FATE).Active()) {
+        if (this.buffs.get(ACTOR_BUFF_FATE).active()) {
             a2a += this.buffs.get(ACTOR_BUFF_FATE).power;
-            this.buffs.get(ACTOR_BUFF_FATE).Reset();
+            this.buffs.get(ACTOR_BUFF_FATE).reset();
         }
         return EngineRandom.grng.random(armorSum + 2 * this.monsterInfo.level + 10) + a2a + 1
                 > armorSum + 5;
     }
 
     //----- (004274AD) --------------------------------------------------------
-    public boolean ActorHitOrMiss(OeCharacter pPlayer) {
+    public boolean actorHitOrMiss(OeCharacter pPlayer) {
         int v3 = 0;
-        if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).Active())
+        if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).active())
             v3 = this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).power;
-        if (this.buffs.get(ACTOR_BUFF_BLESS).Active() && this.buffs.get(ACTOR_BUFF_BLESS).power > v3)
+        if (this.buffs.get(ACTOR_BUFF_BLESS).active() && this.buffs.get(ACTOR_BUFF_BLESS).power > v3)
             v3 = this.buffs.get(ACTOR_BUFF_BLESS).power;
-        if (this.buffs.get(ACTOR_BUFF_FATE).Active()) {
+        if (this.buffs.get(ACTOR_BUFF_FATE).active()) {
             v3 += this.buffs.get(ACTOR_BUFF_FATE).power;
-            this.buffs.get(ACTOR_BUFF_FATE).Reset();
+            this.buffs.get(ACTOR_BUFF_FATE).reset();
         }
-        int v4 = pPlayer.GetActualAC() + 2 * this.monsterInfo.level + 10;
+        int v4 = pPlayer.getActualAC() + 2 * this.monsterInfo.level + 10;
         int v5 = grng.random(v4) + 1;
-        return v3 + v5 > pPlayer.GetActualAC() + 5;
+        return v3 + v5 > pPlayer.getActualAC() + 5;
     }
 
     //----- (0042756B) --------------------------------------------------------
-    public int CalcMagicalDamageToActor(DamageType dmgType, int incomingDmg) {
+    public int calcMagicalDamageToActor(DamageType dmgType, int incomingDmg) {
         int v4 = 0;
         int v5 = 0;
         int v6;
-        if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).Active())
+        if (this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).active())
             v5 = this.buffs.get(ACTOR_BUFF_HOUR_OF_POWER).power;
         switch (dmgType) {
             case DAMAGE_FIRE -> {
@@ -3001,7 +2998,7 @@ public class Actor {
     }
 
     //----- (00427662) --------------------------------------------------------
-    public boolean DoesDmgTypeDoDamage(DamageType uType) {
+    public boolean doesDmgTypeDoDamage(DamageType uType) {
         int resist;
 
         switch (uType) {
@@ -3027,7 +3024,7 @@ public class Actor {
     }
 
     //----- (0042F4DA) --------------------------------------------------------
-    public static boolean CheckActors_proximity() {
+    public static boolean checkActorsProximity() {
         int distance = 5120;
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR)
             distance = 2560;
@@ -3036,7 +3033,7 @@ public class Actor {
             if (partyDistance(actor) < distance && actor.aiState != AIState.Dead && actor.aiState != AIState.Dying
                     && actor.aiState != AIState.Removed && actor.aiState != AIState.Disabled
                     && actor.aiState != AIState.Materializing
-                    && (actor.ActorEnemy() || actor.GetActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY))
+                    && (actor.actorEnemy() || actor.getActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY))
                 return true;
         }
         return false;
@@ -3070,7 +3067,7 @@ public class Actor {
                         actor.attributes = actor.attributes.with(uFlag);
                         if (uFlag == ACTOR_UNKNOW11) {
                             actor.aiState = AIState.Disabled;
-                            actor.UpdateAnimation();
+                            actor.updateAnimation();
                         }
                     }
                 }
@@ -3088,7 +3085,7 @@ public class Actor {
     }
 
     //----- (004070EF) --------------------------------------------------------
-    public static boolean Detect_Between_Objects(Pid uObjID, Pid uObj2ID) {
+    public static boolean detectBetweenObjects(Pid uObjID, Pid uObj2ID) {
         // get object 1 info
         int obj1_pid = uObjID.id();
         int obj1_sector;
@@ -3097,7 +3094,7 @@ public class Actor {
         switch (uObjID.type()) {
             case OBJECT_Decoration -> {
                 pos1 = pLevelDecorations.get(obj1_pid).vPosition;
-                obj1_sector = pIndoor.GetSector(pos1);
+                obj1_sector = pIndoor.getSector(pos1);
             }
             case OBJECT_Actor -> {
                 Actor actor = pActors.get(obj1_pid);
@@ -3121,7 +3118,7 @@ public class Actor {
         switch (uObj2ID.type()) {
             case OBJECT_Decoration -> {
                 pos2 = pLevelDecorations.get(obj2_pid).vPosition;
-                obj2_sector = pIndoor.GetSector(pos2);
+                obj2_sector = pIndoor.getSector(pos2);
             }
             case OBJECT_Character -> {
                 pos2 = pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel));
@@ -3215,7 +3212,7 @@ public class Actor {
 
                 // check if point along ray is in portal face
                 Vec3f pos = pos1.plus(raynorm.times(intersect));
-                if (!portalface.Contains(pos, MODEL_INDOOR))
+                if (!portalface.contains(pos, MODEL_INDOOR))
                     continue;
 
                 // get next sector through portal
@@ -3244,7 +3241,7 @@ public class Actor {
 
     // TODO(captainurist): Rename to spawnLightElemental.
     //----- (0044FA4C) --------------------------------------------------------
-    public static void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration) {
+    public static void spawnLightElemental(int spell_power, Mastery caster_skill_mastery, Duration duration) {
         String cMonsterName;
         if (caster_skill_mastery == Mastery.MASTERY_GRANDMASTER) {
             cMonsterName = "Elemental Light C";
@@ -3254,9 +3251,9 @@ public class Actor {
             cMonsterName = "Elemental Light A";
         }
         // TODO(captainurist): the lookups below read out of bounds if the name isn't in dmonlist.bin.
-        MonsterId uMonsterID = pMonsterTable.GetMonsterIDByName(cMonsterName);
+        MonsterId uMonsterID = pMonsterTable.getMonsterIDByName(cMonsterName);
 
-        Actor actor = AllocateActor();
+        Actor actor = allocateActor();
         if (actor == null)
             return; // Too many actors.
 
@@ -3281,38 +3278,38 @@ public class Actor {
         actor.pos = actor.initialPosition;
         actor.tetherDistance = 256;
         actor.sectorId = partySectorId;
-        actor.PrepareSprites(0);
+        actor.prepareSprites(0);
         actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
         actor.hostilityGroup = MonsterType.MONSTER_TYPE_INVALID;
         actor.group = 0;
         actor.currentActionTime = new Duration();
         actor.aiState = AIState.Materializing;
         actor.currentActionLength = Duration.fromTicks(256);
-        actor.UpdateAnimation();
+        actor.updateAnimation();
 
         boolean positionValid = uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR;
-        if (!positionValid && pIndoor.GetSector(actor.pos) == partySectorId) {
-            float zlevel = BLV_GetFloorLevel(actor.pos, partySectorId).z();
+        if (!positionValid && pIndoor.getSector(actor.pos) == partySectorId) {
+            float zlevel = blvGetFloorLevel(actor.pos, partySectorId).z();
             positionValid = zlevel != -30000 && Math.abs(zlevel - pParty.pos.z()) <= 1024;
         }
 
         if (positionValid) {
             actor.summonerId = new Pid(ObjectType.OBJECT_Character, spell_power);
 
-            actor.buffs.get(ACTOR_BUFF_SUMMONED).Apply(pParty.GetPlayingTime().plus(duration),
+            actor.buffs.get(ACTOR_BUFF_SUMMONED).apply(pParty.getPlayingTime().plus(duration),
                     caster_skill_mastery, spell_power, 0, -1);
         } else {
-            actor.Remove();
+            actor.remove();
         }
     }
 
     // TODO(captainurist): Rename to spawnEncounterAt.
-    public static void SpawnEncounter(MapData mapData, SpawnPoint spawn) {
-        SpawnEncounter(mapData, spawn, -1);
+    public static void spawnEncounter(MapData mapData, SpawnPoint spawn) {
+        spawnEncounter(mapData, spawn, -1);
     }
 
-    public static void SpawnEncounter(MapData mapData, SpawnPoint spawn, int countOverride) {
-        SpawnEncounter(mapData, spawn, countOverride, Flags.none());
+    public static void spawnEncounter(MapData mapData, SpawnPoint spawn, int countOverride) {
+        spawnEncounter(mapData, spawn, countOverride, Flags.none());
     }
 
     /**
@@ -3326,11 +3323,11 @@ public class Actor {
      *                                      random spot next to it is over a floor in the same sector.
      * @offset 0x44F57C
      */
-    public static void SpawnEncounter(MapData mapData, SpawnPoint spawn, int countOverride,
+    public static void spawnEncounter(MapData mapData, SpawnPoint spawn, int countOverride,
                                       Flags<ActorAttribute> attributes) {
         assert spawn.type == ObjectType.OBJECT_Actor;
 
-        if (spawn.spawnsOnAlert != GetAlertStatus())
+        if (spawn.spawnsOnAlert != getAlertStatus())
             return;
 
         // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
@@ -3359,13 +3356,13 @@ public class Actor {
 
         int sectorId = 0;
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            sectorId = pIndoor.GetSector(spawn.position);
+            sectorId = pIndoor.getSector(spawn.position);
             if (sectorId == 0)
                 return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
         }
 
         for (int i = 0; i < monsterCount; ++i) {
-            Actor pMonster = AllocateActor();
+            Actor pMonster = allocateActor();
             if (pMonster == null)
                 continue;
 
@@ -3384,7 +3381,7 @@ public class Actor {
             pMonster.sectorId = sectorId;
             pMonster.hostilityGroup = encounter.monsterType;
             pMonster.group = spawn.group;
-            pMonster.PrepareSprites(0);
+            pMonster.prepareSprites(0);
             pMonster.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
 
             // TODO(pskelton): We calculate a new position for the monster, but we never use it.
@@ -3399,9 +3396,9 @@ public class Actor {
                 continue;
             }
 
-            int newSector = pIndoor.GetSector(newPos);
+            int newSector = pIndoor.getSector(newPos);
             if (newSector == sectorId) {
-                float newFloorLevel = BLV_GetFloorLevel(newPos, newSector).z();
+                float newFloorLevel = blvGetFloorLevel(newPos, newSector).z();
                 if (newFloorLevel != -30000) {
                     if (Math.abs(newFloorLevel - newPos.z()) <= 1024) {
                         pMonster.attributes = pMonster.attributes.with(attributes);
@@ -3465,13 +3462,13 @@ public class Actor {
                     if (target.type() == ObjectType.OBJECT_Character) { // party damage from monsters
                         // check range
                         if (partyDistanceSq < partyRangeSq)
-                            if (Check_LineOfSight(pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)), attack.pos()))
-                                OeCharacter.DamageCharacterFromMonster(attack.pid(), attack.attackSpecial(),
-                                        stru319.stru_50C198.which_player_to_attack(pActors.get(attackerId)));
+                            if (checkLineOfSight(pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)), attack.pos()))
+                                OeCharacter.damageCharacterFromMonster(attack.pid(), attack.attackSpecial(),
+                                        Stru319.stru_50C198.whichPlayerToAttack(pActors.get(attackerId)));
                     }
                 } else { // Actor (peasant) damage from monsters
                     Actor actor = pActors.get(target.id());
-                    if (actor.CanBeDamaged()) {
+                    if (actor.canBeDamaged()) {
                         Vec3f distanceVec = actor.pos.plus(new Vec3f(0, 0, actor.height / 2)).minus(attack.pos());
                         float distanceSq = distanceVec.lengthSqr();
                         float attackRange = attack.attackRange() + actor.radius;
@@ -3480,25 +3477,25 @@ public class Actor {
 
                         // check range
                         if (distanceSq < attackRangeSq)
-                            if (Check_LineOfSight(actor.pos.plus(new Vec3f(0, 0, 50)), attack.pos()))
-                                ActorDamageFromMonster(attack.pid(), target.id(), attackVector,
+                            if (checkLineOfSight(actor.pos.plus(new Vec3f(0, 0, 50)), attack.pos()))
+                                actorDamageFromMonster(attack.pid(), target.id(), attackVector,
                                         attack.attackSpecial());
                     }
                 }
             } else { // damage from AOE spells
                 // check spell in range of party
                 if (partyDistanceSq < partyRangeSq) { // party damage
-                    if (Check_LineOfSight(pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)), attack.pos())) {
+                    if (checkLineOfSight(pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)), attack.pos())) {
                         for (int i = 0; i < pParty.pCharacters.length; i++)
                             if (pParty.pCharacters[i].conditions.hasNone(Condition.CONDITION_DEAD,
                                     Condition.CONDITION_PETRIFIED, Condition.CONDITION_ERADICATED))
-                                OeCharacter.DamageCharacterFromMonster(attack.pid(), attack.attackSpecial(), i);
+                                OeCharacter.damageCharacterFromMonster(attack.pid(), attack.attackSpecial(), i);
                     }
                 }
 
                 for (int actorID = 0; actorID < pActors.size(); ++actorID) {
                     Actor actor = pActors.get(actorID);
-                    if (!actor.CanBeDamaged())
+                    if (!actor.canBeDamaged())
                         continue;
 
                     Vec3f distanceVec = actor.pos.plus(new Vec3f(0, 0, actor.height / 2)).minus(attack.pos());
@@ -3510,16 +3507,16 @@ public class Actor {
 
                     // check range and line of sight
                     if (distanceSq < attackRangeSq
-                            && Check_LineOfSight(actor.pos.plus(new Vec3f(0, 0, 50)), attack.pos())) {
+                            && checkLineOfSight(actor.pos.plus(new Vec3f(0, 0, 50)), attack.pos())) {
                         switch (attackerType) {
-                            case OBJECT_Character -> DamageMonsterFromParty(attack.pid(), actorID, attVF);
+                            case OBJECT_Character -> damageMonsterFromParty(attack.pid(), actorID, attVF);
                             case OBJECT_Actor -> {
-                                if (pSpriteObj != null && pActors.get(attackerId).GetActorsRelation(actor)
+                                if (pSpriteObj != null && pActors.get(attackerId).getActorsRelation(actor)
                                         != MonsterHostility.HOSTILITY_FRIENDLY)
-                                    ActorDamageFromMonster(attack.pid(), actorID, attVF,
+                                    actorDamageFromMonster(attack.pid(), actorID, attVF,
                                             pSpriteObj.spellCasterAbility);
                             }
-                            case OBJECT_Sprite -> ItemDamageFromActor(attack.pid(), actorID, attVF);
+                            case OBJECT_Sprite -> itemDamageFromActor(attack.pid(), actorID, attVF);
                             default -> {
                                 assert false : attackerType;
                             }
@@ -3532,7 +3529,7 @@ public class Actor {
     }
 
     //----- (0043AE12) --------------------------------------------------------
-    public static double sub_43AE12(int a1) {
+    public static double sub43ae12(int a1) {
         int v2;
         double v3 = a1;
         double result;
@@ -3556,34 +3553,34 @@ public class Actor {
     }
 
     //----- (0043B057) --------------------------------------------------------
-    public static void ItemDamageFromActor(Pid uObjID, int uActorID, Vec3f pVelocity) {
+    public static void itemDamageFromActor(Pid uObjID, int uActorID, Vec3f pVelocity) {
         Actor actor = pActors.get(uActorID);
-        if (actor.IsNotAlive() || uObjID.type() != ObjectType.OBJECT_Sprite)
+        if (actor.isNotAlive() || uObjID.type() != ObjectType.OBJECT_Sprite)
             return;
 
         SpriteObject sprite = pSpriteObjects.get(uObjID.id());
         if (sprite.uSpellID == SpellId.SPELL_NONE)
             return;
 
-        int spellDamage = CalcSpellDamage(sprite.uSpellID, sprite.spell_level, sprite.spell_skill, actor.hp);
-        int damage = actor.CalcMagicalDamageToActor(DamageType.DAMAGE_FIRE, spellDamage);
+        int spellDamage = calcSpellDamage(sprite.uSpellID, sprite.spell_level, sprite.spell_skill, actor.hp);
+        int damage = actor.calcMagicalDamageToActor(DamageType.DAMAGE_FIRE, spellDamage);
         actor.hp = (short) (actor.hp - damage);
 
         if (damage > 0) {
             if (actor.hp > 0) {
-                AI_Pain(uActorID, uObjID, 0);
+                aiPain(uActorID, uObjID, 0);
             } else {
-                Die(uActorID);
+                die(uActorID);
             }
 
-            int knockback = (int) (20 * damage / (int) actor.monsterInfo.hp);
+            int knockback = (int) (20 * damage / actor.monsterInfo.hp);
             if (knockback > 10)
                 knockback = 10;
             if (supertypeForMonsterId(actor.monsterInfo.id) != MonsterSupertype.MONSTER_SUPERTYPE_TREANT)
                 actor.velocity = pVelocity.times(50 * knockback);
-            AddOnDamageOverlay(uActorID, 1, damage);
+            addOnDamageOverlay(uActorID, 1, damage);
         } else {
-            AI_Pain(uActorID, uObjID, 0);
+            aiPain(uActorID, uObjID, 0);
         }
     }
 
@@ -3597,7 +3594,7 @@ public class Actor {
      * @return                              Newly allocated actor, or null if the actor count limit has been hit and no
      *                                      removed slots are available.
      */
-    public static Actor AllocateActor() {
+    public static Actor allocateActor() {
         if (pActors.size() < engine.config.gameplay.MaxActors.value()) {
             Actor actor = new Actor(pActors.size());
             pActors.add(actor);
@@ -3612,7 +3609,7 @@ public class Actor {
             int i = (nextActorReuseScanStart + j) % size;
             if (pActors.get(i).aiState == AIState.Removed) {
                 nextActorReuseScanStart = i + 1;
-                pActors.get(i).Reset();
+                pActors.get(i).reset();
                 return pActors.get(i);
             }
         }

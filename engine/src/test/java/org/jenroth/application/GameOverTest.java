@@ -20,7 +20,7 @@ import org.jenroth.engine.EngineGlobals;
 import org.jenroth.engine.Localization;
 import org.jenroth.engine.LocalizationFixture;
 import org.jenroth.engine.LstrId;
-import org.jenroth.engine.Mm7_data;
+import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.Party;
 import org.jenroth.engine.QuestBit;
 import org.jenroth.engine.graphics.GraphicsImage;
@@ -38,96 +38,96 @@ import org.jenroth.media.audio.AudioPlayer;
 import org.jenroth.utility.Flags;
 
 class GameOverTest {
-    private final List<String> _calls = new ArrayList<>();
-    private GraphicsImage _background;
+    private final List<String> calls = new ArrayList<>();
+    private GraphicsImage background;
 
-    private final GameOverDeps _deps = new GameOverDeps() {
+    private final GameOverDeps deps = new GameOverDeps() {
         @Override
         public void closeHouseAndDialogue() {
-            _calls.add("closeHouseAndDialogue");
+            calls.add("closeHouseAndDialogue");
         }
 
         @Override
         public Window openWinnerCertificateWindow(Sizei size) {
-            _calls.add("open " + size.w() + "x" + size.h());
-            return () -> _calls.add("close");
+            calls.add("open " + size.w() + "x" + size.h());
+            return () -> calls.add("close");
         }
 
         @Override
         public Font loadFont(String name) {
-            _calls.add("font " + name);
+            calls.add("font " + name);
             return new Font() {
                 @Override
-                public int GetHeight() {
+                public int getHeight() {
                     return 20;
                 }
 
                 @Override
-                public String WrapText(String inString, int width, int uX) {
+                public String wrapText(String inString, int width, int uX) {
                     return "wrapped " + inString;
                 }
 
                 @Override
-                public void DrawTitleText(int horizontalMargin, int verticalMargin, Color color, String text,
+                public void drawTitleText(int horizontalMargin, int verticalMargin, Color color, String text,
                                           int lineSpacing, Recti frameRect) {
-                    _calls.add(verticalMargin + " " + text);
+                    calls.add(verticalMargin + " " + text);
                 }
             };
         }
     };
 
-    private Renderer _oldRenderer;
-    private AssetsManager _oldAssets;
-    private Localization _oldLocalization;
-    private FileSystem _oldUfs;
-    private AudioPlayer _oldAudioPlayer;
-    private Party _oldParty;
-    private Flags<EngineFlag> _oldEngineFlags;
-    private boolean _oldGameOverNoSound;
+    private Renderer oldRenderer;
+    private AssetsManager oldAssets;
+    private Localization oldLocalization;
+    private FileSystem oldUfs;
+    private AudioPlayer oldAudioPlayer;
+    private Party oldParty;
+    private Flags<EngineFlag> oldEngineFlags;
+    private boolean oldGameOverNoSound;
 
     @BeforeEach
     void setUp() {
-        _oldRenderer = Renderer.render;
-        _oldAssets = AssetsManager.assets;
-        _oldLocalization = Localization.localization;
-        _oldUfs = EngineFileSystem.ufs;
-        _oldAudioPlayer = AudioPlayer.pAudioPlayer;
-        _oldParty = Party.pParty;
-        _oldEngineFlags = EngineGlobals.engineFlags;
-        _oldGameOverNoSound = Mm7_data.GameOverNoSound;
+        oldRenderer = Renderer.render;
+        oldAssets = AssetsManager.assets;
+        oldLocalization = Localization.localization;
+        oldUfs = EngineFileSystem.ufs;
+        oldAudioPlayer = AudioPlayer.pAudioPlayer;
+        oldParty = Party.pParty;
+        oldEngineFlags = EngineGlobals.engineFlags;
+        oldGameOverNoSound = Mm7Data.GameOverNoSound;
 
         Renderer.render = new RecordingRenderer() {
             @Override
-            public void Present() {}
+            public void present() {}
 
             @Override
-            public void BeginScene2D() {}
+            public void beginScene2D() {}
 
             @Override
-            public void DrawTwodVerts() {}
+            public void drawTwodVerts() {}
 
             @Override
-            public void EndLines2D() {}
+            public void endLines2D() {}
 
             @Override
-            public void EndTextNew() {}
+            public void endTextNew() {}
 
             @Override
-            public RgbaImage MakeFullScreenshot() {
+            public RgbaImage makeFullScreenshot() {
                 return RgbaImage.solid(colorTable.White, 8, 6);
             }
         };
-        _background = GraphicsImage.Create(4, 3);
+        background = GraphicsImage.create(4, 3);
         AssetsManager.assets = new AssetsManager() {
             @Override
             public GraphicsImage getIcon(String name) {
-                _calls.add("icon " + name);
-                return _background;
+                calls.add("icon " + name);
+                return background;
             }
 
             @Override
             public void evict(GraphicsImage image) {
-                _calls.add(image == _background ? "evict background" : "evict");
+                calls.add(image == background ? "evict background" : "evict");
             }
         };
         Localization.localization = LocalizationFixture.load(Map.ofEntries(
@@ -150,26 +150,26 @@ class GameOverTest {
 
     @AfterEach
     void tearDown() {
-        Renderer.render = _oldRenderer;
-        AssetsManager.assets = _oldAssets;
-        Localization.localization = _oldLocalization;
-        EngineFileSystem.ufs = _oldUfs;
-        AudioPlayer.pAudioPlayer = _oldAudioPlayer;
-        Party.pParty = _oldParty;
-        EngineGlobals.engineFlags = _oldEngineFlags;
-        Mm7_data.GameOverNoSound = _oldGameOverNoSound;
+        Renderer.render = oldRenderer;
+        AssetsManager.assets = oldAssets;
+        Localization.localization = oldLocalization;
+        EngineFileSystem.ufs = oldUfs;
+        AudioPlayer.pAudioPlayer = oldAudioPlayer;
+        Party.pParty = oldParty;
+        EngineGlobals.engineFlags = oldEngineFlags;
+        Mm7Data.GameOverNoSound = oldGameOverNoSound;
     }
 
     @Test
     void setupSilencesTheGameAndLeavesTheHouse() {
         EngineGlobals.engineFlags = Flags.of(EngineFlag.ENGINE_ESCAPE_ENABLED);
-        Mm7_data.GameOverNoSound = false;
+        Mm7Data.GameOverNoSound = false;
 
-        GameOver.GameOver_Setup(_deps);
+        GameOver.gameOverSetup(deps);
 
         assertFalse(EngineGlobals.engineFlags.has(EngineFlag.ENGINE_ESCAPE_ENABLED));
-        assertTrue(Mm7_data.GameOverNoSound);
-        assertEquals(List.of("closeHouseAndDialogue"), _calls);
+        assertTrue(Mm7Data.GameOverNoSound);
+        assertEquals(List.of("closeHouseAndDialogue"), calls);
     }
 
     @Test
@@ -183,7 +183,7 @@ class GameOverTest {
             party.pCharacters[i].experience = 36600;
         }
 
-        GraphicsImage result = GameOver.CreateWinnerCertificate(_deps);
+        GraphicsImage result = GameOver.createWinnerCertificate(deps);
 
         assertEquals(List.of(
                 "icon winbg.pcx",
@@ -198,7 +198,7 @@ class GameOverTest {
                 "293 Total Time: 1 Year, 1 Month, 2 Days ",
                 "338 Your score: 400",
                 "evict background",
-                "close"), _calls);
+                "close"), calls);
         assertTrue(EngineGlobals.engineFlags.has(EngineFlag.ENGINE_ESCAPE_ENABLED));
         assertEquals(new Sizei(8, 6), result.size());
         assertEquals(new Sizei(8, 6), Pcx.decodeSize(EngineFileSystem.ufs.read("MM7_Win.Pcx")));

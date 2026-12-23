@@ -60,15 +60,15 @@ public enum Attribute implements IntEnum {
     public static final Attribute ATTRIBUTE_FIRST_ENCHANTABLE = ATTRIBUTE_MIGHT;
     public static final Attribute ATTRIBUTE_LAST_ENCHANTABLE = ATTRIBUTE_SKILL_UNARMED;
 
-    private final int _value;
+    private final int value;
 
     Attribute(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Attribute of(int value) {

@@ -21,15 +21,15 @@ public enum MonsterAttackPreference implements IntEnum {
     ATTACK_PREFERENCE_DWARF(8192),
     ATTACK_PREFERENCE_GOBLIN(16384);
 
-    private final int _value;
+    private final int value;
 
     MonsterAttackPreference(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterAttackPreference of(int value) {

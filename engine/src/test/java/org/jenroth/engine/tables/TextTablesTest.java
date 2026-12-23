@@ -44,12 +44,12 @@ class TextTablesTest {
                 "1", "10", "20", "30", "40", "goblin", "", "9", " 2-5", "0", "", "1", "3", "0", "", "1", "1", "2", "?");
         MapTable table = new MapTable();
 
-        table.Initialize(Blob.fromString("h\r\nh\r\nh\r\n" + row + "\r\n"), monsterTable);
+        table.initialize(Blob.fromString("h\r\nh\r\nh\r\n" + row + "\r\n"), monsterTable);
 
         MapData info = table.pInfos.get(MapId.of(1));
         assertEquals("Emerald Island", info.name);
         assertEquals("out01.odm", info.fileName);
-        assertEquals(MapId.of(1), table.GetMapInfo("OUT01.odm"));
+        assertEquals(MapId.of(1), table.getMapInfo("OUT01.odm"));
         assertEquals(26, info.uEAXEnv);
         MapEncounter first = info.encounters[0];
         assertEquals(MonsterEnumFunctions.monsterTypeForMonsterId(MonsterId.MONSTER_FIRST), first.monsterType);
@@ -82,14 +82,14 @@ class TextTablesTest {
     void npcTables() {
         NPCStats stats = new NPCStats();
 
-        stats.InitializeNPCData(Blob.fromString("h\r\nh\r\n"
+        stats.initializeNPCData(Blob.fromString("h\r\nh\r\n"
                 + "1\t\"Roderick\"\t7\t\t\t\t12\t3\t2\ty\t10\t11\t12\t13\t14\t15\tnote\r\n"));
-        stats.InitializeNPCGreets(Blob.fromString("h\r\n1\t\"Hi\"\tAgain\r\n\tOrphan\t\r\n"));
-        stats.InitializeNPCGroups(Blob.fromString("h\r\n4\t9\r\n"));
-        stats.InitializeNPCNews(Blob.fromString("h\r\n0\t\"News\"\r\n"));
-        stats.InitializeNPCText(Blob.fromString("h\r\n1\t\"Some text\"\r\n"));
-        stats.InitializeNPCTopics(Blob.fromString("h\r\n1\tTopic\r\n"));
-        stats.InitializeNPCProfs(Blob.fromString("h\r\nh\r\nh\r\nh\r\n"
+        stats.initializeNPCGreets(Blob.fromString("h\r\n1\t\"Hi\"\tAgain\r\n\tOrphan\t\r\n"));
+        stats.initializeNPCGroups(Blob.fromString("h\r\n4\t9\r\n"));
+        stats.initializeNPCNews(Blob.fromString("h\r\n0\t\"News\"\r\n"));
+        stats.initializeNPCText(Blob.fromString("h\r\n1\t\"Some text\"\r\n"));
+        stats.initializeNPCTopics(Blob.fromString("h\r\n1\tTopic\r\n"));
+        stats.initializeNPCProfs(Blob.fromString("h\r\nh\r\nh\r\nh\r\n"
                 + "1\tSmith\t200\tAct\tBenefit\tJoin\tDismiss\r\n\t\t\t\t\t\t\r\n"));
 
         NPCData npc = stats.pOriginalNPCData[1];
@@ -119,13 +119,13 @@ class TextTablesTest {
         EngineRandom.grng = new SequentialRandomEngine();
         EngineRandom.vrng = new SequentialRandomEngine();
         NPCStats stats = new NPCStats();
-        stats.InitializeNPCNames(Blob.fromString("h\r\nBob\tAnn\r\nAlf\t\r\n"));
-        stats.InitializeNPCDist(Blob.fromString("h\r\nh\r\nSmith\t3\t1\r\nArmorer\t5\t1\r\n"));
+        stats.initializeNPCNames(Blob.fromString("h\r\nBob\tAnn\r\nAlf\t\r\n"));
+        stats.initializeNPCDist(Blob.fromString("h\r\nh\r\nSmith\t3\t1\r\nArmorer\t5\t1\r\n"));
         assertEquals(List.of("Ann"), stats.pNPCNames.get(Sex.SEX_FEMALE));
         assertEquals(8, stats.pProfessionChance.get(MapId.of(1)).total);
 
         NPCData npc = new NPCData();
-        stats.InitializeAdditionalNPCs(npc, MonsterId.MONSTER_FIRST, HouseId.of(12), MapId.of(1));
+        stats.initializeAdditionalNPCs(npc, MonsterId.MONSTER_FIRST, HouseId.of(12), MapId.of(1));
 
         assertEquals("Alf", npc.name);
         assertEquals(4, npc.portraitId);
@@ -133,8 +133,8 @@ class TextTablesTest {
         assertEquals(NpcProfession.of(2), npc.profession);
         assertEquals(HouseId.of(12), npc.house);
         NPCStats.dword_AE336C_LastMispronouncedNameFirstLetter = -1;
-        assertEquals("Bob", stats.sub_495366_MispronounceName('b', Sex.SEX_MALE));
-        assertEquals("Alf", stats.sub_495366_MispronounceName('A', Sex.SEX_MALE));
+        assertEquals("Bob", stats.sub495366MispronounceName('b', Sex.SEX_MALE));
+        assertEquals("Alf", stats.sub495366MispronounceName('A', Sex.SEX_MALE));
     }
 
     @Test

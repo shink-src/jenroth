@@ -239,15 +239,15 @@ public enum DecorationId implements IntEnum {
     DECORATION_TREE_226(226), // tree45, tree
     DECORATION_TREE_227(227); // tree46, tree
 
-    private final int _value;
+    private final int value;
 
     DecorationId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static DecorationId of(int value) {

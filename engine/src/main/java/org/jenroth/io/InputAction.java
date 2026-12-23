@@ -166,15 +166,15 @@ public enum InputAction implements IntEnum {
                 .add(INPUT_ACTION_TOGGLE_WINDOW_MODE, "TOGGLE WINDOW MODE")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     InputAction(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static InputAction of(int value) {

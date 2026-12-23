@@ -5,8 +5,8 @@ import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.EngineGlobals.engineFlags;
 import static org.jenroth.engine.EngineGlobals.platform;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data._4E94D0_light_type;
-import static org.jenroth.engine.Mm7_data.uSpriteID_Spell11;
+import static org.jenroth.engine.Mm7Data._4E94D0_light_type;
+import static org.jenroth.engine.Mm7Data.uSpriteID_Spell11;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
 import static org.jenroth.engine.Timer.gameTimer;
@@ -31,7 +31,7 @@ import static org.jenroth.engine.objects.MonsterStats.pMonsterStats;
 import static org.jenroth.engine.spells.Spells.pSpellStats;
 import static org.jenroth.engine.random.EngineRandom.grng;
 import static org.jenroth.engine.random.EngineRandom.vrng;
-import static org.jenroth.engine.resources.LOD.Initialize_GamesLOD_NewLOD;
+import static org.jenroth.engine.resources.LOD.initializeGamesLODNewLOD;
 import static org.jenroth.engine.tables.AutonoteTable.initializeAutonotes;
 import static org.jenroth.engine.tables.AwardTable.initializeAwards;
 import static org.jenroth.engine.tables.ChestTable.initializeChests;
@@ -55,7 +55,7 @@ import static org.jenroth.engine.tables.TileTable.pTileTable;
 import static org.jenroth.engine.tables.TransitionTable.initializeTransitions;
 import static org.jenroth.gui.GUIWindow.pPrimaryWindow;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 import static org.jenroth.media.MPlayer.pMediaPlayer;
 import static org.jenroth.media.MPlayer.pMovie_Track;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
@@ -124,8 +124,8 @@ import org.jenroth.engine.graphics.ParticleEngine;
 import org.jenroth.engine.graphics.RenderVertexSoft;
 import org.jenroth.engine.graphics.SpriteFrameTable;
 import org.jenroth.engine.graphics.Vis;
-import org.jenroth.engine.graphics.Vis_PIDAndDepth;
-import org.jenroth.engine.graphics.Vis_SelectionFilter;
+import org.jenroth.engine.graphics.VisPidAndDepth;
+import org.jenroth.engine.graphics.VisSelectionFilter;
 import org.jenroth.engine.objects.AIState;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.LevelDecoration;
@@ -199,27 +199,27 @@ public class Engine implements AutoCloseable {
     public MapDestination _pendingTransition = null; // Set while a map change is in flight, consumed by the loaders.
     public String _lastLoadedSaveFileName = ""; // File name of the last loaded savegame.
     public String _pendingLoadFileName = ""; // Savegame to load when the main menu FSM exits into the game loop.
-    private final ResourceManager _resources = new ResourceManager();
+    private final ResourceManager resources = new ResourceManager();
     public final GUIMessageQueue _messageQueue = new GUIMessageQueue();
     public final StatusBar _statusBar = new StatusBar();
-    private final OverlaySystem _overlaySystem;
+    private final OverlaySystem overlaySystem;
 
-    private boolean _renderFramerate = false;
-    private float _framerate = 0.0f;
-    private int _framesThisSecond = 0;
-    private long _lastFrameTime = -1;
-    private long _framerateTimeElapsed = 0;
+    private boolean renderFramerate = false;
+    private float framerate = 0.0f;
+    private int framesThisSecond = 0;
+    private long lastFrameTime = -1;
+    private long framerateTimeElapsed = 0;
 
     //----- (0044E4B7) --------------------------------------------------------
     public Engine(GameConfig config, OverlaySystem overlaySystem) {
         this.config = config;
-        this._overlaySystem = overlaySystem;
-        this.bloodsplat_container = EngineIocContainer.ResolveBloodsplatContainer();
-        this.decal_builder = EngineIocContainer.ResolveDecalBuilder();
-        this.spell_fx_renedrer = EngineIocContainer.ResolveSpellFxRenderer();
-        this.mouse = EngineIocContainer.ResolveMouse();
-        this.particle_engine = EngineIocContainer.ResolveParticleEngine();
-        this.vis = EngineIocContainer.ResolveVis();
+        this.overlaySystem = overlaySystem;
+        this.bloodsplat_container = EngineIocContainer.resolveBloodsplatContainer();
+        this.decal_builder = EngineIocContainer.resolveDecalBuilder();
+        this.spell_fx_renedrer = EngineIocContainer.resolveSpellFxRenderer();
+        this.mouse = EngineIocContainer.resolveMouse();
+        this.particle_engine = EngineIocContainer.resolveParticleEngine();
+        this.vis = EngineIocContainer.resolveVis();
         this.keyboardInputHandler = KeyboardInputHandler.keyboardInputHandler;
         this.keyboardActionMapping = KeyboardActionMapping.keyboardActionMapping;
     }
@@ -239,18 +239,18 @@ public class Engine implements AutoCloseable {
         }
     }
 
-    public static void LogEngineBuildInfo() {
-        MM_INFO("Jenroth, revision {} built on {}", BuildInfo.gitRevision(), BuildInfo.buildTime());
-        MM_INFO("Extra build information: {}/{}/Java {} {}", System.getProperty("os.name"),
+    public static void logEngineBuildInfo() {
+        mmInfo("Jenroth, revision {} built on {}", BuildInfo.gitRevision(), BuildInfo.buildTime());
+        mmInfo("Extra build information: {}/{}/Java {} {}", System.getProperty("os.name"),
                 System.getProperty("os.arch"), Runtime.version(),
                 Objects.requireNonNullElse(Engine.class.getPackage().getImplementationVersion(), ""));
     }
 
     public ResourceManager resources() {
-        return _resources;
+        return resources;
     }
 
-    public void Initialize() {
+    public void initialize() {
         pIndoor = new IndoorLocation();
         pIndoor.decal_builder = decal_builder;
         pIndoor.spell_fx_renderer = spell_fx_renedrer;
@@ -258,11 +258,11 @@ public class Engine implements AutoCloseable {
         pOutdoor.decal_builder = decal_builder;
         pOutdoor.spell_fx_renderer = spell_fx_renedrer;
 
-        MM7_Initialize();
+        mm7Initialize();
 
         gameTimer.setPaused(true);
 
-        GUIWindow.InitializeGUI();
+        GUIWindow.initializeGUI();
     }
 
     //----- (0044E4B7) --------------------------------------------------------
@@ -274,7 +274,7 @@ public class Engine implements AutoCloseable {
         if (GUIWindow.current_screen_type != ScreenType.SCREEN_GAME)
             return;
 
-        Vis_PIDAndDepth pidAndDepth = PickMouseForTargeting();
+        VisPidAndDepth pidAndDepth = pickMouseForTargeting();
         Pid pid = pidAndDepth.pid();
         int distance = pidAndDepth.depth();
         boolean in_range = distance < clickable_distance;
@@ -282,10 +282,10 @@ public class Engine implements AutoCloseable {
         if (pid.type() == ObjectType.OBJECT_Sprite) {
             int item_id = pid.id();
             SpriteObject sprite = pSpriteObjects.get(item_id);
-            if (sprite.IsUnpickable() || sprite.uObjectDescID == 0 || !in_range) {
+            if (sprite.isUnpickable() || sprite.uObjectDescID == 0 || !in_range) {
                 pParty.dropHeldItem();
             } else {
-                Interaction.ItemInteraction(item_id);
+                Interaction.itemInteraction(item_id);
             }
         } else if (pid.type() == ObjectType.OBJECT_Actor) {
             clickActor(pid.id(), in_range);
@@ -294,7 +294,7 @@ public class Engine implements AutoCloseable {
             int radius = pDecorationTable.decoration(pLevelDecorations.get(id).uDecorationDescID).uRadius;
             if (distance - radius < clickable_distance) {
                 if (pParty.hasActiveCharacter()) {
-                    Interaction.DecorationInteraction(id, pid);
+                    Interaction.decorationInteraction(id, pid);
                 } else {
                     // Do not interact with decoration with no active character
                     _statusBar.setEvent(LstrId.LSTR_NOBODY_IS_IN_CONDITION);
@@ -311,23 +311,23 @@ public class Engine implements AutoCloseable {
 
     private void clickActor(int mon_id, boolean in_range) {
         SpellId quickSpell = SpellId.SPELL_NONE;
-        if (pParty.hasActiveCharacter() && !IsUnderwater())
+        if (pParty.hasActiveCharacter() && !isUnderwater())
             quickSpell = pParty.activeCharacter().castableQuickSpell();
 
         Actor actor = pActors.get(mon_id);
         if (actor.aiState == AIState.Dead) {
             if (in_range) {
-                actor.LootActor();
+                actor.lootActor();
             } else {
                 pParty.dropHeldItem();
             }
-        } else if (!keyboardInputHandler.IsCastOnClickToggled()) {
-            if (actor.GetActorsRelation(null) == MonsterHostility.HOSTILITY_FRIENDLY && actor.ActorFriend()) {
+        } else if (!keyboardInputHandler.isCastOnClickToggled()) {
+            if (actor.getActorsRelation(null) == MonsterHostility.HOSTILITY_FRIENDLY && actor.actorFriend()) {
                 if (!in_range) {
                     pParty.dropHeldItem();
-                } else if (actor.CanAct()) {
+                } else if (actor.canAct()) {
                     if (pParty.hasActiveCharacter()) {
-                        Interaction.InteractWithActor(mon_id);
+                        Interaction.interactWithActor(mon_id);
                     } else {
                         // Do not interact with actors with no active character
                         _statusBar.setEvent(LstrId.LSTR_NOBODY_IS_IN_CONDITION);
@@ -342,7 +342,7 @@ public class Engine implements AutoCloseable {
             }
         } else if (pParty.bTurnBasedModeOn && pTurnEngine.turn_stage == TurnEngineStep.TE_MOVEMENT) {
             pParty.setAirborne(true);
-        } else if (quickSpell != SpellId.SPELL_NONE && Spells.IsSpellQuickCastableOnShiftClick(quickSpell)) {
+        } else if (quickSpell != SpellId.SPELL_NONE && Spells.isSpellQuickCastableOnShiftClick(quickSpell)) {
             _messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_CastQuickSpellAtActor, mon_id, 0);
         } else if (pParty.pPickedItem.itemId != ItemId.ITEM_NULL) {
             pParty.dropHeldItem();
@@ -360,7 +360,7 @@ public class Engine implements AutoCloseable {
         if (uCurrentlyLoadedLevelType != LevelType.LEVEL_NULL) {
             BLVFace face = uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR
                     ? pIndoor.faces.get(pid.id()) : pOutdoor.face(pid);
-            if (!face.Clickable()) {
+            if (!face.clickable()) {
                 if (pParty.pPickedItem.itemId == ItemId.ITEM_NULL) {
                     _statusBar.nothingHere();
                 } else {
@@ -385,11 +385,11 @@ public class Engine implements AutoCloseable {
      * @param _0_box_loading_1_fullscreen   Which loading screen to draw.
      */
     //----- (004646F0) --------------------------------------------------------
-    public static void PrepareWorld(int _0_box_loading_1_fullscreen) {
+    public static void prepareWorld(int _0_box_loading_1_fullscreen) {
         CastSpellInfoHelpers.cancelSpellCastInProgress();
         gameTimer.setPaused(true);
         animTimer.setPaused(true);
-        DoPrepareWorld(false, (_0_box_loading_1_fullscreen == 0 ? 1 : 0) + 1);
+        doPrepareWorld(false, (_0_box_loading_1_fullscreen == 0 ? 1 : 0) + 1);
 
         assert gameTimer.isPaused(); // DoPrepareWorld shouldn't un-pause.
         assert animTimer.isPaused();
@@ -449,7 +449,7 @@ public class Engine implements AutoCloseable {
 
         Set<Integer> animationIds = new HashSet<>();
         for (BLVFace face : loadedFaces())
-            if (face.IsAnimated())
+            if (face.isAnimated())
                 animationIds.add(face.animationId);
         for (int animationId : animationIds)
             for (String name : pTextureFrameTable.animationTextureNames(animationId))
@@ -502,9 +502,9 @@ public class Engine implements AutoCloseable {
      * @param _1_fullscreen_loading_2_box   Which loading screen to draw.
      */
     //----- (00464866) --------------------------------------------------------
-    public static void DoPrepareWorld(boolean bLoading, int _1_fullscreen_loading_2_box) {
-        engine.ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Initialize(_1_fullscreen_loading_2_box == 1
+    public static void doPrepareWorld(boolean bLoading, int _1_fullscreen_loading_2_box) {
+        engine.resetCursorPalettesLODsLevelAudioSftWindows();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.initialize(_1_fullscreen_loading_2_box == 1
                 ? GUIProgressBar.Type.TYPE_Fullscreen : GUIProgressBar.Type.TYPE_Box);
 
         Arrays.fill(engine._OE_transientVariables, (byte) 0);
@@ -518,10 +518,10 @@ public class Engine implements AutoCloseable {
         // Clearing actors lists mean turn engine queue will have invalid actor ids
         pTurnEngine.pQueue.removeIf(item -> item.uPackedID.type() == ObjectType.OBJECT_Actor);
         int configLimit = engine.config.gameplay.MaxActors.value();
-        resize(Mm7_data.ai_near_actors_targets_pid, configLimit, new Pid());
-        resize(Mm7_data.ai_near_actors_ids, configLimit, 0);
+        resize(Mm7Data.ai_near_actors_targets_pid, configLimit, new Pid());
+        resize(Mm7Data.ai_near_actors_ids, configLimit, 0);
 
-        engine.SetUnderwater(MapEnumFunctions.isMapUnderwater(transitionMapId));
+        engine.setUnderwater(MapEnumFunctions.isMapUnderwater(transitionMapId));
 
         // Need to reset this one. Pressure plates fire when the party's floor face changes, face ids are
         // per-map, and a leftover id could fire or suppress a plate right after the transition.
@@ -540,7 +540,7 @@ public class Engine implements AutoCloseable {
                 engine._localEventMap);
 
         NPC.setNPCNamesOnLoad();
-        engine._461103_load_level_sub();
+        engine.loadLevelSub();
         if (engine._currentLoadedMapId == MapId.MAP_BREEDING_ZONE
                 || engine._currentLoadedMapId == MapId.MAP_WALLS_OF_MIST) {
             // Monsters here give no exp and no gold, and their typed loot is replaced with untyped random
@@ -563,7 +563,7 @@ public class Engine implements AutoCloseable {
                 if (actor.monsterInfo.spell2Id == SpellId.SPELL_SPIRIT_SPIRIT_LASH)
                     actor.monsterInfo.spell2Id = SpellId.SPELL_SPIRIT_BLESS;
 
-        Mm7_data.bDialogueUI_InitializeActor_NPC_ID = 0;
+        Mm7Data.bDialogueUI_InitializeActor_NPC_ID = 0;
         engine._pendingTransition = null;
         Processor.onMapLoad();
 
@@ -581,10 +581,10 @@ public class Engine implements AutoCloseable {
             }
         }
 
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Progress();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.progress();
         Arrays.setAll(render.pBillboardRenderListD3D, i -> new RenderBillboardD3D());
         Arrays.fill(render.pSortedBillboardRenderListD3D, null);
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Release();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.release();
 
         assets.releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
     }
@@ -597,21 +597,21 @@ public class Engine implements AutoCloseable {
     }
 
     //----- (00464479) --------------------------------------------------------
-    public void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
+    public void resetCursorPalettesLODsLevelAudioSftWindows() {
         if (mouse != null)
-            mouse.SetCursorImage("MICON1");
+            mouse.setCursorImage("MICON1");
 
         // Billboards are used in hit tests, and they point at images that the next level load can free.
         Renderer.uNumBillboardsToDraw = 0; // Entries used in `pBillboardRenderList`.
         render.uNumBillboardsToDrawD3D = 0; // Entries used in `pBillboardRenderListD3D`.
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            pIndoor.Release();
+            pIndoor.release();
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            pOutdoor.Release();
+            pOutdoor.release();
         }
 
-        particle_engine.ResetParticles();
+        particle_engine.resetParticles();
         pSpriteFrameTable.resetLoadedSprites();
         pTextureFrameTable.resetLoadedTextures();
         spell_fx_renedrer.resetProjectiles();
@@ -620,19 +620,19 @@ public class Engine implements AutoCloseable {
         uCurrentlyLoadedLevelType = LevelType.LEVEL_NULL;
         pParty.armageddon_timer = new Duration();
 
-        GUIWindow.windowManager.DeleteAllVisibleWindows();
+        GUIWindow.windowManager.deleteAllVisibleWindows();
         UICharacter.equipmentHitMap.clear();
     }
 
     //----- (00461103) --------------------------------------------------------
-    public void _461103_load_level_sub() {
+    public void loadLevelSub() {
         if (config.debug.NoActors.value()) {
             pActors.clear();
             Actor.nextActorReuseScanStart = 0;
         }
 
-        Chest.GenerateItemsInChest();
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Progress();
+        Chest.generateItemsInChest();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.progress();
         pParty.arenaState = ArenaState.ARENA_STATE_INITIAL;
         pParty.arenaLevel = ArenaLevel.ARENA_LEVEL_INVALID;
         pNPCStats.uNewlNPCBufPos = 0;
@@ -646,7 +646,7 @@ public class Engine implements AutoCloseable {
                 continue;
 
             if (MonsterEnumFunctions.isPeasant(actor.monsterInfo.id)) {
-                pNPCStats.InitializeAdditionalNPCs(pNPCStats.pAdditionalNPC[pNPCStats.uNewlNPCBufPos],
+                pNPCStats.initializeAdditionalNPCs(pNPCStats.pAdditionalNPC[pNPCStats.uNewlNPCBufPos],
                         actor.monsterInfo.id, HouseId.HOUSE_INVALID, _currentLoadedMapId);
                 actor.npcId = (short) (pNPCStats.uNewlNPCBufPos + 5000);
                 pNPCStats.uNewlNPCBufPos++;
@@ -656,8 +656,8 @@ public class Engine implements AutoCloseable {
             actor.npcId = 0;
         }
 
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Progress();
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Progress();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.progress();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.progress();
 
         if (config.debug.NoActors.value()) {
             pActors.clear();
@@ -667,13 +667,13 @@ public class Engine implements AutoCloseable {
             pLevelDecorations.clear();
         Processor.initDecorationEvents();
 
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Progress();
+        GUIProgressBar.pGameLoadingUI_ProgressBar.progress();
 
         pCamera3D.vCameraPos = new Vec3f(0, 0, 100);
         pCamera3D._viewPitch = 0;
         pCamera3D._viewYaw = 0;
         if (pParty.pPickedItem.itemId != ItemId.ITEM_NULL)
-            mouse.SetCursorBitmapFromItemID(pParty.pPickedItem.itemId);
+            mouse.setCursorBitmapFromItemID(pParty.pPickedItem.itemId);
     }
 
     /**
@@ -688,7 +688,7 @@ public class Engine implements AutoCloseable {
 
         for (BLVFace face : loadedFaces())
             if (face.cogNumber == uFaceCog)
-                face.SetTexture(pFilename);
+                face.setTexture(pFilename);
     }
 
     /**
@@ -729,35 +729,35 @@ public class Engine implements AutoCloseable {
     }
 
     //----- (0047A815) --------------------------------------------------------
-    public void DrawParticles() {
-        particle_engine.Draw();
+    public void drawParticles() {
+        particle_engine.draw();
     }
 
     public void toggleOverlays() {
-        boolean isEnabled = _overlaySystem.isEnabled();
-        _overlaySystem.setEnabled(!isEnabled);
+        boolean isEnabled = overlaySystem.isEnabled();
+        overlaySystem.setEnabled(!isEnabled);
         if (!isEnabled) {
             // Opening overlay: suspend mouselook. No-op if it was already Disabled.
-            mouse.SetMouseLook(Mouse.MouseLookState.Suspended);
+            mouse.setMouseLook(Mouse.MouseLookState.Suspended);
         } else {
             // Closing overlay: restore mouselook if it was suspended before we opened.
-            mouse.RestoreMouseLook();
+            mouse.restoreMouseLook();
         }
     }
 
     public boolean isOverlayOpen() {
-        return _overlaySystem != null && _overlaySystem.isEnabled();
+        return overlaySystem != null && overlaySystem.isEnabled();
     }
 
     public void disableOverlays() {
-        if (_overlaySystem != null)
-            _overlaySystem.setEnabled(false);
+        if (overlaySystem != null)
+            overlaySystem.setEnabled(false);
     }
 
     /**
      * Closes right click popups and resumes the game if nothing else keeps it paused.
      */
-    public static void back_to_game() {
+    public static void backToGame() {
         UIPopup.holdingMouseRightButton = false;
         UIPopup.rightClickItemActionPerformed = false;
         UIPopup.identifyOrRepairReactionPlayed = false;
@@ -771,40 +771,40 @@ public class Engine implements AutoCloseable {
     }
 
     //----- (0044EA5E) --------------------------------------------------------
-    public Vis_PIDAndDepth PickMouse(float fPickDepth, int uMouseX, int uMouseY, Vis_SelectionFilter sprite_filter,
-                                     Vis_SelectionFilter face_filter) {
+    public VisPidAndDepth pickMouse(float fPickDepth, int uMouseX, int uMouseY, VisSelectionFilter sprite_filter,
+                                     VisSelectionFilter face_filter) {
         if (pViewport.contains(new Vec2i(uMouseX, uMouseY)))
-            return vis.PickMouse(fPickDepth, uMouseX, uMouseY, sprite_filter, face_filter);
-        return new Vis_PIDAndDepth();
+            return vis.pickMouse(fPickDepth, uMouseX, uMouseY, sprite_filter, face_filter);
+        return new VisPidAndDepth();
     }
 
     //----- (0044EB12) --------------------------------------------------------
-    public Vis_PIDAndDepth PickKeyboard(float pick_depth, Vis_SelectionFilter sprite_filter,
-                                        Vis_SelectionFilter face_filter) {
+    public VisPidAndDepth pickKeyboard(float pick_depth, VisSelectionFilter sprite_filter,
+                                        VisSelectionFilter face_filter) {
         if (GUIWindow.current_screen_type == ScreenType.SCREEN_GAME)
-            return vis.PickKeyboard(pick_depth, sprite_filter, face_filter);
-        return new Vis_PIDAndDepth();
+            return vis.pickKeyboard(pick_depth, sprite_filter, face_filter);
+        return new VisPidAndDepth();
     }
 
-    public Vis_PIDAndDepth PickMouseForInfo() {
+    public VisPidAndDepth pickMouseForInfo() {
         Vec2i pt = mouse.position();
-        return PickMouse(pCamera3D.GetMouseInfoDepth(), pt.x(), pt.y(), Vis.vis_anything_filter, Vis.vis_face_filter);
+        return pickMouse(pCamera3D.getMouseInfoDepth(), pt.x(), pt.y(), Vis.vis_anything_filter, Vis.vis_face_filter);
     }
 
-    public Vis_PIDAndDepth PickMouseForTargeting() {
+    public VisPidAndDepth pickMouseForTargeting() {
         Vec2i pt = mouse.position();
-        return PickMouse(config.gameplay.RangedAttackDepth.value(), pt.x(), pt.y(), Vis.vis_anything_filter,
+        return pickMouse(config.gameplay.RangedAttackDepth.value(), pt.x(), pt.y(), Vis.vis_anything_filter,
                 Vis.vis_face_filter);
     }
 
-    public Vis_PIDAndDepth PickMouseForInteraction() {
+    public VisPidAndDepth pickMouseForInteraction() {
         Vec2i pt = mouse.position();
-        return PickMouse(config.gameplay.MouseInteractionDepth.value(), pt.x(), pt.y(), Vis.vis_anything_filter,
+        return pickMouse(config.gameplay.MouseInteractionDepth.value(), pt.x(), pt.y(), Vis.vis_anything_filter,
                 Vis.vis_face_filter);
     }
 
     private void drawWorld() {
-        SetSaturateFaces(pParty.checkPartyPerceptionAgainstCurrentMap());
+        setSaturateFaces(pParty.checkPartyPerceptionAgainstCurrentMap());
 
         pCamera3D._viewPitch = pParty._viewPitch;
         pCamera3D._viewYaw = pParty._viewYaw;
@@ -814,45 +814,45 @@ public class Engine implements AutoCloseable {
                 pParty.pos.y() - pParty._yawGranularity * (float) Math.sin(yaw),
                 pParty.pos.z() + pParty.eyeLevel); // 193, but real 353
 
-        pCamera3D.CalculateRotations(pParty._viewYaw, pParty._viewPitch);
-        pCamera3D.CreateViewMatrixAndProjectionScale();
-        pCamera3D.BuildViewFrustum();
+        pCamera3D.calculateRotations(pParty._viewYaw, pParty._viewPitch);
+        pCamera3D.createViewMatrixAndProjectionScale();
+        pCamera3D.buildViewFrustum();
 
         if (pMovie_Track == null) {
-            render.BeginScene3D();
+            render.beginScene3D();
 
-            if (!GUIWindow.PauseGameDrawing()) {
+            if (!GUIWindow.pauseGameDrawing()) {
                 if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-                    pIndoor.Draw();
+                    pIndoor.draw();
                 } else {
                     assert uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR;
-                    pOutdoor.Draw();
+                    pOutdoor.draw();
                 }
 
-                decal_builder.DrawBloodsplats();
+                decal_builder.drawBloodsplats();
             }
-            render.DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+            render.drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene();
         }
     }
 
     public void drawOverlay() {
-        if (_overlaySystem != null)
-            _overlaySystem.drawOverlays();
+        if (overlaySystem != null)
+            overlaySystem.drawOverlays();
     }
 
     private void drawHUD() {
         // 2d from now on
-        render.BeginScene2D();
+        render.beginScene2D();
 
-        DrawGUI();
-        GUIWindow.GUI_UpdateWindows();
+        drawGUI();
+        GUIWindow.guiUpdateWindows();
         pParty.updateCharactersAndHirelingsEmotions();
 
-        mouse.DrawCursor();
+        mouse.drawCursor();
     }
 
     //----- (0044103C) --------------------------------------------------------
-    public void Draw() {
+    public void draw() {
         drawWorld();
         drawHUD();
         render.flushAndScale();
@@ -860,48 +860,48 @@ public class Engine implements AutoCloseable {
         render.swapBuffers();
     }
 
-    public void DrawGUI() {
-        render.ResetUIClipRect();
+    public void drawGUI() {
+        render.resetUIClipRect();
 
-        UIGame.GameUI_DrawRightPanelFrames();
+        UIGame.gameUIDrawRightPanelFrames();
         _statusBar.draw();
 
         if (pMovie_Track == null && uGameState != GameState.GAME_STATE_CHANGE_LOCATION)
-            UIGame.GameUI_DrawMinimap(new Recti(488, 16, 137, 117), viewparams.uMinimapZoom);
+            UIGame.gameUIDrawMinimap(new Recti(488, 16, 137, 117), viewparams.uMinimapZoom);
 
-        UIGame.GameUI_DrawPartySpells();
-        UIGame.GameUI_DrawHiredNPCs();
+        UIGame.gameUIDrawPartySpells();
+        UIGame.gameUIDrawHiredNPCs();
 
-        UIGame.GameUI_DrawPortraits();
-        UIGame.GameUI_DrawLifeManaBars();
-        UIGame.GameUI_DrawCharacterSelectionFrame();
-        if (UIGame._44100D_should_alter_right_panel())
-            UIGame.GameUI_DrawRightPanel();
+        UIGame.gameUIDrawPortraits();
+        UIGame.gameUIDrawLifeManaBars();
+        UIGame.gameUIDrawCharacterSelectionFrame();
+        if (UIGame.shouldAlterRightPanel())
+            UIGame.gameUIDrawRightPanel();
 
         if (pMovie_Track == null) {
-            spell_fx_renedrer.DrawPlayerBuffAnims();
+            spell_fx_renedrer.drawPlayerBuffAnims();
             turnBasedOverlay.draw();
-            UIGame.GameUI_DrawTorchlightAndWizardEye();
+            UIGame.gameUIDrawTorchlightAndWizardEye();
         }
 
         if (GUIWindow.current_screen_type == ScreenType.SCREEN_GAME &&
                 uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR)
-            pWeather.Draw(); // Ritor1: my include
+            pWeather.draw(); // Ritor1: my include
 
-        if (_lastFrameTime < 0)
-            _lastFrameTime = platform.tickCount();
-        long frame_dt = platform.tickCount() - _lastFrameTime;
-        _lastFrameTime = platform.tickCount();
-        _framerateTimeElapsed += frame_dt;
-        if (_framerateTimeElapsed >= 1000) {
-            _framerate = _framesThisSecond * (1000.0f / _framerateTimeElapsed);
+        if (lastFrameTime < 0)
+            lastFrameTime = platform.tickCount();
+        long frame_dt = platform.tickCount() - lastFrameTime;
+        lastFrameTime = platform.tickCount();
+        framerateTimeElapsed += frame_dt;
+        if (framerateTimeElapsed >= 1000) {
+            framerate = framesThisSecond * (1000.0f / framerateTimeElapsed);
 
-            _framerateTimeElapsed = 0;
-            _framesThisSecond = 0;
-            _renderFramerate = true;
+            framerateTimeElapsed = 0;
+            framesThisSecond = 0;
+            renderFramerate = true;
         }
 
-        ++_framesThisSecond;
+        ++framesThisSecond;
 
         if (config.debug.ShowFPS.value())
             drawDebugInfo();
@@ -909,27 +909,27 @@ public class Engine implements AutoCloseable {
 
     private void drawDebugInfo() {
         Recti frame = pPrimaryWindow.frameRect;
-        if (_renderFramerate) {
-            GUIWindow.DrawText(assets.pFontArrus, new Vec2i(494, 0), colorTable.White,
-                    Format.format("FPS: {: .4f}", _framerate), frame);
+        if (renderFramerate) {
+            GUIWindow.drawText(assets.pFontArrus, new Vec2i(494, 0), colorTable.White,
+                    Format.format("FPS: {: .4f}", framerate), frame);
         }
 
-        GUIWindow.DrawText(assets.pFontArrus, new Vec2i(300, 0), colorTable.White,
+        GUIWindow.drawText(assets.pFontArrus, new Vec2i(300, 0), colorTable.White,
                 Format.format("DrawCalls: {}", render.drawcalls), frame);
         render.drawcalls = 0;
 
         int debug_info_offset = 16;
-        GUIWindow.DrawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White,
+        GUIWindow.drawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White,
                 Format.format("Party position:         {:.2f} {:.2f} {:.2f}", pParty.pos.x(), pParty.pos.y(),
                         pParty.pos.z()), frame);
         debug_info_offset += 16;
 
-        GUIWindow.DrawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White,
+        GUIWindow.drawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White,
                 Format.format("Party yaw/pitch:     {} {}", pParty._viewYaw, pParty._viewPitch), frame);
         debug_info_offset += 16;
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            GUIWindow.DrawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White,
+            GUIWindow.drawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White,
                     Format.format("Party Sector ID:       {}/{} ({})\n", pBLVRenderParams.uPartySectorID,
                             pIndoor.sectors.size(), pBLVRenderParams.uPartyEyeSectorID), frame);
             debug_info_offset += 16;
@@ -941,19 +941,19 @@ public class Engine implements AutoCloseable {
             floor_level_str = "Loading Level!";
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
             IndoorLocation.BLVFloorLevel floor =
-                    IndoorLocation.BLV_GetFloorLevel(pParty.pos, pBLVRenderParams.uPartySectorID);
+                    IndoorLocation.blvGetFloorLevel(pParty.pos, pBLVRenderParams.uPartySectorID);
             floor_level_str = Format.format(
                     "BLV_GetFloorLevel: {}   face_id {}\nNodes: {}, Faces: {} ({}), Sectors: {}\n",
                     floor.z(), floor.faceId(), pBspRenderer.num_nodes, pBspRenderer.num_faces,
                     pBLVRenderParams.uNumFacesRenderedThisFrame, pBspRenderer.uNumVisibleNotEmptySectors);
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            OutdoorLocation.ODMFloorLevel floor = OutdoorLocation.ODM_GetFloorLevel(pParty.pos);
+            OutdoorLocation.ODMFloorLevel floor = OutdoorLocation.odmGetFloorLevel(pParty.pos);
             floor_level_str = Format.format("ODM_GetFloorLevel: {}   on_water: {}  on: {}\n",
                     floor.z(), floor.onWater() ? "true" : "false",
                     floor.faceId() == -1 ? "---" : Format.format("Face={}", floor.faceId()));
         }
 
-        GUIWindow.DrawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White, floor_level_str,
+        GUIWindow.drawText(assets.pFontArrus, new Vec2i(16, debug_info_offset), colorTable.White, floor_level_str,
                 frame);
     }
 
@@ -972,20 +972,20 @@ public class Engine implements AutoCloseable {
             cur_hi.vWorldPosition = new Vec3f(center_lo.x() + dx, center_lo.y() + dy,
                     center_lo.z() + height + radius);
             if (i > 0) {
-                pCamera3D.do_draw_debug_line_sw(prev_lo, color, cur_lo, color, 0);
-                pCamera3D.do_draw_debug_line_sw(prev_hi, color, cur_hi, color, 0);
+                pCamera3D.doDrawDebugLineSw(prev_lo, color, cur_lo, color, 0);
+                pCamera3D.doDrawDebugLineSw(prev_hi, color, cur_hi, color, 0);
             }
             if (i % (SEGMENTS / 4) == 0)
-                pCamera3D.do_draw_debug_line_sw(cur_lo, color, cur_hi, color, 0);
+                pCamera3D.doDrawDebugLineSw(cur_lo, color, cur_hi, color, 0);
             prev_lo = cur_lo;
             prev_hi = cur_hi;
         }
     }
 
-    public void draw_debug_outlines() {
+    public void drawDebugOutlines() {
         if (config.debug.LightmapDecals.value()) {
-            Lighting.DrawLightsDebugOutlines(-1);
-            decal_builder.DrawDecalDebugOutlines();
+            Lighting.drawLightsDebugOutlines(-1);
+            decal_builder.drawDecalDebugOutlines();
         }
 
         if (config.debug.CollisionOutlines.value()) {
@@ -1010,13 +1010,13 @@ public class Engine implements AutoCloseable {
         }
     }
 
-    public void StackPartyTorchLight() {
+    public void stackPartyTorchLight() {
         int TorchLightDistance = config.graphics.TorchlightDistance.value();
         // TODO(pskelton): set this on level load
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR)
             TorchLightDistance = 1024;
         if (TorchLightDistance > 0) { // lightspot around party
-            if (pParty.TorchlightActive()) {
+            if (pParty.torchlightActive()) {
                 // max is 800 * torchlight
                 // min is 800
                 int MinTorch = TorchLightDistance;
@@ -1047,13 +1047,13 @@ public class Engine implements AutoCloseable {
 
             pParty.TorchLightLastIntensity = TorchLightDistance;
 
-            pMobileLightsStack.AddLight(pCamera3D.vCameraPos, pBLVRenderParams.uPartySectorID, TorchLightDistance,
+            pMobileLightsStack.addLight(pCamera3D.vCameraPos, pBLVRenderParams.uPartySectorID, TorchLightDistance,
                     colorTable.CarbonGray, (byte) _4E94D0_light_type);
         }
     }
 
     //----- (004651F4) --------------------------------------------------------
-    public void MM7_Initialize() {
+    public void mm7Initialize() {
         int seed = (int) platform.tickCount();
         grng.seed(seed);
         vrng.seed(seed);
@@ -1067,123 +1067,123 @@ public class Engine implements AutoCloseable {
 
         pAudioPlayer = new AudioPlayer();
 
-        _resources.open(config.graphics.Saturation.value(), config.graphics.Lightness.value());
+        resources.open(config.graphics.Saturation.value(), config.graphics.Lightness.value());
 
         localization = new Localization();
-        localization.initialize(_resources);
+        localization.initialize(resources);
 
         pSpriteFrameTable = new SpriteFrameTable();
-        TableSerialization.deserialize(_resources.eventsData("dsft.bin"), pSpriteFrameTable);
+        TableSerialization.deserialize(resources.eventsData("dsft.bin"), pSpriteFrameTable);
 
         pTextureFrameTable = new TextureFrameTable();
-        TableSerialization.deserialize(_resources.eventsData("dtft.bin"), pTextureFrameTable);
+        TableSerialization.deserialize(resources.eventsData("dtft.bin"), pTextureFrameTable);
 
         pTileTable = new TileTable();
-        TableSerialization.deserialize(_resources.eventsData("dtile.bin"), pTileTable);
+        TableSerialization.deserialize(resources.eventsData("dtile.bin"), pTileTable);
 
         pPortraitFrameTable = new PortraitFrameTable();
-        TableSerialization.deserialize(_resources.eventsData("dpft.bin"), pPortraitFrameTable);
+        TableSerialization.deserialize(resources.eventsData("dpft.bin"), pPortraitFrameTable);
 
         pIconsFrameTable = new IconFrameTable();
-        TableSerialization.deserialize(_resources.eventsData("dift.bin"), pIconsFrameTable);
+        TableSerialization.deserialize(resources.eventsData("dift.bin"), pIconsFrameTable);
 
         pDecorationTable = new DecorationTable();
-        TableSerialization.deserialize(_resources.eventsData("ddeclist.bin"), pDecorationTable);
+        TableSerialization.deserialize(resources.eventsData("ddeclist.bin"), pDecorationTable);
 
         pObjectTable = new ObjectTable();
-        TableSerialization.deserialize(_resources.eventsData("dobjlist.bin"), pObjectTable);
+        TableSerialization.deserialize(resources.eventsData("dobjlist.bin"), pObjectTable);
 
         pMonsterTable = new MonsterTable();
-        TableSerialization.deserialize(_resources.eventsData("dmonlist.bin"), pMonsterTable);
+        TableSerialization.deserialize(resources.eventsData("dmonlist.bin"), pMonsterTable);
 
         pOverlayTable = new OverlayTable();
-        TableSerialization.deserialize(_resources.eventsData("doverlay.bin"), pOverlayTable);
+        TableSerialization.deserialize(resources.eventsData("doverlay.bin"), pOverlayTable);
 
         pSoundList = new SoundList();
-        TableSerialization.deserialize(_resources.eventsData("dsounds.bin"), pSoundList);
+        TableSerialization.deserialize(resources.eventsData("dsounds.bin"), pSoundList);
 
         if (!config.debug.NoSound.value())
-            pAudioPlayer.Initialize();
+            pAudioPlayer.initialize();
 
         pMediaPlayer = new MPlayer();
-        pMediaPlayer.Initialize();
+        pMediaPlayer.initialize();
 
         if (config.graphics.GenerateTiles.value())
-            _resources.addGeneratedTiles(pTileTable);
+            resources.addGeneratedTiles(pTileTable);
 
         engineFlags = engineFlags.with(EngineFlag.ENGINE_ESCAPE_ENABLED);
     }
 
     //----- (00465D0B) --------------------------------------------------------
-    public void SecondaryInitialization() {
-        mouse.Initialize();
+    public void secondaryInitialization() {
+        mouse.initialize();
 
         pMapTable = new MapTable();
-        pMapTable.Initialize(_resources.eventsText("MapStats.txt"), pMonsterTable);
+        pMapTable.initialize(resources.eventsText("MapStats.txt"), pMonsterTable);
 
         pMonsterStats = new MonsterStats();
-        pMonsterStats.Initialize(_resources.eventsText("monsters.txt"));
-        pMonsterStats.InitializePlacements(_resources.eventsText("placemon.txt"));
+        pMonsterStats.initialize(resources.eventsText("monsters.txt"));
+        pMonsterStats.initializePlacements(resources.eventsText("placemon.txt"));
 
         pSpellStats = new SpellStats();
-        pSpellStats.Initialize(_resources.eventsText("spells.txt"));
+        pSpellStats.initialize(resources.eventsText("spells.txt"));
 
         pHostilityTable = new HostilityTable();
-        pHostilityTable.Initialize(_resources.eventsText("hostile.txt"));
+        pHostilityTable.initialize(resources.eventsText("hostile.txt"));
 
         pHistoryTable = new HistoryTable();
-        pHistoryTable.Initialize(_resources.eventsText("history.txt"));
+        pHistoryTable.initialize(resources.eventsText("history.txt"));
 
         pItemTable = new ItemTable();
-        pItemTable.Initialize(_resources);
+        pItemTable.initialize(resources);
 
-        initializeHouses(_resources.eventsText("2dEvents.txt"));
+        initializeHouses(resources.eventsText("2dEvents.txt"));
 
         spell_fx_renedrer.loadEffectBitmaps();
 
         pNPCStats = new NPCStats();
-        pNPCStats.Initialize(_resources);
+        pNPCStats.initialize(resources);
 
-        initializeQuests(_resources.eventsText("quests.txt"));
-        initializeAutonotes(_resources.eventsText("autonote.txt"));
-        initializeAwards(_resources.eventsText("awards.txt"));
-        initializeTransitions(_resources.eventsText("trans.txt"));
-        initializeMerchants(_resources.eventsText("merchant.txt"));
-        initializeMessageScrolls(_resources.eventsText("scroll.txt"));
+        initializeQuests(resources.eventsText("quests.txt"));
+        initializeAutonotes(resources.eventsText("autonote.txt"));
+        initializeAwards(resources.eventsText("awards.txt"));
+        initializeTransitions(resources.eventsText("trans.txt"));
+        initializeMerchants(resources.eventsText("merchant.txt"));
+        initializeMessageScrolls(resources.eventsText("scroll.txt"));
         initializeChests();
 
-        _globalEventMap = EvtProgram.load(_resources.eventsData("global.evt"));
+        _globalEventMap = EvtProgram.load(resources.eventsData("global.evt"));
 
-        Initialize_GamesLOD_NewLOD();
+        initializeGamesLODNewLOD();
     }
 
-    public boolean IsUnderwater() {
+    public boolean isUnderwater() {
         return is_underwater;
     }
 
-    public void SetUnderwater(boolean is_underwater) {
+    public void setUnderwater(boolean is_underwater) {
         this.is_underwater = is_underwater;
     }
 
-    public boolean IsSaturateFaces() {
+    public boolean isSaturateFaces() {
         return is_saturate_faces;
     }
 
-    public void SetSaturateFaces(boolean is_saturate_faces) {
+    public void setSaturateFaces(boolean is_saturate_faces) {
         this.is_saturate_faces = is_saturate_faces;
     }
 
-    public boolean IsFog() {
+    public boolean isFog() {
         return is_fog;
     }
 
-    public void SetFog(boolean is_fog) {
+    public void setFog(boolean is_fog) {
         this.is_fog = is_fog; // fog off rather than on??
     }
 
     //----- (00494035) --------------------------------------------------------
-    public static void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
-        Time oldTime = pParty.GetPlayingTime();
+    public static void timedEffectsWaterWalkingDamageEtc(Duration dt) {
+        Time oldTime = pParty.getPlayingTime();
         Time newTime = oldTime.plus(dt);
         pParty.playing_time = newTime;
 
@@ -1205,16 +1205,16 @@ public class Engine implements AutoCloseable {
         // TODO(pskelton): do water and lava damage need to be more accurate to dt?
         // water damage
         if (pParty.uFlags.has(PartyFlag.PARTY_FLAG_WATER_DAMAGE)
-                && pParty._6FC_water_lava_timer.compareTo(pParty.GetPlayingTime()) < 0) {
-            pParty._6FC_water_lava_timer = pParty.GetPlayingTime().plus(Duration.fromTicks(128));
+                && pParty._6FC_water_lava_timer.compareTo(pParty.getPlayingTime()) < 0) {
+            pParty._6FC_water_lava_timer = pParty.getPlayingTime().plus(Duration.fromTicks(128));
             for (OeCharacter character : pParty.pCharacters) {
                 if (character.wearsItem(ItemId.ITEM_RELIC_HARECKS_LEATHER)
                         || character.wearsEnchantedItem(ItemEnchantment.ITEM_ENCHANTMENT_OF_WATER_WALKING)
-                        || character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_WATER_WALK).Active()) {
+                        || character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_WATER_WALK).active()) {
                     character.playEmotion(PortraitId.PORTRAIT_SMILE, new Duration());
                 } else if (!character.hasUnderwaterSuitEquipped()) {
                     // TODO(pskelton): fire damage?
-                    character.receiveDamage((int) (character.GetMaxHealth() * 0.1), DamageType.DAMAGE_FIRE);
+                    character.receiveDamage((int) (character.getMaxHealth() * 0.1), DamageType.DAMAGE_FIRE);
                     engine._statusBar.setEventShort(LstrId.LSTR_YOU_ARE_DROWNING);
                 } else {
                     character.playEmotion(PortraitId.PORTRAIT_SMILE, new Duration());
@@ -1224,62 +1224,62 @@ public class Engine implements AutoCloseable {
 
         // lava damage
         if (pParty.uFlags.has(PartyFlag.PARTY_FLAG_BURNING)
-                && pParty._6FC_water_lava_timer.compareTo(pParty.GetPlayingTime()) < 0) {
-            pParty._6FC_water_lava_timer = pParty.GetPlayingTime().plus(Duration.fromTicks(128));
+                && pParty._6FC_water_lava_timer.compareTo(pParty.getPlayingTime()) < 0) {
+            pParty._6FC_water_lava_timer = pParty.getPlayingTime().plus(Duration.fromTicks(128));
 
             for (OeCharacter character : pParty.pCharacters)
-                character.receiveDamage((int) (character.GetMaxHealth() * 0.1), DamageType.DAMAGE_FIRE);
+                character.receiveDamage((int) (character.getMaxHealth() * 0.1), DamageType.DAMAGE_FIRE);
             engine._statusBar.setEventShort(LstrId.LSTR_YOU_ARE_BURNING);
         }
 
-        RegeneratePartyHealthMana();
+        regeneratePartyHealthMana();
 
         // TODO(captainurist): #time drop once we move to msecs in duration.
         Duration recoveryTimeDt = dt.plus(pParty._roundingDt);
         pParty._roundingDt = new Duration();
         // half recovery speed if party is running
-        if (pParty.uFlags2.has(PARTY_FLAG_2.PARTY_FLAGS_2_RUNNING) && recoveryTimeDt.ticks() > 0) {
+        if (pParty.uFlags2.has(PartyFlag2.PARTY_FLAGS_2_RUNNING) && recoveryTimeDt.ticks() > 0) {
             pParty._roundingDt = recoveryTimeDt.mod(Duration.fromTicks(2));
             recoveryTimeDt = recoveryTimeDt.dividedBy(2L);
         }
 
         for (OeCharacter character : pParty.pCharacters) {
             if (character.timeToRecovery.ticks() != 0 && recoveryTimeDt.ticks() > 0)
-                character.Recover(recoveryTimeDt);
+                character.recover(recoveryTimeDt);
 
-            if (character.GetBaseEndurance() + character.health >= 1
-                    || character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PRESERVATION).Active()) {
+            if (character.getBaseEndurance() + character.health >= 1
+                    || character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PRESERVATION).active()) {
                 if (character.health < 1)
-                    character.SetCondition(Condition.CONDITION_UNCONSCIOUS, 0);
+                    character.setCondition(Condition.CONDITION_UNCONSCIOUS, 0);
             } else {
-                character.SetCondition(Condition.CONDITION_DEAD, 0);
+                character.setCondition(Condition.CONDITION_DEAD, 0);
             }
 
             if (character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HASTE).isExpired(newTime))
-                character.SetCondition(Condition.CONDITION_WEAK, 0);
+                character.setCondition(Condition.CONDITION_WEAK, 0);
 
             for (SpellBuff buff : character.pCharacterBuffs)
                 if (buff.isExpired(newTime))
-                    buff.Reset();
+                    buff.reset();
         }
 
         if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_HASTE).isExpired(newTime))
             for (OeCharacter character : pParty.pCharacters)
-                character.SetCondition(Condition.CONDITION_WEAK, 0);
+                character.setCondition(Condition.CONDITION_WEAK, 0);
 
         for (SpellBuff buff : pParty.pPartyBuffs)
             if (buff.isExpired(newTime))
-                buff.Reset();
+                buff.reset();
 
         // Check if Fly/Water Walk caster can act
         for (PartyBuff buffIdx : List.of(PartyBuff.PARTY_BUFF_WATER_WALK, PartyBuff.PARTY_BUFF_FLY)) {
             SpellBuff pBuff = pParty.pPartyBuffs.get(buffIdx);
-            if (!pBuff.Active())
+            if (!pBuff.active())
                 continue;
 
             if (!pBuff.isGM) {
-                if (!pParty.pCharacters[pBuff.caster].CanAct()) {
-                    pBuff.Reset();
+                if (!pParty.pCharacters[pBuff.caster].canAct()) {
+                    pBuff.reset();
                     if (buffIdx == PartyBuff.PARTY_BUFF_FLY)
                         pParty.bFlying = 0;
                 }
@@ -1301,11 +1301,11 @@ public class Engine implements AutoCloseable {
         ++pParty.days_played_without_rest;
         if (pParty.days_played_without_rest > 1) {
             for (OeCharacter character : pParty.pCharacters)
-                character.SetCondWeakWithBlockCheck(0);
+                character.setCondWeakWithBlockCheck(0);
 
             // starving
-            if (pParty.GetFood() > 0) {
-                pParty.TakeFood(1);
+            if (pParty.getFood() > 0) {
+                pParty.takeFood(1);
             } else {
                 for (OeCharacter character : pParty.pCharacters)
                     character.health = character.health / (pParty.days_played_without_rest + 1) + 1;
@@ -1315,17 +1315,17 @@ public class Engine implements AutoCloseable {
             if (pParty.days_played_without_rest > 3) {
                 for (OeCharacter character : pParty.pCharacters) {
                     character.resetTempBonuses();
-                    if (!character.IsPetrified() && !character.IsEradicated() && !character.IsDead()) {
+                    if (!character.isPetrified() && !character.isEradicated() && !character.isDead()) {
                         if (grng.random(100) < 5 * pParty.days_played_without_rest)
-                            character.SetCondDeadWithBlockCheck(0);
+                            character.setCondDeadWithBlockCheck(0);
                         if (grng.random(100) < 10 * pParty.days_played_without_rest)
-                            character.SetCondInsaneWithBlockCheck(0);
+                            character.setCondInsaneWithBlockCheck(0);
                     }
                 }
             }
         }
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR)
-            pOutdoor.SetFog();
+            pOutdoor.setFog();
 
         for (OeCharacter character : pParty.pCharacters) {
             character.uNumDivineInterventionCastsThisDay = 0;
@@ -1365,7 +1365,7 @@ public class Engine implements AutoCloseable {
 
     public static void dropFocusFromIncapacitatedCharacter() {
         if (GUIWindow.current_screen_type != ScreenType.SCREEN_REST && pParty.hasActiveCharacter()
-                && !pParty.activeCharacter().CanAct())
+                && !pParty.activeCharacter().canAct())
             pParty.switchToNextActiveCharacter();
     }
 
@@ -1381,8 +1381,8 @@ public class Engine implements AutoCloseable {
     /**
      * Runs the health and mana regeneration and drain for the five minute marks passed since the last run.
      */
-    public static void RegeneratePartyHealthMana() {
-        Duration newTime = pParty.GetPlayingTime().toDurationSinceSilence();
+    public static void regeneratePartyHealthMana() {
+        Duration newTime = pParty.getPlayingTime().toDurationSinceSilence();
         Duration oldTime = pParty.last_regenerated.toDurationSinceSilence();
 
         // This used to trigger if:
@@ -1402,7 +1402,7 @@ public class Engine implements AutoCloseable {
         // Mana drain from flying
         // GM does not drain
         SpellBuff fly = pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_FLY);
-        if (!engine.config.debug.AllMagic.value() && pParty.FlyActive() && !fly.isGM) {
+        if (!engine.config.debug.AllMagic.value() && pParty.flyActive() && !fly.isGM) {
             if (pParty.bFlying != 0) {
                 OeCharacter caster = pParty.pCharacters[fly.caster];
                 caster.mana = Math.max(0, caster.mana - ticks5);
@@ -1412,7 +1412,7 @@ public class Engine implements AutoCloseable {
         // Mana drain from water walk
         // GM does not drain
         SpellBuff waterWalk = pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_WATER_WALK);
-        if (!engine.config.debug.AllMagic.value() && pParty.WaterWalkActive() && !waterWalk.isGM) {
+        if (!engine.config.debug.AllMagic.value() && pParty.waterWalkActive() && !waterWalk.isGM) {
             if (pParty.uFlags.has(PartyFlag.PARTY_FLAG_STANDING_ON_WATER)) {
                 OeCharacter caster = pParty.pCharacters[waterWalk.caster];
 
@@ -1429,24 +1429,24 @@ public class Engine implements AutoCloseable {
         // Note that immolation hits only once, even if we have more than 1 tick. This is intentional, because why
         // would you care about immolation if you're traveling, or if you're in jail? You won't be getting several
         // ticks here during normal gameplay.
-        if (pParty.ImmolationActive())
+        if (pParty.immolationActive())
             damageActorsWithImmolation();
 
         for (OeCharacter character : pParty.pCharacters)
             regenerateCharacter(character, ticks5);
 
-        pParty.last_regenerated = pParty.GetPlayingTime();
+        pParty.last_regenerated = pParty.getPlayingTime();
     }
 
     private static void damageActorsWithImmolation() {
         SpriteObject spellSprite = new SpriteObject();
-        spellSprite.containing_item.Reset();
+        spellSprite.containing_item.reset();
         spellSprite.spell_level = pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_IMMOLATION).power;
-        spellSprite.spell_skill = pParty.ImmolationSkillLevel();
+        spellSprite.spell_skill = pParty.immolationSkillLevel();
         spellSprite.spriteId = SpriteId.SPRITE_SPELL_FIRE_IMMOLATION;
         spellSprite.uSpellID = SpellId.SPELL_FIRE_IMMOLATION;
         spellSprite.uObjectDescID =
-                pObjectTable.ObjectIDByItemID(Spells.SpellSpriteMapping.get(SpellId.SPELL_FIRE_IMMOLATION));
+                pObjectTable.objectIDByItemID(Spells.SpellSpriteMapping.get(SpellId.SPELL_FIRE_IMMOLATION));
         spellSprite.field_60_distance_related_prolly_lod = 0;
         spellSprite.uAttributes = Flags.none();
         spellSprite.uSectorID = 0;
@@ -1465,8 +1465,8 @@ public class Engine implements AutoCloseable {
             int actorID = actorsAffectedByImmolation[idx];
             spellSprite.vPosition = pActors.get(actorID).pos;
             spellSprite.spell_target_pid = new Pid(ObjectType.OBJECT_Actor, actorID);
-            int spriteIndex = spellSprite.Create(0, 0, 0, 0);
-            int thisDmg = Actor.DamageMonsterFromParty(new Pid(ObjectType.OBJECT_Sprite, spriteIndex), actorID,
+            int spriteIndex = spellSprite.create(0, 0, 0, 0);
+            int thisDmg = Actor.damageMonsterFromParty(new Pid(ObjectType.OBJECT_Sprite, spriteIndex), actorID,
                     new Vec3f());
             if (thisDmg != 0)
                 hitCount++;
@@ -1526,11 +1526,11 @@ public class Engine implements AutoCloseable {
 
         // Regeneration buff.
         SpellBuff regeneration = character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_REGENERATION);
-        if (regeneration.Active())
+        if (regeneration.active())
             thisChar.hpSpellRegen = 5 * regeneration.power;
 
         // Warlock mana regen.
-        if (NPC.PartyHasDragon() && character.classType == CharacterClass.CLASS_WARLOCK)
+        if (NPC.partyHasDragon() && character.classType == CharacterClass.CLASS_WARLOCK)
             thisChar.spRegen++;
 
         // Lich mana/health drain/regen.
@@ -1544,9 +1544,9 @@ public class Engine implements AutoCloseable {
                 thisChar.spRegen++;
             } else {
                 character.health = Math.min(character.health,
-                        Math.max(character.GetMaxHealth() / 2, character.health - 2 * ticks5));
+                        Math.max(character.getMaxHealth() / 2, character.health - 2 * ticks5));
                 character.mana = Math.min(character.mana,
-                        Math.max(character.GetMaxMana() / 2, character.mana - 2 * ticks5));
+                        Math.max(character.getMaxMana() / 2, character.mana - 2 * ticks5));
             }
         }
 
@@ -1555,7 +1555,7 @@ public class Engine implements AutoCloseable {
         // Zombie mana/health drain.
         if (character.conditions.has(Condition.CONDITION_ZOMBIE)) {
             character.health = Math.min(character.health,
-                    Math.max(character.GetMaxHealth() / 2, character.health - ticks5));
+                    Math.max(character.getMaxHealth() / 2, character.health - ticks5));
             character.mana = Math.max(0, character.mana - ticks5);
         }
 
@@ -1565,24 +1565,24 @@ public class Engine implements AutoCloseable {
 
         // Knock out / kill chars due to hp drain.
         if (character.health <= 0) {
-            int enduranceCheck = character.health + character.GetBaseEndurance();
-            boolean preserved = character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PRESERVATION).Active();
+            int enduranceCheck = character.health + character.getBaseEndurance();
+            boolean preserved = character.pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PRESERVATION).active();
             Condition targetCondition = enduranceCheck >= 1 || preserved
                     ? Condition.CONDITION_UNCONSCIOUS : Condition.CONDITION_DEAD;
             if (!character.conditions.has(targetCondition))
-                character.conditions.set(targetCondition, pParty.GetPlayingTime());
+                character.conditions.set(targetCondition, pParty.getPlayingTime());
         }
     }
 
     //----- (0044C28F) --------------------------------------------------------
-    public static void TeleportToNWCDungeon() {
+    public static void teleportToNWCDungeon() {
         // return if we are already in the NWC dungeon
         if (engine._currentLoadedMapId == MapId.MAP_STRANGE_TEMPLE)
             return;
 
         // start tranistion to dungeon
-        GUIProgressBar.pGameLoadingUI_ProgressBar.Initialize(GUIProgressBar.Type.TYPE_Fullscreen);
-        startMapTransition(new MapDestination(pMapTable.GetMapInfo("nwc.blv"), MapStartPoint.MAP_START_POINT_PARTY));
+        GUIProgressBar.pGameLoadingUI_ProgressBar.initialize(GUIProgressBar.Type.TYPE_Fullscreen);
+        startMapTransition(new MapDestination(pMapTable.getMapInfo("nwc.blv"), MapStartPoint.MAP_START_POINT_PARTY));
         GUIWindow.current_screen_type = ScreenType.SCREEN_GAME;
     }
 
@@ -1603,41 +1603,41 @@ public class Engine implements AutoCloseable {
         engine._pendingTransition = destination;
     }
 
-    public static void PlayButtonClickSound() {
+    public static void playButtonClickSound() {
         pAudioPlayer.playNonResetableSound(SoundId.SOUND_StartMainChoice02);
     }
 
     //----- (0046BDC0) --------------------------------------------------------
-    public static void UpdateUserInput_and_MapSpecificStuff() {
+    public static void updateUserInputAndMapSpecificStuff() {
         if (engineFlags.has(EngineFlag.ENGINE_SKIP_NEXT_USER_INPUT)) {
             engineFlags = engineFlags.without(EngineFlag.ENGINE_SKIP_NEXT_USER_INPUT);
             return;
         }
 
-        SpriteObject.UpdateObjects();
+        SpriteObject.updateObjects();
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            IndoorLocation.BLV_UpdateUserInputAndOther();
+            IndoorLocation.blvUpdateUserInputAndOther();
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            OutdoorLocation.ODM_UpdateUserInputAndOther();
+            OutdoorLocation.odmUpdateUserInputAndOther();
         }
 
         Processor.checkDecorationEvents();
         Actor.evaluateAoeDamage();
     }
 
-    public static void FinalInitialization() {
-        InitializeTurnBasedAnimations();
+    public static void finalInitialization() {
+        initializeTurnBasedAnimations();
     }
 
-    public static void InitializeTurnBasedAnimations() {
-        uSpriteID_Spell11 = pSpriteFrameTable.FastFindSprite("spell11");
+    public static void initializeTurnBasedAnimations() {
+        uSpriteID_Spell11 = pSpriteFrameTable.fastFindSprite("spell11");
 
         turnBasedOverlay.loadIcons();
     }
 
     //----- (0046BDA8) --------------------------------------------------------
-    public static int GetGravityStrength() {
+    public static int getGravityStrength() {
         return engine.config.gameplay.Gravity.value();
     }
 
@@ -1645,7 +1645,7 @@ public class Engine implements AutoCloseable {
      * @return                              Game time left until the next 5am.
      */
     public static Duration timeUntilDawn() {
-        Time now = pParty.GetPlayingTime();
+        Time now = pParty.getPlayingTime();
         Duration next5am = now.toDurationSinceSilence().minus(Duration.fromHours(5)).plus(Duration.fromTicks(1))
                 .roundedUp(Duration.fromDays(1)).plus(Duration.fromHours(5));
         return Time.fromDurationSinceSilence(next5am).minus(now);

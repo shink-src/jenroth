@@ -18,35 +18,35 @@ public final class EngineIocContainer {
 
     private EngineIocContainer() {}
 
-    public static DecalBuilder ResolveDecalBuilder() {
+    public static DecalBuilder resolveDecalBuilder() {
         if (decal_builder == null)
             decal_builder = new DecalBuilder();
         return decal_builder;
     }
 
-    public static BloodsplatContainer ResolveBloodsplatContainer() {
-        return ResolveDecalBuilder().bloodsplat_container;
+    public static BloodsplatContainer resolveBloodsplatContainer() {
+        return resolveDecalBuilder().bloodsplat_container;
     }
 
-    public static SpellFxRenderer ResolveSpellFxRenderer() {
+    public static SpellFxRenderer resolveSpellFxRenderer() {
         if (spell_fx_renderer == null)
-            spell_fx_renderer = new SpellFxRenderer(ResolveParticleEngine());
+            spell_fx_renderer = new SpellFxRenderer(resolveParticleEngine());
         return spell_fx_renderer;
     }
 
-    public static Mouse ResolveMouse() {
+    public static Mouse resolveMouse() {
         if (mouse == null)
             mouse = new Mouse();
         return mouse;
     }
 
-    public static ParticleEngine ResolveParticleEngine() {
+    public static ParticleEngine resolveParticleEngine() {
         if (particle_engine == null)
             particle_engine = new ParticleEngine();
         return particle_engine;
     }
 
-    public static Vis ResolveVis() {
+    public static Vis resolveVis() {
         if (vis == null)
             vis = new Vis();
         return vis;

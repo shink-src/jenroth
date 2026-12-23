@@ -44,47 +44,47 @@ class OverlaySystemTest {
     }
 
     private static final class NamedOverlay implements Overlay {
-        private final List<String> _calls;
-        private final String _name;
+        private final List<String> calls;
+        private final String name;
 
         NamedOverlay(List<String> calls, String name) {
-            _calls = calls;
-            _name = name;
+            this.calls = calls;
+            this.name = name;
         }
 
         @Override
         public void update() {
-            _calls.add("update " + _name);
+            calls.add("update " + name);
         }
 
         @Override
         public void close() {
-            _calls.add("close " + _name);
+            calls.add("close " + name);
         }
     }
 
-    private final PlatformApplication _application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
-    private final OverlayRenderer _renderer = new OverlayRenderer();
-    private Platform _previousPlatform;
+    private final PlatformApplication application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
+    private final OverlayRenderer renderer = new OverlayRenderer();
+    private Platform previousPlatform;
 
     @BeforeEach
     public void setUp() {
-        _previousPlatform = EngineGlobals.platform;
-        EngineGlobals.platform = _application.platform();
+        previousPlatform = EngineGlobals.platform;
+        EngineGlobals.platform = application.platform();
         Engine.engine = new Engine(new GameConfig());
     }
 
     @AfterEach
     public void tearDown() {
         Engine.engine = null;
-        EngineGlobals.platform = _previousPlatform;
-        _application.close();
+        EngineGlobals.platform = previousPlatform;
+        application.close();
     }
 
     @Test
     public void onlyEnabledOverlaysAreUpdated() {
-        List<String> calls = _renderer.calls;
-        try (OverlaySystem system = new OverlaySystem(_renderer, _application)) {
+        List<String> calls = renderer.calls;
+        try (OverlaySystem system = new OverlaySystem(renderer, application)) {
             system.addOverlay("a", new NamedOverlay(calls, "a"));
             system.drawOverlays();
             assertEquals(List.of("begin", "end"), calls);
@@ -98,8 +98,8 @@ class OverlaySystemTest {
 
     @Test
     public void duplicateNamesAreRejected() {
-        List<String> calls = _renderer.calls;
-        try (OverlaySystem system = new OverlaySystem(_renderer, _application)) {
+        List<String> calls = renderer.calls;
+        try (OverlaySystem system = new OverlaySystem(renderer, application)) {
             system.addOverlay("a", new NamedOverlay(calls, "first"));
             system.addOverlay("a", new NamedOverlay(calls, "second"));
             assertEquals(List.of("close second"), calls);

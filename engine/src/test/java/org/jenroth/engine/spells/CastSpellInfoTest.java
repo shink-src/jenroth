@@ -30,21 +30,21 @@ import org.jenroth.media.RecordingRenderer;
 import org.jenroth.utility.Flags;
 
 class CastSpellInfoTest {
-    private Engine _previousEngine;
-    private Renderer _previousRenderer;
-    private Mouse _previousMouse;
-    private Party _previousParty;
-    private Localization _previousLocalization;
-    private Platform _previousPlatform;
+    private Engine previousEngine;
+    private Renderer previousRenderer;
+    private Mouse previousMouse;
+    private Party previousParty;
+    private Localization previousLocalization;
+    private Platform previousPlatform;
 
     @BeforeEach
     void setUp() {
-        _previousPlatform = EngineGlobals.platform;
-        _previousEngine = Engine.engine;
-        _previousRenderer = Renderer.render;
-        _previousMouse = Mouse.mouse;
-        _previousParty = Party.pParty;
-        _previousLocalization = Localization.localization;
+        previousPlatform = EngineGlobals.platform;
+        previousEngine = Engine.engine;
+        previousRenderer = Renderer.render;
+        previousMouse = Mouse.mouse;
+        previousParty = Party.pParty;
+        previousLocalization = Localization.localization;
         EngineGlobals.platform = new NullPlatform(new NullPlatformOptions());
         Localization.localization = new Localization();
         Engine.engine = new Engine(new GameConfig());
@@ -58,12 +58,12 @@ class CastSpellInfoTest {
         for (CastSpellInfo info : pCastSpellInfo)
             info.uSpellID = SpellId.SPELL_NONE;
         GUIWindow.pGUIWindow_CastTargetedSpell = GUIWindow.release(GUIWindow.pGUIWindow_CastTargetedSpell);
-        Engine.engine = _previousEngine;
-        Renderer.render = _previousRenderer;
-        Mouse.mouse = _previousMouse;
-        Party.pParty = _previousParty;
-        Localization.localization = _previousLocalization;
-        EngineGlobals.platform = _previousPlatform;
+        Engine.engine = previousEngine;
+        Renderer.render = previousRenderer;
+        Mouse.mouse = previousMouse;
+        Party.pParty = previousParty;
+        Localization.localization = previousLocalization;
+        EngineGlobals.platform = previousPlatform;
     }
 
     private static void push(SpellId spell) {

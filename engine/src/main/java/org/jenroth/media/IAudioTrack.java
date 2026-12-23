@@ -1,21 +1,21 @@
 package org.jenroth.media;
 
 public interface IAudioTrack extends AutoCloseable {
-    boolean Open(IAudioDataSource data_source);
+    boolean open(IAudioDataSource data_source);
 
-    boolean IsValid();
+    boolean isValid();
 
-    boolean Play();
+    boolean play();
 
-    boolean Stop();
+    boolean stop();
 
-    boolean Pause();
+    boolean pause();
 
-    boolean Resume();
+    boolean resume();
 
-    boolean SetVolume(float volume);
+    boolean setVolume(float volume);
 
-    float GetVolume();
+    float getVolume();
 
     @Override
     void close();

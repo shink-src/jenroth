@@ -5,7 +5,7 @@ import static org.jenroth.engine.evt.EvtOpcode.EVENT_LocationName;
 import static org.jenroth.engine.evt.EvtOpcode.EVENT_MouseOver;
 import static org.jenroth.engine.evt.EvtOpcode.EVENT_SpeakInHouse;
 import static org.jenroth.engine.tables.HouseTable.houseTable;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
+import static org.jenroth.library.logger.Logger.mmTrace;
 import static org.jenroth.library.logger.Logger.logger;
 
 import java.util.ArrayList;
@@ -28,7 +28,7 @@ public class EvtProgram {
         final ArrayList<EvtInstruction> instructions = new ArrayList<>();
     }
 
-    private final LinkedHashMap<Integer, Event> _eventsById = new LinkedHashMap<>();
+    private final LinkedHashMap<Integer, Event> eventsById = new LinkedHashMap<>();
 
     public static EvtProgram load(Blob rawData) {
         EvtProgram result = new EvtProgram();
@@ -60,7 +60,7 @@ public class EvtProgram {
     public void add(int eventId, EvtInstruction ir) {
         assert ir.step >= 0;
 
-        Event event = _eventsById.computeIfAbsent(eventId, key -> new Event());
+        Event event = eventsById.computeIfAbsent(eventId, key -> new Event());
         if (ir.opcode == EVENT_MouseOver) {
             // MM6's outa2.evt gives event 65 two hints and two bodies, and the first body is the one that runs.
             if (event.hintTextId == null)
@@ -76,11 +76,11 @@ public class EvtProgram {
     }
 
     public void clear() {
-        _eventsById.clear();
+        eventsById.clear();
     }
 
     public boolean hasEvent(int eventId) {
-        return _eventsById.containsKey(eventId);
+        return eventsById.containsKey(eventId);
     }
 
     /**
@@ -103,7 +103,7 @@ public class EvtProgram {
      * @throws OeException              If there is no event for the provided {@code eventId}.
      */
     public List<EvtInstruction> function(int eventId) {
-        Event event = _eventsById.get(eventId);
+        Event event = eventsById.get(eventId);
         if (event == null)
             throw new OeException("Event {} not found", eventId);
         return Collections.unmodifiableList(event.instructions);
@@ -116,7 +116,7 @@ public class EvtProgram {
     public List<EventTrigger> enumerateTriggers(EvtOpcode triggerType) {
         ArrayList<EventTrigger> result = new ArrayList<>();
 
-        for (Map.Entry<Integer, Event> entry : _eventsById.entrySet()) {
+        for (Map.Entry<Integer, Event> entry : eventsById.entrySet()) {
             for (EvtInstruction ir : entry.getValue().instructions) {
                 // There are scripts that have THREE EVENT_OnLongTimer instructions, so there might be several
                 // triggers for the same event id.
@@ -135,7 +135,7 @@ public class EvtProgram {
      *                                  and its step 0, if it has one, is an {@code Exit}.
      */
     public boolean isHintOnly(int eventId) {
-        Event event = _eventsById.get(eventId);
+        Event event = eventsById.get(eventId);
         if (event == null || event.hintTextId == null)
             return false;
 
@@ -150,7 +150,7 @@ public class EvtProgram {
      *                                  {@code OnTimer}.
      */
     public boolean isInteractive(int eventId) {
-        Event event = _eventsById.get(eventId);
+        Event event = eventsById.get(eventId);
         if (event == null || event.instructions.isEmpty() || event.instructions.getFirst().step != 0)
             return false;
 
@@ -168,7 +168,7 @@ public class EvtProgram {
      *                                  method returns an empty string for non-existent events.
      */
     public String hint(int eventId) {
-        Event event = _eventsById.get(eventId);
+        Event event = eventsById.get(eventId);
         if (event == null || event.hintTextId == null)
             return "";
 
@@ -194,15 +194,15 @@ public class EvtProgram {
         if (!logger().shouldLog(LogLevel.LOG_TRACE))
             return;
 
-        Event event = _eventsById.get(eventId);
+        Event event = eventsById.get(eventId);
         if (event != null) {
-            MM_TRACE("Event: {}", eventId);
+            mmTrace("Event: {}", eventId);
             if (event.hintTextId != null)
-                MM_TRACE("Hint: \"{}\"", hint(eventId));
+                mmTrace("Hint: \"{}\"", hint(eventId));
             for (EvtInstruction ir : event.instructions)
-                MM_TRACE("{}", ir.toString(source));
+                mmTrace("{}", ir.toString(source));
         } else {
-            MM_TRACE("Event {} not found", eventId);
+            mmTrace("Event {} not found", eventId);
         }
     }
 }

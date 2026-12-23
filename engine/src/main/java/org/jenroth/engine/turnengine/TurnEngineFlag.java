@@ -8,15 +8,15 @@ public enum TurnEngineFlag implements IntEnum {
     TE_PLAYER_TURN(4),
     TE_FLAG_8_finished(8);
 
-    private final int _value;
+    private final int value;
 
     TurnEngineFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static TurnEngineFlag of(int value) {

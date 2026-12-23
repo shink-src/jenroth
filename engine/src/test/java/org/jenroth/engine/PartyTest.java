@@ -34,17 +34,17 @@ import org.jenroth.library.random.SequentialRandomEngine;
 import org.jenroth.media.audio.AudioPlayer;
 
 class PartyTest {
-    private Party _savedParty;
-    private AudioPlayer _savedAudioPlayer;
-    private RandomEngine _savedVrng;
+    private Party savedParty;
+    private AudioPlayer savedAudioPlayer;
+    private RandomEngine savedVrng;
 
     @BeforeEach
     void setUp() {
-        _savedParty = Party.pParty;
+        savedParty = Party.pParty;
         Party.pParty = new Party();
-        _savedAudioPlayer = AudioPlayer.pAudioPlayer;
+        savedAudioPlayer = AudioPlayer.pAudioPlayer;
         AudioPlayer.pAudioPlayer = new AudioPlayer();
-        _savedVrng = EngineRandom.vrng;
+        savedVrng = EngineRandom.vrng;
         EngineRandom.vrng = new SequentialRandomEngine();
     }
 
@@ -56,9 +56,9 @@ class PartyTest {
         Localization.localization = null;
         Engine.engine = null;
         Mouse.mouse = null;
-        EngineRandom.vrng = _savedVrng;
-        AudioPlayer.pAudioPlayer = _savedAudioPlayer;
-        Party.pParty = _savedParty;
+        EngineRandom.vrng = savedVrng;
+        AudioPlayer.pAudioPlayer = savedAudioPlayer;
+        Party.pParty = savedParty;
     }
 
     @Test
@@ -66,15 +66,15 @@ class PartyTest {
         ActionQueue queue = new ActionQueue();
         PartyAction first = PartyAction.of(1);
         PartyAction second = PartyAction.of(2);
-        queue.Add(first);
+        queue.add(first);
         for (int i = 0; i < 40; i++)
-            queue.Add(second);
+            queue.add(second);
 
         assertEquals(30, queue.uNumActions);
-        assertEquals(first, queue.Next());
-        assertEquals(second, queue.Next());
-        queue.Reset();
-        assertEquals(PARTY_INVALID, queue.Next());
+        assertEquals(first, queue.next());
+        assertEquals(second, queue.next());
+        queue.reset();
+        assertEquals(PARTY_INVALID, queue.next());
     }
 
     @Test
@@ -114,8 +114,8 @@ class PartyTest {
 
         assertEquals(1, party.pCharacters[0].health);
         assertFalse(party.pCharacters[1].conditions.has(CONDITION_UNCONSCIOUS));
-        assertEquals(party.pCharacters[1].GetMaxHealth(), party.pCharacters[1].health);
-        assertEquals(party.pCharacters[2].GetMaxHealth() / 2, party.pCharacters[2].health);
+        assertEquals(party.pCharacters[1].getMaxHealth(), party.pCharacters[1].health);
+        assertEquals(party.pCharacters[2].getMaxHealth() / 2, party.pCharacters[2].health);
     }
 
     @Test
@@ -158,6 +158,6 @@ class PartyTest {
 
         party.partyFindsGold(1000, GoldReceivePolicy.GOLD_RECEIVE_SHARE);
 
-        assertEquals(1100 - 110, party.GetGold()); // 10% on top, of which a tenth goes to the factor.
+        assertEquals(1100 - 110, party.getGold()); // 10% on top, of which a tenth goes to the factor.
     }
 }

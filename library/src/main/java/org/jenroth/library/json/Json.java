@@ -33,8 +33,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * the serializer is looked up.
  */
 public final class Json {
-    private static final Map<Class<?>, JsonSerializer<?>> _serializers = new ConcurrentHashMap<>();
-    private static final ObjectMapper _mapper =
+    private static final Map<Class<?>, JsonSerializer<?>> serializers = new ConcurrentHashMap<>();
+    private static final ObjectMapper mapper =
             new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     static {
@@ -43,15 +43,15 @@ public final class Json {
         put(Long.class, long.class, JsonSerializers.LONG);
         put(Float.class, float.class, JsonSerializers.FLOAT);
         put(Double.class, double.class, JsonSerializers.DOUBLE);
-        _serializers.put(BigInteger.class, JsonSerializers.UNSIGNED_LONG);
-        _serializers.put(String.class, JsonSerializers.STRING);
+        serializers.put(BigInteger.class, JsonSerializers.UNSIGNED_LONG);
+        serializers.put(String.class, JsonSerializers.STRING);
     }
 
     private Json() {}
 
     private static <T> void put(Class<T> boxed, Class<T> primitive, JsonSerializer<T> serializer) {
-        _serializers.put(boxed, serializer);
-        _serializers.put(primitive, serializer);
+        serializers.put(boxed, serializer);
+        serializers.put(primitive, serializer);
     }
 
     /**
@@ -59,7 +59,7 @@ public final class Json {
      * @param serializer                    Serializer, which must be the only one registered for {@code type}.
      */
     public static <T> void register(Class<T> type, JsonSerializer<T> serializer) {
-        JsonSerializer<?> previous = _serializers.putIfAbsent(type, serializer);
+        JsonSerializer<?> previous = serializers.putIfAbsent(type, serializer);
         assert previous == null : "Json serializer for " + type.getName() + " is already registered";
     }
 
@@ -69,14 +69,14 @@ public final class Json {
      */
     @SuppressWarnings("unchecked")
     public static <T> JsonSerializer<T> serializer(Class<T> type) {
-        JsonSerializer<?> result = _serializers.get(type);
+        JsonSerializer<?> result = serializers.get(type);
         if (result == null) {
             try {
                 Class.forName(type.getName(), true, type.getClassLoader());
             } catch (ClassNotFoundException e) {
                 throw new OeException(e, "Cannot initialize class {}", type.getName());
             }
-            result = _serializers.get(type);
+            result = serializers.get(type);
         }
         if (result == null)
             throw new OeException("No json serialization is registered for type {}", type.getName());
@@ -126,7 +126,7 @@ public final class Json {
     public static JsonNode parse(String text) {
         JsonNode result;
         try {
-            result = _mapper.readTree(text.startsWith("\uFEFF") ? text.substring(1) : text);
+            result = mapper.readTree(text.startsWith("\uFEFF") ? text.substring(1) : text);
         } catch (IOException e) {
             throw new OeException(e, "Cannot parse json: {}", e.getMessage());
         }

@@ -95,7 +95,7 @@ public class Camera3D {
     public Vec3f vCameraPos = new Vec3f();
 
     //----- (0043643E) --------------------------------------------------------
-    public float GetMouseInfoDepth() {
+    public float getMouseInfoDepth() {
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
             return engine.config.gameplay.MouseInfoDepthOutdoor.value();
         } else {
@@ -103,11 +103,11 @@ public class Camera3D {
         }
     }
 
-    public float GetNearClip() {
+    public float getNearClip() {
         return engine.config.graphics.ClipNearDistance.value();
     }
 
-    public float GetFarClip() {
+    public float getFarClip() {
         // The cave is one large area so we need to increase the clip distance so that the back of the cave is visible
         // TODO(pskelton): do we want to be overriding the config value here?
         if (engine._currentLoadedMapId == MapId.MAP_WROMTHRAXS_CAVE)
@@ -120,19 +120,19 @@ public class Camera3D {
      * @return                              Position in view space, or {@code null} if it is outside the near and far
      *                                      clip planes.
      */
-    public Vec3f ViewClip(Vec3f pos) {
-        Vec3f outPos = ViewTransform(pos);
+    public Vec3f viewClip(Vec3f pos) {
+        Vec3f outPos = viewTransform(pos);
 
-        return outPos.x() >= GetNearClip() && outPos.x() <= GetFarClip() ? outPos : null;
+        return outPos.x() >= getNearClip() && outPos.x() <= getFarClip() ? outPos : null;
     }
 
     //----- (00436523) --------------------------------------------------------
-    public void ViewTransform(RenderVertexSoft[] vertex, int uNumVertices) {
+    public void viewTransform(RenderVertexSoft[] vertex, int uNumVertices) {
         for (int i = 0; i < uNumVertices; ++i)
-            vertex[i].vWorldViewPosition = ViewTransform(vertex[i].vWorldPosition);
+            vertex[i].vWorldViewPosition = viewTransform(vertex[i].vWorldPosition);
     }
 
-    public Vec3f ViewTransform(Vec3f pos) {
+    public Vec3f viewTransform(Vec3f pos) {
         Vec3f camtovert = pos.minus(pCamera3D.vCameraPos);
 
         // TODO(pskelton): swap components to match expectation - eg x is depth make it z
@@ -140,7 +140,7 @@ public class Camera3D {
     }
 
     //----- (00438258) --------------------------------------------------------
-    public boolean is_face_faced_to_camera(BLVFace pFace) {
+    public boolean isFaceFacedToCamera(BLVFace pFace) {
         Planef plane = pFace.facePlane;
         return plane.dist() +
                 pCamera3D.vCameraPos.z() * plane.normal().z() +
@@ -150,34 +150,34 @@ public class Camera3D {
     }
 
     //----- (00437AB5) --------------------------------------------------------
-    public void do_draw_debug_line_sw(RenderVertexSoft pLineBegin, Color sStartDiffuse32, RenderVertexSoft pLineEnd,
+    public void doDrawDebugLineSw(RenderVertexSoft pLineBegin, Color sStartDiffuse32, RenderVertexSoft pLineEnd,
             Color sEndDiffuse32, float z_stuff) {
         RenderVertexSoft[] a1 = {new RenderVertexSoft(), new RenderVertexSoft()};
 
         a1[0].vWorldPosition = pLineBegin.vWorldPosition;
         a1[1].vWorldPosition = pLineEnd.vWorldPosition;
-        if (IsFaceInCameraFrustum(a1, 2)) {
-            ViewTransform(a1, 2);
-            Project(a1, 2, false);
+        if (isFaceInCameraFrustum(a1, 2)) {
+            viewTransform(a1, 2);
+            project(a1, 2, false);
 
-            render.BeginLines2D();
-            render.RasterLine2D(a1[0].vWorldViewProj.toInt(), a1[1].vWorldViewProj.toInt(), sStartDiffuse32,
+            render.beginLines2D();
+            render.rasterLine2D(a1[0].vWorldViewProj.toInt(), a1[1].vWorldViewProj.toInt(), sStartDiffuse32,
                     sEndDiffuse32);
-            render.EndLines2D();
+            render.endLines2D();
         }
     }
 
     //----- (004379EE) --------------------------------------------------------
-    public void debug_outline_sw(RenderVertexSoft[] a2, int uNumVertices, Color uDiffuse32, float a5) {
+    public void debugOutlineSw(RenderVertexSoft[] a2, int uNumVertices, Color uDiffuse32, float a5) {
         if (uNumVertices == 0)
             return;
         for (int i = 0; i < uNumVertices - 1; i++)
-            do_draw_debug_line_sw(a2[i], uDiffuse32, a2[i + 1], uDiffuse32, a5);
-        do_draw_debug_line_sw(a2[uNumVertices - 1], uDiffuse32, a2[0], uDiffuse32, a5);
+            doDrawDebugLineSw(a2[i], uDiffuse32, a2[i + 1], uDiffuse32, a5);
+        doDrawDebugLineSw(a2[uNumVertices - 1], uDiffuse32, a2[0], uDiffuse32, a5);
     }
 
     //----- (004376E7) --------------------------------------------------------
-    public void CreateViewMatrixAndProjectionScale() {
+    public void createViewMatrixAndProjectionScale() {
         // set up view transform matrix (NB orig game has y rotation direction reversed)
         float cos_y1 = _pitchRotationCosine, sin_y1 = _pitchRotationSine;
         float cos_z1 = _yawRotationCosine, sin_z1 = _yawRotationSine;
@@ -212,7 +212,7 @@ public class Camera3D {
     }
 
     //----- (004374E8) --------------------------------------------------------
-    public void BuildViewFrustum() {
+    public void buildViewFrustum() {
         float HalfAngleX = (float) ((Math.PI / 2.0) - (odm_fov_rad / 2.0));
         float HalfAngleY = (float) ((Math.PI / 2.0)
                 - (Math.atan((pViewport.h() / 2.0) / pCamera3D.ViewPlaneDistPixels)));
@@ -245,7 +245,7 @@ public class Camera3D {
      *                                      tested independently, so a face outside a frustum corner can still pass.
      */
     //----- (00437285) --------------------------------------------------------
-    public boolean IsFaceInCameraFrustum(RenderVertexSoft[] pInVertices, int uNumVertices) {
+    public boolean isFaceInCameraFrustum(RenderVertexSoft[] pInVertices, int uNumVertices) {
         if (uNumVertices <= 0)
             return false;
 
@@ -271,7 +271,7 @@ public class Camera3D {
     // used for culling to supplied portal frustums
     // very sloppy check when using early break - different points could be passing plane checks
     // NB only reliable where size of face is small in relation to size frustum
-    public CullResult CullFaceToFrustum(RenderVertexSoft[] a1, int uNumVertices, RenderVertexSoft[] pVertices,
+    public CullResult cullFaceToFrustum(RenderVertexSoft[] a1, int uNumVertices, RenderVertexSoft[] pVertices,
             Planef[] frustum, int NumFrustumPlanes) {
         if (NumFrustumPlanes <= 0)
             return new CullResult(false, uNumVertices);
@@ -305,7 +305,7 @@ public class Camera3D {
         return new CullResult(true, uNumVertices);
     }
 
-    public ClipResult ClipFaceToFrustum(RenderVertexSoft[] pInVertices, int uNumVertices,
+    public ClipResult clipFaceToFrustum(RenderVertexSoft[] pInVertices, int uNumVertices,
             RenderVertexSoft[] pVertices, Planef[] CameraFrustrum) {
         boolean VertsAdjusted = false;
         RenderVertexSoft[] sr_vertices_50D9D8 = new RenderVertexSoft[64];
@@ -325,7 +325,7 @@ public class Camera3D {
             if (i == FRUSTUM_PLANE_COUNT - 1)
                 v14 = pVertices;
 
-            ClippingFunctions.PlaneClipResult clipped = ClippingFunctions.ClipVertsToFrustumPlane(v15, uNumVertices,
+            ClippingFunctions.PlaneClipResult clipped = ClippingFunctions.clipVertsToFrustumPlane(v15, uNumVertices,
                     v14, CameraFrustrum[i].normal(), -CameraFrustrum[i].dist());
             uNumVertices = clipped.pOutNumVertices();
             VertsAdjusted |= clipped.VertsAdjusted();
@@ -336,13 +336,13 @@ public class Camera3D {
         return new ClipResult(VertsAdjusted, uNumVertices);
     }
 
-    public Vec2f Project(Vec3f pos) {
+    public Vec2f project(Vec3f pos) {
         float viewscalefactor = ViewPlaneDistPixels / pos.x();
         return new Vec2f(pViewport.center().x() - viewscalefactor * pos.y(),
                 pViewport.center().y() - viewscalefactor * pos.z());
     }
 
-    public Vec2f FitToViewport(Vec2f projPos) {
+    public Vec2f fitToViewport(Vec2f projPos) {
         float minX = pViewport.x();
         float maxX = pViewport.x() + pViewport.w() - 1;
         float minY = pViewport.y();
@@ -351,22 +351,22 @@ public class Camera3D {
         return new Vec2f(Math.clamp(projPos.x(), minX, maxX), Math.clamp(projPos.y(), minY, maxY));
     }
 
-    public void Project(RenderVertexSoft[] pVertices, int uNumVertices) {
-        Project(pVertices, uNumVertices, false);
+    public void project(RenderVertexSoft[] pVertices, int uNumVertices) {
+        project(pVertices, uNumVertices, false);
     }
 
     //----- (00436BB7) --------------------------------------------------------
-    public void Project(RenderVertexSoft[] pVertices, int uNumVertices, boolean fit_into_viewport) {
+    public void project(RenderVertexSoft[] pVertices, int uNumVertices, boolean fit_into_viewport) {
         for (int i = 0; i < uNumVertices; ++i) {
             RenderVertexSoft v = pVertices[i];
 
-            v.vWorldViewProj = Project(v.vWorldViewPosition);
+            v.vWorldViewProj = project(v.vWorldViewPosition);
             if (fit_into_viewport)
-                v.vWorldViewProj = FitToViewport(v.vWorldViewProj);
+                v.vWorldViewProj = fitToViewport(v.vWorldViewProj);
         }
     }
 
-    public void CalculateRotations(int cameraYaw, int cameraPitch) {
+    public void calculateRotations(int cameraYaw, int cameraPitch) {
         // NB original game inverts rotation direction of y axis
         _viewPitch = -cameraPitch; // pitch
         _viewYaw = cameraYaw; // yaw
@@ -382,8 +382,8 @@ public class Camera3D {
      * @return                              Zero if no vertex is beyond the near clip plane, {@code uNumVertices}
      *                                      otherwise.
      */
-    public int CullByNearClip(RenderVertexSoft[] pverts, int uNumVertices) {
-        float near = GetNearClip();
+    public int cullByNearClip(RenderVertexSoft[] pverts, int uNumVertices) {
+        float near = getNearClip();
 
         for (int i = 0; i < uNumVertices; ++i)
             if (pverts[i].vWorldViewPosition.x() > near)
@@ -396,8 +396,8 @@ public class Camera3D {
      * @return                              Zero if no vertex is before the far clip plane, {@code uNumVertices}
      *                                      otherwise.
      */
-    public int CullByFarClip(RenderVertexSoft[] pverts, int uNumVertices) {
-        float far = GetFarClip();
+    public int cullByFarClip(RenderVertexSoft[] pverts, int uNumVertices) {
+        float far = getFarClip();
 
         for (int i = 0; i < uNumVertices; ++i)
             if (pverts[i].vWorldViewPosition.x() < far)

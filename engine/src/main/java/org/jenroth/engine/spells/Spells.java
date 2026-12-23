@@ -18,6 +18,7 @@ import static org.jenroth.engine.spells.SpellId.*;
 import static org.jenroth.engine.tables.ObjectTable.pObjectTable;
 import static org.jenroth.engine.turnengine.TurnEngine.pTurnEngine;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
+import org.jenroth.utility.math.TrigTableLookup;
 import static org.jenroth.utility.math.TrigTableLookup.TrigLUT;
 
 import org.jenroth.core.time.Duration;
@@ -39,7 +40,7 @@ import org.jenroth.utility.IndexedArray;
 import org.jenroth.utility.Segment;
 
 public final class Spells {
-    public static SpellFxRenderer spell_fx_renderer = EngineIocContainer.ResolveSpellFxRenderer();
+    public static SpellFxRenderer spell_fx_renderer = EngineIocContainer.resolveSpellFxRenderer();
 
     public static SpellStats pSpellStats = null;
 
@@ -344,14 +345,14 @@ public final class Spells {
                     SPELL_WATER_ACID_BURST, SPELL_WATER_ICE_BLAST, SPELL_EARTH_BLADES, SPELL_EARTH_ROCK_BLAST,
                     SPELL_WATER_POISON_SPRAY, SPELL_AIR_SPARKS, SPELL_EARTH_DEATH_BLOSSOM -> {
                 spell_sprites.spriteId = SpellSpriteMapping.get(uSpellID);
-                spell_sprites.containing_item.Reset();
+                spell_sprites.containing_item.reset();
                 spell_sprites.uSpellID = uSpellID;
                 spell_sprites.spell_level = skillLevel;
                 spell_sprites.spell_skill = skillMastery;
-                spell_sprites.uObjectDescID = pObjectTable.ObjectIDByItemID(spell_sprites.spriteId);
+                spell_sprites.uObjectDescID = pObjectTable.objectIDByItemID(spell_sprites.spriteId);
                 spell_sprites.vPosition = from;
                 spell_sprites.uAttributes = Flags.of(SpriteAttribute.SPRITE_IGNORE_RANGE);
-                spell_sprites.uSectorID = pIndoor.GetSector(from);
+                spell_sprites.uSectorID = pIndoor.getSector(from);
                 spell_sprites.field_60_distance_related_prolly_lod = (byte) (int) distance_to_target;
                 spell_sprites.timeSinceCreated = new Duration();
                 spell_sprites.spell_caster_pid = new Pid(ObjectType.OBJECT_Sprite, 1000); // 8000 | OBJECT_Sprite
@@ -375,7 +376,7 @@ public final class Spells {
                 spell_sprites.spell_target_pid = new Pid();
                 spell_sprites.uFacing = yaw;
                 launch_speed = pObjectTable.pObjects.get((short) spell_sprites.uObjectDescID).uSpeed;
-                spriteid = spell_sprites.Create(yaw, pitch, launch_speed, 0);
+                spriteid = spell_sprites.create(yaw, pitch, launch_speed, 0);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_PID,
                         new Pid(ObjectType.OBJECT_Sprite, spriteid));
             }
@@ -385,13 +386,13 @@ public final class Spells {
                 spell_sprites.uFacing = yaw;
                 if (spell_num_objects == 1) {
                     launch_speed = pObjectTable.pObjects.get((short) spell_sprites.uObjectDescID).uSpeed;
-                    spriteid = spell_sprites.Create(yaw, pitch, launch_speed, 0);
+                    spriteid = spell_sprites.create(yaw, pitch, launch_speed, 0);
                 } else {
-                    spell_spray_arc = (60 * TrigLUT.uIntegerDoublePi) / 360;
+                    spell_spray_arc = (60 * TrigTableLookup.uIntegerDoublePi) / 360;
                     spell_spray_angles = spell_spray_arc / (spell_num_objects - 1);
                     for (int i = spell_spray_arc / -2; i <= spell_spray_arc / 2; i += spell_spray_angles) {
                         spell_sprites.uFacing = i + yaw;
-                        spriteid = spell_sprites.Create(i + yaw, pitch,
+                        spriteid = spell_sprites.create(i + yaw, pitch,
                                 pObjectTable.pObjects.get(spell_sprites.uObjectDescID).uSpeed, 0);
                     }
                 }
@@ -400,12 +401,12 @@ public final class Spells {
             }
             case SPELL_AIR_SPARKS -> {
                 spell_num_objects = (skillMastery.value() * 2) + 1;
-                spell_spray_arc = (60 * TrigLUT.uIntegerDoublePi) / 360;
+                spell_spray_arc = (60 * TrigTableLookup.uIntegerDoublePi) / 360;
                 spell_spray_angles = spell_spray_arc / (spell_num_objects - 1);
                 spell_sprites.spell_target_pid = Pid.character(0);
                 for (int i = spell_spray_arc / -2; i <= spell_spray_arc / 2; i += spell_spray_angles) {
                     spell_sprites.uFacing = i + yaw;
-                    spriteid = spell_sprites.Create(i + yaw, pitch,
+                    spriteid = spell_sprites.create(i + yaw, pitch,
                             pObjectTable.pObjects.get(spell_sprites.uObjectDescID).uSpeed, 0);
                 }
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_PID,
@@ -416,8 +417,8 @@ public final class Spells {
                     return;
                 spell_sprites.spell_target_pid = Pid.character(0);
                 launch_speed = pObjectTable.pObjects.get(spell_sprites.uObjectDescID).uSpeed;
-                launch_angle = TrigLUT.uIntegerHalfPi / 2;
-                spriteid = spell_sprites.Create(yaw, launch_angle, launch_speed, 0);
+                launch_angle = TrigTableLookup.uIntegerHalfPi / 2;
+                spriteid = spell_sprites.create(yaw, launch_angle, launch_speed, 0);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_PID,
                         new Pid(ObjectType.OBJECT_Sprite, spriteid));
             }
@@ -432,11 +433,11 @@ public final class Spells {
                     }
                 }
                 for (OeCharacter player : pParty.pCharacters)
-                    if (player.IsWeak())
+                    if (player.isWeak())
                         return;
                 pParty.pPartyBuffs.get(PARTY_BUFF_HASTE)
-                        .Apply(pParty.GetPlayingTime().plus(spell_length), skillMastery, 0, 0, -1);
-                spell_fx_renderer.SetPartyBuffAnim(uSpellID);
+                        .apply(pParty.getPlayingTime().plus(spell_length), skillMastery, 0, 0, -1);
+                spell_fx_renderer.setPartyBuffAnim(uSpellID);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
             case SPELL_AIR_SHIELD, SPELL_EARTH_STONESKIN, SPELL_SPIRIT_HEROISM -> {
@@ -459,9 +460,9 @@ public final class Spells {
                     spell_power = skillLevel + 5;
                     buff_id = PARTY_BUFF_HEROISM;
                 }
-                spell_fx_renderer.SetPartyBuffAnim(uSpellID);
+                spell_fx_renderer.setPartyBuffAnim(uSpellID);
                 pParty.pPartyBuffs.get(buff_id)
-                        .Apply(pParty.GetPlayingTime().plus(spell_length), skillMastery, spell_power, 0, -1);
+                        .apply(pParty.getPlayingTime().plus(spell_length), skillMastery, spell_power, 0, -1);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
             case SPELL_FIRE_IMMOLATION -> {
@@ -470,9 +471,9 @@ public final class Spells {
                 } else {
                     spell_length = Duration.fromMinutes(skillLevel);
                 }
-                spell_fx_renderer.SetPartyBuffAnim(uSpellID);
+                spell_fx_renderer.setPartyBuffAnim(uSpellID);
                 pParty.pPartyBuffs.get(PARTY_BUFF_IMMOLATION)
-                        .Apply(pParty.GetPlayingTime().plus(spell_length), skillMastery, skillLevel, 0, -1);
+                        .apply(pParty.getPlayingTime().plus(spell_length), skillMastery, skillLevel, 0, -1);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
             case SPELL_FIRE_PROTECTION_FROM_FIRE, SPELL_AIR_PROTECTION_FROM_AIR, SPELL_WATER_PROTECTION_FROM_WATER,
@@ -496,9 +497,9 @@ public final class Spells {
                     buff_id = PARTY_BUFF_RESIST_BODY;
                 }
 
-                spell_fx_renderer.SetPartyBuffAnim(uSpellID);
+                spell_fx_renderer.setPartyBuffAnim(uSpellID);
                 pParty.pPartyBuffs.get(buff_id)
-                        .Apply(pParty.GetPlayingTime().plus(spell_length), skillMastery, spell_power, 0, -1);
+                        .apply(pParty.getPlayingTime().plus(spell_length), skillMastery, spell_power, 0, -1);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
             case SPELL_LIGHT_DAY_OF_THE_GODS -> {
@@ -518,10 +519,10 @@ public final class Spells {
                     }
                     default -> {}
                 }
-                spell_fx_renderer.SetPartyBuffAnim(uSpellID);
+                spell_fx_renderer.setPartyBuffAnim(uSpellID);
 
                 pParty.pPartyBuffs.get(PARTY_BUFF_DAY_OF_GODS)
-                        .Apply(pParty.GetPlayingTime().plus(spell_length), skillMastery, spell_power, 0, -1);
+                        .apply(pParty.getPlayingTime().plus(spell_length), skillMastery, spell_power, 0, -1);
                 pAudioPlayer.playSpellSound(uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
             default -> {}
@@ -529,12 +530,12 @@ public final class Spells {
     }
 
     //----- (00427769) --------------------------------------------------------
-    public static boolean IsSpellQuickCastableOnShiftClick(SpellId uSpellID) {
+    public static boolean isSpellQuickCastableOnShiftClick(SpellId uSpellID) {
         return pSpellDatas.get(uSpellID).flags.has(SPELL_SHIFT_CLICK_CASTABLE);
     }
 
     //----- (0043AFE3) --------------------------------------------------------
-    public static int CalcSpellDamage(SpellId uSpellID, int spellLevel, Mastery skillMastery, int currentHp) {
+    public static int calcSpellDamage(SpellId uSpellID, int spellLevel, Mastery skillMastery, int currentHp) {
         int result;
         int diceSides;
 
@@ -577,7 +578,7 @@ public final class Spells {
             --pTurnEngine.pending_actions;
 
         // Was RandomInSegment(-8, 7)
-        pParty._viewYaw = TrigLUT.uDoublePiMask & (pParty._viewYaw + grng.randomInSegment(-8, 8));
+        pParty._viewYaw = TrigTableLookup.uDoublePiMask & (pParty._viewYaw + grng.randomInSegment(-8, 8));
         pParty._viewPitch = Math.clamp(pParty._viewPitch + grng.randomInSegment(-8, 8), -128, 128);
         Duration timeLeft = pParty.armageddon_timer.minus(gameTimer.dt()); // Was animTimer
         pParty.armageddon_timer = timeLeft.compareTo(new Duration()) > 0 ? timeLeft : new Duration();
@@ -590,19 +591,19 @@ public final class Spells {
         int outgoingDamage = pParty.armageddonDamage + 50;
 
         for (Actor actor : pActors) {
-            if (!actor.CanBeDamaged())
+            if (!actor.canBeDamaged())
                 continue;
 
-            int incomingDamage = actor.CalcMagicalDamageToActor(DAMAGE_MAGIC, outgoingDamage);
+            int incomingDamage = actor.calcMagicalDamageToActor(DAMAGE_MAGIC, outgoingDamage);
             if (incomingDamage > 0) {
-                actor.hp -= incomingDamage;
+                actor.hp = (short) (actor.hp - incomingDamage);
 
                 if (actor.hp >= 0) {
-                    Actor.AI_Pain(actor.id, Pid.character(0), 0);
+                    Actor.aiPain(actor.id, Pid.character(0), 0);
                 } else {
-                    Actor.Die(actor.id);
+                    Actor.die(actor.id);
                     if (actor.monsterInfo.exp != 0)
-                        pParty.GivePartyExp((int) pMonsterStats.infos.get(actor.monsterInfo.id).exp);
+                        pParty.givePartyExp((int) pMonsterStats.infos.get(actor.monsterInfo.id).exp);
                 }
             }
         }

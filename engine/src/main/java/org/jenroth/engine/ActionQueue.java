@@ -13,19 +13,19 @@ public class ActionQueue {
     }
 
     //----- (004760C1) --------------------------------------------------------
-    public void Add(PartyAction action) {
+    public void add(PartyAction action) {
         if (uNumActions < 30)
             pActions[uNumActions++] = action;
     }
 
     // inlined
     //----- (mm6c::0045BE90) --------------------------------------------------
-    public void Reset() {
+    public void reset() {
         uNumActions = 0;
     }
 
     //----- (004760D5) --------------------------------------------------------
-    public PartyAction Next() {
+    public PartyAction next() {
         if (uNumActions == 0)
             return PARTY_INVALID;
 

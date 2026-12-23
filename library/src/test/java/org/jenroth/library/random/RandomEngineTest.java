@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class RandomEngineTest {
     @Test
-    void Mt19937() {
+    void mt19937() {
         Mt19937 rng = new Mt19937();
         long[] first = {3499211612L, 581869302L, 3890346734L, 3586334585L, 545404204L};
         for (long value : first)
@@ -21,7 +21,7 @@ class RandomEngineTest {
     }
 
     @Test
-    void MersenneTwister() {
+    void mersenneTwister() {
         MersenneTwisterRandomEngine engine = new MersenneTwisterRandomEngine();
         assertEquals((int) ((3499211612L * 1000) >>> 32), engine.peek(1000));
         assertEquals((int) ((3499211612L * 1000) >>> 32), engine.random(1000));
@@ -40,7 +40,7 @@ class RandomEngineTest {
     }
 
     @Test
-    void Sequential() {
+    void sequential() {
         SequentialRandomEngine engine = new SequentialRandomEngine();
         assertEquals(1, engine.peek(10));
         assertEquals(1, engine.random(10));

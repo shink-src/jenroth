@@ -86,7 +86,7 @@ public class SpriteFrameTable {
      *                                      that's outside of the table is ignored.
      */
     //----- (0044D513) --------------------------------------------------------
-    public void InitializeSprite(int spriteId) {
+    public void initializeSprite(int spriteId) {
         if (spriteId < 0 || spriteId >= pSpriteSFrames.size())
             return;
 
@@ -98,7 +98,7 @@ public class SpriteFrameTable {
         visitImages(pSpriteSFrames, spriteId, (frame, index, name) -> {
             frame.sprites[index] = AssetsManager.assets.getSprite(name);
             if (frame.sprites[index] == null)
-                Logger.MM_WARNING("Sprite '{}' not loaded!", name);
+                Logger.mmWarning("Sprite '{}' not loaded!", name);
         });
     }
 
@@ -120,7 +120,7 @@ public class SpriteFrameTable {
      *                                      found. Conveniently, sprite 0 is a dummy sprite that actually exists.
      */
     //----- (0044D813) --------------------------------------------------------
-    public int FastFindSprite(String pSpriteName) {
+    public int fastFindSprite(String pSpriteName) {
         int lo = 0;
         int hi = pSpriteEFrames.size();
         while (lo < hi) {
@@ -140,8 +140,8 @@ public class SpriteFrameTable {
     }
 
     //----- (0044D8D0) --------------------------------------------------------
-    public SpriteFrame GetFrame(int uSpriteID, Duration uTime) {
-        InitializeSprite(uSpriteID);
+    public SpriteFrame getFrame(int uSpriteID, Duration uTime) {
+        initializeSprite(uSpriteID);
         SpriteFrame first = pSpriteSFrames.get(uSpriteID);
         if (!first.flags.has(SPRITE_FRAME_HAS_MORE) || !first.animationLength.isNonZero())
             return first;
@@ -163,8 +163,8 @@ public class SpriteFrameTable {
     }
 
     //----- (0044D91F) --------------------------------------------------------
-    public SpriteFrame GetFrameReversed(int uSpriteID, Duration time) {
-        InitializeSprite(uSpriteID);
+    public SpriteFrame getFrameReversed(int uSpriteID, Duration time) {
+        initializeSprite(uSpriteID);
         SpriteFrame first = pSpriteSFrames.get(uSpriteID);
         if (!first.flags.has(SPRITE_FRAME_HAS_MORE) || !first.animationLength.isNonZero())
             return first;
@@ -179,8 +179,8 @@ public class SpriteFrameTable {
         return pSpriteSFrames.get(sprite);
     }
 
-    public static SpriteFrame LevelDecorationChangeSeason(DecorationData desc, Duration t, int month) {
+    public static SpriteFrame levelDecorationChangeSeason(DecorationData desc, Duration t, int month) {
         int spriteId = Seasons.spriteIdForSeason(desc.uSpriteID, month);
-        return pSpriteFrameTable.GetFrame(spriteId, t);
+        return pSpriteFrameTable.getFrame(spriteId, t);
     }
 }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class SplitTest {
     @Test
-    void SplitToVector() {
+    void splitToVector() {
         assertEquals(List.of("aa", "bb", "cc"), Split.by("aa;bb;cc", ';'));
         assertEquals(List.of("ABC"), Split.by("ABC", ';'));
         assertEquals(List.of("A", ""), Split.by("AB", 'B'));
@@ -20,7 +20,7 @@ class SplitTest {
     }
 
     @Test
-    void ConverToContainer() {
+    void converToContainer() {
         String s = "1;2;3";
 
         assertEquals(List.of("1", "2", "3"), Split.by(s, ';'));
@@ -29,14 +29,14 @@ class SplitTest {
     }
 
     @Test
-    void NonNullTerminated() {
+    void nonNullTerminated() {
         String sv = "1,2,3,4,5,6,7,8,9,10".substring(0, 9);
 
         assertEquals(List.of("1", "2", "3", "4", "5"), Split.by(sv, ','));
     }
 
     @Test
-    void AssignToVector() {
+    void assignToVector() {
         // Test that assignment to vector works (not just initialization).
         List<String> v;
         v = Split.by("a,b,c", ',');
@@ -47,14 +47,14 @@ class SplitTest {
     }
 
     @Test
-    void SplitToStringVector() {
+    void splitToStringVector() {
         assertEquals(List.of("aa", "bb", "cc"), Split.by("aa;bb;cc", ';'));
         assertEquals(List.of("ABC"), Split.by("ABC", ';'));
         assertEquals(List.of(""), Split.by("", ';'));
     }
 
     @Test
-    void StringSeparator() {
+    void stringSeparator() {
         // Basic \r\n splitting.
         assertEquals(List.of("line1", "line2", "line3"), Split.by("line1\r\nline2\r\nline3", "\r\n"));
 
@@ -93,7 +93,7 @@ class SplitTest {
     }
 
     @Test
-    void ViewInterfaceMethods() {
+    void viewInterfaceMethods() {
         List<String> chunks = Split.by("header;a;b;c", ';');
         assertEquals(List.of("a", "b", "c"), chunks.subList(1, chunks.size()));
     }

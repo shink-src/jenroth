@@ -31,15 +31,15 @@ public enum ActorBuff implements IntEnum {
     public static final ActorBuff ACTOR_BUFF_FIRST = ACTOR_BUFF_CHARM;
     public static final ActorBuff ACTOR_BUFF_LAST = ACTOR_BUFF_HAMMERHANDS;
 
-    private final int _value;
+    private final int value;
 
     ActorBuff(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ActorBuff of(int value) {

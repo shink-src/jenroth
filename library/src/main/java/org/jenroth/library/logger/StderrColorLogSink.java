@@ -6,11 +6,11 @@ import java.io.Console;
  * Writes log lines to stderr, colored when stderr is a terminal that understands ANSI escape sequences.
  */
 final class StderrColorLogSink implements LogSink {
-    private final boolean _color = isColorTerminal();
+    private final boolean color = isColorTerminal();
 
     @Override
     public void write(LogCategory category, LogLevel level, String message) {
-        System.err.print(LogLineFormatter.format(category, level, message, _color));
+        System.err.print(LogLineFormatter.format(category, level, message, color));
         System.err.flush();
     }
 

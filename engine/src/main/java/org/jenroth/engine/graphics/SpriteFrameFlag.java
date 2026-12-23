@@ -25,15 +25,15 @@ public enum SpriteFrameFlag implements IntEnum {
     SPRITE_FRAME_GLOWING(0x20000), // Glow effect. MM7+.
     SPRITE_FRAME_TRANSPARENT(0x40000); // Transparent sprite. MM7+.
 
-    private final int _value;
+    private final int value;
 
     SpriteFrameFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SpriteFrameFlag of(int value) {

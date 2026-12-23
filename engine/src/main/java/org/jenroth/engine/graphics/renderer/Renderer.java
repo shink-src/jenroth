@@ -14,7 +14,7 @@ import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.Particle;
 import org.jenroth.engine.graphics.RenderBillboard;
 import org.jenroth.engine.graphics.RenderBillboardD3D;
-import org.jenroth.engine.SpellFX_Billboard;
+import org.jenroth.engine.SpellFxBillboard;
 import org.jenroth.engine.SpellFxRenderer;
 import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.graphics.Vis;
@@ -56,7 +56,7 @@ public abstract class Renderer implements AutoCloseable {
     protected SpellFxRenderer spell_fx_renderer = null;
     protected Vis vis = null;
 
-    private GraphicsImage _solidFillTexture;
+    private GraphicsImage solidFillTexture;
 
     public Renderer(GameConfig config, DecalBuilder decal_builder, SpellFxRenderer spellfx, Vis vis) {
         this.config = config;
@@ -74,60 +74,60 @@ public abstract class Renderer implements AutoCloseable {
 
     @Override
     public void close() {
-        assert _solidFillTexture == null;
+        assert solidFillTexture == null;
     }
 
-    public abstract void Initialize();
+    public abstract void initialize();
 
-    public abstract RgbaImage ReadScreenPixels();
+    public abstract RgbaImage readScreenPixels();
 
-    public abstract void ClearTarget();
+    public abstract void clearTarget();
 
-    public abstract void Present();
+    public abstract void present();
 
-    public abstract void BeginLines2D();
+    public abstract void beginLines2D();
 
-    public abstract void EndLines2D();
+    public abstract void endLines2D();
 
-    public abstract void RasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor);
+    public abstract void rasterLine2D(Vec2i a, Vec2i b, Color acolor, Color bcolor);
 
-    public final void RasterLine2D(Vec2i a, Vec2i b, Color color) {
-        RasterLine2D(a, b, color, color);
+    public final void rasterLine2D(Vec2i a, Vec2i b, Color color) {
+        rasterLine2D(a, b, color, color);
     }
 
-    public abstract void BeginScene3D();
+    public abstract void beginScene3D();
 
-    public abstract void MakeParticleBillboardAndPush(Particle p);
+    public abstract void makeParticleBillboardAndPush(Particle p);
 
-    public abstract void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+    public abstract void drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene();
 
-    public abstract void BillboardSphereSpellFX(SpellFX_Billboard a1, Color diffuse);
+    public abstract void billboardSphereSpellFX(SpellFxBillboard a1, Color diffuse);
 
-    public abstract void TransformBillboards();
+    public abstract void transformBillboards();
 
-    public abstract boolean AddBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
+    public abstract boolean addBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
             Flags<BillboardFlag> flags, Pid id, int sector);
 
-    public final boolean AddBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
+    public final boolean addBillboardIfVisible(GraphicsImage sprite, int palette, Vec3f pos, Vec2f scale,
             Flags<BillboardFlag> flags, Pid id) {
-        return AddBillboardIfVisible(sprite, palette, pos, scale, flags, id, 0);
+        return addBillboardIfVisible(sprite, palette, pos, scale, flags, id, 0);
     }
 
-    public abstract void DrawProjectile(float srcX, float srcY, float a3, float a4,
+    public abstract void drawProjectile(float srcX, float srcY, float a3, float a4,
             float dstX, float dstY, float a7, float a8,
             GraphicsImage texture);
 
-    public abstract TextureRenderId CreateTexture(RgbaImage image);
+    public abstract TextureRenderId createTexture(RgbaImage image);
 
-    public abstract void DeleteTexture(TextureRenderId id);
+    public abstract void deleteTexture(TextureRenderId id);
 
-    public abstract void BeginScene2D();
+    public abstract void beginScene2D();
 
-    public abstract void ScreenFade(Color color, float t);
+    public abstract void screenFade(Color color, float t);
 
-    public abstract void SetUIClipRect(Recti rect);
+    public abstract void setUIClipRect(Recti rect);
 
-    public abstract void ResetUIClipRect();
+    public abstract void resetUIClipRect();
 
     /**
      * Core 2D quad drawing function. All other 2D texture drawing functions (except {@code DrawImage}) delegate to this
@@ -140,63 +140,63 @@ public abstract class Renderer implements AutoCloseable {
      *                                  for no tinting. RGB components scale the texture colors, alpha controls
      *                                  transparency.
      */
-    public abstract void DrawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color);
+    public abstract void drawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color);
 
-    public final void DrawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect) {
-        DrawQuad2D(texture, srcRect, dstRect, colorTable.White);
+    public final void drawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect) {
+        drawQuad2D(texture, srcRect, dstRect, colorTable.White);
     }
 
-    public final void DrawQuad2D(GraphicsImage texture, Recti srcRect, Vec2i dstPoint, Color color) {
+    public final void drawQuad2D(GraphicsImage texture, Recti srcRect, Vec2i dstPoint, Color color) {
         Recti dstRect = new Recti(dstPoint.x(), dstPoint.y(), srcRect.w(), srcRect.h());
-        DrawQuad2D(texture, srcRect, dstRect, color);
+        drawQuad2D(texture, srcRect, dstRect, color);
     }
 
-    public final void DrawQuad2D(GraphicsImage texture, Recti srcRect, Vec2i dstPoint) {
-        DrawQuad2D(texture, srcRect, dstPoint, colorTable.White);
+    public final void drawQuad2D(GraphicsImage texture, Recti srcRect, Vec2i dstPoint) {
+        drawQuad2D(texture, srcRect, dstPoint, colorTable.White);
     }
 
-    public final void DrawQuad2D(GraphicsImage texture, Vec2i dstPoint, Color color) {
+    public final void drawQuad2D(GraphicsImage texture, Vec2i dstPoint, Color color) {
         assert texture != null;
         Sizei size = texture.size();
-        DrawQuad2D(texture, new Recti(new Vec2i(), size), new Recti(dstPoint, size), color);
+        drawQuad2D(texture, new Recti(new Vec2i(), size), new Recti(dstPoint, size), color);
     }
 
-    public final void DrawQuad2D(GraphicsImage texture, Vec2i dstPoint) {
-        DrawQuad2D(texture, dstPoint, colorTable.White);
+    public final void drawQuad2D(GraphicsImage texture, Vec2i dstPoint) {
+        drawQuad2D(texture, dstPoint, colorTable.White);
     }
 
-    public final void FillRect(Recti rect, Color color) {
+    public final void fillRect(Recti rect, Color color) {
         Recti srcRect = new Recti(0, 0, 1, 1);
-        DrawQuad2D(solidFillTexture(), srcRect, rect, color);
+        drawQuad2D(solidFillTexture(), srcRect, rect, color);
     }
 
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
-    public abstract void DrawImage(GraphicsImage image, Recti rect, int paletteid, Color colourmask32);
+    public abstract void drawImage(GraphicsImage image, Recti rect, int paletteid, Color colourmask32);
 
-    public final void DrawImage(GraphicsImage image, Recti rect, int paletteid) {
-        DrawImage(image, rect, paletteid, colorTable.White);
+    public final void drawImage(GraphicsImage image, Recti rect, int paletteid) {
+        drawImage(image, rect, paletteid, colorTable.White);
     }
 
-    public final void DrawImage(GraphicsImage image, Recti rect) {
-        DrawImage(image, rect, 0, colorTable.White);
+    public final void drawImage(GraphicsImage image, Recti rect) {
+        drawImage(image, rect, 0, colorTable.White);
     }
 
-    public abstract void BlendTextures(int a2, int a3, GraphicsImage a4, GraphicsImage a5, int t, int start_opacity,
+    public abstract void blendTextures(int a2, int a3, GraphicsImage a4, GraphicsImage a5, int t, int start_opacity,
             int end_opacity);
 
-    public abstract void DrawMonsterPortrait(Recti rc, SpriteFrame Portrait_Sprite, int Y_Offset);
+    public abstract void drawMonsterPortrait(Recti rc, SpriteFrame Portrait_Sprite, int Y_Offset);
 
-    public abstract void BeginTextNew(GraphicsImage texture);
+    public abstract void beginTextNew(GraphicsImage texture);
 
-    public abstract void EndTextNew();
+    public abstract void endTextNew();
 
-    public abstract void DrawTextNew(Recti srcRect, Recti dstRect, TextColors colors);
+    public abstract void drawTextNew(Recti srcRect, Recti dstRect, TextColors colors);
 
-    public abstract void DrawOutdoorBuildings();
+    public abstract void drawOutdoorBuildings();
 
-    public abstract void DrawOutdoorSky();
+    public abstract void drawOutdoorSky();
 
-    public abstract void DrawOutdoorTerrain();
+    public abstract void drawOutdoorTerrain();
 
     /**
      * Takes a screenshot of the game viewport, w/o the UI elements.
@@ -205,45 +205,45 @@ public abstract class Renderer implements AutoCloseable {
      * @param height                    Required height.
      * @return                          Taken screenshot image.
      */
-    public abstract RgbaImage MakeViewportScreenshot(int width, int height);
+    public abstract RgbaImage makeViewportScreenshot(int width, int height);
 
-    public abstract RgbaImage MakeFullScreenshot();
+    public abstract RgbaImage makeFullScreenshot();
 
     public abstract List<Actor> getActorsInViewport(int pDepth);
 
-    public abstract void BeginDecals();
+    public abstract void beginDecals();
 
-    public abstract void EndDecals();
+    public abstract void endDecals();
 
-    public abstract void DrawDecal(Decal pDecal, float z_bias);
+    public abstract void drawDecal(Decal pDecal, float z_bias);
 
-    public abstract void DrawSpecialEffectsQuad(GraphicsImage texture, int palette);
+    public abstract void drawSpecialEffectsQuad(GraphicsImage texture, int palette);
 
-    public abstract void DrawIndoorFaces();
+    public abstract void drawIndoorFaces();
 
-    public abstract void ReleaseTerrain();
+    public abstract void releaseTerrain();
 
-    public abstract void ReleaseBSP();
+    public abstract void releaseBSP();
 
-    public abstract void DrawTwodVerts();
+    public abstract void drawTwodVerts();
 
-    public abstract Sizei GetRenderDimensions();
+    public abstract Sizei getRenderDimensions();
 
-    public abstract Sizei GetPresentDimensions();
+    public abstract Sizei getPresentDimensions();
 
-    public abstract Vec2i MapToRender(Vec2i position);
+    public abstract Vec2i mapToRender(Vec2i position);
 
-    public abstract Vec2i MapToPresent(Vec2i position);
+    public abstract Vec2i mapToPresent(Vec2i position);
 
-    public abstract boolean Reinitialize(boolean firstInit);
+    public abstract boolean reinitialize(boolean firstInit);
 
-    public final boolean Reinitialize() {
-        return Reinitialize(false);
+    public final boolean reinitialize() {
+        return reinitialize(false);
     }
 
-    public abstract boolean ReloadShaders();
+    public abstract boolean reloadShaders();
 
-    public abstract void DoRenderBillboards_D3D();
+    public abstract void doRenderBillboardsD3d();
 
     public abstract void flushAndScale();
 
@@ -257,15 +257,15 @@ public abstract class Renderer implements AutoCloseable {
      * @return                          1x1 white texture for solid color fills. Initialized lazily on first use.
      */
     public final GraphicsImage solidFillTexture() {
-        if (_solidFillTexture == null)
-            _solidFillTexture = GraphicsImage.Create(RgbaImage.solid(colorTable.White, 1, 1));
-        return _solidFillTexture;
+        if (solidFillTexture == null)
+            solidFillTexture = GraphicsImage.create(RgbaImage.solid(colorTable.White, 1, 1));
+        return solidFillTexture;
     }
 
     protected final void releaseSolidFillTexture() {
-        if (_solidFillTexture != null) {
-            _solidFillTexture.close();
-            _solidFillTexture = null;
+        if (solidFillTexture != null) {
+            solidFillTexture.close();
+            solidFillTexture = null;
         }
     }
 }

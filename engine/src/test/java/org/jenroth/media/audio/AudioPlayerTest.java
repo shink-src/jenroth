@@ -41,39 +41,39 @@ class AudioPlayerTest {
     private static final SoundId CLICK = SoundId.of(100);
     private static final SoundId IMPACT = SoundId.of(101);
 
-    private final List<String> _log = new ArrayList<>();
-    private final List<FakeSample> _samples = new ArrayList<>();
-    private final FakeDeps _deps = new FakeDeps();
-    private final FakeProvider _provider = new FakeProvider();
-    private final MemoryFileSystem _dfs = new MemoryFileSystem("data");
-    private AudioPlayer _player;
+    private final List<String> log = new ArrayList<>();
+    private final List<FakeSample> samples = new ArrayList<>();
+    private final FakeDeps deps = new FakeDeps();
+    private final FakeProvider provider = new FakeProvider();
+    private final MemoryFileSystem dfs = new MemoryFileSystem("data");
+    private AudioPlayer player;
 
     private static final class FakeDataSource implements IAudioDataSource {
         @Override
-        public boolean Open() {
+        public boolean open() {
             return true;
         }
 
         @Override
-        public void Close() {}
+        public void closeSource() {}
 
         @Override
-        public int GetSampleRate() {
+        public int getSampleRate() {
             return 22050;
         }
 
         @Override
-        public int GetChannelCount() {
+        public int getChannelCount() {
             return 1;
         }
 
         @Override
-        public Blob GetNextBuffer() {
+        public Blob getNextBuffer() {
             return new Blob();
         }
 
         @Override
-        public float GetDuration() {
+        public float getDuration() {
             return 1.0f;
         }
     }
@@ -86,51 +86,51 @@ class AudioPlayerTest {
         boolean stopped = false;
 
         @Override
-        public boolean Open(IAudioDataSource data_source) {
+        public boolean open(IAudioDataSource data_source) {
             return true;
         }
 
         @Override
-        public boolean IsValid() {
+        public boolean isValid() {
             return true;
         }
 
         @Override
-        public boolean IsStopped() {
+        public boolean isStopped() {
             return stopped;
         }
 
         @Override
-        public boolean Play(boolean loop, boolean positioned) {
+        public boolean play(boolean loop, boolean positioned) {
             this.loop = loop;
             this.positioned = positioned;
             return true;
         }
 
         @Override
-        public boolean Stop() {
+        public boolean stop() {
             stopped = true;
             return true;
         }
 
         @Override
-        public boolean Pause() {
+        public boolean pause() {
             return true;
         }
 
         @Override
-        public boolean Resume() {
+        public boolean resume() {
             return true;
         }
 
         @Override
-        public boolean SetVolume(float volume) {
+        public boolean setVolume(float volume) {
             this.volume = volume;
             return true;
         }
 
         @Override
-        public boolean SetPosition(float x, float y, float z, float max_dist) {
+        public boolean setPosition(float x, float y, float z, float max_dist) {
             position = new Vec3f(x, y, z);
             return true;
         }
@@ -140,54 +140,54 @@ class AudioPlayerTest {
     }
 
     private final class FakeTrack implements IAudioTrack {
-        private final String _name;
+        private final String name;
 
         FakeTrack(String name) {
-            _name = name;
+            this.name = name;
         }
 
         private boolean log(String action) {
-            _log.add(_name + " " + action);
+            log.add(name + " " + action);
             return true;
         }
 
         @Override
-        public boolean Open(IAudioDataSource data_source) {
+        public boolean open(IAudioDataSource data_source) {
             return true;
         }
 
         @Override
-        public boolean IsValid() {
+        public boolean isValid() {
             return true;
         }
 
         @Override
-        public boolean Play() {
+        public boolean play() {
             return log("play");
         }
 
         @Override
-        public boolean Stop() {
+        public boolean stop() {
             return log("stop");
         }
 
         @Override
-        public boolean Pause() {
+        public boolean pause() {
             return log("pause");
         }
 
         @Override
-        public boolean Resume() {
+        public boolean resume() {
             return log("resume");
         }
 
         @Override
-        public boolean SetVolume(float volume) {
+        public boolean setVolume(float volume) {
             return true;
         }
 
         @Override
-        public float GetVolume() {
+        public float getVolume() {
             return 0;
         }
 
@@ -203,12 +203,12 @@ class AudioPlayerTest {
         float pitch;
 
         @Override
-        public void SetListenerPosition(float x, float y, float z) {
+        public void setListenerPosition(float x, float y, float z) {
             listener = new Vec3f(x, y, z);
         }
 
         @Override
-        public void SetOrientation(float yaw, float pitch) {
+        public void setOrientation(float yaw, float pitch) {
             this.yaw = yaw;
             this.pitch = pitch;
         }
@@ -247,11 +247,11 @@ class AudioPlayerTest {
 
     @BeforeEach
     void createPlayer() {
-        AudioPlayer.deps = _deps;
-        MPlayer.provider = _provider;
+        AudioPlayer.deps = deps;
+        MPlayer.provider = provider;
 
-        EngineFileSystem.dfs = _dfs;
-        _dfs.write("sounds/audio.snd", Blob.copy(new byte[4])); // An SND file with no entries.
+        EngineFileSystem.dfs = dfs;
+        dfs.write("sounds/audio.snd", Blob.copy(new byte[4])); // An SND file with no entries.
         MapTable.pMapTable = new MapTable();
         MapTable.pMapTable.pInfos.get(MapId.MAP_EMERALD_ISLAND).musicId = MusicId.MUSIC_DUNGEON;
 
@@ -284,11 +284,11 @@ class AudioPlayerTest {
             SoundList.pSoundList._mapSounds.put(id, info);
         }
 
-        _player = new AudioPlayer() {
+        player = new AudioPlayer() {
             @Override
             protected IAudioSample createSample() {
                 FakeSample result = new FakeSample();
-                _samples.add(result);
+                samples.add(result);
                 return result;
             }
 
@@ -297,12 +297,12 @@ class AudioPlayerTest {
                 return new FakeTrack(data.str());
             }
         };
-        AudioPlayer.pAudioPlayer = _player;
+        AudioPlayer.pAudioPlayer = player;
     }
 
     @AfterEach
     void restoreGlobals() {
-        _player.close();
+        player.close();
         AudioPlayer.deps = new AudioPlayerDeps() {};
         AudioPlayer.pAudioPlayer = null;
         EngineFileSystem.dfs = null;
@@ -318,86 +318,86 @@ class AudioPlayerTest {
     }
 
     @Test
-    void VolumesFollowTheConfigLevels() {
+    void volumesFollowTheConfigLevels() {
         // Sound effects and character voices each have their own volume setting.
-        _deps.config.settings.SoundLevel.setValue(9);
-        _deps.config.settings.VoiceLevel.setValue(1);
-        _player.Initialize();
+        deps.config.settings.SoundLevel.setValue(9);
+        deps.config.settings.VoiceLevel.setValue(1);
+        player.initialize();
 
-        _player.playUISound(CLICK);
-        _player.playSound(CLICK, SoundPlaybackMode.SOUND_MODE_PID, new Pid(ObjectType.OBJECT_Character, 1));
+        player.playUISound(CLICK);
+        player.playSound(CLICK, SoundPlaybackMode.SOUND_MODE_PID, new Pid(ObjectType.OBJECT_Character, 1));
 
-        assertEquals(0.9700000f, _samples.get(0).volume);
-        assertEquals(0.1099999f, _samples.get(1).volume);
-        assertEquals(List.of(CLICK, CLICK), _deps.notified);
+        assertEquals(0.9700000f, samples.get(0).volume);
+        assertEquals(0.1099999f, samples.get(1).volume);
+        assertEquals(List.of(CLICK, CLICK), deps.notified);
     }
 
     @Test
-    void SoundsComeFromTheirSource() {
+    void soundsComeFromTheirSource() {
         // A sound of a door, a monster, a decoration or a projectile is heard from where that thing is, and only
         // decoration sounds loop.
-        _player.Initialize();
+        player.initialize();
         ObjectType[] types = {ObjectType.OBJECT_Door, ObjectType.OBJECT_Actor, ObjectType.OBJECT_Decoration,
             ObjectType.OBJECT_Sprite};
 
         for (ObjectType type : types)
-            _player.playSound(CLICK, SoundPlaybackMode.SOUND_MODE_PID, new Pid(type, 0));
+            player.playSound(CLICK, SoundPlaybackMode.SOUND_MODE_PID, new Pid(type, 0));
 
         assertEquals(List.of(new Vec3f(1, 10, 0), new Vec3f(2, 20, 0), new Vec3f(3, 30, 0), new Vec3f(4, 40, 0)),
-                _samples.stream().map(sample -> sample.position).toList());
-        assertEquals(List.of(false, false, true, false), _samples.stream().map(sample -> sample.loop).toList());
-        assertEquals(List.of(true, true, true, true), _samples.stream().map(sample -> sample.positioned).toList());
+                samples.stream().map(sample -> sample.position).toList());
+        assertEquals(List.of(false, false, true, false), samples.stream().map(sample -> sample.loop).toList());
+        assertEquals(List.of(true, true, true, true), samples.stream().map(sample -> sample.positioned).toList());
     }
 
     @Test
-    void SpellImpactPlaysTheNextSound() {
+    void spellImpactPlaysTheNextSound() {
         // The impact sound of a spell follows its casting sound in the sound list, and no spell means no sound.
-        _player.Initialize();
+        player.initialize();
 
-        _player.playSpellSound(SpellId.SPELL_FIRE_FIRE_BOLT, false, SoundPlaybackMode.SOUND_MODE_UI);
-        _player.playSpellSound(SpellId.SPELL_FIRE_FIRE_BOLT, true, SoundPlaybackMode.SOUND_MODE_UI);
-        _player.playSpellSound(SpellId.SPELL_NONE, true, SoundPlaybackMode.SOUND_MODE_UI);
+        player.playSpellSound(SpellId.SPELL_FIRE_FIRE_BOLT, false, SoundPlaybackMode.SOUND_MODE_UI);
+        player.playSpellSound(SpellId.SPELL_FIRE_FIRE_BOLT, true, SoundPlaybackMode.SOUND_MODE_UI);
+        player.playSpellSound(SpellId.SPELL_NONE, true, SoundPlaybackMode.SOUND_MODE_UI);
 
-        assertEquals(List.of(CLICK, IMPACT), _deps.notified);
+        assertEquals(List.of(CLICK, IMPACT), deps.notified);
     }
 
     @Test
-    void ListenerFollowsThePartyAndWalkingStopsOutsideTheGameScreen() {
+    void listenerFollowsThePartyAndWalkingStopsOutsideTheGameScreen() {
         // The party hears from where it stands and looks, and footsteps go silent once a menu is open.
-        _player.Initialize();
-        _player.playWalkSound(CLICK);
+        player.initialize();
+        player.playWalkSound(CLICK);
 
-        _player.UpdateSounds();
-        assertEquals(new Vec3f(1, 2, 3), _provider.listener);
-        assertEquals((float) (Math.PI / 2), _provider.yaw);
-        assertEquals((float) (Math.PI / 4), _provider.pitch);
-        assertTrue(_player.isWalkingSoundPlays());
+        player.updateSounds();
+        assertEquals(new Vec3f(1, 2, 3), provider.listener);
+        assertEquals((float) (Math.PI / 2), provider.yaw);
+        assertEquals((float) (Math.PI / 4), provider.pitch);
+        assertTrue(player.isWalkingSoundPlays());
 
-        _deps.screen = ScreenType.SCREEN_MENU;
-        _player.UpdateSounds();
-        assertFalse(_player.isWalkingSoundPlays());
-        assertTrue(_samples.get(0).stopped);
+        deps.screen = ScreenType.SCREEN_MENU;
+        player.updateSounds();
+        assertFalse(player.isWalkingSoundPlays());
+        assertTrue(samples.get(0).stopped);
     }
 
     @Test
-    void LevelMusicReplacesThePreviousTrack() {
+    void levelMusicReplacesThePreviousTrack() {
         // The map's music replaces whatever was playing, a missing file leaves silence, and NoSound plays nothing.
         for (String path : new String[] {"music/2.mp3", "music/3.mp3"})
-            _dfs.write(path, Blob.fromString(path));
-        _player.Initialize();
+            dfs.write(path, Blob.fromString(path));
+        player.initialize();
 
-        _player.MusicPlayTrack(MusicId.MUSIC_DEYJA_BRACADA_DESERT);
-        AudioPlayer.PlayLevelMusic();
-        AudioPlayer.PlayLevelMusic();
-        assertEquals(List.of("music/2.mp3 play", "music/2.mp3 stop", "music/2.mp3 close", "music/3.mp3 play"), _log);
+        player.musicPlayTrack(MusicId.MUSIC_DEYJA_BRACADA_DESERT);
+        AudioPlayer.playLevelMusic();
+        AudioPlayer.playLevelMusic();
+        assertEquals(List.of("music/2.mp3 play", "music/2.mp3 stop", "music/2.mp3 close", "music/3.mp3 play"), log);
 
-        _log.clear();
-        _player.MusicPlayTrack(MusicId.of(4));
-        assertEquals(List.of("music/3.mp3 stop"), _log);
+        log.clear();
+        player.musicPlayTrack(MusicId.of(4));
+        assertEquals(List.of("music/3.mp3 stop"), log);
 
-        _log.clear();
-        _deps.config.debug.NoSound.setValue(true);
-        _player.MusicPlayTrack(MusicId.MUSIC_DEYJA_BRACADA_DESERT);
-        assertEquals(List.of(), _log);
+        log.clear();
+        deps.config.debug.NoSound.setValue(true);
+        player.musicPlayTrack(MusicId.MUSIC_DEYJA_BRACADA_DESERT);
+        assertEquals(List.of(), log);
     }
 }

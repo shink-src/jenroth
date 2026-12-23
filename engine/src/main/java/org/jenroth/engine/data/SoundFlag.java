@@ -6,15 +6,15 @@ public enum SoundFlag implements IntEnum {
     SOUND_FLAG_LOCKED(1),
     SOUND_FLAG_3D(2);
 
-    private final int _value;
+    private final int value;
 
     SoundFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SoundFlag of(int value) {

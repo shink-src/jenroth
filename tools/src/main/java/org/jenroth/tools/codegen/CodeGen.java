@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 
 import org.jenroth.application.startup.GameStarter;
 import org.jenroth.engine.MapId;
-import org.jenroth.engine.Mm7_data;
+import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.components.random.EngineRandomComponent;
 import org.jenroth.engine.data.DecorationData;
 import org.jenroth.engine.data.HouseData;
@@ -55,7 +55,7 @@ import org.jenroth.engine.tables.HouseTable;
 import org.jenroth.engine.tables.ItemTable;
 import org.jenroth.engine.tables.MapTable;
 import org.jenroth.engine.tables.MonsterTable;
-import org.jenroth.gui.ui.houses.GUIWindow_TownHall;
+import org.jenroth.gui.ui.houses.GUIWindowTownHall;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.lod.LodReader;
 import org.jenroth.utility.OeException;
@@ -116,7 +116,7 @@ public final class CodeGen {
 
     private static void runItemIdCodeGen(PrintStream out, ResourceManager resourceManager) {
         ItemTable itemTable = new ItemTable();
-        itemTable.Initialize(resourceManager);
+        itemTable.initialize(resourceManager);
 
         CodeGenMap map = new CodeGenMap();
         map.insert(0, "NULL", "");
@@ -225,7 +225,7 @@ public final class CodeGen {
         TableSerialization.deserialize(resourceManager.eventsData("dmonlist.bin"), monsterTable);
 
         MapTable result = new MapTable();
-        result.Initialize(resourceManager.eventsText("MapStats.txt"), monsterTable);
+        result.initialize(resourceManager.eventsText("MapStats.txt"), monsterTable);
         return result;
     }
 
@@ -343,7 +343,7 @@ public final class CodeGen {
         TableSerialization.deserialize(dmon, MonsterTable.pMonsterTable);
 
         MonsterStats result = new MonsterStats();
-        result.Initialize(resourceManager.eventsText("monsters.txt"));
+        result.initialize(resourceManager.eventsText("monsters.txt"));
         return result;
     }
 
@@ -426,7 +426,7 @@ public final class CodeGen {
             monstersByTownHall.put(townHall, monsters);
 
             EngineRandom.grng.seed(0);
-            while (monsters.add(GUIWindow_TownHall.randomMonsterForHunting(townHall))) {
+            while (monsters.add(GUIWindowTownHall.randomMonsterForHunting(townHall))) {
                 // Collect until the sequential engine wraps around.
             }
         }
@@ -556,8 +556,8 @@ public final class CodeGen {
 
     static void runSpeechPortraitsCodeGen(PrintStream out) {
         List<String[]> table = new ArrayList<>();
-        for (SpeechId speech : Mm7_data.portraitVariants.indices()) {
-            PortraitId[] portraits = Mm7_data.portraitVariants.get(speech);
+        for (SpeechId speech : Mm7Data.portraitVariants.indices()) {
+            PortraitId[] portraits = Mm7Data.portraitVariants.get(speech);
             String[] line = emptyLine(portraits.length + 3);
             table.add(line);
             line[0] = Format.format(".put({}, ", speech.name());

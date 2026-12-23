@@ -20,20 +20,20 @@ public final class GameTestOptions extends GameStarterOptions {
         result.quickStart = true;
 
         CliApp app = new CliApp();
-        app.add_option("--data-path", OePath.class, path -> result.dataPath = path, Format.format(
+        app.addOption("--data-path", OePath.class, path -> result.dataPath = path, Format.format(
                 "Path to game data dir, can also be set through '{}'.", PathResolver.mm7PathOverrideKey))
-                .check(CliValidator.ExistingDirectory).option_text("PATH");
-        app.add_option("--test-path", OePath.class, path -> result.testPath = path, "Path to test data dir.")
-                .required().check(CliValidator.ExistingDirectory).option_text("PATH");
-        app.add_option("--speed", Float.class, speed -> result.speed = speed, "Playback speed.")
-                .option_text("SPEED");
-        app.add_option("--filter", String.class, filter -> result.filter = filter,
-                "Only run the tests whose names match the regex.").option_text("REGEX");
-        app.add_flag("--list-tests", value -> result.listRequested = value, "List the tests and exit.");
-        app.add_flag("--headless", value -> result.headless = value, "Run in headless mode.");
-        app.add_flag("--tracing-rng", value -> result.tracingRng = value,
+                .check(CliValidator.ExistingDirectory).optionText("PATH");
+        app.addOption("--test-path", OePath.class, path -> result.testPath = path, "Path to test data dir.")
+                .required().check(CliValidator.ExistingDirectory).optionText("PATH");
+        app.addOption("--speed", Float.class, speed -> result.speed = speed, "Playback speed.")
+                .optionText("SPEED");
+        app.addOption("--filter", String.class, filter -> result.filter = filter,
+                "Only run the tests whose names match the regex.").optionText("REGEX");
+        app.addFlag("--list-tests", value -> result.listRequested = value, "List the tests and exit.");
+        app.addFlag("--headless", value -> result.headless = value, "Run in headless mode.");
+        app.addFlag("--tracing-rng", value -> result.tracingRng = value,
                 "Use random number generators that print stack trace on each call.");
-        app.set_help_flag("-h,--help", "Print help and exit.");
+        app.setHelpFlag("-h,--help", "Print help and exit.");
 
         result.helpPrinted = app.parse(args);
 

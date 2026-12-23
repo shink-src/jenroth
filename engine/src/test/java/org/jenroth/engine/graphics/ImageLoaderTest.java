@@ -23,21 +23,21 @@ import org.jenroth.utility.memory.Blob;
 import org.jenroth.utility.streams.BlobOutputStream;
 
 class ImageLoaderTest {
-    private final MemoryFileSystem _dfs = new MemoryFileSystem("dfs");
-    private final ResourceManager _resources = new ResourceManager();
+    private final MemoryFileSystem dfs = new MemoryFileSystem("dfs");
+    private final ResourceManager resources = new ResourceManager();
 
     @BeforeEach
     void setUp() {
-        EngineFileSystem.dfs = _dfs;
+        EngineFileSystem.dfs = dfs;
         EngineFileSystem.ufs = new MemoryFileSystem("ufs");
 
         writeLod("data/events.lod", Map.of());
         writeLod("data/icons.lod", Map.of("buff", gradientIcon(), "pending", gradientIcon()));
         writeLod("data/bitmaps.lod", Map.of());
         writeLod("data/sprites.lod", Map.of());
-        _dfs.write("data/resource_mask_table.json", Blob.fromString("{}"));
+        dfs.write("data/resource_mask_table.json", Blob.fromString("{}"));
 
-        _resources.open();
+        resources.open();
     }
 
     @AfterEach
@@ -48,7 +48,7 @@ class ImageLoaderTest {
 
     @Test
     void buffAtlasSlidesALoopedGradientAlongTheIcon() {
-        Buff_LOD_Loader loader = new Buff_LOD_Loader(_resources, "buff");
+        BuffLodLoader loader = new BuffLodLoader(resources, "buff");
 
         RgbaImage atlas = loader.loadRgba();
 
@@ -64,10 +64,10 @@ class ImageLoaderTest {
 
     @Test
     void missingIconShowsThePendingIcon() {
-        Icon_LOD_Loader loader = new Icon_LOD_Loader(_resources, "nothing");
+        IconLodLoader loader = new IconLodLoader(resources, "nothing");
 
         assertEquals(new Sizei(1, 2), loader.loadSize());
-        assertEquals(_resources.icon("pending"), loader.loadRgba());
+        assertEquals(resources.icon("pending"), loader.loadRgba());
     }
 
     private static Color gradient(int index) {
@@ -89,7 +89,7 @@ class ImageLoaderTest {
         LodInfo info = new LodInfo();
         info.version = LodVersion.LOD_VERSION_MM7;
         info.rootName = "data";
-        try (BlobOutputStream stream = new BlobOutputStream(blob -> _dfs.write(path, blob), path);
+        try (BlobOutputStream stream = new BlobOutputStream(blob -> dfs.write(path, blob), path);
                 LodWriter writer = new LodWriter(stream, info)) {
             entries.forEach(writer::write);
         }

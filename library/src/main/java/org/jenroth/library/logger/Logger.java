@@ -43,15 +43,15 @@ import org.jenroth.utility.string.Format;
  */
 public final class Logger implements AutoCloseable {
     /** Writes everything to stderr, and is what {@link #logger()} returns while there is no user-created logger. */
-    private static final Logger _fallbackLogger = new Logger(LOG_TRACE, new FallbackLogSink(), Detached.DETACHED);
+    private static final Logger fallbackLogger = new Logger(LOG_TRACE, new FallbackLogSink(), Detached.DETACHED);
 
-    private static volatile Logger _logger = _fallbackLogger;
+    private static volatile Logger logger = fallbackLogger;
 
     private enum Detached { DETACHED }
 
-    private final Object _mutex = new Object();
-    private final LogCategory _defaultCategory = new LogCategory();
-    private LogSink _sink;
+    private final Object mutex = new Object();
+    private final LogCategory defaultCategory = new LogCategory();
+    private LogSink sink;
 
     /**
      * Creates a logger and installs it as the global one.
@@ -63,16 +63,16 @@ public final class Logger implements AutoCloseable {
         this(level, sink, Detached.DETACHED);
 
         synchronized (Logger.class) {
-            assert _logger == _fallbackLogger;
-            _logger = this;
+            assert logger == fallbackLogger;
+            logger = this;
         }
     }
 
     private Logger(LogLevel level, LogSink sink, Detached detached) {
         assert sink != null;
-        _defaultCategory._level = level;
-        _defaultCategory._adjustedLevel = LogCategory.adjustLevel(level);
-        _sink = sink;
+        defaultCategory._level = level;
+        defaultCategory._adjustedLevel = LogCategory.adjustLevel(level);
+        this.sink = sink;
     }
 
     /**
@@ -80,12 +80,12 @@ public final class Logger implements AutoCloseable {
      */
     @Override
     public void close() {
-        if (this == _fallbackLogger)
+        if (this == fallbackLogger)
             return;
 
         synchronized (Logger.class) {
-            assert _logger == this;
-            _logger = _fallbackLogger;
+            assert logger == this;
+            logger = fallbackLogger;
         }
     }
 
@@ -93,18 +93,18 @@ public final class Logger implements AutoCloseable {
      * @return                              Global logger instance, never {@code null}.
      */
     public static Logger logger() {
-        return _logger;
+        return logger;
     }
 
     public static Logger fallbackLogger() {
-        return _fallbackLogger;
+        return fallbackLogger;
     }
 
     // LogCategory API.
 
     public boolean shouldLog(LogCategory category, LogLevel level) {
         int categoryLevel = category._adjustedLevel;
-        return level.value() >= (categoryLevel != LogCategory.UNSET ? categoryLevel : _defaultCategory._adjustedLevel);
+        return level.value() >= (categoryLevel != LogCategory.UNSET ? categoryLevel : defaultCategory._adjustedLevel);
     }
 
     public void log(LogCategory category, LogLevel level, String fmt, Object... args) {
@@ -139,49 +139,49 @@ public final class Logger implements AutoCloseable {
     // Default category API.
 
     public boolean shouldLog(LogLevel level) {
-        return level.value() >= _defaultCategory._adjustedLevel;
+        return level.value() >= defaultCategory._adjustedLevel;
     }
 
     public void log(LogLevel level, String fmt, Object... args) {
-        log(_defaultCategory, level, fmt, args);
+        log(defaultCategory, level, fmt, args);
     }
 
     public void trace(String fmt, Object... args) {
-        trace(_defaultCategory, fmt, args);
+        trace(defaultCategory, fmt, args);
     }
 
     public void debug(String fmt, Object... args) {
-        debug(_defaultCategory, fmt, args);
+        debug(defaultCategory, fmt, args);
     }
 
     public void info(String fmt, Object... args) {
-        info(_defaultCategory, fmt, args);
+        info(defaultCategory, fmt, args);
     }
 
     public void warning(String fmt, Object... args) {
-        warning(_defaultCategory, fmt, args);
+        warning(defaultCategory, fmt, args);
     }
 
     public void error(String fmt, Object... args) {
-        error(_defaultCategory, fmt, args);
+        error(defaultCategory, fmt, args);
     }
 
     public void critical(String fmt, Object... args) {
-        critical(_defaultCategory, fmt, args);
+        critical(defaultCategory, fmt, args);
     }
 
     // Log level handling. NOT thread-safe.
 
     public LogLevel level() {
-        return _defaultCategory._level;
+        return defaultCategory._level;
     }
 
     public void setLevel(LogLevel level) {
-        if (_defaultCategory._level == level)
+        if (defaultCategory._level == level)
             return;
 
-        _defaultCategory._level = level;
-        _defaultCategory._adjustedLevel = LogCategory.adjustLevel(level);
+        defaultCategory._level = level;
+        defaultCategory._adjustedLevel = LogCategory.adjustLevel(level);
 
         for (LogCategory category : LogCategory.instances())
             if (category.source() != null && category._level == null)
@@ -204,95 +204,95 @@ public final class Logger implements AutoCloseable {
         category._adjustedLevel = level == null ? LogCategory.UNSET : LogCategory.adjustLevel(level);
 
         if (category.source() != null)
-            category.source().setLevel(level != null ? level : _defaultCategory._level);
+            category.source().setLevel(level != null ? level : defaultCategory._level);
     }
 
     // Sink handling. NOT thread-safe.
 
     public LogSink sink() {
-        return _sink;
+        return sink;
     }
 
     public void setSink(LogSink sink) {
         assert sink != null;
-        _sink = sink;
+        this.sink = sink;
     }
 
     private void logV(LogCategory category, LogLevel level, String fmt, Object[] args) {
         String message = Format.format(fmt, args);
 
-        synchronized (_mutex) {
-            _sink.write(category, level, message);
+        synchronized (mutex) {
+            sink.write(category, level, message);
         }
     }
 
     // Logging into the global logger.
 
-    public static void MM_LOG(LogLevel level, String fmt, Object... args) {
-        Logger logger = _logger;
+    public static void mmLog(LogLevel level, String fmt, Object... args) {
+        Logger logger = Logger.logger;
         if (logger.shouldLog(level))
             logger.log(level, fmt, args);
     }
 
     /**
-     * Same as {@link #MM_LOG}, but logs into the provided category.
+     * Same as {@link #mmLog}, but logs into the provided category.
      *
      * @param category                      Category to log into.
      * @param level                         Level to log at.
      * @param fmt                           {@code fmt} format string.
      * @param args                          Format arguments.
      */
-    public static void MM_LOG_IN(LogCategory category, LogLevel level, String fmt, Object... args) {
-        Logger logger = _logger;
+    public static void mmLogIn(LogCategory category, LogLevel level, String fmt, Object... args) {
+        Logger logger = Logger.logger;
         if (logger.shouldLog(category, level))
             logger.log(category, level, fmt, args);
     }
 
-    public static void MM_TRACE(String fmt, Object... args) {
-        MM_LOG(LOG_TRACE, fmt, args);
+    public static void mmTrace(String fmt, Object... args) {
+        mmLog(LOG_TRACE, fmt, args);
     }
 
-    public static void MM_DEBUG(String fmt, Object... args) {
-        MM_LOG(LOG_DEBUG, fmt, args);
+    public static void mmDebug(String fmt, Object... args) {
+        mmLog(LOG_DEBUG, fmt, args);
     }
 
-    public static void MM_INFO(String fmt, Object... args) {
-        MM_LOG(LOG_INFO, fmt, args);
+    public static void mmInfo(String fmt, Object... args) {
+        mmLog(LOG_INFO, fmt, args);
     }
 
-    public static void MM_WARNING(String fmt, Object... args) {
-        MM_LOG(LOG_WARNING, fmt, args);
+    public static void mmWarning(String fmt, Object... args) {
+        mmLog(LOG_WARNING, fmt, args);
     }
 
-    public static void MM_ERROR(String fmt, Object... args) {
-        MM_LOG(LOG_ERROR, fmt, args);
+    public static void mmError(String fmt, Object... args) {
+        mmLog(LOG_ERROR, fmt, args);
     }
 
-    public static void MM_CRITICAL(String fmt, Object... args) {
-        MM_LOG(LOG_CRITICAL, fmt, args);
+    public static void mmCritical(String fmt, Object... args) {
+        mmLog(LOG_CRITICAL, fmt, args);
     }
 
-    public static void MM_TRACE_IN(LogCategory category, String fmt, Object... args) {
-        MM_LOG_IN(category, LOG_TRACE, fmt, args);
+    public static void mmTraceIn(LogCategory category, String fmt, Object... args) {
+        mmLogIn(category, LOG_TRACE, fmt, args);
     }
 
-    public static void MM_DEBUG_IN(LogCategory category, String fmt, Object... args) {
-        MM_LOG_IN(category, LOG_DEBUG, fmt, args);
+    public static void mmDebugIn(LogCategory category, String fmt, Object... args) {
+        mmLogIn(category, LOG_DEBUG, fmt, args);
     }
 
-    public static void MM_INFO_IN(LogCategory category, String fmt, Object... args) {
-        MM_LOG_IN(category, LOG_INFO, fmt, args);
+    public static void mmInfoIn(LogCategory category, String fmt, Object... args) {
+        mmLogIn(category, LOG_INFO, fmt, args);
     }
 
-    public static void MM_WARNING_IN(LogCategory category, String fmt, Object... args) {
-        MM_LOG_IN(category, LOG_WARNING, fmt, args);
+    public static void mmWarningIn(LogCategory category, String fmt, Object... args) {
+        mmLogIn(category, LOG_WARNING, fmt, args);
     }
 
-    public static void MM_ERROR_IN(LogCategory category, String fmt, Object... args) {
-        MM_LOG_IN(category, LOG_ERROR, fmt, args);
+    public static void mmErrorIn(LogCategory category, String fmt, Object... args) {
+        mmLogIn(category, LOG_ERROR, fmt, args);
     }
 
-    public static void MM_CRITICAL_IN(LogCategory category, String fmt, Object... args) {
-        MM_LOG_IN(category, LOG_CRITICAL, fmt, args);
+    public static void mmCriticalIn(LogCategory category, String fmt, Object... args) {
+        mmLogIn(category, LOG_CRITICAL, fmt, args);
     }
 }

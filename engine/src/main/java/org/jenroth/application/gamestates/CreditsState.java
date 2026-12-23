@@ -10,30 +10,30 @@ import org.jenroth.library.fsm.FsmAction;
 import org.jenroth.library.fsm.FsmState;
 
 public final class CreditsState implements FsmState, AutoCloseable {
-    private final GameStateDeps _deps;
-    private GameStateDeps.Window _uiCredits;
+    private final GameStateDeps deps;
+    private GameStateDeps.Window uiCredits;
 
     public CreditsState(GameStateDeps deps) {
-        _deps = deps;
+        this.deps = deps;
     }
 
     @Override
     public FsmAction enter() {
-        pAudioPlayer.MusicStop();
-        _deps.clearMessages();
+        pAudioPlayer.musicStop();
+        deps.clearMessages();
 
-        pAudioPlayer.MusicPlayTrack(MusicId.MUSIC_CREDITS);
+        pAudioPlayer.musicPlayTrack(MusicId.MUSIC_CREDITS);
 
-        _uiCredits = _deps.createCredits();
-        _deps.setCurrentScreenType(ScreenType.SCREEN_CREATORS);
-        _deps.setCurrentMenuId(MenuType.MENU_CREDITSPROC);
+        uiCredits = deps.createCredits();
+        deps.setCurrentScreenType(ScreenType.SCREEN_CREATORS);
+        deps.setCurrentMenuId(MenuType.MENU_CREDITSPROC);
         return FsmAction.none();
     }
 
     @Override
     public FsmAction update() {
-        while (_deps.haveMessages()) {
-            UIMessageType messageType = _deps.popMessage().type();
+        while (deps.haveMessages()) {
+            UIMessageType messageType = deps.popMessage().type();
 
             if (messageType == UIMessageType.UIMSG_Escape || messageType == UIMessageType.UIMSG_CreditsFinished)
                 return FsmAction.transition("back");
@@ -46,15 +46,15 @@ public final class CreditsState implements FsmState, AutoCloseable {
     public void exit() {
         close();
 
-        pAudioPlayer.MusicStop();
+        pAudioPlayer.musicStop();
         pAudioPlayer.stopSounds();
     }
 
     @Override
     public void close() {
-        if (_uiCredits != null) {
-            _uiCredits.close();
-            _uiCredits = null;
+        if (uiCredits != null) {
+            uiCredits.close();
+            uiCredits = null;
         }
     }
 }

@@ -1,11 +1,11 @@
 package org.jenroth.media;
 
 import static org.jenroth.engine.EngineGlobals.platform;
-import static org.jenroth.engine.Mm7_data.GameOverNoSound;
+import static org.jenroth.engine.Mm7Data.GameOverNoSound;
 import static org.jenroth.engine.Timer.gameTimer;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
 import static org.jenroth.engine.resources.EngineFileSystem.dfs;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
+import static org.jenroth.library.logger.Logger.mmTrace;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import org.jenroth.application.GameConfig;
@@ -40,7 +40,7 @@ public class MPlayer implements AutoCloseable {
 
         if (provider == null) {
             provider = new OpenALSoundProvider();
-            provider.Initialize(deps.config().audio.DisableHRTF.value());
+            provider.initialize(deps.config().audio.DisableHRTF.value());
         }
     }
 
@@ -54,29 +54,29 @@ public class MPlayer implements AutoCloseable {
         logProxy.close();
     }
 
-    public void Initialize() {
+    public void initialize() {
         might_list.open(dfs.read("anims/might7.vid"));
         magic_list.open(dfs.read("anims/magic7.vid"));
     }
 
-    public void OpenHouseMovie(String pMovieName) {
-        if (IsMoviePlaying())
+    public void openHouseMovie(String pMovieName) {
+        if (isMoviePlaying())
             return;
 
         deps.notifyPlayMovie(pMovieName);
 
         gameTimer.setPaused(true);
         pAudioPlayer.pauseLooping();
-        pAudioPlayer.MusicPause();
+        pAudioPlayer.musicPause();
         if (deps.config().debug.NoVideo.value())
             return;
 
-        Blob blob = LoadMovie(pMovieName);
+        Blob blob = loadMovie(pMovieName);
         if (blob.isEmpty())
             return;
 
         Movie pMovie = new Movie();
-        if (!pMovie.LoadFromLOD(blob)) {
+        if (!pMovie.loadFromLOD(blob)) {
             pMovie.close();
             return;
         }
@@ -84,42 +84,42 @@ public class MPlayer implements AutoCloseable {
         sInHouseMovie = pMovieName;
     }
 
-    public void HouseMovieLoop() {
+    public void houseMovieLoop() {
         if (pMovie_Track == null || deps.config().debug.NoVideo.value())
             return;
 
-        if (!pMovie_Track.IsPlaying())
-            pMovie_Track.Play();
+        if (!pMovie_Track.isPlaying())
+            pMovie_Track.play();
 
-        render.BeginScene2D();
+        render.beginScene2D();
 
-        Blob buffer = pMovie_Track.GetFrame();
-        if (!pMovie_Track.IsPlaying()) {
+        Blob buffer = pMovie_Track.getFrame();
+        if (!pMovie_Track.isPlaying()) {
             setMovieTrack(null);
-            Blob blob = LoadMovie(sInHouseMovie);
+            Blob blob = loadMovie(sInHouseMovie);
             Movie pMovie = new Movie();
-            if (blob.isEmpty() || !pMovie.LoadFromLOD(blob)) {
+            if (blob.isEmpty() || !pMovie.loadFromLOD(blob)) {
                 pMovie.close();
                 return;
             }
             setMovieTrack(pMovie);
-            pMovie_Track.Play();
-            buffer = pMovie_Track.GetFrame();
-            if (!pMovie_Track.IsPlaying()) {
+            pMovie_Track.play();
+            buffer = pMovie_Track.getFrame();
+            if (!pMovie_Track.isPlaying()) {
                 setMovieTrack(null);
                 return;
             }
         }
 
         if (!buffer.isEmpty()) {
-            Sizei wsize = render.GetRenderDimensions();
+            Sizei wsize = render.getRenderDimensions();
             GameConfig.Graphics graphics = deps.config().graphics;
             Recti rect = new Recti(graphics.HouseMovieX1.value(), graphics.HouseMovieY1.value(),
                     wsize.w() - graphics.HouseMovieX2.value(), wsize.h() - graphics.HouseMovieY2.value());
 
-            HouseMovieLoop_tex = Movie.replaceTexture(HouseMovieLoop_tex, buffer, pMovie_Track.GetWidth(),
-                    pMovie_Track.GetHeight());
-            render.DrawImage(HouseMovieLoop_tex, rect);
+            HouseMovieLoop_tex = Movie.replaceTexture(HouseMovieLoop_tex, buffer, pMovie_Track.getWidth(),
+                    pMovie_Track.getHeight());
+            render.drawImage(HouseMovieLoop_tex, rect);
         }
     }
 
@@ -129,12 +129,12 @@ public class MPlayer implements AutoCloseable {
      *                                      Null if it couldn't be loaded.
      */
     public IMovie loadFullScreenMovie(String movieFileName) {
-        Blob blob = LoadMovie(movieFileName);
+        Blob blob = loadMovie(movieFileName);
         if (blob.isEmpty())
             return null;
 
         Movie movie = new Movie();
-        if (!movie.LoadFromLOD(blob) || !movie.prepare()) {
+        if (!movie.loadFromLOD(blob) || !movie.prepare()) {
             movie.close();
             return null;
         }
@@ -143,18 +143,18 @@ public class MPlayer implements AutoCloseable {
     }
 
     // TODO(Gerark) Remove this method once we move all the Video to be played in the Fsm
-    public void PlayFullscreenMovie(String pFilename) {
+    public void playFullscreenMovie(String pFilename) {
         deps.notifyPlayMovie(pFilename);
 
         if (deps.config().debug.NoVideo.value())
             return;
 
-        Blob blob = LoadMovie(pFilename);
+        Blob blob = loadMovie(pFilename);
         if (blob.isEmpty())
             return;
 
         Movie pMovie = new Movie();
-        if (!pMovie.LoadFromLOD(blob)) {
+        if (!pMovie.loadFromLOD(blob)) {
             pMovie.close();
             return;
         }
@@ -162,36 +162,36 @@ public class MPlayer implements AutoCloseable {
 
         gameTimer.setPaused(true);
         pAudioPlayer.pauseLooping();
-        pAudioPlayer.MusicPause();
+        pAudioPlayer.musicPause();
         platform.setCursorShown(false);
         deps.setCurrentScreenType(ScreenType.SCREEN_VIDEO);
 
-        pMovie.Play();
+        pMovie.play();
 
-        if (pMovie.GetFormat().equals("bink")) {
-            MM_TRACE("bink file");
-            pMovie.PlayBink();
+        if (pMovie.getFormat().equals("bink")) {
+            mmTrace("bink file");
+            pMovie.playBink();
         } else {
             GraphicsImage tex = null;
             while (true) {
-                if (deps.MessageLoopWithWait())
+                if (deps.messageLoopWithWait())
                     continue;
 
-                render.ClearTarget();
-                render.BeginScene2D();
+                render.clearTarget();
+                render.beginScene2D();
 
                 sleep(2);
 
-                Blob buffer = pMovie.GetFrame();
-                if (!pMovie.IsPlaying())
+                Blob buffer = pMovie.getFrame();
+                if (!pMovie.isPlaying())
                     break;
 
                 if (!buffer.isEmpty()) {
-                    tex = Movie.replaceTexture(tex, buffer, pMovie.GetWidth(), pMovie.GetHeight());
-                    render.DrawImage(tex, calculateVideoRectangle(pMovie));
+                    tex = Movie.replaceTexture(tex, buffer, pMovie.getWidth(), pMovie.getHeight());
+                    render.drawImage(tex, calculateVideoRectangle(pMovie));
                 }
 
-                render.Present();
+                render.present();
             }
             if (tex != null)
                 tex.close();
@@ -207,31 +207,31 @@ public class MPlayer implements AutoCloseable {
         platform.setCursorShown(true);
     }
 
-    public boolean IsMoviePlaying() {
+    public boolean isMoviePlaying() {
         if (pMovie_Track == null)
             return false;
 
-        return pMovie_Track.IsPlaying();
+        return pMovie_Track.isPlaying();
     }
 
-    public boolean StopMovie() {
+    public boolean stopMovie() {
         if (pMovie_Track != null)
-            return pMovie_Track.Stop();
+            return pMovie_Track.stop();
         return false;
     }
 
-    public void Unload() {
+    public void unload() {
         if (pMovie_Track != null)
-            pMovie_Track.Stop();
+            pMovie_Track.stop();
         setMovieTrack(null);
         if (!GameOverNoSound) {
-            pAudioPlayer.MusicResume();
+            pAudioPlayer.musicResume();
             pAudioPlayer.resumeSounds();
         }
         gameTimer.setPaused(false);
     }
 
-    protected Blob LoadMovie(String video_name) {
+    protected Blob loadMovie(String video_name) {
         String pVideoNameBik = video_name + ".bik";
         String pVideoNameSmk = video_name + ".smk";
 
@@ -254,17 +254,17 @@ public class MPlayer implements AutoCloseable {
 
     static Recti calculateVideoRectangle(IMovie movie) {
         Sizei scaleSize;
-        if (!render.GetPresentDimensions().equals(render.GetRenderDimensions())) {
-            scaleSize = render.GetRenderDimensions();
+        if (!render.getPresentDimensions().equals(render.getRenderDimensions())) {
+            scaleSize = render.getRenderDimensions();
         } else {
             scaleSize = deps.windowSize();
         }
-        float ratio_width = (float) scaleSize.w() / movie.GetWidth();
-        float ratio_height = (float) scaleSize.h() / movie.GetHeight();
+        float ratio_width = (float) scaleSize.w() / movie.getWidth();
+        float ratio_height = (float) scaleSize.h() / movie.getHeight();
         float ratio = Math.min(ratio_width, ratio_height);
 
-        float w = movie.GetWidth() * ratio;
-        float h = movie.GetHeight() * ratio;
+        float w = movie.getWidth() * ratio;
+        float h = movie.getHeight() * ratio;
 
         return new Recti((int) ((float) scaleSize.w() / 2 - w / 2), (int) ((float) scaleSize.h() / 2 - h / 2),
                 (int) w, (int) h);

@@ -9,15 +9,15 @@ public enum DoorState implements IntEnum {
     DOOR_CLOSED(2), // Alternative state, door mesh is at BLVDoor::p[XYZ]Offsets + BLVDoor::vDirection * BLVDoor::uMoveLength.
     DOOR_OPENING(3); // Going into initial state.
 
-    private final int _value;
+    private final int value;
 
     DoorState(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static DoorState of(int value) {

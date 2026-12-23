@@ -18,15 +18,15 @@ public enum MapTreasureLevel implements IntEnum {
     MAP_TREASURE_LEVEL_6(5),
     MAP_TREASURE_LEVEL_7(6);
 
-    private final int _value;
+    private final int value;
 
     MapTreasureLevel(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MapTreasureLevel of(int value) {

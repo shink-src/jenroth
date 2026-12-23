@@ -55,7 +55,7 @@ public class NPCStats {
     public int uNumNPCProfessions = 0;
 
     //----- (00476977) --------------------------------------------------------
-    public void InitializeNPCText(Blob npcText) {
+    public void initializeNPCText(Blob npcText) {
         // npctext.txt table structure: index | text (localized) | dev notes | npc name (localized, not used).
         for (String line : TableText.dataLines(npcText, 1)) {
             String[] tokens = TableText.cells(line, 2);
@@ -64,7 +64,7 @@ public class NPCStats {
         }
     }
 
-    public void InitializeNPCTopics(Blob npcTopics) {
+    public void initializeNPCTopics(Blob npcTopics) {
         // npctopic.txt table structure: index | topic (localized) | ??? (not used) | dev notes |
         //                               text index (not used) | npc name (not localized, not used) |
         //                               npc index (not used).
@@ -75,7 +75,7 @@ public class NPCStats {
         }
     }
 
-    public void InitializeNPCDist(Blob npcDist) {
+    public void initializeNPCDist(Blob npcDist) {
         // npcdist.txt table structure: profession (localized, not used) | area profession chance values...
         List<String> lines = TableText.dataLines(npcDist, 2);
         int row = 0;
@@ -100,7 +100,7 @@ public class NPCStats {
     }
 
     //----- (00476CB5) --------------------------------------------------------
-    public void InitializeNPCData(Blob npcData) {
+    public void initializeNPCData(Blob npcData) {
         // npcdata.txt table structure: index | name (localized) | portrait id | groups (not used) | house |
         //                              profession | greeting index | can join (y/n) | event ids 1-6 | dev notes |
         //                              map id (optional, not used).
@@ -125,7 +125,7 @@ public class NPCStats {
         uNumNewNPCs = 501;
     }
 
-    public void InitializeNPCGreets(Blob npcGreets) {
+    public void initializeNPCGreets(Blob npcGreets) {
         // npcgreet.txt table structure: index | greeting 1 (localized) | greeting 2 (localized) |
         //                               notes (not localized, not used) | owner (not localized, not used).
         for (String line : TableText.dataLines(npcGreets, 1)) {
@@ -139,7 +139,7 @@ public class NPCStats {
         }
     }
 
-    public void InitializeNPCGroups(Blob npcGroups) {
+    public void initializeNPCGroups(Blob npcGroups) {
         // npcgroup.txt table structure: group index | news index | dev notes.
         for (String line : TableText.dataLines(npcGroups, 1)) {
             String[] tokens = TableText.cells(line, 2);
@@ -148,7 +148,7 @@ public class NPCStats {
         }
     }
 
-    public void InitializeNPCNews(Blob npcNews) {
+    public void initializeNPCNews(Blob npcNews) {
         // npcnews.txt table structure: index | text (localized) | dev notes.
         for (String line : TableText.dataLines(npcNews, 1)) {
             String[] tokens = TableText.cells(line, 2);
@@ -158,20 +158,20 @@ public class NPCStats {
     }
 
     //----- (0047702F) --------------------------------------------------------
-    public void Initialize(ResourceManager resourceManager) {
+    public void initialize(ResourceManager resourceManager) {
         Arrays.setAll(pOriginalNPCData, i -> new NPCData());
-        InitializeNPCData(resourceManager.eventsText("npcdata.txt"));
-        InitializeNPCGreets(resourceManager.eventsText("npcgreet.txt"));
-        InitializeNPCGroups(resourceManager.eventsText("npcgroup.txt"));
-        InitializeNPCNews(resourceManager.eventsText("npcnews.txt"));
-        InitializeNPCText(resourceManager.eventsText("npctext.txt"));
-        InitializeNPCTopics(resourceManager.eventsText("npctopic.txt"));
-        InitializeNPCDist(resourceManager.eventsText("npcdist.txt"));
-        InitializeNPCNames(resourceManager.eventsText("npcnames.txt"));
-        InitializeNPCProfs(resourceManager.eventsText("npcprof.txt"));
+        initializeNPCData(resourceManager.eventsText("npcdata.txt"));
+        initializeNPCGreets(resourceManager.eventsText("npcgreet.txt"));
+        initializeNPCGroups(resourceManager.eventsText("npcgroup.txt"));
+        initializeNPCNews(resourceManager.eventsText("npcnews.txt"));
+        initializeNPCText(resourceManager.eventsText("npctext.txt"));
+        initializeNPCTopics(resourceManager.eventsText("npctopic.txt"));
+        initializeNPCDist(resourceManager.eventsText("npcdist.txt"));
+        initializeNPCNames(resourceManager.eventsText("npcnames.txt"));
+        initializeNPCProfs(resourceManager.eventsText("npcprof.txt"));
     }
 
-    public void InitializeNPCNames(Blob npcNames) {
+    public void initializeNPCNames(Blob npcNames) {
         // npcnames.txt table structure: male name (localized) | female name (localized).
         // Female column runs out before the male column.
         uNewlNPCBufPos = 0;
@@ -186,7 +186,7 @@ public class NPCStats {
         }
     }
 
-    public void InitializeNPCProfs(Blob npcProfs) {
+    public void initializeNPCProfs(Blob npcProfs) {
         // npcprof.txt table structure: profession id | profession name (localized, not used) | hire price |
         //                              action text (localized) | benefit description (localized) |
         //                              join text (localized) | dismiss text (localized).
@@ -208,7 +208,7 @@ public class NPCStats {
     }
 
     //----- (0047732C) --------------------------------------------------------
-    public void InitializeAdditionalNPCs(NPCData pNPCDataBuff, MonsterId npc_uid, HouseId uLocation2D, MapId uMapId) {
+    public void initializeAdditionalNPCs(NPCData pNPCDataBuff, MonsterId npc_uid, HouseId uLocation2D, MapId uMapId) {
         MonsterType monsterType = MonsterEnumFunctions.monsterTypeForMonsterId(npc_uid);
         Sex uNPCSex = MonsterEnumFunctions.sexForMonsterType(monsterType);
         Race uRace = MonsterEnumFunctions.raceForMonsterType(monsterType);
@@ -262,7 +262,7 @@ public class NPCStats {
             }
 
             uGeneratedPortret = uPortretMin + EngineRandom.grng.random(uPortretMax - uPortretMin + 1);
-            if (NPC.CheckPortretAgainstSex(uGeneratedPortret, uNPCSex))
+            if (NPC.checkPortretAgainstSex(uGeneratedPortret, uNPCSex))
                 break_gen = true;
             ++gen_attempts;
             if (gen_attempts >= 4) {
@@ -325,7 +325,7 @@ public class NPCStats {
      *                                  or any random name from that pool if no name with that letter exists.
      */
     //----- (00495366) --------------------------------------------------------
-    public String sub_495366_MispronounceName(char firstLetter, Sex gender) {
+    public String sub495366MispronounceName(char firstLetter, Sex gender) {
         int pickedName;
 
         // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.

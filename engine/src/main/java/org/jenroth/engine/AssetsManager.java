@@ -1,29 +1,29 @@
 package org.jenroth.engine;
 
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
+import static org.jenroth.library.logger.Logger.mmTrace;
 
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import org.jenroth.engine.graphics.Bitmaps_GEN_Loader;
-import org.jenroth.engine.graphics.Bitmaps_LOD_Loader;
-import org.jenroth.engine.graphics.Buff_LOD_Loader;
+import org.jenroth.engine.graphics.BitmapsGenLoader;
+import org.jenroth.engine.graphics.BitmapsLodLoader;
+import org.jenroth.engine.graphics.BuffLodLoader;
 import org.jenroth.engine.graphics.GraphicsImage;
-import org.jenroth.engine.graphics.Icon_LOD_Loader;
+import org.jenroth.engine.graphics.IconLodLoader;
 import org.jenroth.engine.graphics.ImageLoader;
-import org.jenroth.engine.graphics.Sprites_LOD_Loader;
+import org.jenroth.engine.graphics.SpritesLodLoader;
 import org.jenroth.gui.GUIFont;
 import org.jenroth.utility.string.Ascii;
 
 public class AssetsManager {
     public static AssetsManager assets = new AssetsManager();
 
-    private final Cache _bitmaps = new Cache();
-    private final Cache _sprites = new Cache();
-    private final Cache _images = new Cache();
+    private final Cache bitmaps = new Cache();
+    private final Cache sprites = new Cache();
+    private final Cache images = new Cache();
 
     public GUIFont pFontBookOnlyShadow;
     public GUIFont pFontBookLloyds;
@@ -37,11 +37,11 @@ public class AssetsManager {
     public GUIFont pFontSmallnum;
 
     public void releaseAllTextures() {
-        MM_TRACE("Render - Releasing Textures.");
+        mmTrace("Render - Releasing Textures.");
         // clears any textures from gpu
-        _images.releaseRenderIds();
-        _bitmaps.releaseRenderIds();
-        _sprites.releaseRenderIds();
+        images.releaseRenderIds();
+        bitmaps.releaseRenderIds();
+        sprites.releaseRenderIds();
 
         reloadFonts();
     }
@@ -50,7 +50,7 @@ public class AssetsManager {
         for (GUIFont font : new GUIFont[] {pFontBookOnlyShadow, pFontBookLloyds, pFontArrus, pFontLucida,
                 pFontBookTitle, pFontBookCalendar, pFontCreate, pFontCChar, pFontComic, pFontSmallnum})
             if (font != null)
-                font.CreateFontTex();
+                font.createFontTex();
     }
 
     /**
@@ -64,26 +64,26 @@ public class AssetsManager {
         if (image == null)
             return;
 
-        if (!_images.evict(image) && !_bitmaps.evict(image))
-            _sprites.evict(image);
+        if (!images.evict(image) && !bitmaps.evict(image))
+            sprites.evict(image);
     }
 
     public GraphicsImage getIcon(String name) {
         String filename = Ascii.toLower(name);
 
-        GraphicsImage result = _images.find(filename);
+        GraphicsImage result = images.find(filename);
         if (result == null)
-            result = _images.add(filename, GraphicsImage.Create(createIconLoader(filename)));
+            result = images.add(filename, GraphicsImage.create(createIconLoader(filename)));
 
         return result;
     }
 
-    public GraphicsImage getImage_Buff(String name) {
+    public GraphicsImage getImageBuff(String name) {
         String filename = Ascii.toLower(name);
 
-        GraphicsImage result = _images.find(filename);
+        GraphicsImage result = images.find(filename);
         if (result == null)
-            result = _images.add(filename, GraphicsImage.Create(createBuffLoader(filename)));
+            result = images.add(filename, GraphicsImage.create(createBuffLoader(filename)));
 
         return result;
     }
@@ -95,9 +95,9 @@ public class AssetsManager {
     public GraphicsImage getBitmap(String name, boolean generated) {
         String filename = Ascii.toLower(name);
 
-        GraphicsImage result = _bitmaps.find(filename);
+        GraphicsImage result = bitmaps.find(filename);
         if (result == null)
-            result = _bitmaps.add(filename, GraphicsImage.Create(createBitmapLoader(filename, generated)));
+            result = bitmaps.add(filename, GraphicsImage.create(createBitmapLoader(filename, generated)));
 
         return result;
     }
@@ -109,12 +109,12 @@ public class AssetsManager {
     public GraphicsImage getSprite(String name) {
         String filename = Ascii.toLower(name);
 
-        GraphicsImage result = _sprites.find(filename);
+        GraphicsImage result = sprites.find(filename);
         if (result == null) {
-            GraphicsImage image = GraphicsImage.Create(createSpriteLoader(filename));
+            GraphicsImage image = GraphicsImage.create(createSpriteLoader(filename));
             if (image.size().isEmpty())
                 return null;
-            result = _sprites.add(filename, image);
+            result = sprites.add(filename, image);
         }
 
         return result;
@@ -128,61 +128,61 @@ public class AssetsManager {
      * @param spriteNamesToKeep             Names as passed to {@link #getSprite}, in lower case.
      */
     public void releaseUnusedImagesExcept(Set<String> bitmapNamesToKeep, Set<String> spriteNamesToKeep) {
-        _images.releaseExcept(Set.of());
-        _bitmaps.releaseExcept(bitmapNamesToKeep);
-        _sprites.releaseExcept(spriteNamesToKeep);
+        images.releaseExcept(Set.of());
+        bitmaps.releaseExcept(bitmapNamesToKeep);
+        sprites.releaseExcept(spriteNamesToKeep);
     }
 
     protected ImageLoader createIconLoader(String filename) {
-        return new Icon_LOD_Loader(engine.resources(), filename);
+        return new IconLodLoader(engine.resources(), filename);
     }
 
     protected ImageLoader createBuffLoader(String filename) {
-        return new Buff_LOD_Loader(engine.resources(), filename);
+        return new BuffLodLoader(engine.resources(), filename);
     }
 
     protected ImageLoader createBitmapLoader(String filename, boolean generated) {
         if (generated)
-            return new Bitmaps_GEN_Loader(engine.resources(), filename);
-        return new Bitmaps_LOD_Loader(engine.resources(), filename);
+            return new BitmapsGenLoader(engine.resources(), filename);
+        return new BitmapsLodLoader(engine.resources(), filename);
     }
 
     protected ImageLoader createSpriteLoader(String filename) {
-        return new Sprites_LOD_Loader(engine.resources(), filename);
+        return new SpritesLodLoader(engine.resources(), filename);
     }
 
     // Java has no use counts. A released image leaves a weak reference behind, so that an image that somebody still
     // holds is found again under its name.
     private static final class Cache {
-        private final Map<String, GraphicsImage> _cached = new HashMap<>();
-        private final Map<String, WeakReference<GraphicsImage>> _released = new HashMap<>();
+        private final Map<String, GraphicsImage> cached = new HashMap<>();
+        private final Map<String, WeakReference<GraphicsImage>> released = new HashMap<>();
 
         GraphicsImage find(String name) {
-            GraphicsImage result = _cached.get(name);
+            GraphicsImage result = cached.get(name);
             if (result != null)
                 return result;
 
-            WeakReference<GraphicsImage> reference = _released.remove(name);
+            WeakReference<GraphicsImage> reference = released.remove(name);
             result = reference == null ? null : reference.get();
             return result == null ? null : add(name, result);
         }
 
         GraphicsImage add(String name, GraphicsImage image) {
-            _cached.put(name, image);
+            cached.put(name, image);
             return image;
         }
 
         boolean evict(GraphicsImage image) {
-            if (_cached.get(image.name()) != image)
+            if (cached.get(image.name()) != image)
                 return false;
 
-            release(image.name(), _cached.remove(image.name()));
+            release(image.name(), cached.remove(image.name()));
             return true;
         }
 
         void releaseExcept(Set<String> namesToKeep) {
             assert namesToKeep.stream().allMatch(name -> name.equals(Ascii.toLower(name)));
-            _cached.entrySet().removeIf(entry -> {
+            cached.entrySet().removeIf(entry -> {
                 if (namesToKeep.contains(entry.getKey()))
                     return false;
 
@@ -192,8 +192,8 @@ public class AssetsManager {
         }
 
         void releaseRenderIds() {
-            _cached.values().forEach(GraphicsImage::releaseRenderId);
-            for (WeakReference<GraphicsImage> reference : _released.values()) {
+            cached.values().forEach(GraphicsImage::releaseRenderId);
+            for (WeakReference<GraphicsImage> reference : released.values()) {
                 GraphicsImage image = reference.get();
                 if (image != null)
                     image.releaseRenderId();
@@ -202,7 +202,7 @@ public class AssetsManager {
 
         private void release(String name, GraphicsImage image) {
             image.releaseRenderId();
-            _released.put(name, new WeakReference<>(image));
+            released.put(name, new WeakReference<>(image));
         }
     }
 }

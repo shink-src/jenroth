@@ -72,53 +72,53 @@ public class EngineControllerTest {
         }
     }
 
-    private PlatformApplication _application;
-    private EngineControlComponent _control;
-    private final EventLog _events = new EventLog();
-    private Renderer _savedRender;
-    private Mouse _savedMouse;
-    private final List<GUIWindow> _windows = new ArrayList<>();
+    private PlatformApplication application;
+    private EngineControlComponent control;
+    private final EventLog events = new EventLog();
+    private Renderer savedRender;
+    private Mouse savedMouse;
+    private final List<GUIWindow> windows = new ArrayList<>();
 
     @BeforeEach
     public void setUp() {
-        _application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
-        _application.initializeOpenGLContext(new PlatformOpenGLOptions());
-        _control = _application.installComponent(new EngineControlComponent());
-        _application.installComponent(_events);
-        EngineGlobals.application = _application;
-        _savedRender = Renderer.render;
+        application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
+        application.initializeOpenGLContext(new PlatformOpenGLOptions());
+        control = application.installComponent(new EngineControlComponent());
+        application.installComponent(events);
+        EngineGlobals.application = application;
+        savedRender = Renderer.render;
         Renderer.render = new RecordingRenderer() {
             @Override
-            public Vec2i MapToPresent(Vec2i position) {
+            public Vec2i mapToPresent(Vec2i position) {
                 return position;
             }
         };
-        _savedMouse = Mouse.mouse;
+        savedMouse = Mouse.mouse;
         Mouse.mouse = new Mouse();
     }
 
     @AfterEach
     public void tearDown() {
-        _windows.forEach(GUIWindow::release);
-        Mouse.mouse = _savedMouse;
-        Renderer.render = _savedRender;
-        _application.close();
+        windows.forEach(GUIWindow::release);
+        Mouse.mouse = savedMouse;
+        Renderer.render = savedRender;
+        application.close();
         EngineGlobals.application = null;
     }
 
     private void run(Consumer<EngineController> routine) {
-        _control.runControlRoutine(routine::accept);
-        while (_control.hasControlRoutine()) {
-            _application.processMessages();
-            _application.openGLContext().swapBuffers();
+        control.runControlRoutine(routine::accept);
+        while (control.hasControlRoutine()) {
+            application.processMessages();
+            application.openGLContext().swapBuffers();
         }
     }
 
     private GUIWindow createWindow(String buttonId, Vec2i position) {
         GUIWindow window = new GUIWindow(WindowType.WINDOW_GAME_MENU, new Vec2i(0, 0), new Sizei(640, 480));
-        window.CreateButton(buttonId, position, new Sizei(10, 10), ButtonType.BUTTON_TYPE_NORMAL, 0,
+        window.createButton(buttonId, position, new Sizei(10, 10), ButtonType.BUTTON_TYPE_NORMAL, 0,
                 UIMessageType.UIMSG_Escape, 0);
-        _windows.add(window);
+        windows.add(window);
         return window;
     }
 
@@ -130,7 +130,7 @@ public class EngineControllerTest {
         });
 
         assertEquals(List.of("move BUTTON_NONE 1,2", "press BUTTON_RIGHT 3,4", "release BUTTON_RIGHT 3,4"),
-                _events.log);
+                events.log);
     }
 
     @Test
@@ -139,7 +139,7 @@ public class EngineControllerTest {
                 Flags.of(PlatformModifier.MOD_SHIFT)));
 
         assertEquals(List.of("key press KEY_SHIFT", "press BUTTON_LEFT 0,0", "release BUTTON_LEFT 0,0",
-                "key release KEY_SHIFT"), _events.log);
+                "key release KEY_SHIFT"), events.log);
     }
 
     @Test
@@ -151,7 +151,7 @@ public class EngineControllerTest {
         });
 
         assertEquals(List.of("move BUTTON_NONE 25,45", "press BUTTON_LEFT 25,45", "release BUTTON_LEFT 25,45",
-                "press BUTTON_LEFT 25,45 double", "release BUTTON_LEFT 25,45"), _events.log);
+                "press BUTTON_LEFT 25,45 double", "release BUTTON_LEFT 25,45"), events.log);
     }
 
     @Test
@@ -164,6 +164,6 @@ public class EngineControllerTest {
             assertThrows(OeException.class, () -> controller.pressGuiButton("ControllerTest_Missing"));
         });
 
-        assertEquals(List.of(), _events.log);
+        assertEquals(List.of(), events.log);
     }
 }

@@ -42,10 +42,10 @@ public class AudioSample16 implements IAudioSample {
     protected float _maxDistance = 0.0f;
     protected float _volume = 0.0f;
 
-    protected void Close() {
+    protected void closeSource() {
         pDataSource = null;
 
-        if (IsValid()) {
+        if (isValid()) {
             alSourceStop(al_source);
             checkOpenALError();
             alSourcei(al_source, AL_BUFFER, 0);
@@ -59,7 +59,7 @@ public class AudioSample16 implements IAudioSample {
 
     @Override
     public void close() {
-        Close();
+        closeSource();
     }
 
     protected void defaultSource() {
@@ -71,21 +71,21 @@ public class AudioSample16 implements IAudioSample {
     }
 
     /**
-     * @param data_source                   Source from {@link OpenALAudioDataSource#PlatformDataSourceInitialize},
+     * @param data_source                   Source from {@link OpenALAudioDataSource#platformDataSourceInitialize},
      *                                      it stays owned by the caller.
      */
     @Override
-    public boolean Open(IAudioDataSource data_source) {
+    public boolean open(IAudioDataSource data_source) {
         pDataSource = data_source;
         if (pDataSource == null)
             return false;
 
         OpenALAudioDataSource openalDataSource = (OpenALAudioDataSource) pDataSource;
 
-        if (!openalDataSource.Open())
+        if (!openalDataSource.open())
             return false;
 
-        if (!OpenALSoundProvider.IsContextCurrent())
+        if (!OpenALSoundProvider.isContextCurrent())
             return false;
 
         al_source = alGenSources();
@@ -98,7 +98,7 @@ public class AudioSample16 implements IAudioSample {
         defaultSource();
 
         if (!openalDataSource.linkSource(al_source)) {
-            Close();
+            closeSource();
             return false;
         }
 
@@ -106,11 +106,11 @@ public class AudioSample16 implements IAudioSample {
     }
 
     @Override
-    public boolean SetPosition(float x, float y, float z, float max_dist) {
+    public boolean setPosition(float x, float y, float z, float max_dist) {
         _position = new Vec3f(x, y, z);
         _maxDistance = max_dist;
 
-        if (IsValid()) {
+        if (isValid()) {
             alSource3f(al_source, AL_POSITION, x, y, z);
             alSourcef(al_source, AL_MAX_DISTANCE, max_dist);
             if (checkOpenALError())
@@ -121,21 +121,21 @@ public class AudioSample16 implements IAudioSample {
     }
 
     @Override
-    public boolean IsValid() {
-        return al_source != -1 && OpenALSoundProvider.IsContextCurrent() && alIsSource(al_source);
+    public boolean isValid() {
+        return al_source != -1 && OpenALSoundProvider.isContextCurrent() && alIsSource(al_source);
     }
 
     @Override
-    public boolean IsStopped() {
-        if (!IsValid())
+    public boolean isStopped() {
+        if (!isValid())
             return false;
 
         return alGetSourcei(al_source, AL_SOURCE_STATE) == AL_STOPPED;
     }
 
     @Override
-    public boolean Play(boolean loop, boolean positioned) {
-        if (!IsValid())
+    public boolean play(boolean loop, boolean positioned) {
+        if (!isValid())
             return false;
 
         alSourcei(al_source, AL_SOURCE_RELATIVE, positioned ? AL_FALSE : AL_TRUE);
@@ -158,8 +158,8 @@ public class AudioSample16 implements IAudioSample {
     }
 
     @Override
-    public boolean Stop() {
-        if (!IsValid())
+    public boolean stop() {
+        if (!isValid())
             return false;
 
         alSourceStop(al_source);
@@ -167,8 +167,8 @@ public class AudioSample16 implements IAudioSample {
     }
 
     @Override
-    public boolean Pause() {
-        if (!IsValid())
+    public boolean pause() {
+        if (!isValid())
             return false;
 
         if (alGetSourcei(al_source, AL_SOURCE_STATE) != AL_PLAYING)
@@ -179,8 +179,8 @@ public class AudioSample16 implements IAudioSample {
     }
 
     @Override
-    public boolean Resume() {
-        if (!IsValid())
+    public boolean resume() {
+        if (!isValid())
             return false;
 
         if (alGetSourcei(al_source, AL_SOURCE_STATE) != AL_PAUSED)
@@ -191,10 +191,10 @@ public class AudioSample16 implements IAudioSample {
     }
 
     @Override
-    public boolean SetVolume(float volume) {
+    public boolean setVolume(float volume) {
         _volume = volume;
 
-        if (IsValid()) {
+        if (isValid()) {
             alSourcef(al_source, AL_GAIN, volume);
             if (checkOpenALError())
                 return false;
@@ -203,7 +203,7 @@ public class AudioSample16 implements IAudioSample {
         return true;
     }
 
-    public static IAudioSample CreateAudioSample() {
+    public static IAudioSample createAudioSample() {
         return new AudioSample16();
     }
 }

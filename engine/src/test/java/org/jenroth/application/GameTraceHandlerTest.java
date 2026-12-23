@@ -41,21 +41,21 @@ public class GameTraceHandlerTest {
         }
     }
 
-    private PlatformApplication _application;
-    private EngineControlComponent _control;
-    private final KeyLog _keys = new KeyLog();
+    private PlatformApplication application;
+    private EngineControlComponent control;
+    private final KeyLog keys = new KeyLog();
 
     @BeforeEach
     public void setUp() {
-        _application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
-        _control = _application.installComponent(new EngineControlComponent());
-        _application.installComponent(_keys);
-        _application.installComponent(new GameTraceHandler()); // Installed last, so sees events first.
+        application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
+        control = application.installComponent(new EngineControlComponent());
+        application.installComponent(keys);
+        application.installComponent(new GameTraceHandler()); // Installed last, so sees events first.
     }
 
     @AfterEach
     public void tearDown() {
-        _application.close();
+        application.close();
     }
 
     @Test
@@ -64,8 +64,8 @@ public class GameTraceHandlerTest {
         post(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_R, true, ctrlShift());
         post(PlatformEventType.EVENT_KEY_RELEASE, PlatformKey.KEY_R, false, Flags.none());
 
-        assertTrue(_control.hasControlRoutine());
-        assertEquals(List.of(), _keys.log);
+        assertTrue(control.hasControlRoutine());
+        assertEquals(List.of(), keys.log);
     }
 
     @Test
@@ -74,8 +74,8 @@ public class GameTraceHandlerTest {
         post(PlatformEventType.EVENT_KEY_RELEASE, PlatformKey.KEY_R, false, Flags.none());
         post(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_T, false, ctrlShift());
 
-        assertFalse(_control.hasControlRoutine());
-        assertEquals(List.of("press KEY_R", "release KEY_R", "press KEY_T"), _keys.log);
+        assertFalse(control.hasControlRoutine());
+        assertEquals(List.of("press KEY_R", "release KEY_R", "press KEY_T"), keys.log);
     }
 
     @Test
@@ -84,7 +84,7 @@ public class GameTraceHandlerTest {
         post(PlatformEventType.EVENT_KEY_PRESS, PlatformKey.KEY_R, false, Flags.none());
         post(PlatformEventType.EVENT_KEY_RELEASE, PlatformKey.KEY_R, false, Flags.none());
 
-        assertEquals(List.of("press KEY_R", "release KEY_R"), _keys.log);
+        assertEquals(List.of("press KEY_R", "release KEY_R"), keys.log);
     }
 
     @Test
@@ -108,10 +108,10 @@ public class GameTraceHandlerTest {
     private void post(PlatformEventType type, PlatformKey key, boolean isAutoRepeat, Flags<PlatformModifier> mods) {
         PlatformKeyEvent event = new PlatformKeyEvent();
         event.type = type;
-        event.window = _application.window();
+        event.window = application.window();
         event.key = key;
         event.mods = mods;
         event.isAutoRepeat = isAutoRepeat;
-        _application.eventHandler().event(event);
+        application.eventHandler().event(event);
     }
 }

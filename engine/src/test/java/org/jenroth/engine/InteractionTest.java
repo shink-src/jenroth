@@ -24,49 +24,49 @@ import org.jenroth.engine.objects.LevelDecorationFlag;
 import org.jenroth.gui.ScreenType;
 
 public class InteractionTest {
-    private final List<String> _calls = new ArrayList<>();
-    private ScreenType _screenType = ScreenType.SCREEN_GAME;
+    private final List<String> calls = new ArrayList<>();
+    private ScreenType screenType = ScreenType.SCREEN_GAME;
 
-    private final InteractionDeps _deps = new InteractionDeps() {
+    private final InteractionDeps deps = new InteractionDeps() {
         @Override
         public ScreenType currentScreenType() {
-            return _screenType;
+            return screenType;
         }
 
         @Override
         public void setStatusEvent(LstrId id, Object... args) {
-            _calls.add(id.name());
+            calls.add(id.name());
         }
 
         @Override
         public void statusNothingHere() {
-            _calls.add("nothingHere");
+            calls.add("nothingHere");
         }
 
         @Override
         public void runMapEvent(int eventId, Pid pid) {
-            _calls.add("map " + eventId);
+            calls.add("map " + eventId);
         }
 
         @Override
         public void runGlobalEvent(int eventId, Pid pid) {
-            _calls.add("global " + eventId);
+            calls.add("global " + eventId);
         }
     };
 
-    private Engine _oldEngine;
-    private Party _oldParty;
-    private IndoorLocation _oldIndoor;
-    private LevelType _oldLevelType;
-    private ArrayList<LevelDecoration> _oldDecorations;
+    private Engine oldEngine;
+    private Party oldParty;
+    private IndoorLocation oldIndoor;
+    private LevelType oldLevelType;
+    private ArrayList<LevelDecoration> oldDecorations;
 
     @BeforeEach
     public void setUp() {
-        _oldEngine = engine;
-        _oldParty = pParty;
-        _oldIndoor = pIndoor;
-        _oldLevelType = LocationFunctions.uCurrentlyLoadedLevelType;
-        _oldDecorations = pLevelDecorations;
+        oldEngine = engine;
+        oldParty = pParty;
+        oldIndoor = pIndoor;
+        oldLevelType = LocationFunctions.uCurrentlyLoadedLevelType;
+        oldDecorations = pLevelDecorations;
 
         engine = new Engine(new GameConfig());
         pParty = new Party();
@@ -78,15 +78,15 @@ public class InteractionTest {
 
     @AfterEach
     public void tearDown() {
-        engine = _oldEngine;
-        pParty = _oldParty;
-        pIndoor = _oldIndoor;
-        LocationFunctions.uCurrentlyLoadedLevelType = _oldLevelType;
-        pLevelDecorations = _oldDecorations;
+        engine = oldEngine;
+        pParty = oldParty;
+        pIndoor = oldIndoor;
+        LocationFunctions.uCurrentlyLoadedLevelType = oldLevelType;
+        pLevelDecorations = oldDecorations;
     }
 
     private void interact(Pid pid) {
-        Interaction.DoInteractionWithTopmostZObject(pid, _deps);
+        Interaction.doInteractionWithTopmostZObject(pid, deps);
     }
 
     private static int addFace(int eventId, FaceAttribute... attributes) {
@@ -110,7 +110,7 @@ public class InteractionTest {
         pParty.setActiveCharacterIndex(-1);
         interact(Pid.face(button));
 
-        assertEquals(List.of("nothingHere", "map 7", "LSTR_NOBODY_IS_IN_CONDITION"), _calls);
+        assertEquals(List.of("nothingHere", "map 7", "LSTR_NOBODY_IS_IN_CONDITION"), calls);
     }
 
     @Test
@@ -127,17 +127,17 @@ public class InteractionTest {
         interact(Pid.decoration(0));
         interact(Pid.decoration(1));
 
-        assertEquals(List.of("map 12", "global 580"), _calls);
+        assertEquals(List.of("map 12", "global 580"), calls);
         assertTrue(eventDecoration.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_VISIBLE_ON_MAP));
     }
 
     @Test
     public void testOnlyWorksOnTheGameScreen() {
         int button = addFace(7, FaceAttribute.FACE_CLICKABLE);
-        _screenType = ScreenType.SCREEN_HOUSE;
+        screenType = ScreenType.SCREEN_HOUSE;
 
         interact(Pid.face(button));
 
-        assertEquals(List.of(), _calls);
+        assertEquals(List.of(), calls);
     }
 }

@@ -23,16 +23,16 @@ import org.jenroth.library.platform.proxy.ProxyOpenGLContext;
  * @see EngineTraceRecorder
  */
 public class EngineTraceSimpleRecorder implements ProxyOpenGLContext, PlatformEventFilter, PlatformApplicationAware {
-    private final ProxyBase<PlatformOpenGLContext> _openGLContextProxy = new ProxyBase<>();
-    private final Installation _installation = new Installation();
-    private boolean _recording = false;
-    private List<PlatformEvent> _events = new ArrayList<>();
+    private final ProxyBase<PlatformOpenGLContext> openGLContextProxy = new ProxyBase<>();
+    private final Installation installation = new Installation();
+    private boolean recording = false;
+    private List<PlatformEvent> events = new ArrayList<>();
 
     public void startRecording() {
         assert !isRecording();
 
-        _recording = true;
-        _events = new ArrayList<>();
+        recording = true;
+        events = new ArrayList<>();
     }
 
     /**
@@ -41,24 +41,24 @@ public class EngineTraceSimpleRecorder implements ProxyOpenGLContext, PlatformEv
     public List<PlatformEvent> finishRecording() {
         assert isRecording();
 
-        _recording = false;
-        List<PlatformEvent> result = _events;
-        _events = new ArrayList<>();
+        recording = false;
+        List<PlatformEvent> result = events;
+        events = new ArrayList<>();
         return result;
     }
 
     public boolean isRecording() {
-        return _recording;
+        return recording;
     }
 
     @Override
     public ProxyBase<PlatformOpenGLContext> openGLContextProxy() {
-        return _openGLContextProxy;
+        return openGLContextProxy;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     @Override
@@ -67,7 +67,7 @@ public class EngineTraceSimpleRecorder implements ProxyOpenGLContext, PlatformEv
             PaintEvent event = new PaintEvent();
             event.tickCount = application().platform().tickCount();
             event.randomState = grng.peek(1024 * 1024);
-            _events.add(event);
+            events.add(event);
         }
 
         ProxyOpenGLContext.super.swapBuffers();
@@ -76,7 +76,7 @@ public class EngineTraceSimpleRecorder implements ProxyOpenGLContext, PlatformEv
     @Override
     public boolean event(PlatformEvent event) {
         if (isRecording() && EventTrace.isTraceable(event))
-            _events.add(EventTrace.cloneEvent(event));
+            events.add(EventTrace.cloneEvent(event));
         return false;
     }
 }

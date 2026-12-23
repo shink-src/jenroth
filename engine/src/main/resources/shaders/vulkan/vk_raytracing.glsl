@@ -46,7 +46,8 @@ float rtPointLightShadow(vec3 fragPos, vec3 normal, vec3 lightPos, float lightRa
     float dist = length(toLight);
     if (dist >= lightRadius || dot(normal, toLight) <= 0.001)
         return 1.0;
-    float tMax = dist - endMargin;
+    float effectiveMargin = max(endMargin, min(lightRadius * 0.20, 32.0));
+    float tMax = dist - effectiveMargin;
     if (tMax <= 1.5)
         return 1.0;
 
@@ -124,7 +125,7 @@ vec3 rtWaterReflection(vec3 fragPos, vec3 normal, vec3 viewDir, float timeSec, v
     vec3 origin = fragPos + normal * 2.5;
     rayQueryEXT rq;
     rayQueryInitializeEXT(rq, topLevelAS, gl_RayFlagsOpaqueEXT,
-            0xFF, origin, 2.0, reflectDir, 12000.0);
+            0x01, origin, 2.0, reflectDir, 12000.0);
     while (rayQueryProceedEXT(rq)) {}
 
     if (rayQueryGetIntersectionTypeEXT(rq, true) != gl_RayQueryCommittedIntersectionNoneEXT) {

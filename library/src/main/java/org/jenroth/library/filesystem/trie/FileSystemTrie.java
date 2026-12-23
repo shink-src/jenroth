@@ -31,10 +31,10 @@ public final class FileSystemTrie<T> {
      */
     public record WalkResult<T>(FileSystemTrieNode<T> node, NormalPathView tail) {}
 
-    private final FileSystemTrieNode<T> _root = new FileSystemTrieNode<>(null, "");
+    private final FileSystemTrieNode<T> root = new FileSystemTrieNode<>(null, "");
 
     public FileSystemTrieNode<T> root() {
-        return _root;
+        return root;
     }
 
     public FileSystemTrieNode<T> find(FileSystemTrieNode<T> base, NormalPathView relativePath) {
@@ -149,7 +149,7 @@ public final class FileSystemTrie<T> {
     }
 
     private void prune(FileSystemTrieNode<T> node) {
-        while (node._children.isEmpty() && !node._hasValue && node != _root) {
+        while (node._children.isEmpty() && !node._hasValue && node != root) {
             FileSystemTrieNode<T> parent = node._parent;
             parent._children.remove(node._key);
             node = parent;

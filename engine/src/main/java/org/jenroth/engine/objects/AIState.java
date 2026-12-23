@@ -25,15 +25,15 @@ public enum AIState implements IntEnum {
     AttackingRanged4(18),
     Disabled(19); // TODO(captainurist): what is this? Document properly.
 
-    private final int _value;
+    private final int value;
 
     AIState(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static AIState of(int value) {

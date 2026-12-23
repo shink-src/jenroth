@@ -47,8 +47,8 @@ class SpriteObjectTest {
         SpriteObject.pSpriteObjects.add(spriteObject(0));
         SpriteObject source = spriteObject(2);
 
-        assertEquals(1, source.Create(0, 0, 0, 0));
-        assertEquals(2, source.Create(0, 0, 0, 0));
+        assertEquals(1, source.create(0, 0, 0, 0));
+        assertEquals(2, source.create(0, 0, 0, 0));
         source.uObjectDescID = 3;
         source.containing_item.itemId = ItemId.ITEM_CRUDE_LONGSWORD;
 
@@ -61,7 +61,7 @@ class SpriteObjectTest {
         for (int id : new int[] {0, 2, 0, 3, 0})
             SpriteObject.pSpriteObjects.add(spriteObject(id));
 
-        SpriteObject.CompactLayingItemsList();
+        SpriteObject.compactLayingItemsList();
 
         assertEquals(2, SpriteObject.pSpriteObjects.size());
         assertEquals(2, SpriteObject.pSpriteObjects.get(0).uObjectDescID);
@@ -102,11 +102,11 @@ class SpriteObjectTest {
         SpriteObject.pSpriteObjects.add(sprite);
         Timer.gameTimer.restore(false, false, new Duration(), Duration.fromTicks(64), new Duration());
 
-        SpriteObject.UpdateObjects();
+        SpriteObject.updateObjects();
         assertEquals(effect, sprite.uObjectDescID);
         assertEquals(new Vec3f(10, 20, 130), sprite.vPosition);
 
-        SpriteObject.UpdateObjects();
+        SpriteObject.updateObjects();
         assertEquals(0, sprite.uObjectDescID);
     }
 
@@ -117,7 +117,7 @@ class SpriteObjectTest {
         SpriteObject.pSpriteObjects.add(spriteObject(item));
         SpriteObject.pSpriteObjects.add(spriteObject(effect));
 
-        SpriteObject.InitializeSpriteObjects();
+        SpriteObject.initializeSpriteObjects();
 
         assertEquals(item, SpriteObject.pSpriteObjects.get(0).uObjectDescID);
         assertEquals(0, SpriteObject.pSpriteObjects.get(1).uObjectDescID);

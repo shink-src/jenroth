@@ -13,15 +13,15 @@ public enum Direction implements IntEnum {
     DIRECTION_SE(64),
     DIRECTION_SW(128);
 
-    private final int _value;
+    private final int value;
 
     Direction(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Direction of(int value) {

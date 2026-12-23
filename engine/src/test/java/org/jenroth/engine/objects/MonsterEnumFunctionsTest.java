@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class MonsterEnumFunctionsTest {
     @Test
-    void MonsterTypeForMonsterId() {
+    void testMonsterTypeForMonsterId() {
         // Every monster id should map to its own type, and MONSTER_INVALID to MONSTER_TYPE_INVALID.
         assertEquals(MONSTER_TYPE_ANGEL, monsterTypeForMonsterId(MONSTER_ANGEL_A));
         assertEquals(MONSTER_TYPE_ANGEL, monsterTypeForMonsterId(MONSTER_ANGEL_C));
@@ -24,7 +24,7 @@ class MonsterEnumFunctionsTest {
     }
 
     @Test
-    void MonsterTierForMonsterId() {
+    void testMonsterTierForMonsterId() {
         // Angel A/B/C map to tiers A/B/C.
         assertEquals(MONSTER_TIER_A, monsterTierForMonsterId(MONSTER_ANGEL_A));
         assertEquals(MONSTER_TIER_B, monsterTierForMonsterId(MONSTER_ANGEL_B));
@@ -39,7 +39,7 @@ class MonsterEnumFunctionsTest {
     }
 
     @Test
-    void MonsterIdForMonsterTypeAndTier() {
+    void testMonsterIdForMonsterTypeAndTier() {
         // Spot checks.
         assertEquals(MONSTER_ANGEL_A, monsterIdForMonsterTypeAndTier(MONSTER_TYPE_ANGEL, MONSTER_TIER_A));
         assertEquals(MONSTER_ANGEL_C, monsterIdForMonsterTypeAndTier(MONSTER_TYPE_ANGEL, MONSTER_TIER_C));

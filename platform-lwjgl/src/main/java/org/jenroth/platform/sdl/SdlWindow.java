@@ -26,43 +26,43 @@ import org.jenroth.library.platform.PlatformWindowOrientation;
 import org.jenroth.utility.Flags;
 
 public final class SdlWindow implements PlatformWindow {
-    private final SdlPlatformSharedState _state;
-    private long _window;
-    private final int _id;
+    private final SdlPlatformSharedState state;
+    private long window;
+    private final int id;
 
     SdlWindow(SdlPlatformSharedState state, long window, int id) {
         assert state != null;
         assert window != 0;
         assert id != 0;
 
-        _state = state;
-        _window = window;
-        _id = id;
+        this.state = state;
+        this.window = window;
+        this.id = id;
     }
 
     @Override
     public void close() {
-        if (_window == 0)
+        if (window == 0)
             return;
 
-        _state.unregisterWindow(this);
-        SDL_DestroyWindow(_window);
-        _window = 0;
+        state.unregisterWindow(this);
+        SDL_DestroyWindow(window);
+        window = 0;
     }
 
     int id() {
-        return _id;
+        return id;
     }
 
     @Override
     public void setTitle(String title) {
-        if (!SDL_SetWindowTitle(_window, title))
-            _state.logSdlError("SDL_SetWindowTitle");
+        if (!SDL_SetWindowTitle(window, title))
+            state.logSdlError("SDL_SetWindowTitle");
     }
 
     @Override
     public String title() {
-        return SDL_GetWindowTitle(_window);
+        return SDL_GetWindowTitle(window);
     }
 
     @Override
@@ -75,12 +75,12 @@ public final class SdlWindow implements PlatformWindow {
             SDL_Surface icon = SDL_CreateSurfaceFrom(image.width(), image.height(), SDL_PIXELFORMAT_RGBA8888, pixels,
                     image.width() * 4);
             if (icon == null) {
-                _state.logSdlError("SDL_CreateSurfaceFrom");
+                state.logSdlError("SDL_CreateSurfaceFrom");
                 return;
             }
 
-            if (!SDL_SetWindowIcon(_window, icon))
-                _state.logSdlError("SDL_SetWindowIcon");
+            if (!SDL_SetWindowIcon(window, icon))
+                state.logSdlError("SDL_SetWindowIcon");
             SDL_DestroySurface(icon);
         } finally {
             MemoryUtil.memFree(pixels);
@@ -89,8 +89,8 @@ public final class SdlWindow implements PlatformWindow {
 
     @Override
     public void resize(Sizei size) {
-        if (!SDL_SetWindowSize(_window, size.w(), size.h()))
-            _state.logSdlError("SDL_SetWindowSize");
+        if (!SDL_SetWindowSize(window, size.w(), size.h()))
+            state.logSdlError("SDL_SetWindowSize");
     }
 
     @Override
@@ -98,8 +98,8 @@ public final class SdlWindow implements PlatformWindow {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer w = stack.mallocInt(1);
             IntBuffer h = stack.mallocInt(1);
-            if (!SDL_GetWindowSize(_window, w, h)) {
-                _state.logSdlError("SDL_GetWindowSize");
+            if (!SDL_GetWindowSize(window, w, h)) {
+                state.logSdlError("SDL_GetWindowSize");
                 return new Sizei();
             }
             return new Sizei(w.get(0), h.get(0));
@@ -108,8 +108,8 @@ public final class SdlWindow implements PlatformWindow {
 
     @Override
     public void setPosition(Vec2i pos) {
-        if (!SDL_SetWindowPosition(_window, pos.x(), pos.y()))
-            _state.logSdlError("SDL_SetWindowPosition");
+        if (!SDL_SetWindowPosition(window, pos.x(), pos.y()))
+            state.logSdlError("SDL_SetWindowPosition");
     }
 
     @Override
@@ -117,8 +117,8 @@ public final class SdlWindow implements PlatformWindow {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer x = stack.mallocInt(1);
             IntBuffer y = stack.mallocInt(1);
-            if (!SDL_GetWindowPosition(_window, x, y)) {
-                _state.logSdlError("SDL_GetWindowPosition");
+            if (!SDL_GetWindowPosition(window, x, y)) {
+                state.logSdlError("SDL_GetWindowPosition");
                 return new Vec2i();
             }
             return new Vec2i(x.get(0), y.get(0));
@@ -128,51 +128,51 @@ public final class SdlWindow implements PlatformWindow {
     @Override
     public void setVisible(boolean visible) {
         if (visible) {
-            if (!SDL_ShowWindow(_window))
-                _state.logSdlError("SDL_ShowWindow");
+            if (!SDL_ShowWindow(window))
+                state.logSdlError("SDL_ShowWindow");
         } else {
-            if (!SDL_HideWindow(_window))
-                _state.logSdlError("SDL_HideWindow");
+            if (!SDL_HideWindow(window))
+                state.logSdlError("SDL_HideWindow");
         }
     }
 
     @Override
     public boolean isVisible() {
-        return (SDL_GetWindowFlags(_window) & SDL_WINDOW_HIDDEN) == 0;
+        return (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN) == 0;
     }
 
     @Override
     public void setResizable(boolean resizable) {
-        if (!SDL_SetWindowResizable(_window, resizable))
-            _state.logSdlError("SDL_SetWindowResizable");
+        if (!SDL_SetWindowResizable(window, resizable))
+            state.logSdlError("SDL_SetWindowResizable");
     }
 
     @Override
     public boolean isResizable() {
-        return (SDL_GetWindowFlags(_window) & SDL_WINDOW_RESIZABLE) != 0;
+        return (SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE) != 0;
     }
 
     @Override
     public void setWindowMode(PlatformWindowMode mode) {
         boolean fullscreen = mode == PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS;
         if (!fullscreen) {
-            if (!SDL_SetWindowFullscreen(_window, false))
-                _state.logSdlError("SDL_SetWindowFullscreen");
-            if (!SDL_SetWindowBordered(_window, mode == PlatformWindowMode.WINDOW_MODE_WINDOWED))
-                _state.logSdlError("SDL_SetWindowBordered");
+            if (!SDL_SetWindowFullscreen(window, false))
+                state.logSdlError("SDL_SetWindowFullscreen");
+            if (!SDL_SetWindowBordered(window, mode == PlatformWindowMode.WINDOW_MODE_WINDOWED))
+                state.logSdlError("SDL_SetWindowBordered");
         } else {
-            if (!SDL_SetWindowBordered(_window, false))
-                _state.logSdlError("SDL_SetWindowBordered");
-            if (!SDL_SetWindowFullscreen(_window, true))
-                _state.logSdlError("SDL_SetWindowFullscreen");
+            if (!SDL_SetWindowBordered(window, false))
+                state.logSdlError("SDL_SetWindowBordered");
+            if (!SDL_SetWindowFullscreen(window, true))
+                state.logSdlError("SDL_SetWindowFullscreen");
         }
         if (isVisible())
-            SDL_SyncWindow(_window);
+            SDL_SyncWindow(window);
     }
 
     @Override
     public PlatformWindowMode windowMode() {
-        long flags = SDL_GetWindowFlags(_window);
+        long flags = SDL_GetWindowFlags(window);
         if ((flags & SDL_WINDOW_FULLSCREEN) != 0)
             return PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS;
         if ((flags & SDL_WINDOW_BORDERLESS) != 0)
@@ -194,7 +194,7 @@ public final class SdlWindow implements PlatformWindow {
             hints.append("PortraitUpsideDown ");
 
         if (!SDL_SetHintWithPriority(SDL_HINT_ORIENTATIONS, hints, SDL_HINT_OVERRIDE))
-            _state.logSdlError("SDL_SetHintWithPriority");
+            state.logSdlError("SDL_SetHintWithPriority");
     }
 
     @Override
@@ -216,23 +216,23 @@ public final class SdlWindow implements PlatformWindow {
 
     @Override
     public void setGrabsMouse(boolean grabsMouse) {
-        if (!SDL_SetWindowMouseGrab(_window, grabsMouse))
-            _state.logSdlError("SDL_SetWindowMouseGrab");
+        if (!SDL_SetWindowMouseGrab(window, grabsMouse))
+            state.logSdlError("SDL_SetWindowMouseGrab");
     }
 
     @Override
     public boolean grabsMouse() {
-        return SDL_GetWindowMouseGrab(_window);
+        return SDL_GetWindowMouseGrab(window);
     }
 
     @Override
     public void setMouseRelative(boolean mouseRelative) {
-        SDL_SetWindowRelativeMouseMode(_window, mouseRelative);
+        SDL_SetWindowRelativeMouseMode(window, mouseRelative);
     }
 
     @Override
     public boolean isMouseRelative() {
-        return SDL_GetWindowRelativeMouseMode(_window);
+        return SDL_GetWindowRelativeMouseMode(window);
     }
 
     @Override
@@ -242,8 +242,8 @@ public final class SdlWindow implements PlatformWindow {
             IntBuffer left = stack.mallocInt(1);
             IntBuffer bottom = stack.mallocInt(1);
             IntBuffer right = stack.mallocInt(1);
-            if (!SDL_GetWindowBordersSize(_window, top, left, bottom, right)) {
-                _state.logSdlError("SDL_GetWindowBordersSize");
+            if (!SDL_GetWindowBordersSize(window, top, left, bottom, right)) {
+                state.logSdlError("SDL_GetWindowBordersSize");
                 return new Marginsi();
             }
             return new Marginsi(left.get(0), top.get(0), right.get(0), bottom.get(0));
@@ -252,30 +252,30 @@ public final class SdlWindow implements PlatformWindow {
 
     @Override
     public long nativeHandle() {
-        return _window;
+        return window;
     }
 
     @Override
     public void activate() {
-        if (!SDL_RaiseWindow(_window))
-            _state.logSdlError("SDL_RaiseWindow");
+        if (!SDL_RaiseWindow(window))
+            state.logSdlError("SDL_RaiseWindow");
     }
 
     @Override
     public void warpMouse(Vec2i position) {
-        SDL_WarpMouseInWindow(_window, position.x(), position.y());
+        SDL_WarpMouseInWindow(window, position.x(), position.y());
     }
 
     @Override
     public void setTextInputEnabled(boolean enabled) {
-        if (SDL_TextInputActive(_window) == enabled)
+        if (SDL_TextInputActive(window) == enabled)
             return;
 
         if (enabled) {
-            if (!SDL_StartTextInput(_window))
-                _state.logSdlError("SDL_StartTextInput");
-        } else if (!SDL_StopTextInput(_window)) {
-            _state.logSdlError("SDL_StopTextInput");
+            if (!SDL_StartTextInput(window))
+                state.logSdlError("SDL_StartTextInput");
+        } else if (!SDL_StopTextInput(window)) {
+            state.logSdlError("SDL_StopTextInput");
         }
     }
 
@@ -297,9 +297,9 @@ public final class SdlWindow implements PlatformWindow {
                 SdlEnumTranslation.translatePlatformOpenGLProfile(options.profile));
         SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, options.doubleBuffered ? 1 : 0);
 
-        long ctx = SDL_GL_CreateContext(_window);
+        long ctx = SDL_GL_CreateContext(window);
         if (ctx == 0) {
-            _state.logSdlError("SDL_GL_CreateContext");
+            state.logSdlError("SDL_GL_CreateContext");
             return null;
         }
 
@@ -311,8 +311,8 @@ public final class SdlWindow implements PlatformWindow {
                     SdlEnumTranslation.translatePlatformVSyncMode(PlatformVSyncMode.GL_VSYNC_NORMAL));
 
         if (!success)
-            _state.logSdlError("SDL_GL_SetSwapInterval"); // Not critical, the context is still returned.
+            state.logSdlError("SDL_GL_SetSwapInterval"); // Not critical, the context is still returned.
 
-        return new SdlOpenGLContext(_state, _window, ctx);
+        return new SdlOpenGLContext(state, window, ctx);
     }
 }

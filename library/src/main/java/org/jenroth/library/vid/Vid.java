@@ -21,14 +21,14 @@ public final class Vid {
         if (entryCount == 0)
             return false; // Empty vid file is not valid.
 
-        long headerSize = 4 + entryCount * VidEntry_MM6.SIZE;
+        long headerSize = 4 + entryCount * VidEntryMm6.SIZE;
         if (data.size() < headerSize)
             return false;
 
         // Just check up to 16 entries and we're good.
         long lastOffset = 0;
         for (long i = 0, count = Math.min(entryCount, 16); i < count; i++) {
-            VidEntry_MM6 entry = VidEntry_MM6.read(reader);
+            VidEntryMm6 entry = VidEntryMm6.read(reader);
 
             if (entry.offset < headerSize)
                 return false;

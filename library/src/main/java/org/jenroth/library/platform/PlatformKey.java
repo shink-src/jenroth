@@ -115,15 +115,15 @@ public enum PlatformKey implements IntEnum {
     public static final PlatformKey KEY_FIRST = KEY_CHAR;
     public static final PlatformKey KEY_LAST = KEY_GAMEPAD_R2;
 
-    private final int _value;
+    private final int value;
 
     PlatformKey(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PlatformKey of(int value) {

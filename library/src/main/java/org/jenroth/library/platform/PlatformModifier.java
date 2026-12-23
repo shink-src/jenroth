@@ -10,15 +10,15 @@ public enum PlatformModifier implements IntEnum {
     MOD_META(0x00000008),
     MOD_NUM(0x00000010);
 
-    private final int _value;
+    private final int value;
 
     PlatformModifier(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PlatformModifier of(int value) {

@@ -8,15 +8,15 @@ public enum EnvironmentPath implements IntEnum {
     PATH_ANDROID_STORAGE_EXTERNAL(2),
     PATH_WINDOWS_SAVED_GAMES(3);
 
-    private final int _value;
+    private final int value;
 
     EnvironmentPath(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static EnvironmentPath of(int value) {

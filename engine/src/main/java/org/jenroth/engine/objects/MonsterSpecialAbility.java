@@ -11,15 +11,15 @@ public enum MonsterSpecialAbility implements IntEnum {
     public static final MonsterSpecialAbility MONSTER_SPECIAL_ABILITY_FIRST = MONSTER_SPECIAL_ABILITY_MULTI_SHOT;
     public static final MonsterSpecialAbility MONSTER_SPECIAL_ABILITY_LAST = MONSTER_SPECIAL_ABILITY_EXPLODE;
 
-    private final int _value;
+    private final int value;
 
     MonsterSpecialAbility(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterSpecialAbility of(int value) {

@@ -32,19 +32,19 @@ import static org.jenroth.engine.tables.TileTable.pTileTable;
 public class OutdoorTerrain {
     private static final Recti TILE_GEOMETRY = new Recti(0, 0, 127, 127);
 
-    private final Tileset[] _tilesets = new Tileset[4]; // Tileset ids used in this location, [3] is road tileset.
-    private final GrayscaleImage _heightMap; // Height map, to get actual height multiply by 32.
+    private final Tileset[] tilesets = new Tileset[4]; // Tileset ids used in this location, [3] is road tileset.
+    private final GrayscaleImage heightMap; // Height map, to get actual height multiply by 32.
     // Tile id map, indices into the global tile table. Indexed as [y][x].
-    private final short[][] _tileMap = new short[127][127];
-    private final short[][] _originalTileMap = new short[127][127]; // Same as above, but w/o seasonal changes.
+    private final short[][] tileMap = new short[127][127];
+    private final short[][] originalTileMap = new short[127][127]; // Same as above, but w/o seasonal changes.
     // Terrain normal map, two normals per tile for two triangles. Indexed as [y][x].
-    private final Vec3f[][][] _normalMap = new Vec3f[127][127][2];
+    private final Vec3f[][][] normalMap = new Vec3f[127][127][2];
 
     public OutdoorTerrain() {
         // Map is 127x127 squares.
-        Arrays.fill(_tilesets, Tileset.TILESET_INVALID);
-        _heightMap = GrayscaleImage.solid(0, 128, 128);
-        for (Vec3f[][] row : _normalMap)
+        Arrays.fill(tilesets, Tileset.TILESET_INVALID);
+        heightMap = GrayscaleImage.solid(0, 128, 128);
+        for (Vec3f[][] row : normalMap)
             for (Vec3f[] normals : row)
                 Arrays.fill(normals, new Vec3f(0, 0, 1));
     }
@@ -82,33 +82,33 @@ public class OutdoorTerrain {
     public void createDebugTerrain() {
         short tileId = (short) pTileTable.tileId(Tileset.TILESET_GRASS, TileVariant.TILE_VARIANT_BASE1);
 
-        _heightMap.fill(0);
-        for (short[] row : _tileMap)
+        heightMap.fill(0);
+        for (short[] row : tileMap)
             Arrays.fill(row, tileId);
-        for (Vec3f[][] row : _normalMap)
+        for (Vec3f[][] row : normalMap)
             for (Vec3f[] normals : row)
                 Arrays.fill(normals, new Vec3f(0, 0, 1));
 
-        _tilesets[0] = Tileset.TILESET_GRASS;
-        _tilesets[1] = Tileset.TILESET_WATER;
-        _tilesets[2] = Tileset.TILESET_BADLANDS;
-        _tilesets[3] = Tileset.TILESET_COBBLE_ROAD;
+        tilesets[0] = Tileset.TILESET_GRASS;
+        tilesets[1] = Tileset.TILESET_WATER;
+        tilesets[2] = Tileset.TILESET_BADLANDS;
+        tilesets[3] = Tileset.TILESET_COBBLE_ROAD;
     }
 
     public void changeSeason(int month) {
         assert month >= 0 && month <= 11;
         for (int y = 0; y < 127; y++) {
             for (int x = 0; x < 127; x++) {
-                TileData tileData = pTileTable.tile(_originalTileMap[y][x]);
+                TileData tileData = pTileTable.tile(originalTileMap[y][x]);
                 Tileset tileset = tilesetForSeason(tileData.tileset, month);
                 TileVariant variant =
                         tileset == Tileset.TILESET_DIRT ? TileVariant.TILE_VARIANT_BASE1 : tileData.variant;
-                _tileMap[y][x] = (short) pTileTable.tileId(tileset, variant);
+                tileMap[y][x] = (short) pTileTable.tileId(tileset, variant);
             }
         }
 
         // The call below is needed b/c in winter some snow->dirt->grass transitions turn into just snow.
-        recalculateTransitions(_tileMap);
+        recalculateTransitions(tileMap);
     }
 
     /**
@@ -117,10 +117,10 @@ public class OutdoorTerrain {
      * @offset 0x00488F2E, 0x0047EE16
      */
     public float heightByGrid(Vec2i gridPos) {
-        if (!_heightMap.geometry().contains(gridPos))
+        if (!heightMap.geometry().contains(gridPos))
             return 0;
 
-        return 32 * _heightMap.get(gridPos);
+        return 32 * heightMap.get(gridPos);
     }
 
     /**
@@ -169,7 +169,7 @@ public class OutdoorTerrain {
 
     public Vec3i vertexByGridUnsafe(Vec2i gridPos) {
         Vec2i tmp = gridToWorld(gridPos);
-        return new Vec3i(tmp.x(), tmp.y(), 32 * _heightMap.get(gridPos));
+        return new Vec3i(tmp.x(), tmp.y(), 32 * heightMap.get(gridPos));
     }
 
     /**
@@ -181,7 +181,7 @@ public class OutdoorTerrain {
         if (!TILE_GEOMETRY.contains(gridPos))
             return 0;
 
-        return _tileMap[gridPos.y()][gridPos.x()];
+        return tileMap[gridPos.y()][gridPos.x()];
     }
 
     /**
@@ -202,7 +202,7 @@ public class OutdoorTerrain {
         if (!TILE_GEOMETRY.contains(gridPos))
             return Tileset.TILESET_INVALID;
 
-        return pTileTable.tile(_tileMap[gridPos.y()][gridPos.x()]).tileset;
+        return pTileTable.tile(tileMap[gridPos.y()][gridPos.x()]).tileset;
     }
 
     public Tileset tilesetByPos(Vec3f pos) {
@@ -246,14 +246,14 @@ public class OutdoorTerrain {
         assert dy >= 0;
 
         if (dy >= dx) {
-            return _normalMap[gridPos.y()][gridPos.x()][1];
+            return normalMap[gridPos.y()][gridPos.x()][1];
         } else {
-            return _normalMap[gridPos.y()][gridPos.x()][0];
+            return normalMap[gridPos.y()][gridPos.x()][0];
         }
     }
 
     public Vec3f[] normalsByGridUnsafe(Vec2i gridPos) {
-        return _normalMap[gridPos.y()][gridPos.x()];
+        return normalMap[gridPos.y()][gridPos.x()];
     }
 
     /**
@@ -303,22 +303,22 @@ public class OutdoorTerrain {
 
     /** The live tileset array, for filling the terrain on map load. */
     public Tileset[] tilesets() {
-        return _tilesets;
+        return tilesets;
     }
 
     /** The live height map, for filling the terrain on map load. */
     public GrayscaleImage heightMap() {
-        return _heightMap;
+        return heightMap;
     }
 
     /** The live tile map, indexed as {@code [y][x]}, for filling the terrain on map load. */
     public short[][] tileMap() {
-        return _tileMap;
+        return tileMap;
     }
 
     /** The live tile map without seasonal changes, indexed as {@code [y][x]}, for filling the terrain on map load. */
     public short[][] originalTileMap() {
-        return _originalTileMap;
+        return originalTileMap;
     }
 
     public void recalculateNormals() {
@@ -341,8 +341,8 @@ public class OutdoorTerrain {
                 assert an.z() > 0;
                 assert bn.z() > 0;
 
-                _normalMap[y][x][0] = bn;
-                _normalMap[y][x][1] = an;
+                normalMap[y][x][0] = bn;
+                normalMap[y][x][1] = an;
             }
         }
     }

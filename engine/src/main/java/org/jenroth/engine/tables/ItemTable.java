@@ -162,7 +162,7 @@ public final class ItemTable {
             IndexedArray.filled(Segment.of(ITEM_TREASURE_LEVEL_FIRST_RANDOM, ITEM_TREASURE_LEVEL_LAST_RANDOM),
                     Segment::empty);
 
-    public void LoadStandardEnchantments(Blob stditems) {
+    public void loadStandardEnchantments(Blob stditems) {
         // stditems.txt has two sections.
         List<String> lines = TableText.dataLines(stditems, 4);
 
@@ -193,7 +193,7 @@ public final class ItemTable {
         }
     }
 
-    public void LoadSpecialEnchantments(Blob spcitems) {
+    public void loadSpecialEnchantments(Blob spcitems) {
         // spcitems.txt table structure: description (localized) | suffix/prefix (localized) | chance by item type... |
         //                               gold value | enchantment level.
         List<String> lines = TableText.dataLines(spcitems, 4);
@@ -223,7 +223,7 @@ public final class ItemTable {
         }
     }
 
-    public void LoadItems(Blob itemsBlob) {
+    public void loadItems(Blob itemsBlob) {
         // items.txt table structure: index | icon | name (localized) | value | type | skill | damage | mod |
         //                            material | ...
         for (String line : TableText.dataLines(itemsBlob, 2)) {
@@ -289,7 +289,7 @@ public final class ItemTable {
         }
     }
 
-    public void LoadRandomItems(Blob rnditems) {
+    public void loadRandomItems(Blob rnditems) {
         // rnditems.txt has two sections.
         List<String> lines = TableText.dataLines(rnditems, 4);
         int section1Size = 618;
@@ -322,25 +322,25 @@ public final class ItemTable {
     }
 
     //----- (00456D84) --------------------------------------------------------
-    public void Initialize(ResourceManager resourceManager) {
-        LoadPotions(resourceManager.eventsText("potion.txt"));
-        LoadPotionNotes(resourceManager.eventsText("potnotes.txt"));
-        LoadStandardEnchantments(resourceManager.eventsText("stditems.txt"));
-        LoadSpecialEnchantments(resourceManager.eventsText("spcitems.txt"));
-        LoadItems(resourceManager.eventsText("items.txt"));
-        LoadRandomItems(resourceManager.eventsText("rnditems.txt"));
+    public void initialize(ResourceManager resourceManager) {
+        loadPotions(resourceManager.eventsText("potion.txt"));
+        loadPotionNotes(resourceManager.eventsText("potnotes.txt"));
+        loadStandardEnchantments(resourceManager.eventsText("stditems.txt"));
+        loadSpecialEnchantments(resourceManager.eventsText("spcitems.txt"));
+        loadItems(resourceManager.eventsText("items.txt"));
+        loadRandomItems(resourceManager.eventsText("rnditems.txt"));
 
-        Item.PopulateSpecialBonusMap();
-        Item.PopulateArtifactBonusMap();
+        Item.populateSpecialBonusMap();
+        Item.populateArtifactBonusMap();
 
-        LoadItemSizes();
+        loadItemSizes();
 
         // Patch up the data - we want wetsuits to be armor.
         items.get(ItemId.ITEM_QUEST_WETSUIT).type = ItemType.ITEM_TYPE_ARMOUR;
     }
 
     //----- (00453B3C) --------------------------------------------------------
-    public void LoadPotions(Blob potions) {
+    public void loadPotions(Blob potions) {
         // potion.txt table structure: item index | name (localized) | unidentified name (localized) |
         //                             effect (not localized) | mixing matrix...
         // First rows are reagents, then real potions follow. Reagents don't have the mixing matrix values.
@@ -355,13 +355,13 @@ public final class ItemTable {
     }
 
     //----- (00453CE5) --------------------------------------------------------
-    public void LoadPotionNotes(Blob notes) {
+    public void loadPotionNotes(Blob notes) {
         // potnotes.txt has the same layout as potion.txt, but the mixing matrix contains autonote bit indices
         // (for recipe discovery) instead of resulting item IDs.
         loadPotionMatrix(notes, potionNotes, cell -> cell.equals("no") ? 0 : parseInt(cell));
     }
 
-    public void LoadItemSizes() {
+    public void loadItemSizes() {
         // Item sizes are loaded at startup directly from LOD image headers. This would have been an overkill back in
         // 1999 (think about all these random reads from your HDD) but is totally fine today. Another option would've
         // been to precalculate these and place in a json file, but why precalculate what's cheap to recalculate?
@@ -374,14 +374,14 @@ public final class ItemTable {
                 if (reader.exists(iconName))
                     iconSize = LodFormats.decodeImageSize(reader.read(iconName));
 
-                itemSizes.set(itemId, new Sizei(GetSizeInInventorySlots(iconSize.w()),
-                        GetSizeInInventorySlots(iconSize.h())));
+                itemSizes.set(itemId, new Sizei(getSizeInInventorySlots(iconSize.w()),
+                        getSizeInInventorySlots(iconSize.h())));
             }
         }
     }
 
     //----- (0041A2C1) --------------------------------------------------------
-    private static int GetSizeInInventorySlots(int uNumPixels) {
+    private static int getSizeInInventorySlots(int uNumPixels) {
         if (uNumPixels < 14)
             uNumPixels = 14;
 

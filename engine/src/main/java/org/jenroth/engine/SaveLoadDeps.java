@@ -64,7 +64,7 @@ interface SaveLoadDeps {
     }
 
     default void endTurnBased() {
-        TurnEngine.pTurnEngine.End(false);
+        TurnEngine.pTurnEngine.end(false);
     }
 
     default ActiveOverlayList activeOverlayList() {
@@ -83,8 +83,8 @@ interface SaveLoadDeps {
         GUIWindow.current_character_screen_window = window;
     }
 
-    default void SetUserInterface(PartyAlignment alignment) {
-        GUIWindow.SetUserInterface(alignment);
+    default void setUserInterface(PartyAlignment alignment) {
+        GUIWindow.setUserInterface(alignment);
     }
 
     default void disableBookFlashing() {
@@ -93,8 +93,8 @@ interface SaveLoadDeps {
         UIGame.bFlashHistoryBook = false;
     }
 
-    default void GUI_UpdateWindows() {
-        GUIWindow.GUI_UpdateWindows();
+    default void guiUpdateWindows() {
+        GUIWindow.guiUpdateWindows();
     }
 
     default void closeCurrentMenu() {
@@ -102,6 +102,6 @@ interface SaveLoadDeps {
     }
 
     default RgbaImage makeViewportScreenshot(int width, int height) {
-        return Renderer.render.MakeViewportScreenshot(width, height);
+        return Renderer.render.makeViewportScreenshot(width, height);
     }
 }

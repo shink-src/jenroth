@@ -31,15 +31,15 @@ public enum MonsterSpecialAttack implements IntEnum {
     public static final MonsterSpecialAttack SPECIAL_ATTACK_FIRST = SPECIAL_ATTACK_CURSE;
     public static final MonsterSpecialAttack SPECIAL_ATTACK_LAST = SPECIAL_ATTACK_FEAR;
 
-    private final int _value;
+    private final int value;
 
     MonsterSpecialAttack(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterSpecialAttack of(int value) {

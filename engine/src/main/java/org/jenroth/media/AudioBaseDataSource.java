@@ -21,7 +21,7 @@ import static org.bytedeco.ffmpeg.global.swresample.swr_alloc_set_opts2;
 import static org.bytedeco.ffmpeg.global.swresample.swr_convert;
 import static org.bytedeco.ffmpeg.global.swresample.swr_free;
 import static org.bytedeco.ffmpeg.global.swresample.swr_init;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.ArrayDeque;
 import org.bytedeco.ffmpeg.avcodec.AVCodec;
@@ -38,7 +38,7 @@ import org.bytedeco.javacpp.PointerPointer;
 import org.jenroth.utility.memory.Blob;
 
 /**
- * Audio data source that decodes through FFmpeg. Subclasses open {@code pFormatContext} before calling {@link #Open}.
+ * Audio data source that decodes through FFmpeg. Subclasses open {@code pFormatContext} before calling {@link #open}.
  */
 public class AudioBaseDataSource implements IAudioDataSource {
     protected AVFormatContext pFormatContext = null;
@@ -50,38 +50,38 @@ public class AudioBaseDataSource implements IAudioDataSource {
 
     protected float _savedDuration = 0;
 
-    private int _channelCount = 0;
+    private int channelCount = 0;
 
     @Override
-    public boolean Open() {
+    public boolean open() {
         // Retrieve stream information
         if (avformat_find_stream_info(pFormatContext, (AVDictionary) null) < 0) {
-            Close();
-            MM_WARNING("ffmpeg: Unable to find stream info");
+            closeSource();
+            mmWarning("ffmpeg: Unable to find stream info");
             return false;
         }
 
         AVCodec codec = new AVCodec((Pointer) null);
         iStreamIndex = av_find_best_stream(pFormatContext, AVMEDIA_TYPE_AUDIO, -1, -1, codec, 0);
         if (iStreamIndex < 0) {
-            Close();
-            MM_WARNING("ffmpeg: Unable to find audio stream");
+            closeSource();
+            mmWarning("ffmpeg: Unable to find audio stream");
             return false;
         }
 
         AVStream stream = pFormatContext.streams(iStreamIndex);
         pCodecContext = avcodec_alloc_context3(codec);
         if (pCodecContext == null) {
-            Close();
+            closeSource();
             return false;
         }
 
         if (avcodec_parameters_to_context(pCodecContext, stream.codecpar()) < 0) {
-            Close();
+            closeSource();
             return false;
         }
         if (avcodec_open2(pCodecContext, codec, (AVDictionary) null) < 0) {
-            Close();
+            closeSource();
             return false;
         }
 
@@ -90,25 +90,25 @@ public class AudioBaseDataSource implements IAudioDataSource {
                 pCodecContext.ch_layout(), AV_SAMPLE_FMT_S16, pCodecContext.sample_rate(),
                 pCodecContext.ch_layout(), pCodecContext.sample_fmt(), pCodecContext.sample_rate(), 0, null);
         if (status < 0) {
-            Close();
-            MM_WARNING("ffmpeg: Failed to set converter options");
+            closeSource();
+            mmWarning("ffmpeg: Failed to set converter options");
             return false;
         }
         if (swr_init(pConverter) < 0) {
-            Close();
-            MM_WARNING("ffmpeg: Failed to create converter");
+            closeSource();
+            mmWarning("ffmpeg: Failed to create converter");
             return false;
         }
 
         bOpened = true;
         _savedDuration = (float) pFormatContext.duration() / AV_TIME_BASE;
-        _channelCount = pCodecContext.ch_layout().nb_channels();
+        channelCount = pCodecContext.ch_layout().nb_channels();
 
         return true;
     }
 
     @Override
-    public void Close() {
+    public void closeSource() {
         if (pConverter != null) {
             swr_free(pConverter);
             pConverter = null;
@@ -131,7 +131,7 @@ public class AudioBaseDataSource implements IAudioDataSource {
     }
 
     @Override
-    public int GetSampleRate() {
+    public int getSampleRate() {
         if (pCodecContext == null)
             return 0;
 
@@ -139,12 +139,12 @@ public class AudioBaseDataSource implements IAudioDataSource {
     }
 
     @Override
-    public int GetChannelCount() {
-        return _channelCount;
+    public int getChannelCount() {
+        return channelCount;
     }
 
     @Override
-    public Blob GetNextBuffer() {
+    public Blob getNextBuffer() {
         while (queue.isEmpty() && decodeNextPacket()) {}
 
         if (queue.isEmpty())
@@ -154,7 +154,7 @@ public class AudioBaseDataSource implements IAudioDataSource {
     }
 
     @Override
-    public float GetDuration() {
+    public float getDuration() {
         return _savedDuration;
     }
 
@@ -172,10 +172,10 @@ public class AudioBaseDataSource implements IAudioDataSource {
                 return true;
 
             while (avcodec_receive_frame(pCodecContext, frame) >= 0) {
-                if (frame.ch_layout().nb_channels() != _channelCount)
+                if (frame.ch_layout().nb_channels() != channelCount)
                     continue; // The converter only takes its own channel count, and an mp3 can switch mid-stream.
 
-                int bufferSize = frame.nb_samples() * _channelCount * 2;
+                int bufferSize = frame.nb_samples() * channelCount * 2;
                 try (BytePointer buffer = new BytePointer(bufferSize);
                         PointerPointer<BytePointer> outputPlanes = new PointerPointer<BytePointer>(1)) {
                     outputPlanes.put(0, buffer);

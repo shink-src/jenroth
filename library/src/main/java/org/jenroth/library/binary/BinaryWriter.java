@@ -17,25 +17,25 @@ import org.jenroth.utility.streams.OutputStream;
  * {@code std::array} are {@code elements}.
  */
 public class BinaryWriter {
-    private final OutputStream _stream;
-    private final byte[] _scratch = new byte[8];
-    private final ByteBuffer _scratchBuffer = ByteBuffer.wrap(_scratch).order(ByteOrder.LITTLE_ENDIAN);
+    private final OutputStream stream;
+    private final byte[] scratch = new byte[8];
+    private final ByteBuffer scratchBuffer = ByteBuffer.wrap(scratch).order(ByteOrder.LITTLE_ENDIAN);
 
     public BinaryWriter(OutputStream stream) {
-        _stream = stream;
+        this.stream = stream;
     }
 
     public OutputStream stream() {
-        return _stream;
+        return stream;
     }
 
     public long position() {
-        return _stream.position();
+        return stream.position();
     }
 
     public void i8(int value) {
-        _scratch[0] = (byte) value;
-        _stream.write(_scratch, 0, 1);
+        scratch[0] = (byte) value;
+        stream.write(scratch, 0, 1);
     }
 
     public void u8(int value) {
@@ -47,8 +47,8 @@ public class BinaryWriter {
     }
 
     public void i16(int value) {
-        _scratchBuffer.putShort(0, (short) value);
-        _stream.write(_scratch, 0, 2);
+        scratchBuffer.putShort(0, (short) value);
+        stream.write(scratch, 0, 2);
     }
 
     public void u16(int value) {
@@ -56,8 +56,8 @@ public class BinaryWriter {
     }
 
     public void i32(int value) {
-        _scratchBuffer.putInt(0, value);
-        _stream.write(_scratch, 0, 4);
+        scratchBuffer.putInt(0, value);
+        stream.write(scratch, 0, 4);
     }
 
     public void u32(long value) {
@@ -65,8 +65,8 @@ public class BinaryWriter {
     }
 
     public void i64(long value) {
-        _scratchBuffer.putLong(0, value);
-        _stream.write(_scratch, 0, 8);
+        scratchBuffer.putLong(0, value);
+        stream.write(scratch, 0, 8);
     }
 
     public void f32(float value) {
@@ -96,15 +96,15 @@ public class BinaryWriter {
     }
 
     public void bytes(byte[] data) {
-        _stream.write(data);
+        stream.write(data);
     }
 
     public void bytes(byte[] data, int offset, int size) {
-        _stream.write(data, offset, size);
+        stream.write(data, offset, size);
     }
 
     public void zeros(int size) {
-        _stream.write(new byte[size]);
+        stream.write(new byte[size]);
     }
 
     public void u8Array(int[] values) {

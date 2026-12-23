@@ -29,15 +29,15 @@ public enum SoundPlaybackMode implements IntEnum {
 
     SOUND_MODE_HOUSE_SPEECH(8);
 
-    private final int _value;
+    private final int value;
 
     SoundPlaybackMode(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SoundPlaybackMode of(int value) {

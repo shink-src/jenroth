@@ -24,15 +24,15 @@ public enum FileSystemError implements IntEnum {
     FS_REMOVE_FAILED_PATH_NOT_WRITEABLE(11), // E.g. is root.
     FS_REMOVE_FAILED_PATH_NOT_ACCESSIBLE(12);
 
-    private final int _value;
+    private final int value;
 
     FileSystemError(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static FileSystemError of(int value) {

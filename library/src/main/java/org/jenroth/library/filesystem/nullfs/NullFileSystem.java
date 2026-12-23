@@ -14,37 +14,37 @@ import org.jenroth.utility.system.FileStat;
 /** Empty read-only filesystem. */
 public class NullFileSystem extends ReadOnlyFileSystem {
     @Override
-    protected boolean _exists(NormalPathView path) {
+    protected boolean doExists(NormalPathView path) {
         assert !path.isEmpty();
         return false;
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         assert !path.isEmpty();
         return FileStat.INVALID;
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         if (!path.isEmpty())
             throw FileSystemException.raise(this, FileSystemError.FS_LS_FAILED_PATH_DOESNT_EXIST, path);
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         assert !path.isEmpty();
         throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_DOESNT_EXIST, path);
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         assert !path.isEmpty();
         throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_DOESNT_EXIST, path);
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
+    protected String doDisplayPath(NormalPathView path) {
         return "null://" + path.displayString();
     }
 }

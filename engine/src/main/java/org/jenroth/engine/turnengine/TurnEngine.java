@@ -1,11 +1,11 @@
 package org.jenroth.engine.turnengine;
 
 import static org.jenroth.engine.AttackList.pushMeleeAttack;
-import static org.jenroth.engine.Mm7_data.ai_arrays_size;
-import static org.jenroth.engine.Mm7_data.ai_near_actors_ids;
-import static org.jenroth.engine.Mm7_data.ai_near_actors_targets_pid;
-import static org.jenroth.engine.Mm7_data.flt_debugrecmod3;
-import static org.jenroth.engine.Mm7_data.meleeRange;
+import static org.jenroth.engine.Mm7Data.ai_arrays_size;
+import static org.jenroth.engine.Mm7Data.ai_near_actors_ids;
+import static org.jenroth.engine.Mm7Data.ai_near_actors_targets_pid;
+import static org.jenroth.engine.Mm7Data.flt_debugrecmod3;
+import static org.jenroth.engine.Mm7Data.meleeRange;
 import static org.jenroth.engine.objects.Actor.pActors;
 import static org.jenroth.engine.turnengine.TurnEngineAiAction.TE_AI_FLEE;
 import static org.jenroth.engine.turnengine.TurnEngineAiAction.TE_AI_MELEE_ATTACK;
@@ -62,27 +62,27 @@ public class TurnEngine {
     public int uActionPointsLeft = 0; // 14
     public Flags<TurnEngineFlag> flags = Flags.none();
     public int pending_actions = 0;
-    public ArrayList<TurnBased_QueueElem> pQueue = new ArrayList<>(); // 20
+    public ArrayList<TurnBasedQueueElem> pQueue = new ArrayList<>(); // 20
 
     //----- (00404544) --------------------------------------------------------
-    public void SortTurnQueue() {
+    public void sortTurnQueue() {
         // set non active actors in queue initiative that not allow them to
         // participate
         int active_actors = pQueue.size();
-        for (TurnBased_QueueElem element : pQueue) {
+        for (TurnBasedQueueElem element : pQueue) {
             ObjectType p_type = element.uPackedID.type();
             int p_id = element.uPackedID.id();
 
             if (p_type == ObjectType.OBJECT_Actor) {
                 Actor actor = pActors.get(p_id);
                 actor.attributes = actor.attributes.with(ActorAttribute.ACTOR_STAND_IN_QUEUE);
-                if (!actor.CanAct()) {
+                if (!actor.canAct()) {
                     --active_actors;
                     element.actor_initiative = 1001;
-                    actor.ResetQueue();
+                    actor.resetQueue();
                 }
             } else if (p_type == ObjectType.OBJECT_Character) {
-                if (!Party.pParty.pCharacters[p_id].CanAct()) {
+                if (!Party.pParty.pCharacters[p_id].canAct()) {
                     --active_actors;
                     element.actor_initiative = 1001;
                 }
@@ -91,8 +91,8 @@ public class TurnEngine {
         // sort
         for (int i = 0; i + 1 < pQueue.size(); ++i) {
             for (int j = i + 1; j < pQueue.size(); ++j) {
-                TurnBased_QueueElem current_top = pQueue.get(i);
-                TurnBased_QueueElem test_element = pQueue.get(j);
+                TurnBasedQueueElem current_top = pQueue.get(i);
+                TurnBasedQueueElem test_element = pQueue.get(j);
                 ObjectType testType = test_element.uPackedID.type();
                 ObjectType topType = current_top.uPackedID.type();
                 // less initiative goes to the top, then players, then less id
@@ -117,7 +117,7 @@ public class TurnEngine {
             Party.pParty.setActiveCharacterIndex(-1);
             flags = flags.without(TE_PLAYER_TURN);
         }
-        for (TurnBased_QueueElem element : pQueue) {
+        for (TurnBasedQueueElem element : pQueue) {
             if (element.uPackedID.type() == ObjectType.OBJECT_Character) { // set recovery times
                 Party.pParty.pCharacters[element.uPackedID.id()].timeToRecovery =
                         Duration.fromTicks((long) ((double) element.actor_initiative / flt_debugrecmod3));
@@ -126,13 +126,13 @@ public class TurnEngine {
     }
 
     //----- (0040471C) --------------------------------------------------------
-    public void ApplyPlayerAction() {
+    public void applyPlayerAction() {
         if (Party.pParty.bTurnBasedModeOn && turn_stage == TE_ATTACK)
-            _406457(0);
+            fn406457(0);
     }
 
     //----- (004059DB) --------------------------------------------------------
-    public void Start() {
+    public void start() {
         int[] activ_players = new int[4];
         int[] players_recovery_time = new int[4];
 
@@ -147,7 +147,7 @@ public class TurnEngine {
         pQueue.clear();
 
         for (int pl_id = 0; pl_id < 4; ++pl_id) {
-            if (Party.pParty.pCharacters[pl_id].CanAct()) {
+            if (Party.pParty.pCharacters[pl_id].canAct()) {
                 addToQueue(Pid.character(pl_id), 0, TE_AI_PURSUE);
                 Party.pParty.pTurnBasedCharacterRecoveryTimes[pQueue.size() - 1] = new Duration();
             }
@@ -158,11 +158,11 @@ public class TurnEngine {
             if (actorId == 10)
                 continue;
             Actor actor = pActors.get(actorId);
-            if (actor.CanAct() && actor.ActorNearby()) {
+            if (actor.canAct() && actor.actorNearby()) {
                 actor.attributes = actor.attributes.with(ActorAttribute.ACTOR_STAND_IN_QUEUE);
                 AIDirection direction =
-                        Actor.GetDirectionInfo(Pid.actor(actorId), ai_near_actors_targets_pid.get(actorId), 0);
-                Actor.AI_StandOrBored(actorId, Pid.character(0), Duration.fromTicks(32), direction);
+                        Actor.getDirectionInfo(Pid.actor(actorId), ai_near_actors_targets_pid.get(actorId), 0);
+                Actor.aiStandOrBored(actorId, Pid.character(0), Duration.fromTicks(32), direction);
                 addToQueue(Pid.actor(actorId), 0, TE_AI_PURSUE);
             }
         }
@@ -170,7 +170,7 @@ public class TurnEngine {
         int a_players_count = 0;
         for (int k = 0; k < pQueue.size(); ++k) {
             // set initial initiative for turn actors
-            TurnBased_QueueElem element = pQueue.get(k);
+            TurnBasedQueueElem element = pQueue.get(k);
             if (element.uPackedID.type() == ObjectType.OBJECT_Character) {
                 Duration timeToRecovery = Party.pParty.pCharacters[element.uPackedID.id()].timeToRecovery;
                 if (timeToRecovery.isNonZero()) {
@@ -196,7 +196,7 @@ public class TurnEngine {
             for (int i = 0; i < a_players_count; ++i) {
                 int characterId = pQueue.get(activ_players[i]).uPackedID.id();
                 players_recovery_time[i] =
-                        (int) Party.pParty.pCharacters[characterId].GetAttackRecoveryTime(false).ticks();
+                        (int) Party.pParty.pCharacters[characterId].getAttackRecoveryTime(false).ticks();
             }
             // sort players by recovery time
             for (int i = 0; i < a_players_count - 1; ++i) {
@@ -214,21 +214,21 @@ public class TurnEngine {
             for (int i = 0; i < a_players_count; ++i)
                 pQueue.get(activ_players[i]).actor_initiative = i + 2;
         }
-        SortTurnQueue();
+        sortTurnQueue();
     }
 
     //----- (00405CFF) --------------------------------------------------------
-    public void End(boolean bPlaySound) {
+    public void end(boolean bPlaySound) {
         turn_stage = TE_NONE;
-        for (TurnBased_QueueElem element : pQueue)
+        for (TurnBasedQueueElem element : pQueue)
             if (element.uPackedID.type() == ObjectType.OBJECT_Actor)
-                pActors.get(element.uPackedID.id()).ResetQueue();
+                pActors.get(element.uPackedID.id()).resetQueue();
 
         for (SpriteObject object : SpriteObject.pSpriteObjects)
             if (object.uAttributes.has(SpriteAttribute.SPRITE_HALT_TURN_BASED))
                 object.uAttributes = object.uAttributes.without(SpriteAttribute.SPRITE_HALT_TURN_BASED);
 
-        for (TurnBased_QueueElem element : pQueue) {
+        for (TurnBasedQueueElem element : pQueue) {
             ObjectType objType = element.uPackedID.type();
             int objID = element.uPackedID.id();
             Duration recovery = Duration.fromTicks((long) ((double) element.actor_initiative * flt_debugrecmod3));
@@ -246,53 +246,53 @@ public class TurnEngine {
     }
 
     //----- (00405E14) --------------------------------------------------------
-    public void AITurnBasedAction() {
+    public void aiTurnBasedAction() {
         for (int i = 0; i < pActors.size(); ++i) {
             Actor curr_actor = pActors.get(i);
 
             if (!curr_actor.attributes.has(ActorAttribute.ACTOR_STAND_IN_QUEUE)
-                    && !curr_actor.buffs.get(ActorBuff.ACTOR_BUFF_STONED).Active()
-                    && !curr_actor.buffs.get(ActorBuff.ACTOR_BUFF_PARALYZED).Active()) {
+                    && !curr_actor.buffs.get(ActorBuff.ACTOR_BUFF_STONED).active()
+                    && !curr_actor.buffs.get(ActorBuff.ACTOR_BUFF_PARALYZED).active()) {
                 curr_actor.currentActionTime = curr_actor.currentActionTime.plus(Timer.animTimer.dt());
                 if (curr_actor.currentActionTime.compareTo(curr_actor.currentActionLength) >= 0) {
                     Pid target_pid = ai_near_actors_targets_pid.get(i);
-                    AIDirection direction = Actor.GetDirectionInfo(Pid.actor(i), target_pid, 0);
+                    AIDirection direction = Actor.getDirectionInfo(Pid.actor(i), target_pid, 0);
                     if (curr_actor.aiState == AIState.Dying) {
                         finishDying(curr_actor);
                     } else if (curr_actor.aiState != AIState.Dead && curr_actor.aiState != AIState.Removed
                             && curr_actor.aiState != AIState.Disabled) {
-                        Actor.AI_StandOrBored(i, target_pid, Duration.fromTicks(32), direction);
+                        Actor.aiStandOrBored(i, target_pid, Duration.fromTicks(32), direction);
                     }
                 }
             }
         }
         if (turn_stage == TE_WAIT) {
             if (ai_turn_timer.ticks() == 64) {
-                ActorAISetMovementDecision();
+                actorAISetMovementDecision();
             } else if (ai_turn_timer.ticks() > 0) {
-                ActorAIDoAdditionalMove();
+                actorAIDoAdditionalMove();
             } else {
-                ActorAIStopMovement();
+                actorAIStopMovement();
                 turn_initiative = 100;
             }
             ai_turn_timer = ai_turn_timer.minus(Timer.gameTimer.dt());
         } else if (turn_stage == TE_ATTACK) {
             if (!flags.has(TE_FLAG_1)) {
                 if (turn_initiative == 100) {
-                    StartTurn();
-                    SetAIRecoveryTimes();
+                    startTurn();
+                    setAIRecoveryTimes();
                     return;
                 }
                 if (turn_initiative > 0 || pQueue.get(0).actor_initiative <= 0) {
-                    _4065B0();
-                    SetAIRecoveryTimes();
+                    fn4065b0();
+                    setAIRecoveryTimes();
                     return;
                 }
             }
-            NextTurn();
+            nextTurn();
         } else if (turn_stage == TE_MOVEMENT) {
             if (uActionPointsLeft > 0 && !flags.has(TE_FLAG_8_finished)) {
-                ActorAIChooseNewTargets();
+                actorAIChooseNewTargets();
             } else {
                 flags = flags.without(TE_FLAG_8_finished);
                 turn_stage = TE_WAIT;
@@ -302,14 +302,14 @@ public class TurnEngine {
     }
 
     //----- (00406051) --------------------------------------------------------
-    public void StartTurn() {
+    public void startTurn() {
         pending_actions = 0;
         // add player to queue if he can act
         for (int player_num = 0; player_num < 4; ++player_num) {
             int j;
             for (j = 0; j < pQueue.size(); ++j) {
                 Pid pid = pQueue.get(j).uPackedID;
-                if (pid.type() == ObjectType.OBJECT_Character && Party.pParty.pCharacters[pid.id()].CanAct()
+                if (pid.type() == ObjectType.OBJECT_Character && Party.pParty.pCharacters[pid.id()].canAct()
                         && player_num == pid.id())
                     break;
             }
@@ -330,20 +330,20 @@ public class TurnEngine {
         }
         ++turns_count;
         turn_initiative = 100;
-        for (TurnBased_QueueElem element : pQueue)
+        for (TurnBasedQueueElem element : pQueue)
             if (element.actor_initiative == 0)
                 element.actor_initiative = 100;
-        StepTurnQueue();
+        stepTurnQueue();
         for (int i = 0; i < pQueue.size(); ++i) {
             if (pQueue.get(i).uPackedID.type() == ObjectType.OBJECT_Character || pQueue.get(i).actor_initiative > 0)
                 break;
-            AI_Action_(i);
+            aiAction(i);
         }
     }
 
     //----- (004061CA) --------------------------------------------------------
-    public void NextTurn() {
-        SortTurnQueue();
+    public void nextTurn() {
+        sortTurnQueue();
         if (pQueue.get(0).uPackedID.type() == ObjectType.OBJECT_Character) {
             Party.pParty.setActiveCharacterIndex(pQueue.get(0).uPackedID.id());
         } else {
@@ -359,7 +359,7 @@ public class TurnEngine {
             return;
 
         boolean animating = false;
-        for (TurnBased_QueueElem element : pQueue) {
+        for (TurnBasedQueueElem element : pQueue) {
             if (element.uPackedID.type() != ObjectType.OBJECT_Actor)
                 continue;
             int monster_id = element.uPackedID.id();
@@ -373,7 +373,7 @@ public class TurnEngine {
                     } else if (actor.aiState == AIState.Dying) {
                         finishDying(actor);
                     } else if (actor.aiState == AIState.InPain) {
-                        Actor.AI_StandOrBored(monster_id, ai_near_actors_targets_pid.get(monster_id),
+                        Actor.aiStandOrBored(monster_id, ai_near_actors_targets_pid.get(monster_id),
                                 Duration.fromTicks(32), null);
                     }
                 }
@@ -387,7 +387,7 @@ public class TurnEngine {
 
         flags = flags.without(TE_FLAG_1);
         // set all actors to stay
-        for (TurnBased_QueueElem element : pQueue) {
+        for (TurnBasedQueueElem element : pQueue) {
             if (element.uPackedID.type() != ObjectType.OBJECT_Actor)
                 continue;
             int monster_id = element.uPackedID.id();
@@ -395,28 +395,28 @@ public class TurnEngine {
             if (state != AIState.Dead && state != AIState.Dying && state != AIState.Removed
                     && state != AIState.Materializing && state != AIState.Disabled) {
                 element.uActionLength = new Duration();
-                Actor.AI_StandOrBored(monster_id, ai_near_actors_targets_pid.get(monster_id), Duration.fromTicks(32),
+                Actor.aiStandOrBored(monster_id, ai_near_actors_targets_pid.get(monster_id), Duration.fromTicks(32),
                         null);
             }
         }
 
         // turn tick
         turn_stage = TE_MOVEMENT;
-        Engine._494035_timed_effects__water_walking_damage__etc(Duration.fromTicks(213));
+        Engine.timedEffectsWaterWalkingDamageEtc(Duration.fromTicks(213));
         uActionPointsLeft = 130;
     }
 
     //----- (004063A1) --------------------------------------------------------
-    public boolean StepTurnQueue() {
-        SortTurnQueue();
+    public boolean stepTurnQueue() {
+        sortTurnQueue();
         if (pQueue.isEmpty())
             return false; // All characters are dead & no monsters around.
 
-        TurnBased_QueueElem top = pQueue.get(0);
+        TurnBasedQueueElem top = pQueue.get(0);
         if (top.actor_initiative != 0) {
             if (top.uPackedID.type() == ObjectType.OBJECT_Character) {
                 do {
-                    for (TurnBased_QueueElem element : pQueue)
+                    for (TurnBasedQueueElem element : pQueue)
                         --element.actor_initiative;
                     --turn_initiative;
                     if (turn_initiative == 0)
@@ -427,7 +427,7 @@ public class TurnEngine {
                 if (!(state == AIState.Dying || state == AIState.Dead || state == AIState.Disabled
                         || state == AIState.Removed)) {
                     do {
-                        for (TurnBased_QueueElem element : pQueue) {
+                        for (TurnBasedQueueElem element : pQueue) {
                             --element.actor_initiative;
                             if (element.actor_initiative == 0)
                                 element.uActionLength = new Duration();
@@ -443,7 +443,7 @@ public class TurnEngine {
     }
 
     //----- (00406457) --------------------------------------------------------
-    public void _406457(int a2) {
+    public void fn406457(int a2) {
         Duration v6;
         Pid pid = pQueue.get(a2).uPackedID;
         if (pid.type() == ObjectType.OBJECT_Character) {
@@ -452,7 +452,7 @@ public class TurnEngine {
                 v6 = Party.pParty.pTurnBasedCharacterRecoveryTimes[v4];
                 Party.pParty.pTurnBasedCharacterRecoveryTimes[v4] = new Duration();
             } else {
-                v6 = Party.pParty.pCharacters[v4].GetAttackRecoveryTime(false);
+                v6 = Party.pParty.pCharacters[v4].getAttackRecoveryTime(false);
             }
             if (v6.ticks() < 30)
                 v6 = Duration.fromTicks(30);
@@ -461,14 +461,14 @@ public class TurnEngine {
         }
 
         pQueue.get(a2).actor_initiative = (int) v6.ticks();
-        SortTurnQueue();
+        sortTurnQueue();
         if (pQueue.get(0).uPackedID.type() == ObjectType.OBJECT_Character) {
             Party.pParty.setActiveCharacterIndex(pQueue.get(0).uPackedID.id());
         } else {
             Party.pParty.setActiveCharacterIndex(-1);
         }
         while (pQueue.get(0).actor_initiative > 0 && turn_initiative > 0) {
-            for (TurnBased_QueueElem element : pQueue) {
+            for (TurnBasedQueueElem element : pQueue) {
                 --element.actor_initiative;
                 if (element.actor_initiative == 0)
                     element.uActionLength = new Duration();
@@ -478,8 +478,8 @@ public class TurnEngine {
     }
 
     //----- (0040652A) --------------------------------------------------------
-    public void SetAIRecoveryTimes() {
-        for (TurnBased_QueueElem element : pQueue) {
+    public void setAIRecoveryTimes() {
+        for (TurnBasedQueueElem element : pQueue) {
             if (element.actor_initiative == 0 && element.uActionLength.ticks() > 0) {
                 if (element.uPackedID.type() == ObjectType.OBJECT_Character)
                     break;
@@ -488,7 +488,7 @@ public class TurnEngine {
                         || monster.aiState == AIState.Fidgeting) {
                     element.actor_initiative =
                             (int) MonsterStats.pMonsterStats.infos.get(monster.monsterInfo.id).recoveryTime.ticks();
-                    if (monster.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).Active())
+                    if (monster.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).active())
                         element.actor_initiative *= 2;
                 }
             }
@@ -496,21 +496,21 @@ public class TurnEngine {
     }
 
     //----- (004065B0) --------------------------------------------------------
-    public void _4065B0() {
-        SortTurnQueue();
+    public void fn4065b0() {
+        sortTurnQueue();
         if (pQueue.isEmpty())
             return; // All characters are dead & no monsters around.
 
         if (pQueue.get(0).actor_initiative <= 0) {
             for (int i = 0; i < pQueue.size(); ++i) {
-                TurnBased_QueueElem element = pQueue.get(i);
+                TurnBasedQueueElem element = pQueue.get(i);
                 if (element.uPackedID.type() == ObjectType.OBJECT_Character || element.actor_initiative > 0)
                     break;
                 if (element.uActionLength.ticks() <= 0 && element.uPackedID.type() == ObjectType.OBJECT_Actor)
-                    AI_Action_(i);
+                    aiAction(i);
             }
         } else {
-            StepTurnQueue();
+            stepTurnQueue();
             if (pQueue.get(0).uPackedID.type() == ObjectType.OBJECT_Character) {
                 Party.pParty.setActiveCharacterIndex(pQueue.get(0).uPackedID.id());
             } else {
@@ -518,11 +518,11 @@ public class TurnEngine {
             }
         }
         for (int i = 0; i < pQueue.size(); ++i)
-            AIAttacks(i);
+            aiAttacks(i);
     }
 
     //----- (00406648) --------------------------------------------------------
-    public void AIAttacks(int queue_index) {
+    public void aiAttacks(int queue_index) {
         Pid pid = pQueue.get(queue_index).uPackedID;
         if (pid.type() != ObjectType.OBJECT_Actor)
             return;
@@ -530,7 +530,7 @@ public class TurnEngine {
         int actor_id = pid.id();
         Actor actor = pActors.get(actor_id);
         Pid target = ai_near_actors_targets_pid.get(actor_id);
-        AIDirection direction = Actor.GetDirectionInfo(pid, target, 0);
+        AIDirection direction = Actor.getDirectionInfo(pid, target, 0);
         if (actor.aiState == AIState.Dead || actor.aiState == AIState.Disabled || actor.aiState == AIState.Removed)
             return;
 
@@ -540,38 +540,38 @@ public class TurnEngine {
 
         switch (actor.aiState) {
             case AttackingMelee -> {
-                ActorAbility ability = actor.special_ability_use_check(actor_id);
+                ActorAbility ability = actor.specialAbilityUseCheck(actor_id);
                 pushMeleeAttack(pid, actor.pos.plus(new Vec3f(0, 0, actor.height / 2)), ability);
-                Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
+                Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
             }
             case AttackingRanged1 -> {
-                Actor.AI_RangedAttack(actor_id, direction, actor.monsterInfo.attack1MissileType,
+                Actor.aiRangedAttack(actor_id, direction, actor.monsterInfo.attack1MissileType,
                         ActorAbility.ABILITY_ATTACK1);
-                Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
+                Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
             }
             case Dying -> finishDying(actor);
             case InPain ->
-                    Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
+                    Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
             case AttackingRanged2 -> {
-                Actor.AI_RangedAttack(actor_id, direction, actor.monsterInfo.attack2MissileType,
+                Actor.aiRangedAttack(actor_id, direction, actor.monsterInfo.attack2MissileType,
                         ActorAbility.ABILITY_ATTACK2);
-                Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
+                Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
             }
             case AttackingRanged3 -> {
-                Actor.AI_SpellAttack(actor_id, direction, actor.monsterInfo.spell1Id, ActorAbility.ABILITY_SPELL1,
+                Actor.aiSpellAttack(actor_id, direction, actor.monsterInfo.spell1Id, ActorAbility.ABILITY_SPELL1,
                         actor.monsterInfo.spell1SkillMastery);
-                Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
+                Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
             }
             case AttackingRanged4 -> {
-                Actor.AI_SpellAttack(actor_id, direction, actor.monsterInfo.spell2Id, ActorAbility.ABILITY_SPELL2,
+                Actor.aiSpellAttack(actor_id, direction, actor.monsterInfo.spell2Id, ActorAbility.ABILITY_SPELL2,
                         actor.monsterInfo.spell2SkillMastery);
-                Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
+                Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), new Duration(), direction);
             }
             default -> {
                 if (EngineRandom.grng.random(2) == 0) {
-                    Actor.AI_Bored(actor_id, ai_near_actors_targets_pid.get(actor_id), direction);
+                    Actor.aiBored(actor_id, ai_near_actors_targets_pid.get(actor_id), direction);
                 } else {
-                    Actor.AI_Stand(actor_id, ai_near_actors_targets_pid.get(actor_id), Duration.fromTicks(64),
+                    Actor.aiStand(actor_id, ai_near_actors_targets_pid.get(actor_id), Duration.fromTicks(64),
                             direction);
                 }
             }
@@ -579,8 +579,8 @@ public class TurnEngine {
     }
 
     //----- (0040680F) --------------------------------------------------------
-    public void AI_Action_(int queue_index) {
-        TurnBased_QueueElem element = pQueue.get(queue_index);
+    public void aiAction(int queue_index) {
+        TurnBasedQueueElem element = pQueue.get(queue_index);
         element.uActionLength = new Duration();
         if (element.uPackedID.type() != ObjectType.OBJECT_Actor)
             return;
@@ -591,11 +591,11 @@ public class TurnEngine {
                 || actor.aiState == AIState.Disabled || actor.aiState == AIState.Removed)
             return;
 
-        ai_near_actors_targets_pid.set(actor_id, Actor._SelectTarget(actor_id, true));
+        ai_near_actors_targets_pid.set(actor_id, Actor.selectTarget(actor_id, true));
         Pid v22 = ai_near_actors_targets_pid.get(actor_id);
         if (actor.monsterInfo.hostilityType != MonsterHostility.HOSTILITY_FRIENDLY && !v22.isValid())
             actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
-        AIDirection direction = Actor.GetDirectionInfo(Pid.actor(actor_id), v22, 0);
+        AIDirection direction = Actor.getDirectionInfo(Pid.actor(actor_id), v22, 0);
         int v9 = (int) (direction.uDistance - actor.radius);
         if (v9 < 0)
             v9 = 0;
@@ -628,30 +628,34 @@ public class TurnEngine {
             case HOSTILITY_FRIENDLY -> {}
         }
         if (actor.monsterInfo.hostilityType == MonsterHostility.HOSTILITY_LONG && v22.isValid() && v9 < 5120) {
-            ActorAbility v14 = actor.special_ability_use_check(actor_id);
+            ActorAbility v14 = actor.specialAbilityUseCheck(actor_id);
             element.AI_action_type = TE_AI_STAND;
             switch (v14) {
                 case ABILITY_ATTACK1:
                     if (actor.monsterInfo.attack1MissileType != MonsterProjectile.MONSTER_PROJECTILE_NONE) {
-                        Actor.AI_MissileAttack1(actor_id, v22, direction);
+                        Actor.aiMissileAttack1(actor_id, v22, direction);
                         element.AI_action_type = TE_AI_RANGED_ATTACK;
                     }
-                    // fallthrough
+                    if (actor.monsterInfo.attack2MissileType != MonsterProjectile.MONSTER_PROJECTILE_NONE) {
+                        Actor.aiMissileAttack2(actor_id, v22, direction);
+                        element.AI_action_type = TE_AI_RANGED_ATTACK;
+                    }
+                    break;
                 case ABILITY_ATTACK2:
                     if (actor.monsterInfo.attack2MissileType != MonsterProjectile.MONSTER_PROJECTILE_NONE) {
-                        Actor.AI_MissileAttack2(actor_id, v22, direction);
+                        Actor.aiMissileAttack2(actor_id, v22, direction);
                         element.AI_action_type = TE_AI_RANGED_ATTACK;
                     }
                     break;
                 case ABILITY_SPELL1:
                     if (actor.monsterInfo.spell1Id != SpellId.SPELL_NONE) {
-                        Actor.AI_SpellAttack1(actor_id, v22, direction);
+                        Actor.aiSpellAttack1(actor_id, v22, direction);
                         element.AI_action_type = TE_AI_RANGED_ATTACK;
                     }
                     break;
                 case ABILITY_SPELL2:
                     if (actor.monsterInfo.spell2Id != SpellId.SPELL_NONE) {
-                        Actor.AI_SpellAttack2(actor_id, v22, direction);
+                        Actor.aiSpellAttack2(actor_id, v22, direction);
                         element.AI_action_type = TE_AI_RANGED_ATTACK;
                     }
                     break;
@@ -660,42 +664,42 @@ public class TurnEngine {
             }
 
             if ((double) v9 < meleeRange) {
-                Actor.AI_MeleeAttack(actor_id, v22, direction);
+                Actor.aiMeleeAttack(actor_id, v22, direction);
                 element.AI_action_type = TE_AI_MELEE_ATTACK;
             } else if (element.AI_action_type == TE_AI_STAND) {
-                Actor.AI_Stand(actor_id, v22, Duration.fromTicks(64), direction);
+                Actor.aiStand(actor_id, v22, Duration.fromTicks(64), direction);
             }
         } else {
-            Actor.AI_Stand(actor_id, v22, Duration.fromTicks(64), direction);
+            Actor.aiStand(actor_id, v22, Duration.fromTicks(64), direction);
             element.AI_action_type = TE_AI_STAND;
         }
         element.uActionLength = actor.currentActionLength;
     }
 
     //----- (00406A63) --------------------------------------------------------
-    public void ActorAISetMovementDecision() {
+    public void actorAISetMovementDecision() {
         ai_turn_timer = Duration.fromTicks(64);
         Party.pParty.setActiveCharacterIndex(-1);
         for (int i = 0; i < pQueue.size(); ++i) {
             Pid pid = pQueue.get(i).uPackedID;
             if (pid.type() == ObjectType.OBJECT_Actor) {
                 Pid target_pid = ai_near_actors_targets_pid.get(pid.id());
-                AIDirection direction = Actor.GetDirectionInfo(pid, target_pid, 0);
-                if (!ActorMove(i))
-                    Actor.AI_Stand(pid.id(), target_pid, Duration.fromTicks(32), direction);
+                AIDirection direction = Actor.getDirectionInfo(pid, target_pid, 0);
+                if (!actorMove(i))
+                    Actor.aiStand(pid.id(), target_pid, Duration.fromTicks(32), direction);
             }
         }
     }
 
     //----- (00406AFE) --------------------------------------------------------
-    public void ActorAIStopMovement() {
-        SortTurnQueue();
-        for (TurnBased_QueueElem element : pQueue) {
+    public void actorAIStopMovement() {
+        sortTurnQueue();
+        for (TurnBasedQueueElem element : pQueue) {
             Pid pid = element.uPackedID;
             if (pid.type() == ObjectType.OBJECT_Actor) {
                 Pid target_pid = ai_near_actors_targets_pid.get(pid.id());
-                AIDirection direction = Actor.GetDirectionInfo(pid, target_pid, 0);
-                Actor.AI_Stand(pid.id(), target_pid, Duration.fromTicks(32), direction);
+                AIDirection direction = Actor.getDirectionInfo(pid, target_pid, 0);
+                Actor.aiStand(pid.id(), target_pid, Duration.fromTicks(32), direction);
                 element.AI_action_type = TE_AI_STAND;
                 element.uActionLength = new Duration();
             }
@@ -705,36 +709,36 @@ public class TurnEngine {
     }
 
     //----- (00406B9F) --------------------------------------------------------
-    public void ActorAIDoAdditionalMove() {
+    public void actorAIDoAdditionalMove() {
         for (int i = 0; i < pQueue.size(); ++i) {
             Pid pid = pQueue.get(i).uPackedID;
             if (pid.type() != ObjectType.OBJECT_Actor)
                 continue;
             Actor actor = pActors.get(pid.id());
-            if (actor.buffs.get(ActorBuff.ACTOR_BUFF_STONED).Active()
-                    || actor.buffs.get(ActorBuff.ACTOR_BUFF_PARALYZED).Active() || actor.aiState == AIState.Dead
+            if (actor.buffs.get(ActorBuff.ACTOR_BUFF_STONED).active()
+                    || actor.buffs.get(ActorBuff.ACTOR_BUFF_PARALYZED).active() || actor.aiState == AIState.Dead
                     || actor.aiState == AIState.Removed || actor.aiState == AIState.Disabled)
                 continue;
             Pid v13 = ai_near_actors_targets_pid.get(pid.id());
-            AIDirection direction = Actor.GetDirectionInfo(pid, v13, 0);
+            AIDirection direction = Actor.getDirectionInfo(pid, v13, 0);
             if (actor.aiState == AIState.Pursuing || actor.aiState == AIState.Tethered) {
                 if ((double) (int) direction.uDistance < meleeRange)
-                    Actor.AI_Stand(pid.id(), v13, Duration.fromTicks(32), direction);
+                    Actor.aiStand(pid.id(), v13, Duration.fromTicks(32), direction);
             } else {
                 actor.currentActionTime = actor.currentActionTime.plus(Timer.gameTimer.dt());
                 if (actor.currentActionTime.compareTo(actor.currentActionLength) > 0) {
                     if (actor.aiState == AIState.Dying)
                         finishDying(actor);
-                    if (!ActorMove(i))
-                        Actor.AI_Stand(pid.id(), v13, Duration.fromTicks(32), direction);
+                    if (!actorMove(i))
+                        Actor.aiStand(pid.id(), v13, Duration.fromTicks(32), direction);
                 }
             }
         }
     }
 
     //----- (00406D10) --------------------------------------------------------
-    public boolean ActorMove(int queue_position) {
-        TurnBased_QueueElem element = pQueue.get(queue_position);
+    public boolean actorMove(int queue_position) {
+        TurnBasedQueueElem element = pQueue.get(queue_position);
         if (element.uPackedID.type() == ObjectType.OBJECT_Character)
             return false;
         int uActorID = element.uPackedID.id();
@@ -742,12 +746,12 @@ public class TurnEngine {
         if (actor.aiState == AIState.Dead || actor.aiState == AIState.Dying || actor.aiState == AIState.Removed
                 || actor.aiState == AIState.Disabled || actor.aiState == AIState.Materializing)
             return true;
-        ai_near_actors_targets_pid.set(uActorID, Actor._SelectTarget(uActorID, true));
+        ai_near_actors_targets_pid.set(uActorID, Actor.selectTarget(uActorID, true));
         if (actor.monsterInfo.hostilityType != MonsterHostility.HOSTILITY_FRIENDLY
                 && !ai_near_actors_targets_pid.get(uActorID).isValid())
             actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
         AIDirection direction =
-                Actor.GetDirectionInfo(element.uPackedID, ai_near_actors_targets_pid.get(uActorID), 0);
+                Actor.getDirectionInfo(element.uPackedID, ai_near_actors_targets_pid.get(uActorID), 0);
         int v11 = (int) (direction.uDistance - actor.radius);
         if (v11 < 0)
             v11 = 0;
@@ -766,12 +770,12 @@ public class TurnEngine {
             }
             case HOSTILITY_LONG, HOSTILITY_FRIENDLY -> {} // TODO(captainurist): why is LONG not handled?
         }
-        if (actor.buffs.get(ActorBuff.ACTOR_BUFF_AFRAID).Active()) {
+        if (actor.buffs.get(ActorBuff.ACTOR_BUFF_AFRAID).active()) {
             if (v11 < 10240) {
-                Actor.AI_Flee(uActorID, ai_near_actors_targets_pid.get(uActorID), new Duration(), direction);
+                Actor.aiFlee(uActorID, ai_near_actors_targets_pid.get(uActorID), new Duration(), direction);
                 finishMove(queue_position, actor, TE_AI_FLEE);
             } else {
-                Actor.AI_RandomMove(uActorID, ai_near_actors_targets_pid.get(uActorID), 1024, new Duration());
+                Actor.aiRandomMove(uActorID, ai_near_actors_targets_pid.get(uActorID), 1024, new Duration());
                 finishMove(queue_position, actor, TE_AI_PURSUE);
             }
             return true;
@@ -786,10 +790,10 @@ public class TurnEngine {
                                 && (double) actor.monsterInfo.hp * 0.1 > (double) actor.hp && v11 < 10240);
                 if (flee) {
                     if (actor.monsterInfo.movementType == MonsterMovementType.MONSTER_MOVEMENT_TYPE_STATIONARY) {
-                        Actor.AI_Stand(uActorID, ai_near_actors_targets_pid.get(uActorID), Duration.fromTicks(32),
+                        Actor.aiStand(uActorID, ai_near_actors_targets_pid.get(uActorID), Duration.fromTicks(32),
                                 null);
                     } else {
-                        Actor.AI_Flee(uActorID, ai_near_actors_targets_pid.get(uActorID), Duration.fromTicks(32),
+                        Actor.aiFlee(uActorID, ai_near_actors_targets_pid.get(uActorID), Duration.fromTicks(32),
                                 null);
                     }
                     finishMove(queue_position, actor, TE_AI_FLEE);
@@ -800,10 +804,10 @@ public class TurnEngine {
                 return false;
             if (v11 < 5120) {
                 if (actor.monsterInfo.attack1MissileType != MonsterProjectile.MONSTER_PROJECTILE_NONE && v11 < 1024) {
-                    Actor.AI_Pursue1(uActorID, ai_near_actors_targets_pid.get(uActorID), uActorID,
+                    Actor.aiPursue1(uActorID, ai_near_actors_targets_pid.get(uActorID), uActorID,
                             Duration.fromTicks(32), direction);
                 } else {
-                    Actor.AI_Pursue2(uActorID, ai_near_actors_targets_pid.get(uActorID), Duration.fromTicks(32),
+                    Actor.aiPursue2(uActorID, ai_near_actors_targets_pid.get(uActorID), Duration.fromTicks(32),
                             direction, 307);
                 }
                 finishMove(queue_position, actor, TE_AI_PURSUE);
@@ -813,15 +817,15 @@ public class TurnEngine {
         Pid target = ai_near_actors_targets_pid.get(uActorID);
         switch (actor.monsterInfo.movementType) {
             case MONSTER_MOVEMENT_TYPE_SHORT ->
-                    Actor.AI_RandomMove(uActorID, target, 1024, Duration.fromTicks(32));
+                    Actor.aiRandomMove(uActorID, target, 1024, Duration.fromTicks(32));
             case MONSTER_MOVEMENT_TYPE_MEDIUM ->
-                    Actor.AI_RandomMove(uActorID, target, 2560, Duration.fromTicks(32));
+                    Actor.aiRandomMove(uActorID, target, 2560, Duration.fromTicks(32));
             case MONSTER_MOVEMENT_TYPE_LONG ->
-                    Actor.AI_RandomMove(uActorID, target, 5120, Duration.fromTicks(32));
+                    Actor.aiRandomMove(uActorID, target, 5120, Duration.fromTicks(32));
             case MONSTER_MOVEMENT_TYPE_FREE ->
-                    Actor.AI_RandomMove(uActorID, target, 10240, Duration.fromTicks(32));
+                    Actor.aiRandomMove(uActorID, target, 10240, Duration.fromTicks(32));
             case MONSTER_MOVEMENT_TYPE_STATIONARY ->
-                    Actor.AI_Stand(uActorID, target, Duration.fromTicks(32), null);
+                    Actor.aiStand(uActorID, target, Duration.fromTicks(32), null);
             default -> {
                 return true;
             }
@@ -831,8 +835,8 @@ public class TurnEngine {
     }
 
     //----- (00406FA8) --------------------------------------------------------
-    public void ActorAIChooseNewTargets() {
-        for (TurnBased_QueueElem element : pQueue) {
+    public void actorAIChooseNewTargets() {
+        for (TurnBasedQueueElem element : pQueue) {
             if (element.uPackedID.type() != ObjectType.OBJECT_Actor)
                 continue;
             int uActorID = element.uPackedID.id();
@@ -841,8 +845,8 @@ public class TurnEngine {
                     || curr_acror.aiState == AIState.Removed || curr_acror.aiState == AIState.Disabled)
                 continue;
             Pid target_pid = ai_near_actors_targets_pid.get(uActorID);
-            ai_near_actors_targets_pid.set(uActorID, Actor._SelectTarget(uActorID, true));
-            AIDirection direction = Actor.GetDirectionInfo(element.uPackedID, target_pid, 0);
+            ai_near_actors_targets_pid.set(uActorID, Actor.selectTarget(uActorID, true));
+            AIDirection direction = Actor.getDirectionInfo(element.uPackedID, target_pid, 0);
             curr_acror.currentActionTime = curr_acror.currentActionTime.plus(Timer.gameTimer.dt());
             if (curr_acror.currentActionTime.compareTo(curr_acror.currentActionLength) > 0) {
                 if (curr_acror.aiState == AIState.Dying) {
@@ -850,16 +854,16 @@ public class TurnEngine {
                     break;
                 }
                 if (EngineRandom.grng.random(2) != 0) {
-                    Actor.AI_Stand(uActorID, target_pid, Duration.fromTicks(64), direction);
+                    Actor.aiStand(uActorID, target_pid, Duration.fromTicks(64), direction);
                 } else {
-                    Actor.AI_Bored(uActorID, target_pid, direction);
+                    Actor.aiBored(uActorID, target_pid, direction);
                 }
             }
         }
     }
 
     private void addToQueue(Pid pid, int initiative, TurnEngineAiAction action) {
-        TurnBased_QueueElem element = new TurnBased_QueueElem();
+        TurnBasedQueueElem element = new TurnBasedQueueElem();
         element.uPackedID = pid;
         element.actor_initiative = initiative;
         element.AI_action_type = action;
@@ -875,6 +879,6 @@ public class TurnEngine {
         actor.currentActionTime = new Duration();
         actor.currentActionLength = new Duration();
         actor.aiState = AIState.Dead;
-        actor.UpdateAnimation();
+        actor.updateAnimation();
     }
 }

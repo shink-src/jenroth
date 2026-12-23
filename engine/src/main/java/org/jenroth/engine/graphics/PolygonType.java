@@ -11,15 +11,15 @@ public enum PolygonType implements IntEnum {
     POLYGON_Ceiling(5),
     POLYGON_InBetweenCeilingAndWall(6);
 
-    private final int _value;
+    private final int value;
 
     PolygonType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PolygonType of(int value) {

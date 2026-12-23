@@ -2,13 +2,13 @@ package org.jenroth.engine.objects;
 
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Mm7_data.OpenedTelekinesis;
-import static org.jenroth.engine.Mm7_data.uLastPointedObjectID;
+import static org.jenroth.engine.Mm7Data.OpenedTelekinesis;
+import static org.jenroth.engine.Mm7Data.uLastPointedObjectID;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
 import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLevelType;
 import static org.jenroth.engine.graphics.OutdoorLocation.pOutdoor;
-import static org.jenroth.engine.objects.Item.RemapTreasureLevel;
+import static org.jenroth.engine.objects.Item.remapTreasureLevel;
 import static org.jenroth.engine.objects.ItemEnumFunctions.isRandomItem;
 import static org.jenroth.engine.objects.ItemEnumFunctions.randomItemTreasureLevel;
 import static org.jenroth.engine.objects.LevelDecoration.pLevelDecorations;
@@ -22,7 +22,7 @@ import static org.jenroth.gui.GUIWindow.pGUIWindow_CurrentChest;
 import static org.jenroth.gui.ui.ItemGrid.itemOffset;
 import static org.jenroth.gui.ui.ItemGrid.mapToInventoryGrid;
 import static org.jenroth.io.Mouse.mouse;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
+import static org.jenroth.library.logger.Logger.mmTrace;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import java.util.ArrayList;
@@ -45,7 +45,7 @@ import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.graphics.SpriteFrameFlag;
 import org.jenroth.engine.spells.SpellId;
-import org.jenroth.gui.ui.GUIWindow_Chest;
+import org.jenroth.gui.ui.GUIWindowChest;
 import org.jenroth.library.geometry.BBoxf;
 import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2i;
@@ -69,19 +69,19 @@ public class Chest {
         return result;
     }
 
-    public boolean Initialized() {
+    public boolean initialized() {
         return flags.has(ChestFlag.CHEST_ITEMS_PLACED);
     }
 
-    public void SetInitialized(boolean b) {
+    public void setInitialized(boolean b) {
         flags = flags.with(ChestFlag.CHEST_ITEMS_PLACED, b);
     }
 
-    public boolean Trapped() {
+    public boolean trapped() {
         return flags.has(ChestFlag.CHEST_TRAPPED);
     }
 
-    public static void PlaceItems(int uChestID) { // only used for setup
+    public static void placeItems(int uChestID) { // only used for setup
         Chest chest = vChests.get(uChestID);
 
         int[] chest_cells_map = new int[144];
@@ -120,17 +120,17 @@ public class Chest {
                     //                     least now. Redo this properly and write a small test.
                     entry.get().postGenerate(ItemSource.ITEM_SOURCE_CHEST);
                     if (chest.flags.has(ChestFlag.CHEST_OPENED))
-                        entry.get().SetIdentified();
+                        entry.get().setIdentified();
                     entry = chest.inventory.add(pos, chest.inventory.take(entry));
                     break;
                 }
             }
 
             if (entry.zone() == InventoryZone.INVENTORY_ZONE_STASH)
-                MM_TRACE("Cannot place item with id {} in the chest!", entry.get().itemId.value());
+                mmTrace("Cannot place item with id {} in the chest!", entry.get().itemId.value());
         }
 
-        chest.SetInitialized(true);
+        chest.setInitialized(true);
     }
 
     /**
@@ -146,14 +146,14 @@ public class Chest {
             return false;
         Chest chest = vChests.get(uChestID);
 
-        if (!chest.Initialized() || engine.config.gameplay.ChestTryPlaceItems.value() == 1)
-            PlaceItems(uChestID);
+        if (!chest.initialized() || engine.config.gameplay.ChestTryPlaceItems.value() == 1)
+            placeItems(uChestID);
 
         if (!pParty.hasActiveCharacter())
             return false;
         boolean flag_shout = false;
-        if (chest.Trapped() && engine._currentLoadedMapId != MapId.MAP_INVALID) {
-            if (pParty.activeCharacter().GetDisarmTrap()
+        if (chest.trapped() && engine._currentLoadedMapId != MapId.MAP_INVALID) {
+            if (pParty.activeCharacter().getDisarmTrap()
                     < 2 * pMapTable.pInfos.get(engine._currentLoadedMapId).disarmDifficulty) {
                 SpriteId[] pSpriteID = {
                     SpriteId.SPRITE_TRAP_FIRE,
@@ -175,13 +175,13 @@ public class Chest {
                 Vec3f explosionPoint = trapExplosionPoint(chestPoint);
 
                 SpriteObject pSpellObject = new SpriteObject();
-                pSpellObject.containing_item.Reset();
+                pSpellObject.containing_item.reset();
                 pSpellObject.spell_skill = Mastery.MASTERY_NONE;
                 pSpellObject.spell_level = 0;
                 pSpellObject.uSpellID = SpellId.SPELL_NONE;
                 pSpellObject.field_54 = 0;
                 pSpellObject.spriteId = pSpriteID[pRandom];
-                pSpellObject.uObjectDescID = pObjectTable.ObjectIDByItemID(pSpellObject.spriteId);
+                pSpellObject.uObjectDescID = pObjectTable.objectIDByItemID(pSpellObject.spriteId);
 
                 SpriteFrame frame = pSpellObject.spriteFrame();
                 pSpellObject.vPosition = explosionPoint;
@@ -195,12 +195,12 @@ public class Chest {
                 //                     now. A tall cabinet the party stands against can hide part of the explosion.
                 pSpellObject.uAttributes =
                         Flags.of(SpriteAttribute.SPRITE_IGNORE_RANGE, SpriteAttribute.SPRITE_NO_Z_BUFFER);
-                pSpellObject.uSectorID = pIndoor.GetSector(explosionPoint); // The sprite's own position can sit under the floor.
+                pSpellObject.uSectorID = pIndoor.getSector(explosionPoint); // The sprite's own position can sit under the floor.
                 pSpellObject.timeSinceCreated = new Duration();
                 pSpellObject.spell_caster_pid = new Pid();
                 pSpellObject.spell_target_pid = new Pid();
                 pSpellObject.uFacing = 0;
-                pSpellObject.Create(0, 0, 0, 0);
+                pSpellObject.create(0, 0, 0, 0);
                 // TODO(Nik-RE-dev): chest is originator in this case
                 pAudioPlayer.playSound(SoundId.SOUND_fireBall, SoundPlaybackMode.SOUND_MODE_UI);
                 pSpellObject.explosionTraps();
@@ -218,7 +218,7 @@ public class Chest {
             pParty.activeCharacter().playReaction(SpeechId.SPEECH_TRAP_DISARMED);
         OpenedTelekinesis = false;
 
-        pGUIWindow_CurrentChest = new GUIWindow_Chest(uChestID);
+        pGUIWindow_CurrentChest = new GUIWindowChest(uChestID);
 
         return true;
     }
@@ -230,7 +230,7 @@ public class Chest {
         }
     }
 
-    public static boolean ChestUI_WritePointedObjectStatusString() {
+    public static boolean chestUIWritePointedObjectStatusString() {
         Chest chest = vChests.get(pGUIWindow_CurrentChest.chestId());
 
         Vec2i mousePos = mouse.position();
@@ -239,7 +239,7 @@ public class Chest {
 
         InventoryEntry entry = chest.inventory.entry(inventoryPos);
         if (entry.isValid()) {
-            engine._statusBar.setPermanent(entry.get().GetDisplayName());
+            engine._statusBar.setPermanent(entry.get().getDisplayName());
             uLastPointedObjectID = Pid.dummy();
             return true;
         } else {
@@ -247,7 +247,7 @@ public class Chest {
         }
     }
 
-    public static void OnChestLeftClick() {
+    public static void onChestLeftClick() {
         int uChestID = pGUIWindow_CurrentChest.chestId();
         Chest chest = vChests.get(uChestID);
 
@@ -277,7 +277,7 @@ public class Chest {
                 if (item.isGold()) {
                     pParty.partyFindsGold(item.goldAmount, GoldReceivePolicy.GOLD_RECEIVE_SHARE);
                 } else {
-                    GraphicsImage texture = assets.getIcon(item.GetIconName());
+                    GraphicsImage texture = assets.getIcon(item.getIconName());
                     Vec2i offset = mousePos.plus(mouse.pickedItemOffset)
                             .minus(chestTable[chest.chestTypeId].inventoryOffset)
                             .minus(new Vec2i(inventoryPos.x() * 32, inventoryPos.y() * 32))
@@ -287,18 +287,18 @@ public class Chest {
                 }
 
                 if (engine.config.gameplay.ChestTryPlaceItems.value() == 2)
-                    PlaceItems(uChestID);
+                    placeItems(uChestID);
             }
         }
     }
 
-    public static void GrabItem() {
-        GrabItem(false);
+    public static void grabItem() {
+        grabItem(false);
     }
 
     //----- (new function) --------------------------------------------------------
     /** Grabs items from the open chest, which is what the spacebar does. */
-    public static void GrabItem(boolean all) {
+    public static void grabItem(boolean all) {
         if (pParty.pPickedItem.itemId != ItemId.ITEM_NULL || !pParty.hasActiveCharacter())
             return;
 
@@ -338,11 +338,11 @@ public class Chest {
         }
 
         if (engine.config.gameplay.ChestTryPlaceItems.value() == 2)
-            PlaceItems(chestId);
+            placeItems(chestId);
 
         if (packFull) {
             engine._statusBar.setEvent(LstrId.LSTR_PACK_IS_FULL);
-            if (pParty.activeCharacter().CanAct()) {
+            if (pParty.activeCharacter().canAct()) {
                 pParty.activeCharacter().playReaction(SpeechId.SPEECH_NO_ROOM);
             } else {
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
@@ -379,7 +379,7 @@ public class Chest {
         return chestPoint.plus(toEyes.times(step / distance));
     }
 
-    public static void GenerateItemsInChest() {
+    public static void generateItemsInChest() {
         MapData mapData = pMapTable.pInfos.get(engine._currentLoadedMapId);
         for (int i = 0; i < 20; ++i) {
             ChestInventory inventory = vChests.get(i).inventory;
@@ -388,13 +388,13 @@ public class Chest {
                     continue;
 
                 ItemTreasureLevel resultTreasureLevel = grng.randomSample(
-                        RemapTreasureLevel(randomItemTreasureLevel(entry.get().itemId), mapData.mapTreasureLevel));
+                        remapTreasureLevel(randomItemTreasureLevel(entry.get().itemId), mapData.mapTreasureLevel));
 
                 if (resultTreasureLevel == ItemTreasureLevel.ITEM_TREASURE_LEVEL_7) {
                     // TODO(captainurist): GenerateArtifact calls Reset on failure, this messes up inventory state.
                     //                     Rewrite properly.
                     Item item = new Item();
-                    if (item.GenerateArtifact()) {
+                    if (item.generateArtifact()) {
                         entry.get().assign(item);
                     } else {
                         inventory.take(entry);

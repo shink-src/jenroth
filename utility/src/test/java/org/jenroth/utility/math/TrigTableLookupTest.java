@@ -8,7 +8,7 @@ class TrigTableLookupTest {
     private static final TrigTableLookup LUT = TrigTableLookup.TrigLUT;
 
     @Test
-    void CosSin() {
+    void cosSin() {
         assertEquals(1.0f, LUT.cos(0));
         assertEquals(0.0f, LUT.cos(512), 1e-7f);
         assertEquals(-1.0f, LUT.cos(1024));
@@ -24,7 +24,7 @@ class TrigTableLookupTest {
     }
 
     @Test
-    void Atan2() {
+    void atan2() {
         assertEquals(0, LUT.atan2(1, 0));
         assertEquals(512, LUT.atan2(0, 1));
         assertEquals(1024, LUT.atan2(-1, 0));
@@ -37,7 +37,7 @@ class TrigTableLookupTest {
     }
 
     @Test
-    void RoundHalfAwayFromZero() {
+    void roundHalfAwayFromZero() {
         assertEquals(3.0, MathUtils.round(2.5));
         assertEquals(-3.0, MathUtils.round(-2.5));
         assertEquals(0.0, MathUtils.round(0.49999999999999994));

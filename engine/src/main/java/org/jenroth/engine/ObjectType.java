@@ -13,15 +13,15 @@ public enum ObjectType implements IntEnum {
     OBJECT_Face(0x6), // Pid id is the face index in the current location.
     OBJECT_Light(0x7);
 
-    private final int _value;
+    private final int value;
 
     ObjectType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ObjectType of(int value) {

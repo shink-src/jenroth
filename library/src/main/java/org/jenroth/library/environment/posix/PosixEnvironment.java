@@ -13,15 +13,15 @@ import org.jenroth.library.environment.Environment;
 import org.jenroth.library.environment.EnvironmentPath;
 
 public class PosixEnvironment implements Environment {
-    private final MethodHandle _getenv;
-    private final MethodHandle _setenv;
+    private final MethodHandle getenv;
+    private final MethodHandle setenv;
 
     @SuppressWarnings("restricted")
     public PosixEnvironment() {
         Linker linker = Linker.nativeLinker();
-        _getenv = linker.downcallHandle(linker.defaultLookup().find("getenv").orElseThrow(),
+        getenv = linker.downcallHandle(linker.defaultLookup().find("getenv").orElseThrow(),
                 FunctionDescriptor.of(ADDRESS, ADDRESS));
-        _setenv = linker.downcallHandle(linker.defaultLookup().find("setenv").orElseThrow(),
+        setenv = linker.downcallHandle(linker.defaultLookup().find("setenv").orElseThrow(),
                 FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT));
     }
 
@@ -43,7 +43,7 @@ public class PosixEnvironment implements Environment {
     @SuppressWarnings("restricted")
     public String getenv(String key) {
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment result = (MemorySegment) _getenv.invokeExact(arena.allocateFrom(key));
+            MemorySegment result = (MemorySegment) getenv.invokeExact(arena.allocateFrom(key));
             if (result.equals(MemorySegment.NULL))
                 return "";
             return result.reinterpret(Long.MAX_VALUE).getString(0);
@@ -55,7 +55,7 @@ public class PosixEnvironment implements Environment {
     @Override
     public void setenv(String key, String value) {
         try (Arena arena = Arena.ofConfined()) {
-            int ignored = (int) _setenv.invokeExact(arena.allocateFrom(key), arena.allocateFrom(value), 1);
+            int ignored = (int) setenv.invokeExact(arena.allocateFrom(key), arena.allocateFrom(value), 1);
         } catch (Throwable e) {
             throw new AssertionError(e); // setenv doesn't throw.
         }

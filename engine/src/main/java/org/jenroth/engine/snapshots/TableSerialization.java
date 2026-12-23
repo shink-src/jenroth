@@ -47,14 +47,14 @@ public final class TableSerialization {
 
     //----- (00494C0F) --------------------------------------------------------
     public static void deserialize(Blob src, PortraitFrameTable dst) {
-        dst.pFrames = read(src, PortraitFrameData_MM7::read, PortraitFrameData::new, EntitySnapshots::reconstruct);
+        dst.pFrames = read(src, PortraitFrameDataMm7::read, PortraitFrameData::new, EntitySnapshots::reconstruct);
 
         assert !dst.pFrames.isEmpty();
     }
 
     //----- (0045864C) --------------------------------------------------------
     public static void deserialize(Blob src, DecorationTable dst) {
-        dst.decorations = read(src, DecorationData_MM7::read, DecorationData::new, EntitySnapshots::reconstruct);
+        dst.decorations = read(src, DecorationDataMm7::read, DecorationData::new, EntitySnapshots::reconstruct);
 
         assert !dst.decorations.isEmpty();
     }
@@ -62,7 +62,7 @@ public final class TableSerialization {
     //----- (00495056) --------------------------------------------------------
     public static void deserialize(Blob src, IconFrameTable dst) {
         List<IconFrameData> frames =
-                read(src, IconFrameData_MM7::read, IconFrameData::new, EntitySnapshots::reconstruct);
+                read(src, IconFrameDataMm7::read, IconFrameData::new, EntitySnapshots::reconstruct);
         dst.setFrames(frames);
 
         assert !frames.isEmpty();
@@ -71,7 +71,7 @@ public final class TableSerialization {
     //----- (004598AF) --------------------------------------------------------
     public static void deserialize(Blob src, MonsterTable dst) {
         List<MonsterData> monsters =
-                read(src, MonsterData_MM7::read, MonsterData::new, EntitySnapshots::reconstruct);
+                read(src, MonsterDataMm7::read, MonsterData::new, EntitySnapshots::reconstruct);
 
         if (monsters.size() != 277)
             throw new OeException("Invalid monster list size, expected {}, got {}", 277, monsters.size());
@@ -84,33 +84,33 @@ public final class TableSerialization {
     }
 
     public static void deserialize(Blob src, ObjectTable dst) {
-        dst.pObjects = read(src, ObjectData_MM7::read, ObjectData::new, EntitySnapshots::reconstruct);
+        dst.pObjects = read(src, ObjectDataMm7::read, ObjectData::new, EntitySnapshots::reconstruct);
 
         assert !dst.pObjects.isEmpty();
     }
 
     //----- (00458E08) --------------------------------------------------------
     public static void deserialize(Blob src, OverlayTable dst) {
-        dst.overlays = read(src, OverlayData_MM7::read, OverlayData::new, EntitySnapshots::reconstruct);
+        dst.overlays = read(src, OverlayDataMm7::read, OverlayData::new, EntitySnapshots::reconstruct);
 
         assert !dst.overlays.isEmpty();
     }
 
     //----- (0044D9D7) --------------------------------------------------------
     public static void deserialize(Blob src, SpriteFrameTable dst) {
-        CompositeSnapshots.reconstruct(SpriteFrameTable_MM7.read(BinaryReader.of(src)), dst);
+        CompositeSnapshots.reconstruct(SpriteFrameTableMm7.read(BinaryReader.of(src)), dst);
     }
 
     public static void deserialize(Blob src, TextureFrameTable dst) {
         List<TextureFrameData> frames =
-                read(src, TextureFrameData_MM7::read, TextureFrameData::new, EntitySnapshots::reconstruct);
+                read(src, TextureFrameDataMm7::read, TextureFrameData::new, EntitySnapshots::reconstruct);
         dst.setFrames(frames);
 
         assert !frames.isEmpty();
     }
 
     public static void deserialize(Blob src, SoundList dst) {
-        List<SoundInfo> sounds = read(src, SoundInfo_MM7::read, SoundInfo::new, EntitySnapshots::reconstruct);
+        List<SoundInfo> sounds = read(src, SoundInfoMm7::read, SoundInfo::new, EntitySnapshots::reconstruct);
 
         assert !sounds.isEmpty();
 
@@ -137,14 +137,14 @@ public final class TableSerialization {
         for (SoundInfo sound : sounds) {
             SoundInfo previous = dst._mapSounds.put(sound.soundId, sound);
             if (previous != null)
-                Logger.MM_WARNING("Sound id {} is used by both '{}' and '{}'",
+                Logger.mmWarning("Sound id {} is used by both '{}' and '{}'",
                         sound.soundId.value(), previous.name, sound.name);
         }
     }
 
     //----- (00488000) --------------------------------------------------------
     public static void deserialize(Blob src, TileTable dst) {
-        List<TileData> tiles = read(src, TileData_MM7::read, TileData::new, EntitySnapshots::reconstruct);
+        List<TileData> tiles = read(src, TileDataMm7::read, TileData::new, EntitySnapshots::reconstruct);
         dst.setTiles(tiles);
 
         assert !tiles.isEmpty();

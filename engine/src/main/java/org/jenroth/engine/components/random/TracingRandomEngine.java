@@ -9,43 +9,43 @@ import org.jenroth.library.random.RandomEngine;
  * Wraps a random engine, printing every draw and the stack trace it was made from to standard error.
  */
 public class TracingRandomEngine extends RandomEngine {
-    private final Platform _platform;
-    private final RandomEngine _base;
+    private final Platform platform;
+    private final RandomEngine base;
 
     public TracingRandomEngine(Platform platform, RandomEngine base) {
         assert platform != null;
         assert base != null;
 
-        _platform = platform;
-        _base = base;
+        this.platform = platform;
+        this.base = base;
     }
 
     @Override
     public float randomFloat() {
-        float result = _base.randomFloat();
+        float result = base.randomFloat();
         printTrace("randomFloat", result);
         return result;
     }
 
     @Override
     public int random(int hi) {
-        int result = _base.random(hi);
+        int result = base.random(hi);
         printTrace("random", result);
         return result;
     }
 
     @Override
     public int peek(int hi) {
-        return _base.peek(hi);
+        return base.peek(hi);
     }
 
     @Override
     public void seed(int seed) {
-        _base.seed(seed);
+        base.seed(seed);
     }
 
     private void printTrace(String function, Object value) {
-        System.err.println("TracingRandomEngine::" + function + " called at " + _platform.tickCount()
+        System.err.println("TracingRandomEngine::" + function + " called at " + platform.tickCount()
                 + "ms, returning " + value + ", stacktrace:");
         printStackTrace(System.err);
     }

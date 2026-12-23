@@ -12,7 +12,7 @@ import org.jenroth.library.filesystem.NormalPath;
 
 class FileSystemTrieTest {
     @Test
-    void AddRemove() {
+    void addRemove() {
         FileSystemTrie<Integer> trie = new FileSystemTrie<>();
 
         trie.insertOrAssign(new NormalPath("a/b/c"), 10);
@@ -38,7 +38,7 @@ class FileSystemTrieTest {
     }
 
     @Test
-    void EmptyWalk() {
+    void emptyWalk() {
         FileSystemTrie<Boolean> trie = new FileSystemTrie<>();
         NormalPath path = new NormalPath("a/b/c");
         FileSystemTrie.WalkResult<Boolean> walk = trie.walk(path);
@@ -48,7 +48,7 @@ class FileSystemTrieTest {
     }
 
     @Test
-    void NonEmptyWalk() {
+    void nonEmptyWalk() {
         FileSystemTrie<Integer> trie = new FileSystemTrie<>();
         trie.insertOrAssign(new NormalPath("a/b"), 10);
 
@@ -66,7 +66,7 @@ class FileSystemTrieTest {
     }
 
     @Test
-    void WalkClearsTail() {
+    void walkClearsTail() {
         FileSystemTrie<Integer> trie = new FileSystemTrie<>();
         trie.insertOrAssign(new NormalPath("a/b"), 10);
 

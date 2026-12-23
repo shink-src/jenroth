@@ -1,10 +1,10 @@
 package org.jenroth.engine;
 
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.graphics.IndoorLocation.BLV_GetFloorLevel;
+import static org.jenroth.engine.graphics.IndoorLocation.blvGetFloorLevel;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
 import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLevelType;
-import static org.jenroth.engine.graphics.OutdoorLocation.ODM_GetFloorLevel;
+import static org.jenroth.engine.graphics.OutdoorLocation.odmGetFloorLevel;
 import static org.jenroth.engine.objects.LevelDecoration.pLevelDecorations;
 import static org.jenroth.engine.tables.DecorationTable.pDecorationTable;
 
@@ -19,34 +19,34 @@ import java.util.Optional;
  * move the party.
  */
 public final class MapDestination {
-    private final MapId _map;
+    private final MapId map;
     // Both null means don't move the party.
-    private final MapStartPoint _startPoint;
-    private final PartyPlacement _placement;
+    private final MapStartPoint startPoint;
+    private final PartyPlacement placement;
 
     public MapDestination() {
-        _map = MapId.MAP_INVALID;
-        _startPoint = null;
-        _placement = null;
+        map = MapId.MAP_INVALID;
+        startPoint = null;
+        placement = null;
     }
 
     /** Start points name a spot in the map being entered. */
     public MapDestination(MapId map, MapStartPoint startPoint) {
         assert map != MapId.MAP_INVALID;
-        _map = map;
-        _startPoint = startPoint;
-        _placement = null;
+        this.map = map;
+        this.startPoint = startPoint;
+        placement = null;
     }
 
     public MapDestination(MapId map, PartyPlacement placement) {
-        _map = map;
-        _startPoint = null;
-        _placement = placement;
+        this.map = map;
+        startPoint = null;
+        this.placement = placement;
     }
 
     /** MAP_INVALID means stay on the current map. */
     public MapId map() {
-        return _map;
+        return map;
     }
 
     /**
@@ -58,12 +58,12 @@ public final class MapDestination {
      *                                      that has no such start point decoration leaves the party where it is.
      */
     public Optional<PartyPlacement> resolvePlacement() {
-        if (_placement != null)
-            return Optional.of(_placement);
+        if (placement != null)
+            return Optional.of(placement);
 
-        if (_startPoint != null) {
-            assert _map == engine._currentLoadedMapId; // The decoration we're looking for lives in the target map.
-            return placementForStartPoint(_startPoint);
+        if (startPoint != null) {
+            assert map == engine._currentLoadedMapId; // The decoration we're looking for lives in the target map.
+            return placementForStartPoint(startPoint);
         }
 
         return Optional.empty();
@@ -85,9 +85,9 @@ public final class MapDestination {
                 // Spawn point in Harmondale from Barrow Downs is up in the sky, vanilla worked it around by
                 // always placing the party on the ground.
                 // TODO(pskelton): fix this with a data mod moving the spawn point onto the ground instead.
-                z = ODM_GetFloorLevel(pos).z();
+                z = odmGetFloorLevel(pos).z();
             } else {
-                z = BLV_GetFloorLevel(pos, pIndoor.GetSector(pos)).z();
+                z = blvGetFloorLevel(pos, pIndoor.getSector(pos)).z();
             }
             result = Optional.of(new PartyPlacement(new Vec3f(pos.x(), pos.y(), z), decoration._yawAngle, 0, 0));
         }

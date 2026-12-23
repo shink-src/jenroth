@@ -44,7 +44,7 @@ class PathTest {
     }
 
     @Test
-    void NativeRoundTrip() {
+    void nativeRoundTrip() {
         // Unpaired surrogates have to survive the conversion to a native path. POSIX file names are UTF-8 in Java, so
         // only Windows can represent them.
         List<String> paths = new ArrayList<>(List.of("\u043b\u043e\u043b.txt"));
@@ -55,7 +55,7 @@ class PathTest {
     }
 
     @Test
-    void Composition() {
+    void composition() {
         // An empty head contributes nothing, while an empty tail leaves a trailing separator behind.
         testJoin("", "a", "a");
         testJoin("a", "", "a/");
@@ -71,7 +71,7 @@ class PathTest {
     }
 
     @Test
-    void WithExtension() {
+    void withExtension() {
         testExtension("a/b.json", ".mm7", "a/b.mm7");
         testExtension("a/b", ".mm7", "a/b.mm7");
         testExtension("a/b.json", "", "a/b");
@@ -101,7 +101,7 @@ class PathTest {
     }
 
     @Test
-    void Normalized() {
+    void normalized() {
         // normalized() resolves separators, "." and ".." lexically, and its result is already normal.
         testNormalized("", "");
         testNormalized(".", ".");
@@ -169,7 +169,7 @@ class PathTest {
     }
 
     @Test
-    void Decomposition() {
+    void decomposition() {
         // parent, name, stem and extension split a path lexically.
         testDecomposition("", "", "", "", "");
         testDecomposition(".", ".", ".", ".", "");
@@ -206,7 +206,7 @@ class PathTest {
     }
 
     @Test
-    void Root() {
+    void root() {
         // root() is the root name and root directory a path starts with.
         testRoot("", "");
         testRoot("a/b", "");
@@ -224,7 +224,7 @@ class PathTest {
     }
 
     @Test
-    void Split() {
+    void split() {
         // split() yields the segments after the root, with no empty ones.
         assertTrue(segments("").isEmpty());
         assertTrue(OePath.EMPTY.split().isEmpty());
@@ -255,7 +255,7 @@ class PathTest {
     }
 
     @Test
-    void Tails() {
+    void tails() {
         // tailAt starts at a segment, tailAfter starts after it and its separators.
         assertEquals(List.of("a/b/c", "b/c"), tails("a/b/c", "a"));
         assertEquals(List.of("b/c", "c"), tails("a/b/c", "b"));
@@ -284,7 +284,7 @@ class PathTest {
     }
 
     @Test
-    void Heads() {
+    void heads() {
         // headAt ends at a segment, headBefore ends before it and its separators, but keeps the root.
         assertEquals(List.of("a", ""), heads("a/b/c", "a"));
         assertEquals(List.of("a/b", "a"), heads("a/b/c", "b"));
@@ -312,7 +312,7 @@ class PathTest {
     }
 
     @Test
-    void HeadsAndTailsRejoin() {
+    void headsAndTailsRejoin() {
         // A head and a tail split at the same place give back the whole path, with only separators between them.
         List<String> paths = new ArrayList<>(List.of("", "a", "a/b/c", "/", "/a/b", "a//b//", "/a/"));
         if (OePath.IS_WINDOWS)
@@ -333,7 +333,7 @@ class PathTest {
     }
 
     @Test
-    void Append() {
+    void append() {
         testAppend("", "a", "a");
         testAppend("a", "", "a/");
         testAppend("a", "b/c", "a/b/c");
@@ -364,7 +364,7 @@ class PathTest {
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void WindowsRoots() {
+    void windowsRoots() {
         assertEquals("a\\b", path("a\\b").str()); // Kept as given, though both slashes separate components on Windows.
         assertEquals("b", path("a\\b").name());
         assertEquals("a", path("a\\b").parent().str());
@@ -439,7 +439,7 @@ class PathTest {
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void ExtendedLengthReachesWin32() {
+    void extendedLengthReachesWin32() {
         // Win32 only honors a literal "\\?\". With forward slashes a path over MAX_PATH fails to open. Java drops the
         // prefix and adds it back only for long paths, so a trailing dot gets stripped off the file name either way.
 
@@ -460,7 +460,7 @@ class PathTest {
     }
 
     @Test
-    void DisplayString() {
+    void displayString() {
         assertEquals("a/b/\u043b\u043e\u043b.txt", path("a/b/\u043b\u043e\u043b.txt").displayString());
 
         // Unpaired surrogates come out as replacement characters.
@@ -472,7 +472,7 @@ class PathTest {
     }
 
     @Test
-    void Comparison() {
+    void comparison() {
         // Paths compare as their stored strings, so a trailing or doubled separator or a backslash makes a different
         // path, and "a/b" sorts after "a.b".
         assertNotEquals(path("a"), path("a/"));
@@ -485,7 +485,7 @@ class PathTest {
     }
 
     @Test
-    void Hash() {
+    void hash() {
         OePath path = path("a/b");
         assertEquals(path("a/b").hashCode(), path.hashCode());
         assertEquals(path("a").hashCode(), path.parent().hashCode());
@@ -496,21 +496,21 @@ class PathTest {
     }
 
     @Test
-    void IsEmpty() {
+    void isEmpty() {
         assertTrue(OePath.EMPTY.isEmpty());
         assertTrue(new OePath("").isEmpty());
         assertFalse(path("a").isEmpty());
     }
 
     @Test
-    void Format() {
+    void format() {
         assertEquals("[   a/b]", Format.format("[{:>6}]", path("a/b")));
         assertEquals("[     a]", Format.format("[{:>6}]", path("a/b").parent()));
     }
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void PosixSyntax() {
+    void posixSyntax() {
         // Backslashes and Windows roots are ordinary text on POSIX, where the only separator is a forward slash.
         assertEquals("a\\b", path("a\\b").str());
         assertEquals("", path("C:/a").root());

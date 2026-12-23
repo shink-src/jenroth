@@ -9,8 +9,8 @@ import static org.jenroth.engine.graphics.Weather.pWeather;
 import static org.jenroth.library.color.ColorTable.colorTable;
 
 import org.jenroth.engine.LevelType;
-import org.jenroth.engine.graphics.LightsStack.LightsStack_MobileLight_;
-import org.jenroth.engine.graphics.LightsStack.LightsStack_StationaryLight_;
+import org.jenroth.engine.graphics.LightsStack.LightsStackMobileLight;
+import org.jenroth.engine.graphics.LightsStack.LightsStackStationaryLight;
 import org.jenroth.engine.graphics.LightsStack.MobileLight;
 import org.jenroth.engine.graphics.LightsStack.StationaryLight;
 import org.jenroth.library.color.Color;
@@ -20,14 +20,14 @@ import org.jenroth.library.geometry.Vec3i;
 public final class Lighting {
     private static final int SHADING_DISTANCE = 2048;
 
-    public static LightsStack_StationaryLight_ pStationaryLightsStack = new LightsStack_StationaryLight_();
-    public static LightsStack_MobileLight_ pMobileLightsStack = new LightsStack_MobileLight_();
+    public static LightsStackStationaryLight pStationaryLightsStack = new LightsStackStationaryLight();
+    public static LightsStackMobileLight pMobileLightsStack = new LightsStackMobileLight();
 
     private Lighting() {}
 
     // TODO(pskelton): this needs reworking if we want lights to be outlined
     //----- (0045D698) --------------------------------------------------------
-    public static void DrawLightsDebugOutlines(int bit_one_for_list1__bit_two_for_list2) {}
+    public static void drawLightsDebugOutlines(int bit_one_for_list1__bit_two_for_list2) {}
 
     /**
      * @param max_dimm                      Maximum dimming level allowed (0-31). 31 * 8 ~ 255.
@@ -37,7 +37,7 @@ public final class Lighting {
      * @param pBillboard                    Billboard to test against, or null.
      * @return                              Tint color.
      */
-    public static Color GetActorTintColor(int max_dimm, int min_dimm, float distance, int bNoLight,
+    public static Color getActorTintColor(int max_dimm, int min_dimm, float distance, int bNoLight,
             RenderBillboard pBillboard) {
         int dimminglevel = 0;
 
@@ -48,13 +48,13 @@ public final class Lighting {
             return colorTable.Red;
 
         boolean isNight = pWeather.bNight;
-        if (engine.IsUnderwater())
+        if (engine.isUnderwater())
             isNight = false;
 
         if (isNight) {
             dimminglevel = 216;
             if (pBillboard != null)
-                dimminglevel = 8 * _43F55F_get_billboard_light_level(pBillboard, dimminglevel >> 3);
+                dimminglevel = 8 * getBillboardLightLevel(pBillboard, dimminglevel >> 3);
             dimminglevel = Math.clamp(dimminglevel, 0, 216);
             return new Color(255 - dimminglevel, 255 - dimminglevel, 255 - dimminglevel);
         }
@@ -74,12 +74,12 @@ public final class Lighting {
         dimminglevel = (int) (rangewidth + (float) Math.floor(pOutdoor.fFogDensity * fog_density_mult + 0.5f));
 
         if (pBillboard != null)
-            dimminglevel = 8 * _43F55F_get_billboard_light_level(pBillboard, dimminglevel >> 3);
+            dimminglevel = 8 * getBillboardLightLevel(pBillboard, dimminglevel >> 3);
         dimminglevel = Math.clamp(dimminglevel, rangewidth, 216);
         if (dimminglevel > 8 * pOutdoor.max_terrain_dimming_level)
             dimminglevel = 8 * pOutdoor.max_terrain_dimming_level;
 
-        if (!engine.IsUnderwater()) {
+        if (!engine.isUnderwater()) {
             return new Color(255 - dimminglevel, 255 - dimminglevel, 255 - dimminglevel);
         } else {
             Color sea = colorTable.Topaz;
@@ -98,7 +98,7 @@ public final class Lighting {
      * @param uSectorID                     Sector ID if indoors or 0.
      * @return                              Dimming level (0-31) with lights effect added.
      */
-    public static int GetLightLevelAtPoint(int uBaseLightLevel, int uSectorID, float x, float y, float z) {
+    public static int getLightLevelAtPoint(int uBaseLightLevel, int uSectorID, float x, float y, float z) {
         int lightlevel = uBaseLightLevel;
 
         // mobile lights
@@ -155,7 +155,7 @@ public final class Lighting {
      * @param uBaseLightLevel               Base light dimming value (0-31), or -1 to use the billboard's one.
      * @return                              Billboard dimming value (0-31) with lights applied.
      */
-    public static int _43F55F_get_billboard_light_level(RenderBillboard a1, int uBaseLightLevel) {
+    public static int getBillboardLightLevel(RenderBillboard a1, int uBaseLightLevel) {
         int v3 = 0;
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
@@ -168,6 +168,6 @@ public final class Lighting {
             }
         }
 
-        return GetLightLevelAtPoint(v3, a1.uIndoorSectorID, a1.worldPos.x(), a1.worldPos.y(), a1.worldPos.z());
+        return getLightLevelAtPoint(v3, a1.uIndoorSectorID, a1.worldPos.x(), a1.worldPos.y(), a1.worldPos.z());
     }
 }

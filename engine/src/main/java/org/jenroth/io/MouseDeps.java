@@ -44,7 +44,7 @@ public interface MouseDeps {
     }
 
     default MenuType currentMenuId() {
-        return GUIWindow.GetCurrentMenuID();
+        return GUIWindow.getCurrentMenuID();
     }
 
     default boolean isHoldingMouseRightButton() {
@@ -77,11 +77,11 @@ public interface MouseDeps {
         List<GUIWindow> windows = GUIWindow.pGUIWindow_CastTargetedSpell != null
                 ? List.of(GUIWindow.pGUIWindow_CastTargetedSpell) : GUIWindow.lWindowList;
         for (GUIWindow window : windows) {
-            if (!window.Contains(position.x(), position.y()))
+            if (!window.contains(position.x(), position.y()))
                 continue;
             for (GUIButton button : window.vButtons) {
                 boolean isHit = switch (button.uButtonType) {
-                    case BUTTON_TYPE_NORMAL, BUTTON_TYPE_SKILLS -> button.Contains(position);
+                    case BUTTON_TYPE_NORMAL, BUTTON_TYPE_SKILLS -> button.contains(position);
                     case BUTTON_TYPE_CHARACTER -> button.containsOval(position);
                     default -> false;
                 };
@@ -98,7 +98,7 @@ public interface MouseDeps {
     }
 
     default Pid pickMouseForInteraction() {
-        return engine.PickMouseForInteraction().pid();
+        return engine.pickMouseForInteraction().pid();
     }
 
     default void addMessageCurrentFrame(UIMessageType message, int param, int param2) {

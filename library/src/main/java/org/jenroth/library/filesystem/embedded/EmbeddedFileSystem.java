@@ -38,8 +38,8 @@ import org.jenroth.utility.system.FileType;
  * contain files.
  */
 public class EmbeddedFileSystem extends ReadOnlyFileSystem {
-    private final FileSystemTrie<byte[]> _base = new FileSystemTrie<>(); // Nodes with values are files.
-    private final String _displayName;
+    private final FileSystemTrie<byte[]> base = new FileSystemTrie<>(); // Nodes with values are files.
+    private final String displayName;
 
     /**
      * @param resourceRoot                  Folder on the class path to view, e.g. {@code "jenroth"}. Resources are
@@ -59,15 +59,15 @@ public class EmbeddedFileSystem extends ReadOnlyFileSystem {
      */
     public EmbeddedFileSystem(ClassLoader loader, String resourceRoot, String displayName) {
         assert !resourceRoot.isEmpty() && !resourceRoot.endsWith("/");
-        _displayName = displayName;
+        this.displayName = displayName;
 
         try {
             for (URL url : Collections.list(loader.getResources(resourceRoot))) {
                 Map<String, byte[]> files = url.getProtocol().equals("jar") ? readJar(url) : readFolder(url);
                 for (Map.Entry<String, byte[]> file : files.entrySet()) {
                     NormalPath path = new NormalPath(file.getKey());
-                    if (_base.find(path) == null)
-                        _base.insertOrAssign(path, file.getValue());
+                    if (base.find(path) == null)
+                        base.insertOrAssign(path, file.getValue());
                 }
             }
         } catch (IOException | UncheckedIOException | URISyntaxException | FileSystemNotFoundException e) {
@@ -107,13 +107,13 @@ public class EmbeddedFileSystem extends ReadOnlyFileSystem {
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
-        return _base.find(path) != null;
+    protected boolean doExists(NormalPathView path) {
+        return base.find(path) != null;
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
-        FileSystemTrieNode<byte[]> node = _base.find(path);
+    protected FileStat doStat(NormalPathView path) {
+        FileSystemTrieNode<byte[]> node = base.find(path);
         if (node == null)
             return FileStat.INVALID;
 
@@ -124,8 +124,8 @@ public class EmbeddedFileSystem extends ReadOnlyFileSystem {
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
-        FileSystemTrieNode<byte[]> node = _base.find(path);
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
+        FileSystemTrieNode<byte[]> node = base.find(path);
         if (node == null || node.hasValue())
             throw FileSystemException.raise(this, node != null ? FileSystemError.FS_LS_FAILED_PATH_IS_FILE
                     : FileSystemError.FS_LS_FAILED_PATH_DOESNT_EXIST, path);
@@ -136,22 +136,22 @@ public class EmbeddedFileSystem extends ReadOnlyFileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         return Blob.view(fileForReading(path)).withDisplayPath(displayPath(path));
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         return new MemoryInputStream(fileForReading(path), displayPath(path));
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
-        return _displayName + "://" + path.displayString();
+    protected String doDisplayPath(NormalPathView path) {
+        return displayName + "://" + path.displayString();
     }
 
     private byte[] fileForReading(NormalPathView path) {
-        FileSystemTrieNode<byte[]> node = _base.find(path);
+        FileSystemTrieNode<byte[]> node = base.find(path);
         if (node == null || !node.hasValue())
             throw FileSystemException.raise(this, node != null ? FileSystemError.FS_READ_FAILED_PATH_IS_DIR
                     : FileSystemError.FS_READ_FAILED_PATH_DOESNT_EXIST, path);

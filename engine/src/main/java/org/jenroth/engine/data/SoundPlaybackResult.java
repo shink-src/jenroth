@@ -8,15 +8,15 @@ public enum SoundPlaybackResult implements IntEnum {
     SOUND_PLAYBACK_SKIPPED(2),
     SOUND_PLAYBACK_SUCCEEDED(3);
 
-    private final int _value;
+    private final int value;
 
     SoundPlaybackResult(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SoundPlaybackResult of(int value) {

@@ -12,94 +12,94 @@ class WrapTest {
     }
 
     @Test
-    void BasicSentence() {
+    void basicSentence() {
         check("This is a simple test", 10, "This is a", "simple", "test");
     }
 
     @Test
-    void EmptyString() {
+    void emptyString() {
         check("", 10, "");
     }
 
     @Test
-    void SingleShortWord() {
+    void singleShortWord() {
         check("Hello", 10, "Hello");
     }
 
     @Test
-    void SingleLongWord() {
+    void singleLongWord() {
         check("Supercalifragilisticexpialidocious", 10, "Supercalif", "ragilistic", "expialidoc", "ious");
     }
 
     @Test
-    void WordsLongerThanWidth() {
+    void wordsLongerThanWidth() {
         check("Hello Supercalifragilisticexpialidocious World", 10,
                 "Hello", "Supercalif", "ragilistic", "expialidoc", "ious World");
     }
 
     @Test
-    void ExactFitWidth() {
+    void exactFitWidth() {
         check("1234567890 12345", 10, "1234567890", "12345");
     }
 
     @Test
-    void LeadingTrailingSpaces() {
+    void leadingTrailingSpaces() {
         check("   Hello world  ", 10, "   Hello", "world  ");
     }
 
     @Test
-    void WidthGreaterThanTextLength() {
+    void widthGreaterThanTextLength() {
         check("Hello world", 20, "Hello world");
     }
 
     @Test
-    void WidthEqualToTextLength() {
+    void widthEqualToTextLength() {
         check("Hello world", 11, "Hello world");
     }
 
     @Test
-    void WidthOne() {
+    void widthOne() {
         check("AB CD EFGH", 1, "A", "B", "C", "D", "E", "F", "G", "H");
     }
 
     @Test
-    void AllSpaces() {
+    void allSpaces() {
         check("     ", 10, "     ");
     }
 
     @Test
-    void ForcedLineBreak() {
+    void forcedLineBreak() {
         check("Hello\nWorld", 10, "Hello", "World");
     }
 
     @Test
-    void ForcedLineBreakWrap() {
+    void forcedLineBreakWrap() {
         check("This is a\ntest with forced\nline breaks.", 15, "This is a", "test with", "forced", "line breaks.");
     }
 
     @Test
-    void ForcedLineBreakRepeated() {
+    void forcedLineBreakRepeated() {
         check("Hello\n\nWorld", 10, "Hello", "", "World");
     }
 
     @Test
-    void NewlineWithLongWordExceedingWidth() {
+    void newlineWithLongWordExceedingWidth() {
         check("Hello\nSupercalifragilisticexpialidocious\nWorld", 10,
                 "Hello", "Supercalif", "ragilistic", "expialidoc", "ious", "World");
     }
 
     @Test
-    void NewlineAtEndOfText() {
+    void newlineAtEndOfText() {
         check("This is a test\n", 15, "This is a test", "");
     }
 
     @Test
-    void NewlineAtStartOfText() {
+    void newlineAtStartOfText() {
         check("\nThis is a test", 10, "", "This is a", "test");
     }
 
     @Test
-    void MultipleNewlinesOnly() {
+    void multipleNewlinesOnly() {
         check("\n\n\n", 10, "", "", "", "");
     }
 }

@@ -25,14 +25,14 @@ import org.jenroth.utility.IntEnum;
  * @param <E>                               Serialized enum.
  */
 public final class EnumSerializer<E extends IntEnum> implements StringSerializer<E> {
-    private final Class<E> _type;
-    private final EnumSerializationTable _table;
-    private final Map<Long, E> _enumByValue;
+    private final Class<E> type;
+    private final EnumSerializationTable table;
+    private final Map<Long, E> enumByValue;
 
     private EnumSerializer(Class<E> type, EnumSerializationTable table, Map<Long, E> enumByValue) {
-        _type = type;
-        _table = table;
-        _enumByValue = enumByValue;
+        this.type = type;
+        this.table = table;
+        this.enumByValue = enumByValue;
     }
 
     public static <E extends IntEnum> Builder<E> builder(Class<E> type, CaseSensitivity caseSensitivity) {
@@ -50,7 +50,7 @@ public final class EnumSerializer<E extends IntEnum> implements StringSerializer
         Builder<E> builder = builder(type, CaseSensitivity.CASE_SENSITIVE);
         for (E constant : type.getEnumConstants()) {
             int value = constant.value();
-            if (value >= -256 && value <= 255 && !builder._enumByValue.containsKey((long) value))
+            if (value >= -256 && value <= 255 && !builder.enumByValue.containsKey((long) value))
                 builder.add(constant, constant.name());
         }
         return builder.register();
@@ -58,7 +58,7 @@ public final class EnumSerializer<E extends IntEnum> implements StringSerializer
 
     @Override
     public Optional<String> trySerialize(E value) {
-        return _table.trySerialize(value.value());
+        return table.trySerialize(value.value());
     }
 
     @Override
@@ -69,17 +69,17 @@ public final class EnumSerializer<E extends IntEnum> implements StringSerializer
 
     @Override
     public Optional<E> tryDeserialize(String string) {
-        OptionalLong value = _table.tryDeserialize(string);
-        return value.isEmpty() ? Optional.empty() : Optional.of(_enumByValue.get(value.getAsLong()));
+        OptionalLong value = table.tryDeserialize(string);
+        return value.isEmpty() ? Optional.empty() : Optional.of(enumByValue.get(value.getAsLong()));
     }
 
     @Override
     public String typeName() {
-        return _type.getSimpleName();
+        return type.getSimpleName();
     }
 
     public boolean isUsableWithFlags() {
-        return _table.isUsableWithFlags();
+        return table.isUsableWithFlags();
     }
 
     /**
@@ -89,22 +89,22 @@ public final class EnumSerializer<E extends IntEnum> implements StringSerializer
      */
     public FlagsSerializer<E> flags(String typeName) {
         assert isUsableWithFlags();
-        return new FlagsSerializer<>(typeName, _table);
+        return new FlagsSerializer<>(typeName, table);
     }
 
     public static final class Builder<E extends IntEnum> {
-        private final Class<E> _type;
-        private final EnumSerializationTable _table;
-        private final Map<Long, E> _enumByValue = new HashMap<>();
+        private final Class<E> type;
+        private final EnumSerializationTable table;
+        private final Map<Long, E> enumByValue = new HashMap<>();
 
         private Builder(Class<E> type, CaseSensitivity caseSensitivity) {
-            _type = type;
-            _table = new EnumSerializationTable(caseSensitivity);
+            this.type = type;
+            table = new EnumSerializationTable(caseSensitivity);
         }
 
         public Builder<E> add(E value, String name) {
-            _enumByValue.putIfAbsent((long) value.value(), value);
-            _table.insert(value.value(), name);
+            enumByValue.putIfAbsent((long) value.value(), value);
+            table.insert(value.value(), name);
             return this;
         }
 
@@ -112,8 +112,8 @@ public final class EnumSerializer<E extends IntEnum> implements StringSerializer
          * @return                          Serializer that isn't known to {@link Serialization}.
          */
         public EnumSerializer<E> build() {
-            _table.polish();
-            return new EnumSerializer<>(_type, _table, Map.copyOf(_enumByValue));
+            table.polish();
+            return new EnumSerializer<>(type, table, Map.copyOf(enumByValue));
         }
 
         /**
@@ -121,7 +121,7 @@ public final class EnumSerializer<E extends IntEnum> implements StringSerializer
          */
         public EnumSerializer<E> register() {
             EnumSerializer<E> result = build();
-            Serialization.register(_type, result);
+            Serialization.register(type, result);
             return result;
         }
     }

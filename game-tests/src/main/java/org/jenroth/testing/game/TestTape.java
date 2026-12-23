@@ -12,22 +12,22 @@ import java.util.function.Supplier;
  */
 public final class TestTape<T> extends AccessibleVector<T> {
     static final class State<T> {
-        private final Supplier<? extends T> _callback;
-        private final List<T> _values = new ArrayList<>();
+        private final Supplier<? extends T> callback;
+        private final List<T> values = new ArrayList<>();
 
         State(Supplier<? extends T> callback) {
-            _callback = Objects.requireNonNull(callback);
+            this.callback = Objects.requireNonNull(callback);
         }
 
         void tick() {
-            T value = _callback.get();
-            if (_values.isEmpty() || !Objects.equals(_values.getLast(), value))
-                _values.add(value);
+            T value = callback.get();
+            if (values.isEmpty() || !Objects.equals(values.getLast(), value))
+                values.add(value);
         }
     }
 
     TestTape(State<T> state) {
-        super(Collections.unmodifiableList(state._values));
+        super(Collections.unmodifiableList(state.values));
     }
 
     /**

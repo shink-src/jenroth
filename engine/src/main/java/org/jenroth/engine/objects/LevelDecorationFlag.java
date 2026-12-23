@@ -11,15 +11,15 @@ public enum LevelDecorationFlag implements IntEnum {
     LEVEL_DECORATION_INVISIBLE(0x20),
     LEVEL_DECORATION_OBELISK_CHEST(0x40);
 
-    private final int _value;
+    private final int value;
 
     LevelDecorationFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static LevelDecorationFlag of(int value) {

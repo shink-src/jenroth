@@ -3,21 +3,21 @@ package org.jenroth.media;
 import org.jenroth.utility.memory.Blob;
 
 public interface IMovie extends AutoCloseable {
-    int GetWidth();
+    int getWidth();
 
-    int GetHeight();
+    int getHeight();
 
-    void Play();
+    void play();
 
-    boolean Stop();
+    boolean stop();
 
-    boolean IsPlaying();
+    boolean isPlaying();
 
-    Blob GetFrame();
+    Blob getFrame();
 
-    String GetFormat();
+    String getFormat();
 
-    void PlayBink();
+    void playBink();
 
     boolean prepare();
 

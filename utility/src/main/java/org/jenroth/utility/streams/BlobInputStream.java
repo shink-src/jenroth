@@ -7,7 +7,7 @@ import org.jenroth.utility.memory.Blob;
  * copying.
  */
 public class BlobInputStream extends InputStream {
-    private Blob _blob = new Blob();
+    private Blob blob = new Blob();
 
     public BlobInputStream() {}
 
@@ -16,15 +16,15 @@ public class BlobInputStream extends InputStream {
     }
 
     public void open(Blob blob) {
-        _blob = Blob.share(blob);
-        open(_blob.asSegment(), _blob.size(), _blob.displayPath());
+        this.blob = Blob.share(blob);
+        open(this.blob.asSegment(), this.blob.size(), this.blob.displayPath());
     }
 
     /** Same as {@code read}, but returns the data as a sub-blob of the source blob. */
     public Blob readAsBlob(long size) {
         assert isOpen();
         long bytes = skip(size);
-        return _blob.subBlob(position() - bytes, bytes);
+        return blob.subBlob(position() - bytes, bytes);
     }
 
     /** Same as {@code readOrFail}, but returns the data as a sub-blob of the source blob. */
@@ -39,11 +39,11 @@ public class BlobInputStream extends InputStream {
     public Blob readAllAsBlob() {
         assert isOpen();
         long bytes = skip(size());
-        return _blob.subBlob(position() - bytes);
+        return blob.subBlob(position() - bytes);
     }
 
     @Override
-    protected void _close() {
-        _blob = new Blob();
+    protected void doClose() {
+        blob = new Blob();
     }
 }

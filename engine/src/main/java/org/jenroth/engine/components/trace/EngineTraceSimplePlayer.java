@@ -23,10 +23,10 @@ import org.jenroth.utility.OeException;
  * @see EngineTracePlayer
  */
 public class EngineTraceSimplePlayer implements PlatformApplicationAware {
-    private final Installation _installation = new Installation();
-    private boolean _playing = false;
-    private String _traceDisplayPath = "";
-    private Flags<EngineTracePlaybackFlag> _flags = Flags.none();
+    private final Installation installation = new Installation();
+    private boolean playing = false;
+    private String traceDisplayPath = "";
+    private Flags<EngineTracePlaybackFlag> flags = Flags.none();
 
     /**
      * @param game                          Engine controller.
@@ -40,10 +40,10 @@ public class EngineTraceSimplePlayer implements PlatformApplicationAware {
                           Flags<EngineTracePlaybackFlag> flags) {
         assert !isPlaying();
 
-        _playing = true;
+        playing = true;
         try {
-            _traceDisplayPath = traceDisplayPath;
-            _flags = flags;
+            this.traceDisplayPath = traceDisplayPath;
+            this.flags = flags;
 
             for (PlatformEvent event : events) {
                 if (event.type == PlatformEventType.EVENT_PAINT) {
@@ -57,39 +57,39 @@ public class EngineTraceSimplePlayer implements PlatformApplicationAware {
                 }
             }
         } finally {
-            _playing = false;
+            playing = false;
         }
     }
 
     public boolean isPlaying() {
-        return _playing;
+        return playing;
     }
 
     @Override
     public Installation platformInstallation() {
-        return _installation;
+        return installation;
     }
 
     private void checkTime(PaintEvent paintEvent) {
-        if (_flags.has(TRACE_PLAYBACK_SKIP_TIME_CHECKS))
+        if (flags.has(TRACE_PLAYBACK_SKIP_TIME_CHECKS))
             return;
 
         long tickCount = application().platform().tickCount();
         if (tickCount != paintEvent.tickCount) {
             throw new OeException("Tick count desynchronized when playing back trace '{}': expected {}, got {}",
-                    _traceDisplayPath, paintEvent.tickCount, tickCount);
+                    traceDisplayPath, paintEvent.tickCount, tickCount);
         }
     }
 
     private void checkRng(PaintEvent paintEvent) {
-        if (_flags.has(TRACE_PLAYBACK_SKIP_RANDOM_CHECKS))
+        if (flags.has(TRACE_PLAYBACK_SKIP_RANDOM_CHECKS))
             return;
 
         int randomState = grng.peek(1024 * 1024);
         long tickCount = application().platform().tickCount();
         if (randomState != paintEvent.randomState) {
             throw new OeException("Random state desynchronized when playing back trace '{}' at {}ms: "
-                    + "expected {}, got {}", _traceDisplayPath, tickCount, paintEvent.randomState, randomState);
+                    + "expected {}, got {}", traceDisplayPath, tickCount, paintEvent.randomState, randomState);
         }
     }
 }

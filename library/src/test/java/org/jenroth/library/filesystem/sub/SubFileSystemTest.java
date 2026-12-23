@@ -16,7 +16,7 @@ import org.jenroth.utility.system.FileType;
 
 class SubFileSystemTest {
     @Test
-    void ReadFile() {
+    void readFile() {
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("dir/file.txt", Blob.fromString("hello"));
 
@@ -28,7 +28,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void FileNotFound() {
+    void fileNotFound() {
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         SubFileSystem sub = new SubFileSystem("dir", base);
 
@@ -36,7 +36,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void ListDirectory() {
+    void listDirectory() {
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("shaders/a.vert", Blob.fromString("a"));
         base.write("shaders/b.frag", Blob.fromString("b"));
@@ -48,7 +48,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void NestedDirectory() {
+    void nestedDirectory() {
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("shaders/include/common.vert", Blob.fromString("common"));
 
@@ -60,7 +60,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void DisplayPath() {
+    void displayPath() {
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("shaders/test.vert", Blob.fromString("test"));
 
@@ -72,7 +72,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void CannotEscapeWithDotDot() {
+    void cannotEscapeWithDotDot() {
         // Files outside the base path can't be reached, because ".." stops at the sub file system's root.
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("secret.txt", Blob.fromString("secret"));
@@ -87,7 +87,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void RootWhenBasePathDoesntExist() {
+    void rootWhenBasePathDoesntExist() {
         // Root of a FileSystem always exists, even if the base path doesn't exist on the underlying file system.
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         SubFileSystem sub = new SubFileSystem("this_dir_doesnt_exist", base);
@@ -105,7 +105,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void RootWhenBasePathIsFile() {
+    void rootWhenBasePathIsFile() {
         // Same deal when the base path points to a file.
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("1.txt", Blob.fromString("lol"));
@@ -121,7 +121,7 @@ class SubFileSystemTest {
     }
 
     @Test
-    void RootWhenBasePathIsEmpty() {
+    void rootWhenBasePathIsEmpty() {
         // An empty base path just means "the whole base file system".
         MemoryFileSystem base = new MemoryFileSystem("memfs");
         base.write("1.txt", Blob.fromString("lol"));

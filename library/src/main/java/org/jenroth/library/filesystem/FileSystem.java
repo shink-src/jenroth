@@ -192,13 +192,13 @@ public abstract class FileSystem {
     // The same methods for a path that's already normal. They skip normalizing it.
 
     public final boolean exists(NormalPathView path) {
-        return path.isAccessible() && (path.isEmpty() || _exists(path)); // Root always exists.
+        return path.isAccessible() && (path.isEmpty() || doExists(path)); // Root always exists.
     }
 
     public final FileStat stat(NormalPathView path) {
         if (!path.isAccessible())
             return FileStat.INVALID;
-        return path.isEmpty() ? new FileStat(FileType.FILE_DIRECTORY, 0) : _stat(path);
+        return path.isEmpty() ? new FileStat(FileType.FILE_DIRECTORY, 0) : doStat(path);
     }
 
     public final List<DirectoryEntry> ls(NormalPathView path) {
@@ -211,7 +211,7 @@ public abstract class FileSystem {
         if (!path.isAccessible())
             throw FileSystemException.raise(this, FileSystemError.FS_LS_FAILED_PATH_NOT_ACCESSIBLE, path);
         entries.clear();
-        _ls(path, entries);
+        doLs(path, entries);
     }
 
     public final Blob read(NormalPathView path) {
@@ -219,7 +219,7 @@ public abstract class FileSystem {
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_NOT_ACCESSIBLE, path);
         if (path.isEmpty())
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_IS_DIR, path);
-        return _read(path);
+        return doRead(path);
     }
 
     public final void write(NormalPathView path, Blob data) {
@@ -227,7 +227,7 @@ public abstract class FileSystem {
             throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_PATH_NOT_ACCESSIBLE, path);
         if (path.isEmpty())
             throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_PATH_IS_DIR, path);
-        _write(path, data);
+        doWrite(path, data);
     }
 
     public final InputStream openForReading(NormalPathView path) {
@@ -235,7 +235,7 @@ public abstract class FileSystem {
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_NOT_ACCESSIBLE, path);
         if (path.isEmpty())
             throw FileSystemException.raise(this, FileSystemError.FS_READ_FAILED_PATH_IS_DIR, path);
-        return _openForReading(path);
+        return doOpenForReading(path);
     }
 
     public final OutputStream openForWriting(NormalPathView path) {
@@ -243,7 +243,7 @@ public abstract class FileSystem {
             throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_PATH_NOT_ACCESSIBLE, path);
         if (path.isEmpty())
             throw FileSystemException.raise(this, FileSystemError.FS_WRITE_FAILED_PATH_IS_DIR, path);
-        return _openForWriting(path);
+        return doOpenForWriting(path);
     }
 
     public final boolean remove(NormalPathView path) {
@@ -251,23 +251,23 @@ public abstract class FileSystem {
             throw FileSystemException.raise(this, FileSystemError.FS_REMOVE_FAILED_PATH_NOT_ACCESSIBLE, path);
         if (path.isEmpty())
             throw FileSystemException.raise(this, FileSystemError.FS_REMOVE_FAILED_PATH_NOT_WRITEABLE, path);
-        return _remove(path);
+        return doRemove(path);
     }
 
     public final String displayPath(NormalPathView path) {
-        return path.isAccessible() ? _displayPath(path) : path.displayString();
+        return path.isAccessible() ? doDisplayPath(path) : path.displayString();
     }
 
     // The public methods call these with an accessible path. Only `_ls` and `_displayPath` can get the root.
     // `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is missing.
     // `_exists`, `_stat` and `_displayPath` must not throw.
-    protected abstract boolean _exists(NormalPathView path);
-    protected abstract FileStat _stat(NormalPathView path);
-    protected abstract void _ls(NormalPathView path, List<DirectoryEntry> entries);
-    protected abstract Blob _read(NormalPathView path);
-    protected abstract void _write(NormalPathView path, Blob data);
-    protected abstract InputStream _openForReading(NormalPathView path);
-    protected abstract OutputStream _openForWriting(NormalPathView path);
-    protected abstract boolean _remove(NormalPathView path);
-    protected abstract String _displayPath(NormalPathView path);
+    protected abstract boolean doExists(NormalPathView path);
+    protected abstract FileStat doStat(NormalPathView path);
+    protected abstract void doLs(NormalPathView path, List<DirectoryEntry> entries);
+    protected abstract Blob doRead(NormalPathView path);
+    protected abstract void doWrite(NormalPathView path, Blob data);
+    protected abstract InputStream doOpenForReading(NormalPathView path);
+    protected abstract OutputStream doOpenForWriting(NormalPathView path);
+    protected abstract boolean doRemove(NormalPathView path);
+    protected abstract String doDisplayPath(NormalPathView path);
 }

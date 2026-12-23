@@ -3,21 +3,21 @@ package org.jenroth.engine.graphics;
 import java.util.concurrent.locks.LockSupport;
 
 public final class FrameLimiter {
-    private long _lastFrameTimeNs = 0;
+    private long lastFrameTimeNs = 0;
 
     public FrameLimiter() {
         reset();
     }
 
     public void reset() {
-        _lastFrameTimeNs = System.nanoTime(); // Actual clock time, not platform's "simulation time".
+        lastFrameTimeNs = System.nanoTime(); // Actual clock time, not platform's "simulation time".
     }
 
     public void tick(int targetFps) {
         // This code is somewhat inspired by https://blog.bearcats.nl/perfect-sleep-function/, read the article for
         // details on what we're doing here.
         final long spinTimeNs = 1_500_000; // 1.5ms.
-        long targetTimeNs = _lastFrameTimeNs + 1_000_000_000L / targetFps;
+        long targetTimeNs = lastFrameTimeNs + 1_000_000_000L / targetFps;
         long currentTimeNs = System.nanoTime();
         long waitTimeNs = targetTimeNs - currentTimeNs;
 
@@ -31,7 +31,7 @@ public final class FrameLimiter {
         while (currentTimeNs - targetTimeNs < 0)
             currentTimeNs = System.nanoTime();
 
-        _lastFrameTimeNs = currentTimeNs;
+        lastFrameTimeNs = currentTimeNs;
     }
 
     private static void sleepNs(long ns) {

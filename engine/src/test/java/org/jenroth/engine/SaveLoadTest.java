@@ -30,10 +30,10 @@ import org.jenroth.engine.objects.OeCharacter;
 import org.jenroth.engine.objects.SpriteObject;
 import org.jenroth.engine.resources.EngineFileSystem;
 import org.jenroth.engine.resources.LOD;
-import org.jenroth.engine.snapshots.Character_MM7;
-import org.jenroth.engine.snapshots.Item_MM7;
-import org.jenroth.engine.snapshots.LloydBeacon_MM7;
-import org.jenroth.engine.snapshots.SaveGame_MM7;
+import org.jenroth.engine.snapshots.CharacterMm7;
+import org.jenroth.engine.snapshots.ItemMm7;
+import org.jenroth.engine.snapshots.LloydBeaconMm7;
+import org.jenroth.engine.snapshots.SaveGameMm7;
 import org.jenroth.engine.tables.MapTable;
 import org.jenroth.engine.tables.NPCStats;
 import org.jenroth.gui.ScreenType;
@@ -141,13 +141,13 @@ class SaveLoadTest {
         public void setCurrentCharacterScreenWindow(WindowType window) {}
 
         @Override
-        public void SetUserInterface(PartyAlignment alignment) {}
+        public void setUserInterface(PartyAlignment alignment) {}
 
         @Override
         public void disableBookFlashing() {}
 
         @Override
-        public void GUI_UpdateWindows() {}
+        public void guiUpdateWindows() {}
 
         @Override
         public void closeCurrentMenu() {}
@@ -226,14 +226,14 @@ class SaveLoadTest {
     }
 
     // A savegame from test/Data, without the parts that need game data or a renderer to load.
-    private static SaveGame_MM7 repositorySave() {
-        SaveGame_MM7 result = SaveGame_MM7.deserialize(
+    private static SaveGameMm7 repositorySave() {
+        SaveGameMm7 result = SaveGameMm7.deserialize(
                 Blob.fromFile(Path.of("..", "test", "Data", "issue_1051.mm7").toString()));
-        for (Character_MM7 character : result.party.characters) {
+        for (CharacterMm7 character : result.party.characters) {
             Arrays.fill(character.inventoryMatrix, 0);
-            Arrays.setAll(character.inventoryItems, i -> new Item_MM7());
+            Arrays.setAll(character.inventoryItems, i -> new ItemMm7());
             Arrays.fill(character.equipment, 0);
-            Arrays.setAll(character.installedBeacons, i -> new LloydBeacon_MM7());
+            Arrays.setAll(character.installedBeacons, i -> new LloydBeaconMm7());
         }
         result.lloydImages.clear();
         return result;
@@ -265,18 +265,18 @@ class SaveLoadTest {
         }
     }
 
-    private static SaveGame_MM7 readSave(String fileName) {
-        return SaveGame_MM7.deserialize(EngineFileSystem.ufs.read("saves/" + fileName));
+    private static SaveGameMm7 readSave(String fileName) {
+        return SaveGameMm7.deserialize(EngineFileSystem.ufs.read("saves/" + fileName));
     }
 
-    private static String locationName(SaveGame_MM7 save) {
+    private static String locationName(SaveGameMm7 save) {
         return CommonSnapshots.reconstruct(save.header.locationName);
     }
 
     @Test
     void loadedSaveBecomesTheGameState() {
         // Loading a save replaces the game state with the saved one and leaves the timer paused.
-        SaveGame_MM7 save = repositorySave();
+        SaveGameMm7 save = repositorySave();
         enterMap(Ascii.toLower(locationName(save)));
         EngineFileSystem.ufs.write("saves/test.mm7", save.serialize());
         Party.pParty.bTurnBasedModeOn = false;
@@ -298,7 +298,7 @@ class SaveLoadTest {
     @Test
     void savingWritesTheGameStateBack() {
         // A manual save holds the current party, a fresh delta of the current map and the other deltas as loaded.
-        SaveGame_MM7 save = repositorySave();
+        SaveGameMm7 save = repositorySave();
         String map = Ascii.toLower(locationName(save));
         enterMap(map);
         EngineFileSystem.ufs.write("saves/test.mm7", save.serialize());
@@ -308,7 +308,7 @@ class SaveLoadTest {
         SaveLoad.doSavegame("", "First");
         SaveLoad.doSavegame("", "Second"); // Takes the next free name.
 
-        SaveGame_MM7 written = readSave("save000.mm7");
+        SaveGameMm7 written = readSave("save000.mm7");
         assertEquals("First", CommonSnapshots.reconstruct(written.header.name));
         assertEquals("Second", CommonSnapshots.reconstruct(readSave("save001.mm7").header.name));
         assertEquals(map, locationName(written));
@@ -361,7 +361,7 @@ class SaveLoadTest {
 
         SaveLoad.saveNewGame();
 
-        SaveGame_MM7 written = readSave(SaveLoad.autosaveFileName);
+        SaveGameMm7 written = readSave(SaveLoad.autosaveFileName);
         assertEquals("Autosave", CommonSnapshots.reconstruct(written.header.name));
         assertEquals("out01.odm", locationName(written));
         assertEquals(List.of("d29.dlv", "out01.ddm"), List.copyOf(written.mapDeltas.keySet()));
@@ -412,7 +412,7 @@ class SaveLoadTest {
             SaveLoad.loadGame("zombie.mm7");
 
             boolean cured = characterClass == CharacterClass.CLASS_LICH;
-            assertEquals(!cured, Party.pParty.pCharacters[0].IsZombie());
+            assertEquals(!cured, Party.pParty.pCharacters[0].isZombie());
             assertEquals(cured ? 5 : 23, Party.pParty.pCharacters[0].uCurrentFace);
             assertEquals(cured ? 5 : 23, Party.pParty.pCharacters[0].uVoiceID);
         }

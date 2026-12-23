@@ -18,9 +18,9 @@ public class BLVRenderParams {
     public int uNumFacesRenderedThisFrame = 0;
 
     //----- (004407D9) --------------------------------------------------------
-    public void Reset() {
-        uPartySectorID = pIndoor.GetSector(pParty.pos);
-        uPartyEyeSectorID = pIndoor.GetSector(pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)));
+    public void reset() {
+        uPartySectorID = pIndoor.getSector(pParty.pos);
+        uPartyEyeSectorID = pIndoor.getSector(pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)));
 
         assert uPartySectorID != 0 : "Party is outside of all sectors";
 

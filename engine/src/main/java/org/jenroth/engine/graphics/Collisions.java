@@ -28,17 +28,17 @@ import java.nio.IntBuffer;
 
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.MapEnums.MODEL_INDOOR;
-import static org.jenroth.engine.Mm7_data.ai_arrays_size;
-import static org.jenroth.engine.Mm7_data.ai_near_actors_ids;
+import static org.jenroth.engine.Mm7Data.ai_arrays_size;
+import static org.jenroth.engine.Mm7Data.ai_near_actors_ids;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.evt.EvtSource.EVT_SOURCE_MAP;
 import static org.jenroth.engine.graphics.BLVRenderParams.pBLVRenderParams;
 import static org.jenroth.engine.graphics.CollisionState.COLLISIONS_EPS;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_INDOOR_SKY;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_TriggerByMonster;
-import static org.jenroth.engine.graphics.IndoorLocation.GetIndoorFloorZ;
+import static org.jenroth.engine.graphics.IndoorLocation.getIndoorFloorZ;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
-import static org.jenroth.engine.graphics.OutdoorLocation.ODM_GetFloorLevel;
+import static org.jenroth.engine.graphics.OutdoorLocation.odmGetFloorLevel;
 import static org.jenroth.engine.graphics.OutdoorLocation.pOutdoor;
 import static org.jenroth.engine.graphics.OutdoorTerrain.worldToGrid;
 import static org.jenroth.engine.objects.Actor.pActors;
@@ -58,7 +58,7 @@ public final class Collisions {
     private Collisions() {}
 
     /**
-     * Result of {@link #ProcessPartyCollisionsBLV}.
+     * Result of {@link #processPartyCollisionsBLV}.
      *
      * @param faceId                        Id of the floor face under the party.
      * @param faceEvent                     Event of a pressure plate that was bumped into, or the passed one.
@@ -66,7 +66,7 @@ public final class Collisions {
     public record PartyCollisionResultBLV(int faceId, int faceEvent) {}
 
     /**
-     * Result of {@link #ProcessPartyCollisionsODM}.
+     * Result of {@link #processPartyCollisionsODM}.
      *
      * @param partyNewPos                   New party position.
      * @param partyInputSpeed               New party speed.
@@ -108,7 +108,7 @@ public final class Collisions {
      * @return                              Collision of the sphere moving along {@code collision_state.direction} with
      *                                      the line, or null if there's none closer than {@code currentmovedist}.
      */
-    private static LineCollision CollideSphereWithLine(Vec3f pos, Vec3f p1, Vec3f p2, float radius,
+    private static LineCollision collideSphereWithLine(Vec3f pos, Vec3f p1, Vec3f p2, float radius,
             float currentmovedist, boolean inside) {
         Vec3f dir = collision_state.direction;
         Vec3f edge = p2.minus(p1);
@@ -153,9 +153,9 @@ public final class Collisions {
      * @return                              Collision of the sphere moving along {@code dir} with the face, or null.
      * @offset 0x0047531C, 0x004754BF.
      */
-    private static FaceCollision CollideSphereWithFace(BLVFace face, Vec3f pos, float radius, Vec3f dir,
+    private static FaceCollision collideSphereWithFace(BLVFace face, Vec3f pos, float radius, Vec3f dir,
             float moveDistance, boolean ignore_ethereal, int model_idx) {
-        if (ignore_ethereal && face.Ethereal())
+        if (ignore_ethereal && face.ethereal())
             return null;
 
         if (face.vertexIds.length < 3)
@@ -200,7 +200,7 @@ public final class Collisions {
             assert FloatUtils.fuzzyIsNull(face.facePlane.signedDistanceTo(projected_pos), COLLISIONS_EPS);
 
             // collision point is in face so can return
-            if (face.Contains(projected_pos, model_idx))
+            if (face.contains(projected_pos, model_idx))
                 return new FaceCollision(move_distance, projected_pos);
         }
 
@@ -229,7 +229,7 @@ public final class Collisions {
             Vec3f vert2 = vertexPos(face, (i + 1) % face.vertexIds.length, model_idx);
 
             // collide with line between the two verts
-            LineCollision collision = CollideSphereWithLine(pos, vert1, vert2, radius, startingDist, false);
+            LineCollision collision = collideSphereWithLine(pos, vert1, vert2, radius, startingDist, false);
             if (collision != null) {
                 startingDist = collision.moveDistance();
                 new_collision_pos = vert1.plus(vert2.minus(vert1).times(collision.intersection()));
@@ -253,7 +253,7 @@ public final class Collisions {
         float distance_old = face.facePlane.signedDistanceTo(old_pos);
         float distance_new = face.facePlane.signedDistanceTo(new_pos);
         if (distance_old > 0 && (distance_old <= radius || distance_new <= radius) && distance_new <= distance_old) {
-            FaceCollision collision = CollideSphereWithFace(face, old_pos, radius, dir, collision_state.move_distance,
+            FaceCollision collision = collideSphereWithFace(face, old_pos, radius, dir, collision_state.move_distance,
                     ignore_ethereal, model_idx);
 
             if (collision != null && collision.moveDistance() < collision_state.adjusted_move_distance) {
@@ -278,7 +278,7 @@ public final class Collisions {
      * @param ignore_ethereal               Whether ethereal faces should be ignored by this function.
      * @param model_idx                     Model index, or {@code MODEL_INDOOR}.
      */
-    private static void CollideBodyWithFace(BLVFace face, Pid face_pid, boolean ignore_ethereal, int model_idx) {
+    private static void collideBodyWithFace(BLVFace face, Pid face_pid, boolean ignore_ethereal, int model_idx) {
         // The C++ lambda takes the radius as an int.
         int radius_lo = (int) collision_state.radius_lo;
         int radius_hi = (int) collision_state.radius_hi;
@@ -321,7 +321,7 @@ public final class Collisions {
      * @param jagged_top                    See {@code CollideWithParty}.
      * @return                              Whether there is a collision.
      */
-    private static boolean CollideWithCylinder(Vec3f center_lo, float radius, float height, Pid pid,
+    private static boolean collideWithCylinder(Vec3f center_lo, float radius, float height, Pid pid,
             boolean jagged_top) {
         BBoxf bbox = BBoxf.forCylinder(center_lo, radius, height + radius);
 
@@ -348,7 +348,7 @@ public final class Collisions {
                 collision_state.position_hi.z() + collision_state.radius_hi);
         Vec3f pos = new Vec3f(collision_state.position_lo.x(), collision_state.position_lo.y(), opt_z);
 
-        LineCollision collision = CollideSphereWithLine(pos, vert1, vert2, radius,
+        LineCollision collision = collideSphereWithLine(pos, vert1, vert2, radius,
                 collision_state.adjusted_move_distance, true);
         if (collision != null) {
             Vec3f newPos = collision_state.position_lo.plus(dir.times(collision.moveDistance()));
@@ -365,7 +365,7 @@ public final class Collisions {
         return false;
     }
 
-    private static void CollideWithDecoration(int id) {
+    private static void collideWithDecoration(int id) {
         LevelDecoration decor = pLevelDecorations.get(id);
         if (decor.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_INVISIBLE))
             return;
@@ -374,7 +374,7 @@ public final class Collisions {
         if (desc.canMoveThrough())
             return;
 
-        CollideWithCylinder(decor.vPosition, desc.uRadius, desc.uDecorationHeight,
+        collideWithCylinder(decor.vPosition, desc.uRadius, desc.uDecorationHeight,
                 new Pid(ObjectType.OBJECT_Decoration, id), false);
     }
 
@@ -388,7 +388,7 @@ public final class Collisions {
      * @param ignore_ethereal               Whether ethereal faces should be ignored by this function.
      * @offset 0x0046E44E.
      */
-    public static void CollideIndoorWithGeometry(boolean ignore_ethereal) {
+    public static void collideIndoorWithGeometry(boolean ignore_ethereal) {
         int[] pSectorsArray = new int[10];
         pSectorsArray[0] = collision_state.uSectorID;
         int totalSectors = 1;
@@ -422,7 +422,7 @@ public final class Collisions {
                         if (face_id == 1181)
                             continue;
 
-                    CollideBodyWithFace(face, new Pid(ObjectType.OBJECT_Face, face_id), ignore_ethereal, MODEL_INDOOR);
+                    collideBodyWithFace(face, new Pid(ObjectType.OBJECT_Face, face_id), ignore_ethereal, MODEL_INDOOR);
                 }
             }
         }
@@ -434,7 +434,7 @@ public final class Collisions {
      * @param ignore_ethereal               Whether ethereal faces should be ignored by this function.
      * @offset 0x0046E889.
      */
-    public static void CollideOutdoorWithModels(boolean ignore_ethereal) {
+    public static void collideOutdoorWithModels(boolean ignore_ethereal) {
         for (BSPModel model : pOutdoor.pBModels) {
             if (!collision_state.bbox.intersects(model.boundingBox))
                 continue;
@@ -448,7 +448,7 @@ public final class Collisions {
                     continue;
 
                 Pid pid = Pid.face(mface.faceId);
-                CollideBodyWithFace(mface, pid, ignore_ethereal, model.index);
+                collideBodyWithFace(mface, pid, ignore_ethereal, model.index);
             }
         }
     }
@@ -456,17 +456,17 @@ public final class Collisions {
     /**
      * @offset 0x0046E0B2.
      */
-    public static void CollideIndoorWithDecorations() {
+    public static void collideIndoorWithDecorations() {
         BLVSector sector = pIndoor.sectors.get(collision_state.uSectorID);
         for (int i = 0; i < sector.decorationIds.limit(); i++)
-            CollideWithDecoration(sector.decorationIds.get(i));
+            collideWithDecoration(sector.decorationIds.get(i));
     }
 
     /**
      * @param gridPos                       Grid coordinates.
      * @offset 0x0046E26D.
      */
-    public static void CollideOutdoorWithDecorations(Vec2i gridPos) {
+    public static void collideOutdoorWithDecorations(Vec2i gridPos) {
         if (gridPos.x() < 0 || gridPos.x() > 127 || gridPos.y() < 0 || gridPos.y() > 127)
             return;
 
@@ -481,7 +481,7 @@ public final class Collisions {
             if (pid.type() != ObjectType.OBJECT_Decoration)
                 continue;
 
-            CollideWithDecoration(pid.id());
+            collideWithDecoration(pid.id());
         }
     }
 
@@ -491,14 +491,14 @@ public final class Collisions {
      * @return                              True if there were no collisions with portals.
      * @offset 0x0046F04E.
      */
-    public static boolean CollideIndoorWithPortals() {
+    public static boolean collideIndoorWithPortals() {
         // TODO(pskelton): disable this for time being - this appears to be a obselete legacy collision remnant
         // Was meant to handle portal crossing to update sector id during movement
         // Causes issue where portal "collision" overrides actual wall collision
         return true;
     }
 
-    public static boolean CollideWithActor(int actor_idx, int override_radius) {
+    public static boolean collideWithActor(int actor_idx, int override_radius) {
         Actor actor = pActors.get(actor_idx);
         if (actor.aiState == AIState.Removed || actor.aiState == AIState.Dying || actor.aiState == AIState.Disabled ||
                 actor.aiState == AIState.Dead || actor.aiState == AIState.Materializing)
@@ -508,10 +508,10 @@ public final class Collisions {
         if (override_radius != 0)
             radius = override_radius;
 
-        return CollideWithCylinder(actor.pos, radius, actor.height, new Pid(ObjectType.OBJECT_Actor, actor_idx), true);
+        return collideWithCylinder(actor.pos, radius, actor.height, new Pid(ObjectType.OBJECT_Actor, actor_idx), true);
     }
 
-    public static void _46ED8A_collide_against_sprite_objects(Pid pid) {
+    public static void collideAgainstSpriteObjects(Pid pid) {
         for (int i = 0; i < pSpriteObjects.size(); ++i) {
             SpriteObject sprite = pSpriteObjects.get(i);
             if (sprite.uObjectDescID == 0)
@@ -556,9 +556,9 @@ public final class Collisions {
      *                                      to intersect.
      * @offset 0x0046EF01.
      */
-    public static void CollideWithParty(boolean jagged_top) {
+    public static void collideWithParty(boolean jagged_top) {
         // Why x2? on radius?? - vanilla behaviour
-        CollideWithCylinder(pParty.pos, 2 * pParty.radius, pParty.height, Pid.character(0), jagged_top);
+        collideWithCylinder(pParty.pos, 2 * pParty.radius, pParty.height, Pid.character(0), jagged_top);
     }
 
     /**
@@ -569,7 +569,7 @@ public final class Collisions {
      * @param isAboveGround                 Whether the actor is currently above ground (stands on air, basically).
      * @param isFlying                      Whether the actor is a flying creature that can fly (e.g. not paralyzed).
      */
-    public static void ProcessActorCollisionsBLV(Actor actor, boolean isAboveGround, boolean isFlying) {
+    public static void processActorCollisionsBLV(Actor actor, boolean isAboveGround, boolean isFlying) {
         collision_state.total_move_distance = 0;
         collision_state.radius_lo = actor.radius;
         collision_state.radius_hi = actor.radius;
@@ -584,19 +584,19 @@ public final class Collisions {
             collision_state.position_hi = actor.pos.plus(new Vec3f(0, 0, actor.height));
             collision_state.velocity = actor.velocity;
 
-            if (collision_state.PrepareAndCheckIfStationary())
+            if (collision_state.prepareAndCheckIfStationary())
                 break;
 
             int actorCollisions = 0;
             for (int i = 0; i < 100; ++i) {
-                CollideIndoorWithGeometry(true);
-                CollideIndoorWithDecorations();
-                CollideWithParty(false);
-                _46ED8A_collide_against_sprite_objects(new Pid(ObjectType.OBJECT_Actor, actor.id));
+                collideIndoorWithGeometry(true);
+                collideIndoorWithDecorations();
+                collideWithParty(false);
+                collideAgainstSpriteObjects(new Pid(ObjectType.OBJECT_Actor, actor.id));
                 for (int j = 0; j < ai_arrays_size; j++)
-                    if (ai_near_actors_ids.get(j) != actor.id && CollideWithActor(ai_near_actors_ids.get(j), 40))
+                    if (ai_near_actors_ids.get(j) != actor.id && collideWithActor(ai_near_actors_ids.get(j), 40))
                         actorCollisions++;
-                if (CollideIndoorWithPortals())
+                if (collideIndoorWithPortals())
                     break;
             }
             boolean isInCrowd = actorCollisions > 1;
@@ -608,7 +608,7 @@ public final class Collisions {
             collision_state.collisionPos =
                     collision_state.collisionPos.minus(collision_state.direction.times(closestdist));
 
-            IndoorLocation.IndoorFloorZ floor = GetIndoorFloorZ(adjusted_pos, collision_state.uSectorID);
+            IndoorLocation.IndoorFloorZ floor = getIndoorFloorZ(adjusted_pos, collision_state.uSectorID);
             collision_state.uSectorID = floor.sectorId();
             int newFaceID = floor.faceId();
             float newFloorZ = floor.z();
@@ -624,7 +624,7 @@ public final class Collisions {
 
                 if (!isAboveGround && !isFlying) {
                     if (actor.monsterInfo.hostilityType == MonsterHostility.HOSTILITY_FRIENDLY || isInCrowd)
-                        Actor.AI_StandOrBored(actor.id, Pid.character(0), new Duration(), null);
+                        Actor.aiStandOrBored(actor.id, Pid.character(0), new Duration(), null);
 
                     break; // Trying to walk into indoor sky, bad idea!
                 }
@@ -666,7 +666,7 @@ public final class Collisions {
                 // TODO(pskelton): Do actors need same exclusions as party?
 
                 // TODO(pskelton): This 'catch all' is probably unsafe - would be better as above
-                if (bFaceSlopeTooSteep && face.Invisible() &&
+                if (bFaceSlopeTooSteep && face.invisible() &&
                         face.polygonType == PolygonType.POLYGON_InBetweenFloorAndWall)
                     bFaceSlopeTooSteep = false;
 
@@ -700,7 +700,7 @@ public final class Collisions {
         }
     }
 
-    public static void ProcessActorCollisionsODM(Actor actor, boolean isFlying) {
+    public static void processActorCollisionsODM(Actor actor, boolean isFlying) {
         int actorRadius = !isFlying ? 40 : actor.radius;
 
         collision_state.total_move_distance = 0;
@@ -715,22 +715,22 @@ public final class Collisions {
                     Math.max(collision_state.position_hi.z(), collision_state.position_lo.z()));
             collision_state.velocity = actor.velocity;
             collision_state.uSectorID = 0;
-            if (collision_state.PrepareAndCheckIfStationary())
+            if (collision_state.prepareAndCheckIfStationary())
                 break;
 
-            CollideOutdoorWithModels(true);
-            CollideOutdoorWithDecorations(worldToGrid(actor.pos));
-            CollideWithParty(false);
-            _46ED8A_collide_against_sprite_objects(new Pid(ObjectType.OBJECT_Actor, actor.id));
+            collideOutdoorWithModels(true);
+            collideOutdoorWithDecorations(worldToGrid(actor.pos));
+            collideWithParty(false);
+            collideAgainstSpriteObjects(new Pid(ObjectType.OBJECT_Actor, actor.id));
 
             int actorCollisions = 0;
             for (int i = 0; i < ai_arrays_size; i++)
-                if (ai_near_actors_ids.get(i) != actor.id && CollideWithActor(ai_near_actors_ids.get(i), 40))
+                if (ai_near_actors_ids.get(i) != actor.id && collideWithActor(ai_near_actors_ids.get(i), 40))
                     actorCollisions++;
             boolean isInCrowd = actorCollisions > 1;
 
             Vec3f newPos = actor.pos.plus(collision_state.direction.times(collision_state.adjusted_move_distance));
-            OutdoorLocation.ODMFloorLevel floor = ODM_GetFloorLevel(newPos);
+            OutdoorLocation.ODMFloorLevel floor = odmGetFloorLevel(newPos);
             boolean isOnWater = floor.onWater();
             int floorFaceId = floor.faceId();
             float newFloorZ = floor.z();
@@ -766,7 +766,7 @@ public final class Collisions {
             if (type == ObjectType.OBJECT_Face) {
                 BLVFace face = pOutdoor.face(collision_state.pid);
 
-                if (!face.Ethereal()) {
+                if (!face.ethereal()) {
                     if (face.polygonType == PolygonType.POLYGON_Floor) {
                         if (actor.velocity.z() < 0)
                             actor.velocity = actor.velocity.withZ(0);
@@ -808,26 +808,26 @@ public final class Collisions {
         boolean otherFriendly =
                 pActors.get(otherActorId).monsterInfo.hostilityType == MonsterHostility.HOSTILITY_FRIENDLY;
         if (isInCrowd) {
-            Actor.AI_StandOrBored(actor.id, Pid.character(0), new Duration(), null);
+            Actor.aiStandOrBored(actor.id, Pid.character(0), new Duration(), null);
         } else if (isFriendly && otherFriendly) {
-            Actor.AI_FaceObject(actor.id, collision_state.pid, null);
+            Actor.aiFaceObject(actor.id, collision_state.pid, null);
         } else {
-            Actor.AI_Flee(actor.id, collision_state.pid, new Duration(), null);
+            Actor.aiFlee(actor.id, collision_state.pid, new Duration(), null);
         }
     }
 
     private static void reactToPartyCollision(Actor actor) {
-        if (actor.GetActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY) {
+        if (actor.getActorsRelation(null) != MonsterHostility.HOSTILITY_FRIENDLY) {
             actor.velocity = new Vec3f(0, 0, actor.velocity.z());
             breakPartyInvisibility();
         } else {
-            Actor.AI_FaceObject(actor.id, collision_state.pid, null);
+            Actor.aiFaceObject(actor.id, collision_state.pid, null);
         }
     }
 
     private static void breakPartyInvisibility() {
-        if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Active())
-            pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Reset();
+        if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).active())
+            pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).reset();
     }
 
     private static void faceAwayFromDecoration(Actor actor, int decorationId) {
@@ -898,7 +898,7 @@ public final class Collisions {
      * @param faceEvent                     Face event to run.
      * @return                              Updated face id and face event.
      */
-    public static PartyCollisionResultBLV ProcessPartyCollisionsBLV(int sectorId, int min_party_move_delta_sqr,
+    public static PartyCollisionResultBLV processPartyCollisionsBLV(int sectorId, int min_party_move_delta_sqr,
             int faceId, int faceEvent) {
         collision_state.total_move_distance = 0;
         collision_state.radius_lo = pParty.radius;
@@ -911,21 +911,21 @@ public final class Collisions {
                     new Vec3f(0, 0, pParty.height - collision_state.radius_lo)); // TODO(pskelton): check this
             collision_state.velocity = pParty.velocity;
 
-            if (collision_state.PrepareAndCheckIfStationary(partyMovementDt()))
+            if (collision_state.prepareAndCheckIfStationary(partyMovementDt()))
                 break;
 
             for (int j = 0; j < 100; ++j) {
-                CollideIndoorWithGeometry(true);
-                CollideIndoorWithDecorations();
+                collideIndoorWithGeometry(true);
+                collideIndoorWithDecorations();
                 // TODO(captainurist): why there is no call to _46ED8A_collide_against_sprite_objects?
                 //                     See ProcessPartyCollisionsODM.
                 // pskelton - probably because there are no/ very few sprite objects in BLV. The only ones i can think
                 // of are the trees in the fairy hill.
                 if (!engine.config.debug.NoPartyActorCollisions.value()) {
                     for (int k = 0; k < pActors.size(); ++k)
-                        CollideWithActor(k, 0);
+                        collideWithActor(k, 0);
                 }
-                if (CollideIndoorWithPortals())
+                if (collideIndoorWithPortals())
                     break; // No portal collisions => can break.
             }
 
@@ -938,7 +938,7 @@ public final class Collisions {
             collision_state.collisionPos =
                     collision_state.collisionPos.minus(collision_state.direction.times(closestdist));
 
-            IndoorLocation.IndoorFloorZ floor = GetIndoorFloorZ(
+            IndoorLocation.IndoorFloorZ floor = getIndoorFloorZ(
                     adjusted_pos.plus(new Vec3f(0, 0, collision_state.radius_lo)), collision_state.uSectorID);
             collision_state.uSectorID = floor.sectorId();
             faceId = floor.faceId();
@@ -972,7 +972,7 @@ public final class Collisions {
                     bFaceSlopeTooSteep = false;
 
                 // TODO(pskelton): This 'catch all' is probably unsafe - would be better as above
-                if (bFaceSlopeTooSteep && pFace.Invisible() &&
+                if (bFaceSlopeTooSteep && pFace.invisible() &&
                         pFace.polygonType == PolygonType.POLYGON_InBetweenFloorAndWall)
                     bFaceSlopeTooSteep = false;
 
@@ -987,7 +987,7 @@ public final class Collisions {
                 // set movement speed along sliding plane
                 pParty.velocity = newDirection.times(newDirection.dot(pParty.velocity));
 
-                if (pParty.floor_face_id != collision_state.pid.id() && pFace.Pressure_Plate())
+                if (pParty.floor_face_id != collision_state.pid.id() && pFace.pressurePlate())
                     faceEvent = pFace.eventId;
 
                 if (pFace.polygonType == PolygonType.POLYGON_Floor) {
@@ -1033,7 +1033,7 @@ public final class Collisions {
      *
      * @return                              Updated values.
      */
-    public static PartyCollisionResultODM ProcessPartyCollisionsODM(Vec3f partyNewPos, Vec3f partyInputSpeed,
+    public static PartyCollisionResultODM processPartyCollisionsODM(Vec3f partyNewPos, Vec3f partyInputSpeed,
             int floorFaceId, boolean partyNotOnModel, boolean partyHasHitModel, int triggerID) {
         // --(Collisions)-------------------------------------------------------------------
         collision_state.total_move_distance = 0;
@@ -1049,15 +1049,15 @@ public final class Collisions {
             collision_state.velocity = partyInputSpeed;
             collision_state.uSectorID = 0;
 
-            if (collision_state.PrepareAndCheckIfStationary(partyMovementDt()))
+            if (collision_state.prepareAndCheckIfStationary(partyMovementDt()))
                 break;
 
-            CollideOutdoorWithModels(true);
-            CollideOutdoorWithDecorations(worldToGrid(pParty.pos));
-            _46ED8A_collide_against_sprite_objects(Pid.character(0));
+            collideOutdoorWithModels(true);
+            collideOutdoorWithDecorations(worldToGrid(pParty.pos));
+            collideAgainstSpriteObjects(Pid.character(0));
             if (!engine.config.debug.NoPartyActorCollisions.value()) {
                 for (int actor_id = 0; actor_id < pActors.size(); ++actor_id)
-                    CollideWithActor(actor_id, 0);
+                    collideWithActor(actor_id, 0);
             }
 
             Vec3f newPosLow;
@@ -1074,15 +1074,15 @@ public final class Collisions {
                         collision_state.collisionPos.minus(collision_state.direction.times(closestdist));
             }
 
-            OutdoorLocation.ODMFloorLevel allnew = ODM_GetFloorLevel(newPosLow);
+            OutdoorLocation.ODMFloorLevel allnew = odmGetFloorLevel(newPosLow);
             float allnewfloor = allnew.z();
             floorFaceId = allnew.faceId();
             OutdoorLocation.ODMFloorLevel xAdvance =
-                    ODM_GetFloorLevel(new Vec3f(newPosLow.x(), partyNewPos.y(), newPosLow.z()));
+                    odmGetFloorLevel(new Vec3f(newPosLow.x(), partyNewPos.y(), newPosLow.z()));
             float x_advance_floor = xAdvance.z();
             int party_y_face_id = xAdvance.faceId();
             OutdoorLocation.ODMFloorLevel yAdvance =
-                    ODM_GetFloorLevel(new Vec3f(partyNewPos.x(), newPosLow.y(), newPosLow.z()));
+                    odmGetFloorLevel(new Vec3f(partyNewPos.x(), newPosLow.y(), newPosLow.z()));
             float y_advance_floor = yAdvance.z();
             int party_x_face_id = yAdvance.faceId();
             boolean terr_slope_advance_x = pOutdoor.pTerrain.isSlopeTooHighByPos(
@@ -1094,7 +1094,7 @@ public final class Collisions {
 
             boolean move_in_y = true;
             boolean move_in_x = true;
-            if (engine.IsUnderwater() || !partyNotOnModel) {
+            if (engine.isUnderwater() || !partyNotOnModel) {
                 partyNewPos = new Vec3f(newPosLow.x(), newPosLow.y(), partyNewPos.z());
             } else {
                 if (terr_slope_advance_x && x_advance_floor > partyNewPos.z())
@@ -1126,8 +1126,8 @@ public final class Collisions {
             collision_state.total_move_distance += collision_state.adjusted_move_distance;
             partyNewPos = newPosLow;
 
-            if (collision_state.pid.type() == ObjectType.OBJECT_Actor && pParty.Invisible())
-                pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Reset();
+            if (collision_state.pid.type() == ObjectType.OBJECT_Actor && pParty.invisible())
+                pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).reset();
 
             if (collision_state.pid.type() == ObjectType.OBJECT_Decoration) {
                 Vec3f newDirection = decorationSlideDirection();
@@ -1148,10 +1148,10 @@ public final class Collisions {
                 if (pBLVFace.facePlane.normal().z() > 0 && !bFaceSlopeTooSteep)
                     partyHasHitModel = true;
 
-                if (engine.IsUnderwater())
+                if (engine.isUnderwater())
                     bFaceSlopeTooSteep = false;
 
-                if (pParty.floor_face_id != collision_state.pid.id() && pBLVFace.Pressure_Plate()) {
+                if (pParty.floor_face_id != collision_state.pid.id() && pBLVFace.pressurePlate()) {
                     pParty.floor_face_id = collision_state.pid.id();
                     triggerID = pBLVFace.eventId; // this one triggers tour events / traps
                 }

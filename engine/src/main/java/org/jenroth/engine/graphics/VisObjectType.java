@@ -7,15 +7,15 @@ public enum VisObjectType implements IntEnum {
     VisObjectType_Sprite(1),
     VisObjectType_Face(2);
 
-    private final int _value;
+    private final int value;
 
     VisObjectType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static VisObjectType of(int value) {

@@ -50,7 +50,7 @@ class LodReaderTest {
     }
 
     @Test
-    void RussianLod() {
+    void testRussianLod() {
         // Opening a LOD with invalid directory dataSize should just work.
         LodReader reader = new LodReader(russianLod(), LodOpenFlag.LOD_ALLOW_DUPLICATES);
         assertTrue(reader.isOpen());
@@ -72,7 +72,7 @@ class LodReaderTest {
     }
 
     @Test
-    void ErrorMessage() {
+    void errorMessage() {
         String name = "XXXXXXXXXXX";
         Blob blob = new Blob().withDisplayPath(name);
 
@@ -81,14 +81,14 @@ class LodReaderTest {
     }
 
     @Test
-    void DisplayPath() {
+    void displayPath() {
         LodReader reader = new LodReader(russianLod(), LodOpenFlag.LOD_ALLOW_DUPLICATES);
         assertEquals("russian.lod/lolkek", reader.read("lolkek").displayPath());
         assertEquals("russian.lod/LOLKEK", reader.read("LOLKEK").displayPath());
     }
 
     @Test
-    void Detect() {
+    void detect() {
         assertTrue(Lod.detect(Blob.view(brokenLod())));
         assertFalse(Lod.detect(Blob.view(Arrays.copyOf(brokenLod(), 287))));
     }

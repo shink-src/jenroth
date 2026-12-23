@@ -69,15 +69,15 @@ public enum PortraitId implements IntEnum {
     PORTRAIT_DEAD(98),
     PORTRAIT_ERADICATED(99);
 
-    private final int _value;
+    private final int value;
 
     PortraitId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PortraitId of(int value) {

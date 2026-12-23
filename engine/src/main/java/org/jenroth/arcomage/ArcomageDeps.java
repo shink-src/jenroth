@@ -22,22 +22,22 @@ interface ArcomageDeps {
     /**
      * @return                              Width of {@code text} in the comic font.
      */
-    default int GetLineWidth(String text) {
-        return assets.pFontComic.GetLineWidth(text);
+    default int getLineWidth(String text) {
+        return assets.pFontComic.getLineWidth(text);
     }
 
     /**
      * @return                              Line height of the comic font.
      */
-    default int GetHeight() {
-        return assets.pFontComic.GetHeight();
+    default int getHeight() {
+        return assets.pFontComic.getHeight();
     }
 
     /**
      * Draws {@code text} in the comic font into the primary window.
      */
-    default void DrawText(Vec2i position, Color color, String text) {
-        GUIWindow.DrawText(assets.pFontComic, position, color, text, GUIWindow.pPrimaryWindow.frameRect);
+    default void drawText(Vec2i position, Color color, String text) {
+        GUIWindow.drawText(assets.pFontComic, position, color, text, GUIWindow.pPrimaryWindow.frameRect);
     }
 
     default void processMessages() {
@@ -48,7 +48,7 @@ interface ArcomageDeps {
         return engine.keyboardActionMapping.isBound(action, key);
     }
 
-    default int FPSLimit() {
+    default int fpsLimit() {
         return engine.config.graphics.FPSLimit.value();
     }
 
@@ -70,7 +70,7 @@ interface ArcomageDeps {
     /**
      * Goes back to the tavern menu if its movie is still playing.
      */
-    default void BackToHouseMenu() {
-        UIHouses.BackToHouseMenu();
+    default void backToHouseMenu() {
+        UIHouses.backToHouseMenu();
     }
 }

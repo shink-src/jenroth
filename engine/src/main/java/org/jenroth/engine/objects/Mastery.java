@@ -23,15 +23,15 @@ public enum Mastery implements IntEnum {
                 .add(MASTERY_GRANDMASTER, "GM")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     Mastery(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Mastery of(int value) {

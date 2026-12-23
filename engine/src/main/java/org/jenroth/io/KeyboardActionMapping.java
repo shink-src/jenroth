@@ -17,25 +17,25 @@ import org.jenroth.library.platform.PlatformKey;
 public class KeyboardActionMapping {
     public static KeyboardActionMapping keyboardActionMapping;
 
-    private final GameConfig _config;
-    private final Map<InputAction, KeyConfigEntry> _keyboardEntryByInputAction = new EnumMap<>(InputAction.class);
-    private final Map<InputAction, KeyConfigEntry> _gamepadEntryByInputAction = new EnumMap<>(InputAction.class);
+    private final GameConfig config;
+    private final Map<InputAction, KeyConfigEntry> keyboardEntryByInputAction = new EnumMap<>(InputAction.class);
+    private final Map<InputAction, KeyConfigEntry> gamepadEntryByInputAction = new EnumMap<>(InputAction.class);
 
     //----- (00459C8D) --------------------------------------------------------
     public KeyboardActionMapping(GameConfig config) {
-        _config = config;
+        this.config = config;
 
-        fill(config.keybindings, _keyboardEntryByInputAction);
-        fill(config.gamepad, _gamepadEntryByInputAction);
+        fill(config.keybindings, keyboardEntryByInputAction);
+        fill(config.gamepad, gamepadEntryByInputAction);
     }
 
     public PlatformKey keyFor(InputAction action) {
-        KeyConfigEntry entry = _keyboardEntryByInputAction.get(action);
+        KeyConfigEntry entry = keyboardEntryByInputAction.get(action);
         return entry != null ? entry.value() : PlatformKey.KEY_NONE;
     }
 
     public PlatformKey gamepadKeyFor(InputAction action) {
-        KeyConfigEntry entry = _gamepadEntryByInputAction.get(action);
+        KeyConfigEntry entry = gamepadEntryByInputAction.get(action);
         return entry != null ? entry.value() : PlatformKey.KEY_NONE;
     }
 
@@ -44,10 +44,10 @@ public class KeyboardActionMapping {
     public boolean isBound(InputAction action, PlatformKey key) {
         if (action == InputAction.INPUT_ACTION_INVALID || key == PlatformKey.KEY_NONE)
             return false;
-        KeyConfigEntry keyboardEntry = _keyboardEntryByInputAction.get(action);
+        KeyConfigEntry keyboardEntry = keyboardEntryByInputAction.get(action);
         if (keyboardEntry != null && keyboardEntry.value() == key)
             return true;
-        KeyConfigEntry gamepadEntry = _gamepadEntryByInputAction.get(action);
+        KeyConfigEntry gamepadEntry = gamepadEntryByInputAction.get(action);
         return gamepadEntry != null && gamepadEntry.value() == key;
     }
 
@@ -69,7 +69,7 @@ public class KeyboardActionMapping {
 
     public void applyKeybindings(Map<InputAction, PlatformKey> keybindings) {
         for (Map.Entry<InputAction, PlatformKey> binding : keybindings.entrySet())
-            _keyboardEntryByInputAction.get(binding.getKey()).setValue(binding.getValue());
+            keyboardEntryByInputAction.get(binding.getKey()).setValue(binding.getValue());
     }
 
     private static void fill(ConfigSection section, Map<InputAction, KeyConfigEntry> mapping) {
@@ -81,7 +81,7 @@ public class KeyboardActionMapping {
     private Map<InputAction, PlatformKey> keybindings(KeybindingsQuery query,
                                                       Function<KeyConfigEntry, PlatformKey> keyGetter) {
         Map<InputAction, PlatformKey> result = new EnumMap<>(InputAction.class);
-        _keyboardEntryByInputAction.forEach((action, entry) -> {
+        keyboardEntryByInputAction.forEach((action, entry) -> {
             if (query == KEYBINDINGS_ALL
                     || (query == KEYBINDINGS_CONFIGURABLE && allConfigurableInputActions().contains(action)))
                 result.put(action, keyGetter.apply(entry));

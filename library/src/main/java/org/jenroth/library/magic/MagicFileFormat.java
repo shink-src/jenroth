@@ -23,14 +23,14 @@ public enum MagicFileFormat implements IntEnum {
     MAGIC_SMK(17),
     MAGIC_BIK(18);
 
-    private final int _value;
+    private final int value;
 
     MagicFileFormat(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

@@ -8,15 +8,15 @@ public enum Season implements IntEnum {
     SEASON_AUTUMN(2),
     SEASON_WINTER(3);
 
-    private final int _value;
+    private final int value;
 
     Season(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Season of(int value) {

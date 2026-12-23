@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class UnicodeTest {
     @Test
-    void IsScalarValue() {
+    void isScalarValue() {
         // Code points up to U+10FFFF should be scalar values, except the surrogates.
         assertTrue(Unicode.isScalarValue(0));
         assertTrue(Unicode.isScalarValue(0xD7FF));

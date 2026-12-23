@@ -22,7 +22,7 @@ public final class Weather {
             Screen_Coord[i] = new Vec2i(0, 0);
     }
 
-    public void DrawSnow() {
+    public void drawSnow() {
         for (int i = 0; i < Screen_Coord.length; ++i) {
             int size = 1;
             int base = 3;
@@ -47,11 +47,11 @@ public final class Weather {
             }
             Screen_Coord[i] = new Vec2i(x, y);
 
-            render.FillRect(new Recti(x, y, size, size), colorTable.White);
+            render.fillRect(new Recti(x, y, size, size), colorTable.White);
         }
     }
 
-    public void Initialize() {
+    public void initialize() {
         int width = pViewport.w() - 1;
         int height = pViewport.h() - 1;
         for (int i = 0; i < Screen_Coord.length; i++) {
@@ -61,12 +61,12 @@ public final class Weather {
         }
     }
 
-    public void Draw() {
+    public void draw() {
         if (bRenderSnow && engine.config.graphics.Snow.value())
-            DrawSnow();
+            drawSnow();
     }
 
-    public boolean OnPlayerTurn(int dangle) {
+    public boolean onPlayerTurn(int dangle) {
         if (!bRenderSnow)
             return false;
 

@@ -18,15 +18,15 @@ public enum SpriteAttribute implements IntEnum {
     SPRITE_MISSILE(256), // item field contains the launching weapon
     SPRITE_REMOVED(512); // item was removed
 
-    private final int _value;
+    private final int value;
 
     SpriteAttribute(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SpriteAttribute of(int value) {

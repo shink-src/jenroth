@@ -9,15 +9,15 @@ public enum VisSelectFlag implements IntEnum {
     ExclusionIfNoEvent(4),
     TargetUndead(8);
 
-    private final int _value;
+    private final int value;
 
     VisSelectFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static VisSelectFlag of(int value) {

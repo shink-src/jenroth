@@ -6,9 +6,9 @@ import static org.jenroth.engine.ArenaEnumFunctions.monsterLevelMultiplierForAre
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.GoldReceivePolicy.GOLD_RECEIVE_SHARE;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.current_npc_text;
-import static org.jenroth.engine.Mm7_data.dialogue_show_profession_details;
-import static org.jenroth.engine.Mm7_data.skillMaxMasteryPerClass;
+import static org.jenroth.engine.Mm7Data.current_npc_text;
+import static org.jenroth.engine.Mm7Data.dialogue_show_profession_details;
+import static org.jenroth.engine.Mm7Data.skillMaxMasteryPerClass;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.data.HouseEnumFunctions.membershipAwardForGuild;
 import static org.jenroth.engine.evt.Processor.canShowTopic;
@@ -23,8 +23,8 @@ import static org.jenroth.engine.objects.CharacterEnumFunctions.getTier3DarkClas
 import static org.jenroth.engine.objects.CharacterEnumFunctions.getTier3LightClass;
 import static org.jenroth.engine.objects.MonsterEnumFunctions.allArenaMonsters;
 import static org.jenroth.engine.objects.MonsterStats.pMonsterStats;
-import static org.jenroth.engine.objects.NPC.GetProfessionActionText;
-import static org.jenroth.engine.objects.NPC.UseNPCSkill;
+import static org.jenroth.engine.objects.NPC.getProfessionActionText;
+import static org.jenroth.engine.objects.NPC.useNPCSkill;
 import static org.jenroth.engine.random.EngineRandom.grng;
 import static org.jenroth.engine.tables.ItemTable.pItemTable;
 import static org.jenroth.engine.tables.NPCStats.pNPCStats;
@@ -158,7 +158,7 @@ public final class NPCTopics {
 
     private record OracleItem(QuestBit quest, ItemId item) {}
 
-    private static final OracleItem[] _4F0882_evt_VAR_PlayerItemInHands_vals = {
+    private static final OracleItem[] playerItemInHandsVals = {
             new OracleItem(QuestBit.QBIT_ORACLE_RECOVERS_VASE, ItemId.ITEM_QUEST_VASE),
             new OracleItem(QuestBit.QBIT_ORACLE_RECOVERS_LADY_CARMINES_DAGGER, ItemId.ITEM_SPECIAL_LADY_CARMINES_DAGGER),
             new OracleItem(QuestBit.QBIT_ORACLE_RECOVERS_SCROLL_OF_WAVES, ItemId.ITEM_MESSAGE_SCROLL_OF_WAVES),
@@ -243,21 +243,21 @@ public final class NPCTopics {
         pParty.arenaLevel = level;
 
         // TODO(pskelton): This doesnt work properly and we dont want draw calls here
-        render.BeginScene3D();
+        render.beginScene3D();
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            pIndoor.Draw();
+            pIndoor.draw();
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            pOutdoor.Draw();
+            pOutdoor.draw();
         }
-        render.DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
-        render.BeginScene2D();
-        pDialogueWindow.DrawDialoguePanel(localization.str(LstrId.LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
-        render.Present();
+        render.drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene();
+        render.beginScene2D();
+        pDialogueWindow.drawDialoguePanel(localization.str(LstrId.LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
+        render.present();
 
         teleportPartyToArena();
         engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 1, 0);
 
-        int characterMaxLevel = Arrays.stream(pParty.pCharacters).mapToInt(OeCharacter::GetActualLevel).max().orElse(0);
+        int characterMaxLevel = Arrays.stream(pParty.pCharacters).mapToInt(OeCharacter::getActualLevel).max().orElse(0);
         int monsterMinLevel = Math.clamp(characterMaxLevel / 2, 2, 100);
         int monsterMaxLevel =
                 Math.clamp((int) (characterMaxLevel * monsterLevelMultiplierForArenaLevel(level)), 2, 100);
@@ -294,7 +294,7 @@ public final class NPCTopics {
 
         for (int i = 0; i < monstersNum; ++i) {
             Vec2f pos = pMonsterArenaPlacements[i];
-            Actor.Arena_summon_actor(grng.randomSample(monsterIds), new Vec3f(pos.x(), pos.y(), 1));
+            Actor.arenaSummonActor(grng.randomSample(monsterIds), new Vec3f(pos.x(), pos.y(), 1));
         }
         pAudioPlayer.playUISound(SoundId.SOUND_51heroism03);
     }
@@ -309,7 +309,7 @@ public final class NPCTopics {
         current_npc_text = pNPCTopics[667].pText;
 
         // only items with special subquest in range 212-237 and also 241 are recoverable
-        for (OracleItem pair : _4F0882_evt_VAR_PlayerItemInHands_vals) {
+        for (OracleItem pair : playerItemInHandsVals) {
             if (pParty._questBits.test(pair.quest())) {
                 ItemId search_item_id = pair.item();
                 if (!pParty.hasItem(search_item_id) && pParty.pPickedItem.itemId != search_item_id) {
@@ -372,10 +372,10 @@ public final class NPCTopics {
         if (!pParty.hasActiveCharacter())
             pParty.setActiveToFirstCanAct(); // avoid nzi
 
-        if (pParty.activeCharacter().CanAct()) {
+        if (pParty.activeCharacter().canAct()) {
             if (pParty.activeCharacter()._achievedAwardsBits.test(guildMembershipAwardBit)) {
                 return pNPCTopics[dialogue_base + 13].pText;
-            } else if (gold_transaction_amount <= pParty.GetGold()) {
+            } else if (gold_transaction_amount <= pParty.getGold()) {
                 membershipOrTrainingApproved = true;
                 return pNPCTopics[dialogue_base + guild_id.value()].pText;
             } else {
@@ -419,7 +419,7 @@ public final class NPCTopics {
         }
 
         // Not in your condition!
-        if (!activePlayer.CanAct())
+        if (!activePlayer.canAct())
             return pNPCTopics[122].pText;
 
         // You must know the skill before you can become an expert in it!
@@ -443,9 +443,9 @@ public final class NPCTopics {
             switch (skillBeingTaught) {
                 case SKILL_LIGHT -> canLearn = pParty._questBits.test(QuestBit.QBIT_LIGHT_GUILD_JOINED);
                 case SKILL_DARK -> canLearn = pParty._questBits.test(QuestBit.QBIT_DARK_GUILD_JOINED);
-                case SKILL_MERCHANT -> canLearn = activePlayer.GetBasePersonality() >= 50;
-                case SKILL_BODYBUILDING -> canLearn = activePlayer.GetBaseEndurance() >= 50;
-                case SKILL_LEARNING -> canLearn = activePlayer.GetBaseIntelligence() >= 50;
+                case SKILL_MERCHANT -> canLearn = activePlayer.getBasePersonality() >= 50;
+                case SKILL_BODYBUILDING -> canLearn = activePlayer.getBaseEndurance() >= 50;
+                case SKILL_LEARNING -> canLearn = activePlayer.getBaseIntelligence() >= 50;
                 default -> {}
             }
             canLearn = canLearn && (skillLevel >= 7) && (skillMastery == Mastery.MASTERY_EXPERT);
@@ -471,7 +471,7 @@ public final class NPCTopics {
             return pNPCTopics[127].pText;
 
         // You don't have enough gold!
-        if (gold_transaction_amount > pParty.GetGold())
+        if (gold_transaction_amount > pParty.getGold())
             return pNPCTopics[124].pText;
 
         membershipOrTrainingApproved = true;
@@ -500,13 +500,13 @@ public final class NPCTopics {
             case DIALOGUE_SCRIPTED_LINE_6:
                 return pNPCTopics[npcData.dialogue_6_evt_id].pTopic;
             case DIALOGUE_HIRE_FIRE:
-                if (npcData.Hired()) {
+                if (npcData.hired()) {
                     return localization.format(LstrId.LSTR_DISMISS_S, npcData.name);
                 } else {
                     return localization.str(LstrId.LSTR_HIRE);
                 }
             case DIALOGUE_13_hiring_related:
-                if (npcData.Hired()) {
+                if (npcData.hired()) {
                     return localization.format(LstrId.LSTR_DISMISS_S, npcData.name);
                 } else {
                     return localization.str(LstrId.LSTR_JOIN);
@@ -526,7 +526,7 @@ public final class NPCTopics {
             case DIALOGUE_ARENA_SELECT_PAGE:
                 return localization.str(LstrId.LSTR_ARENA_DIFFICULTY_PAGE);
             case DIALOGUE_USE_HIRED_NPC_ABILITY:
-                return GetProfessionActionText(npcData.profession);
+                return getProfessionActionText(npcData.profession);
             default:
                 return "";
         }
@@ -625,14 +625,14 @@ public final class NPCTopics {
                             pParty.activeCharacter().getSkillValue(skillBeingTaught), newMastery);
                     pParty.activeCharacter().setSkillValue(skillBeingTaught, skillValue);
                     pParty.activeCharacter().playReaction(SpeechId.SPEECH_SKILL_MASTERY_INC);
-                    pParty.TakeGold(gold_transaction_amount);
+                    pParty.takeGold(gold_transaction_amount);
                     engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 1, 0);
                 }
             }
         } else if (topic == DialogueId.DIALOGUE_MAGIC_GUILD_JOIN) {
             if (membershipOrTrainingApproved) {
                 AwardId guildMembershipAwardBit = membershipAwardForGuild(GuildId.of(topicEventId - 400));
-                pParty.TakeGold(gold_transaction_amount, true);
+                pParty.takeGold(gold_transaction_amount, true);
                 for (OeCharacter player : pParty.pCharacters)
                     player.giveAward(guildMembershipAwardBit);
 
@@ -680,7 +680,7 @@ public final class NPCTopics {
                 if (Ascii.noCaseEquals(pParty.pHirelings[hirelingId].name, npcData.name)) // TODO(captainurist): #unicode
                     break;
             assert hirelingId < pParty.pHirelings.length;
-            if (UseNPCSkill(npcData.profession, hirelingId) == 0) {
+            if (useNPCSkill(npcData.profession, hirelingId) == 0) {
                 if (npcData.profession != NpcProfession.NPC_PROFESSION_GATE_MASTER)
                     npcData.hasUsedAbility = 1;
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 1, 0);
@@ -688,10 +688,10 @@ public final class NPCTopics {
                 engine._statusBar.setEvent(LstrId.LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
             }
         } else if (topic == DialogueId.DIALOGUE_HIRE_FIRE) {
-            if (npcData.Hired()) {
+            if (npcData.hired()) {
                 if (pNPCStats.uNumNewNPCs > 0) {
                     for (int i = 0; i < pNPCStats.uNumNewNPCs; ++i)
-                        if (pNPCStats.pNPCData[i].Hired() && npcData.name.equals(pNPCStats.pNPCData[i].name))
+                        if (pNPCStats.pNPCData[i].hired() && npcData.name.equals(pNPCStats.pNPCData[i].name))
                             pNPCStats.pNPCData[i].flags = pNPCStats.pNPCData[i].flags.without(NpcFlag.NPC_HIRED);
                 }
                 // TODO(captainurist): #unicode
@@ -701,7 +701,7 @@ public final class NPCTopics {
                     pParty.pHirelings[1] = new NPCData();
                 }
                 pParty.hirelingScrollPosition = 0;
-                pParty.CountHirelings();
+                pParty.countHirelings();
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 1, 0);
                 return;
             }
@@ -710,14 +710,14 @@ public final class NPCTopics {
             } else {
                 if (npcData.profession != NpcProfession.NPC_PROFESSION_BURGLAR) {
                     // burglars have no hiring price
-                    if (pParty.GetGold() < pNPCStats.pProfessions.get(npcData.profession).uHirePrice) {
+                    if (pParty.getGold() < pNPCStats.pProfessions.get(npcData.profession).uHirePrice) {
                         engine._statusBar.setEvent(LstrId.LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
                         dialogue_show_profession_details = 0;
                         if (pParty.hasActiveCharacter())
                             pParty.activeCharacter().playReaction(SpeechId.SPEECH_NOT_ENOUGH_GOLD);
                         return;
                     }
-                    pParty.TakeGold((int) pNPCStats.pProfessions.get(npcData.profession).uHirePrice);
+                    pParty.takeGold((int) pNPCStats.pProfessions.get(npcData.profession).uHirePrice);
                 }
                 npcData.flags = npcData.flags.with(NpcFlag.NPC_HIRED);
                 if (!pParty.pHirelings[0].name.isEmpty()) {
@@ -728,7 +728,7 @@ public final class NPCTopics {
                     pParty.pHireling1Name = npcData.name;
                 }
                 pParty.hirelingScrollPosition = 0;
-                pParty.CountHirelings();
+                pParty.countHirelings();
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 1, 0);
                 if (pParty.hasActiveCharacter())
                     pParty.activeCharacter().playReaction(SpeechId.SPEECH_HIRE_NPC);

@@ -38,7 +38,7 @@ public class FsmTest {
         }
     }
 
-    private final Map<String, FsmStateEntry> _states = new HashMap<>();
+    private final Map<String, FsmStateEntry> states = new HashMap<>();
 
     private void addState(String name, FsmState state) {
         addState(name, state, Map.of());
@@ -47,11 +47,11 @@ public class FsmTest {
     private void addState(String name, FsmState state, Map<String, List<FsmTransitionTarget>> transitions) {
         FsmStateEntry entry = new FsmStateEntry(name, state);
         entry.transitions = new HashMap<>(transitions);
-        _states.put(name, entry);
+        states.put(name, entry);
     }
 
     private Fsm createFsm(String startingStateName) {
-        return new Fsm(_states, startingStateName);
+        return new Fsm(states, startingStateName);
     }
 
     private static Map<String, List<FsmTransitionTarget>> next(String stateName) {
@@ -59,12 +59,12 @@ public class FsmTest {
     }
 
     @Test
-    public void WrongStartingStateWithEmptyFsm() {
+    public void wrongStartingStateWithEmptyFsm() {
         assertThrows(Exception.class, () -> createFsm("InvalidState"));
     }
 
     @Test
-    public void WrongStartingState() {
+    public void wrongStartingState() {
         addState("FirstState", new MockFsmState());
         addState("SecondState", new MockFsmState());
         addState("ThirdState", new MockFsmState());
@@ -72,7 +72,7 @@ public class FsmTest {
     }
 
     @Test
-    public void CallEnterOnStartingState() {
+    public void callEnterOnStartingState() {
         MockFsmState state = new MockFsmState();
         addState("TestState", state);
 
@@ -81,7 +81,7 @@ public class FsmTest {
     }
 
     @Test
-    public void PassThroughTest() {
+    public void passThroughTest() {
         MockFsmState state1 = new MockFsmState();
         MockFsmState state2 = new MockFsmState();
         MockFsmState state3 = new MockFsmState();
@@ -102,7 +102,7 @@ public class FsmTest {
     }
 
     @Test
-    public void TransitionAfterTwoUpdateCalls() {
+    public void transitionAfterTwoUpdateCalls() {
         MockFsmState state1 = new MockFsmState();
         MockFsmState state2 = new MockFsmState();
         state1.onUpdate = () -> state1.updateCount <= 1 ? FsmAction.none() : FsmAction.transition("next");
@@ -127,7 +127,7 @@ public class FsmTest {
     }
 
     @Test
-    public void WrongTransitionName() {
+    public void wrongTransitionName() {
         MockFsmState state1 = new MockFsmState();
         state1.onUpdate = () -> FsmAction.transition("wrongTransition");
         addState("FirstState", state1, next(Fsm.exitState));
@@ -139,7 +139,7 @@ public class FsmTest {
     }
 
     @Test
-    public void WrongTargetStateTransition() {
+    public void wrongTargetStateTransition() {
         MockFsmState state1 = new MockFsmState();
         state1.onUpdate = () -> FsmAction.transition("next");
         addState("FirstState", state1, next("WrongState"));

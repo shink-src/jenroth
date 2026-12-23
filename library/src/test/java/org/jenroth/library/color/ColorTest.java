@@ -12,7 +12,7 @@ import org.jenroth.utility.string.Format;
 
 class ColorTest {
     @Test
-    void Tags() {
+    void tags() {
         assertThrows(Exception.class, () -> Format.format("{}", colorTable.Anakiwa.tag()));
         assertThrows(Exception.class, () -> Format.format("{:}", colorTable.Anakiwa.tag()));
         assertThrows(Exception.class, () -> Format.format("{: }", colorTable.Anakiwa.tag()));
@@ -26,7 +26,7 @@ class ColorTest {
     }
 
     @Test
-    void DeserializeRGB() {
+    void deserializeRGB() {
         // Valid RGB colors
         assertDeserializes(new Color(0, 0, 0), "#000000");
         assertDeserializes(new Color(255, 255, 255), "#ffffff");
@@ -36,7 +36,7 @@ class ColorTest {
     }
 
     @Test
-    void DeserializeRGBA() {
+    void deserializeRGBA() {
         // Valid RGBA colors
         assertDeserializes(new Color(0, 0, 0, 0), "#00000000");
         assertDeserializes(new Color(255, 255, 255, 255), "#ffffffff");
@@ -46,7 +46,7 @@ class ColorTest {
     }
 
     @Test
-    void DeserializeInvalid() {
+    void deserializeInvalid() {
         // Empty string
         assertInvalid("");
 
@@ -76,7 +76,7 @@ class ColorTest {
     }
 
     @Test
-    void ColorfToColorClamping() {
+    void colorfToColorClamping() {
         // Normal in-range values should convert correctly.
         assertEquals(new Color(0, 0, 0, 0), new Colorf(0.0f, 0.0f, 0.0f, 0.0f).toColor());
         assertEquals(new Color(255, 255, 255, 255), new Colorf(1.0f, 1.0f, 1.0f, 1.0f).toColor());
@@ -98,7 +98,7 @@ class ColorTest {
     }
 
     @Test
-    void SerializeDeserializeRoundTrip() {
+    void serializeDeserializeRoundTrip() {
         // RGB color (alpha = 255)
         Color rgb = new Color(0x12, 0x34, 0x56);
         assertDeserializes(rgb, Color.SERIALIZER.trySerialize(rgb).orElseThrow());
@@ -109,7 +109,7 @@ class ColorTest {
     }
 
     @Test
-    void Serialization() {
+    void serialization() {
         Color red = new Color(255, 0, 0, 255);
         Color green = new Color(0, 255, 0, 255);
         Color blue = new Color(0, 0, 255, 255);

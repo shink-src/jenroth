@@ -28,7 +28,6 @@ import static org.jenroth.engine.objects.ItemEnchantment.*;
 import static org.jenroth.engine.objects.ItemId.*;
 import static org.jenroth.engine.objects.ItemType.*;
 import static org.jenroth.engine.objects.Skill.*;
-import static org.jenroth.engine.tables.ItemTable.pItemTable;
 
 public class Item implements Cloneable {
     private static final Map<ItemEnchantment, Map<Attribute, CEnchantment>> specialBonusMap = new TreeMap<>();
@@ -79,7 +78,7 @@ public class Item implements Cloneable {
         this.itemId = itemId;
     }
 
-    /** Result of {@link #_439DF3_get_additional_damage()}. */
+    /** Result of {@link #getAdditionalDamage()}. */
     public record AdditionalDamage(int damage, DamageType damageType, boolean vampiyr) {}
 
     public Item copy() {
@@ -105,350 +104,350 @@ public class Item implements Cloneable {
         enchantmentExpirationTime = other.enchantmentExpirationTime;
     }
 
-    public static void PopulateSpecialBonusMap() {
+    public static void populateSpecialBonusMap() {
         // of Protection, +10 to all Resistances (description in txt says all 4, need to verify!)
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_AIR, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_BODY, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_EARTH, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_FIRE, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_MIND, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_AIR, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_BODY, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_EARTH, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_FIRE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_MIND, 10);
         //AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_SPIRIT, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_WATER, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PROTECTION, ATTRIBUTE_RESIST_WATER, 10);
 
         // of The Gods, +10 to all Seven Statistics
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_ACCURACY, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_INTELLIGENCE, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_ENDURANCE, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_LUCK, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_SPEED, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_MIGHT, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_PERSONALITY, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_ACCURACY, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_INTELLIGENCE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_ENDURANCE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_LUCK, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_SPEED, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_MIGHT, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GODS, ATTRIBUTE_PERSONALITY, 10);
 
         // of Air Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_AIR_MAGIC, ATTRIBUTE_SKILL_AIR, 0, SKILL_AIR);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_AIR_MAGIC, ATTRIBUTE_SKILL_AIR, 0, SKILL_AIR);
 
         // of Body Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_BODY_MAGIC, ATTRIBUTE_SKILL_BODY, 0, SKILL_BODY);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_BODY_MAGIC, ATTRIBUTE_SKILL_BODY, 0, SKILL_BODY);
 
         // of Dark Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DARK_MAGIC, ATTRIBUTE_SKILL_DARK, 0, SKILL_DARK);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DARK_MAGIC, ATTRIBUTE_SKILL_DARK, 0, SKILL_DARK);
 
         // of Earth Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH_MAGIC, ATTRIBUTE_SKILL_EARTH, 0, SKILL_EARTH);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH_MAGIC, ATTRIBUTE_SKILL_EARTH, 0, SKILL_EARTH);
 
         // of Fire Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_FIRE_MAGIC, ATTRIBUTE_SKILL_FIRE, 0, SKILL_FIRE);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_FIRE_MAGIC, ATTRIBUTE_SKILL_FIRE, 0, SKILL_FIRE);
 
         // of Light Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_LIGHT_MAGIC, ATTRIBUTE_SKILL_LIGHT, 0, SKILL_LIGHT);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_LIGHT_MAGIC, ATTRIBUTE_SKILL_LIGHT, 0, SKILL_LIGHT);
 
         // of Mind Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_MIND_MAGIC, ATTRIBUTE_SKILL_MIND, 0, SKILL_MIND);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_MIND_MAGIC, ATTRIBUTE_SKILL_MIND, 0, SKILL_MIND);
 
         // of Spirit Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SPIRIT_MAGIC, ATTRIBUTE_SKILL_SPIRIT, 0, SKILL_SPIRIT);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SPIRIT_MAGIC, ATTRIBUTE_SKILL_SPIRIT, 0, SKILL_SPIRIT);
 
         // of Water Magic
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_WATER_MAGIC, ATTRIBUTE_SKILL_WATER, 0, SKILL_WATER);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_WATER_MAGIC, ATTRIBUTE_SKILL_WATER, 0, SKILL_WATER);
 
         // of Doom, +1 to Seven Stats, HP, SP, Armor, Resistances (in txt it says 4, need to check!)
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_ACCURACY, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_INTELLIGENCE, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_ENDURANCE, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_LUCK, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_SPEED, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_MIGHT, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_PERSONALITY, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_ACCURACY, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_INTELLIGENCE, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_ENDURANCE, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_LUCK, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_SPEED, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_MIGHT, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_PERSONALITY, 1);
 
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_AIR, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_BODY, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_EARTH, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_FIRE, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_MIND, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_AIR, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_BODY, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_EARTH, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_FIRE, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_MIND, 1);
         //AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_SPIRIT, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_WATER, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_RESIST_WATER, 1);
 
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_AC_BONUS, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_HEALTH, 1);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_MANA, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_AC_BONUS, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_HEALTH, 1);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DOOM, ATTRIBUTE_MANA, 1);
 
         // of Earth
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH, ATTRIBUTE_AC_BONUS, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH, ATTRIBUTE_ENDURANCE, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH, ATTRIBUTE_HEALTH, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH, ATTRIBUTE_AC_BONUS, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH, ATTRIBUTE_ENDURANCE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_EARTH, ATTRIBUTE_HEALTH, 10);
 
         // of Life
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_LIFE, ATTRIBUTE_HEALTH, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_LIFE, ATTRIBUTE_HEALTH, 10);
 
         // Rogues
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_ROGUES, ATTRIBUTE_ACCURACY, 5);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_ROGUES, ATTRIBUTE_SPEED, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_ROGUES, ATTRIBUTE_ACCURACY, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_ROGUES, ATTRIBUTE_SPEED, 5);
 
         // of The Dragon
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DRAGON, ATTRIBUTE_MIGHT, 25);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_DRAGON, ATTRIBUTE_MIGHT, 25);
 
         // of The Eclipse
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_ECLIPSE, ATTRIBUTE_MANA, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_ECLIPSE, ATTRIBUTE_MANA, 10);
 
         // of The Golem
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GOLEM, ATTRIBUTE_AC_BONUS, 5);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GOLEM, ATTRIBUTE_ENDURANCE, 15);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GOLEM, ATTRIBUTE_AC_BONUS, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_GOLEM, ATTRIBUTE_ENDURANCE, 15);
 
         // of The Moon
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_MOON, ATTRIBUTE_INTELLIGENCE, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_MOON, ATTRIBUTE_LUCK, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_MOON, ATTRIBUTE_INTELLIGENCE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_MOON, ATTRIBUTE_LUCK, 10);
 
         // of The Phoenix
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PHOENIX, ATTRIBUTE_RESIST_FIRE, 30);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_PHOENIX, ATTRIBUTE_RESIST_FIRE, 30);
 
         // of The Sky
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SKY, ATTRIBUTE_INTELLIGENCE, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SKY, ATTRIBUTE_MANA, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SKY, ATTRIBUTE_SPEED, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SKY, ATTRIBUTE_INTELLIGENCE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SKY, ATTRIBUTE_MANA, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SKY, ATTRIBUTE_SPEED, 10);
 
         // of The Stars
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_STARS, ATTRIBUTE_ACCURACY, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_STARS, ATTRIBUTE_ENDURANCE, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_STARS, ATTRIBUTE_ACCURACY, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_STARS, ATTRIBUTE_ENDURANCE, 10);
 
         // of The Sun
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SUN, ATTRIBUTE_MIGHT, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SUN, ATTRIBUTE_PERSONALITY, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SUN, ATTRIBUTE_MIGHT, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_SUN, ATTRIBUTE_PERSONALITY, 10);
 
         // of The Troll
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_TROLL, ATTRIBUTE_ENDURANCE, 15);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_TROLL, ATTRIBUTE_ENDURANCE, 15);
 
         // of The Unicorn
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_UNICORN, ATTRIBUTE_LUCK, 15);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_UNICORN, ATTRIBUTE_LUCK, 15);
 
         // Warriors
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_WARRIORS, ATTRIBUTE_ENDURANCE, 5);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_WARRIORS, ATTRIBUTE_MIGHT, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_WARRIORS, ATTRIBUTE_ENDURANCE, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_WARRIORS, ATTRIBUTE_MIGHT, 5);
 
         // Wizards
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_WIZARDS, ATTRIBUTE_INTELLIGENCE, 5);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_WIZARDS, ATTRIBUTE_PERSONALITY, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_WIZARDS, ATTRIBUTE_INTELLIGENCE, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_WIZARDS, ATTRIBUTE_PERSONALITY, 5);
 
         // Monks
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_MONKS, ATTRIBUTE_SKILL_DODGE, 3, SKILL_DODGE);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_MONKS, ATTRIBUTE_SKILL_UNARMED, 3, SKILL_UNARMED);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_MONKS, ATTRIBUTE_SKILL_DODGE, 3, SKILL_DODGE);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_MONKS, ATTRIBUTE_SKILL_UNARMED, 3, SKILL_UNARMED);
 
         // Thieves
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_THIEVES, ATTRIBUTE_SKILL_STEALING, 3, SKILL_STEALING);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_THIEVES, ATTRIBUTE_SKILL_TRAP_DISARM, 3, SKILL_TRAP_DISARM);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_THIEVES, ATTRIBUTE_SKILL_STEALING, 3, SKILL_STEALING);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_THIEVES, ATTRIBUTE_SKILL_TRAP_DISARM, 3, SKILL_TRAP_DISARM);
 
         // of Identifying
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_IDENTIFYING, ATTRIBUTE_SKILL_ITEM_ID, 3, SKILL_ITEM_ID);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_IDENTIFYING, ATTRIBUTE_SKILL_MONSTER_ID, 3, SKILL_MONSTER_ID);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_IDENTIFYING, ATTRIBUTE_SKILL_ITEM_ID, 3, SKILL_ITEM_ID);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_IDENTIFYING, ATTRIBUTE_SKILL_MONSTER_ID, 3, SKILL_MONSTER_ID);
 
         // Assassins
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_ASSASINS, ATTRIBUTE_SKILL_TRAP_DISARM, 2, SKILL_TRAP_DISARM);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_ASSASINS, ATTRIBUTE_SKILL_TRAP_DISARM, 2, SKILL_TRAP_DISARM);
 
         // Barbarians
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_BARBARIANS, ATTRIBUTE_AC_BONUS, 5);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_BARBARIANS, ATTRIBUTE_AC_BONUS, 5);
 
         // of the Storm
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_STORM, ATTRIBUTE_RESIST_AIR, 20);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_STORM, ATTRIBUTE_RESIST_AIR, 20);
 
         // of the Ocean
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_OCEAN, ATTRIBUTE_RESIST_WATER, 10);
-        AddToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_OCEAN, ATTRIBUTE_SKILL_ALCHEMY, 2, SKILL_ALCHEMY);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_OCEAN, ATTRIBUTE_RESIST_WATER, 10);
+        addToMap(specialBonusMap, ITEM_ENCHANTMENT_OF_OCEAN, ATTRIBUTE_SKILL_ALCHEMY, 2, SKILL_ALCHEMY);
     }
 
-    public static void PopulateArtifactBonusMap() {
+    public static void populateArtifactBonusMap() {
         // Puck
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_PUCK, ATTRIBUTE_SPEED, 40);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_PUCK, ATTRIBUTE_SPEED, 40);
 
         // Iron Feather
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_IRON_FEATHER, ATTRIBUTE_MIGHT, 40);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_IRON_FEATHER, ATTRIBUTE_MIGHT, 40);
 
         // Wallace
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_WALLACE, ATTRIBUTE_SKILL_ARMSMASTER, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_WALLACE, ATTRIBUTE_PERSONALITY, 40);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_WALLACE, ATTRIBUTE_SKILL_ARMSMASTER, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_WALLACE, ATTRIBUTE_PERSONALITY, 40);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_CORSAIR, ATTRIBUTE_LUCK, 40);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_CORSAIR, ATTRIBUTE_SKILL_TRAP_DISARM, 5);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_CORSAIR, ATTRIBUTE_SKILL_STEALING, 5);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_CORSAIR, ATTRIBUTE_LUCK, 40);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_CORSAIR, ATTRIBUTE_SKILL_TRAP_DISARM, 5);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_CORSAIR, ATTRIBUTE_SKILL_STEALING, 5);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_MIGHT, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_INTELLIGENCE, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_PERSONALITY, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_ENDURANCE, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_ACCURACY, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_SPEED, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_LUCK, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_MIGHT, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_INTELLIGENCE, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_PERSONALITY, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_ENDURANCE, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_ACCURACY, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_SPEED, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_GOVERNORS_ARMOR, ATTRIBUTE_LUCK, 10);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_YORUBA, ATTRIBUTE_ENDURANCE, 25);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_YORUBA, ATTRIBUTE_ENDURANCE, 25);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_SPLITTER, ATTRIBUTE_RESIST_FIRE, 50);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_SPLITTER, ATTRIBUTE_RESIST_FIRE, 50);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_ULLYSES, ATTRIBUTE_ACCURACY, 50);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_ULLYSES, ATTRIBUTE_ACCURACY, 50);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HANDS_OF_THE_MASTER, ATTRIBUTE_SKILL_DODGE, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HANDS_OF_THE_MASTER, ATTRIBUTE_SKILL_UNARMED, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HANDS_OF_THE_MASTER, ATTRIBUTE_SKILL_DODGE, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HANDS_OF_THE_MASTER, ATTRIBUTE_SKILL_UNARMED, 10);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_SEVEN_LEAGUE_BOOTS, ATTRIBUTE_SPEED, 40);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_SEVEN_LEAGUE_BOOTS, ATTRIBUTE_SKILL_WATER, 0, SKILL_WATER);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_SEVEN_LEAGUE_BOOTS, ATTRIBUTE_SPEED, 40);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_SEVEN_LEAGUE_BOOTS, ATTRIBUTE_SKILL_WATER, 0, SKILL_WATER);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_RULERS_RING, ATTRIBUTE_SKILL_MIND, 0, SKILL_MIND);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_RULERS_RING, ATTRIBUTE_SKILL_DARK, 0, SKILL_DARK);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_RULERS_RING, ATTRIBUTE_SKILL_MIND, 0, SKILL_MIND);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_RULERS_RING, ATTRIBUTE_SKILL_DARK, 0, SKILL_DARK);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_MIGHT, 150);
-        AddToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_INTELLIGENCE, -40);
-        AddToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_PERSONALITY, -40);
-        AddToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_SPEED, -40);
+        addToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_MIGHT, 150);
+        addToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_INTELLIGENCE, -40);
+        addToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_PERSONALITY, -40);
+        addToMap(artifactBonusMap, ITEM_RELIC_MASH, ATTRIBUTE_SPEED, -40);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_ETHRICS_STAFF, ATTRIBUTE_SKILL_DARK, 0, SKILL_DARK);
-        AddToMap(artifactBonusMap, ITEM_RELIC_ETHRICS_STAFF, ATTRIBUTE_SKILL_MEDITATION, 15);
+        addToMap(artifactBonusMap, ITEM_RELIC_ETHRICS_STAFF, ATTRIBUTE_SKILL_DARK, 0, SKILL_DARK);
+        addToMap(artifactBonusMap, ITEM_RELIC_ETHRICS_STAFF, ATTRIBUTE_SKILL_MEDITATION, 15);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_SKILL_TRAP_DISARM, 5);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_SKILL_STEALING, 5);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_LUCK, 50);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_FIRE, -10);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_WATER, -10);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_AIR, -10);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_EARTH, -10);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_MIND, -10);
-        AddToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_BODY, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_SKILL_TRAP_DISARM, 5);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_SKILL_STEALING, 5);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_LUCK, 50);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_FIRE, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_WATER, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_AIR, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_EARTH, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_MIND, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_HARECKS_LEATHER, ATTRIBUTE_RESIST_BODY, -10);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_OLD_NICK, ATTRIBUTE_SKILL_TRAP_DISARM, 5);
+        addToMap(artifactBonusMap, ITEM_RELIC_OLD_NICK, ATTRIBUTE_SKILL_TRAP_DISARM, 5);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_AMUCK, ATTRIBUTE_MIGHT, 100);
-        AddToMap(artifactBonusMap, ITEM_RELIC_AMUCK, ATTRIBUTE_ENDURANCE, 100);
-        AddToMap(artifactBonusMap, ITEM_RELIC_AMUCK, ATTRIBUTE_AC_BONUS, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_AMUCK, ATTRIBUTE_MIGHT, 100);
+        addToMap(artifactBonusMap, ITEM_RELIC_AMUCK, ATTRIBUTE_ENDURANCE, 100);
+        addToMap(artifactBonusMap, ITEM_RELIC_AMUCK, ATTRIBUTE_AC_BONUS, -15);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_SKILL_SPIRIT, 0, SKILL_SPIRIT);
-        AddToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_SKILL_SHIELD, 5);
-        AddToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_RESIST_MIND, -10);
-        AddToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_RESIST_BODY, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_SKILL_SPIRIT, 0, SKILL_SPIRIT);
+        addToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_SKILL_SHIELD, 5);
+        addToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_RESIST_MIND, -10);
+        addToMap(artifactBonusMap, ITEM_RELIC_GLORY_SHIELD, ATTRIBUTE_RESIST_BODY, -10);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_KELEBRIM, ATTRIBUTE_ENDURANCE, 50);
-        AddToMap(artifactBonusMap, ITEM_RELIC_KELEBRIM, ATTRIBUTE_RESIST_EARTH, -30);
+        addToMap(artifactBonusMap, ITEM_RELIC_KELEBRIM, ATTRIBUTE_ENDURANCE, 50);
+        addToMap(artifactBonusMap, ITEM_RELIC_KELEBRIM, ATTRIBUTE_RESIST_EARTH, -30);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_SKILL_LIGHT, 0, SKILL_LIGHT);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_PERSONALITY, 15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_MIGHT, 15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_LUCK, -40);
+        addToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_SKILL_LIGHT, 0, SKILL_LIGHT);
+        addToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_PERSONALITY, 15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_MIGHT, 15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TALEDONS_HELM, ATTRIBUTE_LUCK, -40);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_SCHOLARS_CAP, ATTRIBUTE_SKILL_LEARNING, +15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_SCHOLARS_CAP, ATTRIBUTE_ENDURANCE, -50);
+        addToMap(artifactBonusMap, ITEM_RELIC_SCHOLARS_CAP, ATTRIBUTE_SKILL_LEARNING, +15);
+        addToMap(artifactBonusMap, ITEM_RELIC_SCHOLARS_CAP, ATTRIBUTE_ENDURANCE, -50);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_SKILL_FIRE, 0, SKILL_FIRE);
-        AddToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_RESIST_WATER, +50);
-        AddToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_PERSONALITY, 30);
-        AddToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_AC_BONUS, -20);
+        addToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_SKILL_FIRE, 0, SKILL_FIRE);
+        addToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_RESIST_WATER, +50);
+        addToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_PERSONALITY, 30);
+        addToMap(artifactBonusMap, ITEM_RELIC_PHYNAXIAN_CROWN, ATTRIBUTE_AC_BONUS, -20);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_TITANS_BELT, ATTRIBUTE_MIGHT, 75);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TITANS_BELT, ATTRIBUTE_SPEED, -40);
+        addToMap(artifactBonusMap, ITEM_RELIC_TITANS_BELT, ATTRIBUTE_MIGHT, 75);
+        addToMap(artifactBonusMap, ITEM_RELIC_TITANS_BELT, ATTRIBUTE_SPEED, -40);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_SPEED, 50);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_LUCK, 50);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_FIRE, -15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_WATER, -15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_AIR, -15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_EARTH, -15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_MIND, -15);
-        AddToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_BODY, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_SPEED, 50);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_LUCK, 50);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_FIRE, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_WATER, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_AIR, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_EARTH, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_MIND, -15);
+        addToMap(artifactBonusMap, ITEM_RELIC_TWILIGHT, ATTRIBUTE_RESIST_BODY, -15);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_ANIA_SELVING, ATTRIBUTE_ACCURACY, 150);
-        AddToMap(artifactBonusMap, ITEM_RELIC_ANIA_SELVING, ATTRIBUTE_SKILL_BOW, 5);
-        AddToMap(artifactBonusMap, ITEM_RELIC_ANIA_SELVING, ATTRIBUTE_AC_BONUS, -25);
+        addToMap(artifactBonusMap, ITEM_RELIC_ANIA_SELVING, ATTRIBUTE_ACCURACY, 150);
+        addToMap(artifactBonusMap, ITEM_RELIC_ANIA_SELVING, ATTRIBUTE_SKILL_BOW, 5);
+        addToMap(artifactBonusMap, ITEM_RELIC_ANIA_SELVING, ATTRIBUTE_AC_BONUS, -25);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_JUSTICE, ATTRIBUTE_SKILL_MIND, 0, SKILL_MIND);
-        AddToMap(artifactBonusMap, ITEM_RELIC_JUSTICE, ATTRIBUTE_SKILL_BODY, 0, SKILL_BODY);
-        AddToMap(artifactBonusMap, ITEM_RELIC_JUSTICE, ATTRIBUTE_SPEED, -40);
+        addToMap(artifactBonusMap, ITEM_RELIC_JUSTICE, ATTRIBUTE_SKILL_MIND, 0, SKILL_MIND);
+        addToMap(artifactBonusMap, ITEM_RELIC_JUSTICE, ATTRIBUTE_SKILL_BODY, 0, SKILL_BODY);
+        addToMap(artifactBonusMap, ITEM_RELIC_JUSTICE, ATTRIBUTE_SPEED, -40);
 
-        AddToMap(artifactBonusMap, ITEM_RELIC_MEKORIGS_HAMMER, ATTRIBUTE_SKILL_SPIRIT, 0, SKILL_SPIRIT);
-        AddToMap(artifactBonusMap, ITEM_RELIC_MEKORIGS_HAMMER, ATTRIBUTE_MIGHT, 75);
-        AddToMap(artifactBonusMap, ITEM_RELIC_MEKORIGS_HAMMER, ATTRIBUTE_RESIST_AIR, -50);
+        addToMap(artifactBonusMap, ITEM_RELIC_MEKORIGS_HAMMER, ATTRIBUTE_SKILL_SPIRIT, 0, SKILL_SPIRIT);
+        addToMap(artifactBonusMap, ITEM_RELIC_MEKORIGS_HAMMER, ATTRIBUTE_MIGHT, 75);
+        addToMap(artifactBonusMap, ITEM_RELIC_MEKORIGS_HAMMER, ATTRIBUTE_RESIST_AIR, -50);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HERMES_SANDALS, ATTRIBUTE_SPEED, 100);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HERMES_SANDALS, ATTRIBUTE_ACCURACY, 50);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HERMES_SANDALS, ATTRIBUTE_RESIST_AIR, 50);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HERMES_SANDALS, ATTRIBUTE_SPEED, 100);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HERMES_SANDALS, ATTRIBUTE_ACCURACY, 50);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HERMES_SANDALS, ATTRIBUTE_RESIST_AIR, 50);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_CLOAK_OF_THE_SHEEP, ATTRIBUTE_PERSONALITY, -20);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_CLOAK_OF_THE_SHEEP, ATTRIBUTE_INTELLIGENCE, -20);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_CLOAK_OF_THE_SHEEP, ATTRIBUTE_PERSONALITY, -20);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_CLOAK_OF_THE_SHEEP, ATTRIBUTE_INTELLIGENCE, -20);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_MINDS_EYE, ATTRIBUTE_PERSONALITY, 15);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_MINDS_EYE, ATTRIBUTE_INTELLIGENCE, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_MINDS_EYE, ATTRIBUTE_PERSONALITY, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_MINDS_EYE, ATTRIBUTE_INTELLIGENCE, 15);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_ELVEN_CHAINMAIL, ATTRIBUTE_SPEED, 15);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_ELVEN_CHAINMAIL, ATTRIBUTE_ACCURACY, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_ELVEN_CHAINMAIL, ATTRIBUTE_SPEED, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_ELVEN_CHAINMAIL, ATTRIBUTE_ACCURACY, 15);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_FORGE_GAUNTLETS, ATTRIBUTE_MIGHT, 15);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_FORGE_GAUNTLETS, ATTRIBUTE_ENDURANCE, 15);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_FORGE_GAUNTLETS, ATTRIBUTE_RESIST_FIRE, 30);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_FORGE_GAUNTLETS, ATTRIBUTE_MIGHT, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_FORGE_GAUNTLETS, ATTRIBUTE_ENDURANCE, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_FORGE_GAUNTLETS, ATTRIBUTE_RESIST_FIRE, 30);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HEROS_BELT, ATTRIBUTE_MIGHT, 15);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_HEROS_BELT, ATTRIBUTE_SKILL_ARMSMASTER, 5);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HEROS_BELT, ATTRIBUTE_MIGHT, 15);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_HEROS_BELT, ATTRIBUTE_SKILL_ARMSMASTER, 5);
 
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_FIRE, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_AIR, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_WATER, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_EARTH, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_MIND, 10);
-        AddToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_BODY, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_FIRE, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_AIR, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_WATER, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_EARTH, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_MIND, 10);
+        addToMap(artifactBonusMap, ITEM_ARTIFACT_LADYS_ESCORT, ATTRIBUTE_RESIST_BODY, 10);
     }
 
-    public void ResetEnchantAnimation() {
+    public void resetEnchantAnimation() {
         flags = flags.without(ItemFlag.ITEM_ENCHANT_ANIMATION_MASK);
     }
 
-    public boolean ItemEnchanted() {
+    public boolean itemEnchanted() {
         return flags.hasAny(ItemFlag.ITEM_ENCHANT_ANIMATION_MASK);
     }
 
-    public boolean AuraEffectRed() {
+    public boolean auraEffectRed() {
         return flags.and(ItemFlag.ITEM_ENCHANT_ANIMATION_MASK).equals(Flags.of(ItemFlag.ITEM_AURA_EFFECT_RED));
     }
 
-    public boolean AuraEffectBlue() {
+    public boolean auraEffectBlue() {
         return flags.and(ItemFlag.ITEM_ENCHANT_ANIMATION_MASK).equals(Flags.of(ItemFlag.ITEM_AURA_EFFECT_BLUE));
     }
 
-    public boolean AuraEffectGreen() {
+    public boolean auraEffectGreen() {
         return flags.and(ItemFlag.ITEM_ENCHANT_ANIMATION_MASK).equals(Flags.of(ItemFlag.ITEM_AURA_EFFECT_GREEN));
     }
 
-    public boolean AuraEffectPurple() {
+    public boolean auraEffectPurple() {
         return flags.and(ItemFlag.ITEM_ENCHANT_ANIMATION_MASK).equals(Flags.of(ItemFlag.ITEM_AURA_EFFECT_PURPLE));
     }
 
-    public boolean IsBroken() {
+    public boolean isBroken() {
         return flags.has(ItemFlag.ITEM_BROKEN);
     }
 
-    public void SetBroken() {
+    public void setBroken() {
         flags = flags.with(ItemFlag.ITEM_BROKEN);
     }
 
-    public void SetRepaired() {
+    public void setRepaired() {
         flags = flags.without(ItemFlag.ITEM_BROKEN);
     }
 
-    public boolean IsIdentified() {
+    public boolean isIdentified() {
         return flags.has(ItemFlag.ITEM_IDENTIFIED);
     }
 
-    public void SetIdentified() {
+    public void setIdentified() {
         flags = flags.with(ItemFlag.ITEM_IDENTIFIED);
     }
 
-    public boolean IsStolen() {
+    public boolean isStolen() {
         return flags.has(ItemFlag.ITEM_STOLEN);
     }
 
-    public void SetStolen() {
+    public void setStolen() {
         flags = flags.with(ItemFlag.ITEM_STOLEN);
     }
 
     //----- (004505CC) --------------------------------------------------------
-    public boolean GenerateArtifact() {
+    public boolean generateArtifact() {
         List<ItemId> artifacts_list = new ArrayList<>();
         for (ItemId i : ItemEnumFunctions.allSpawnableArtifacts())
             if (!pParty.isArtifactGenerated.get(i))
                 artifacts_list.add(i);
 
-        Reset();
+        reset();
         if (!artifacts_list.isEmpty()) {
             itemId = artifacts_list.get(EngineRandom.grng.random(artifacts_list.size()));
             return true;
@@ -460,8 +459,8 @@ public class Item implements Cloneable {
     public void generateGold(ItemTreasureLevel treasureLevel) {
         assert ItemEnumFunctions.isRandomTreasureLevel(treasureLevel);
 
-        Reset();
-        SetIdentified();
+        reset();
+        setIdentified();
 
         switch (treasureLevel) {
             case ITEM_TREASURE_LEVEL_1 -> {
@@ -495,7 +494,7 @@ public class Item implements Cloneable {
     }
 
     //----- (00456442) --------------------------------------------------------
-    public int GetValue() {
+    public int getValue() {
         int uBaseValue = pItemTable.items.get(itemId).baseValue;
         if (flags.has(ItemFlag.ITEM_TEMP_BONUS) || rarity() != ItemRarity.RARITY_COMMON)
             return uBaseValue;
@@ -510,16 +509,16 @@ public class Item implements Cloneable {
     }
 
     //----- (00456499) --------------------------------------------------------
-    public String GetDisplayName() {
-        if (IsIdentified()) {
-            return GetIdentifiedName();
+    public String getDisplayName() {
+        if (isIdentified()) {
+            return getIdentifiedName();
         } else {
             return pItemTable.items.get(itemId).unidentifiedName;
         }
     }
 
     //----- (004564B3) --------------------------------------------------------
-    public String GetIdentifiedName() {
+    public String getIdentifiedName() {
         ItemType equip_type = type();
         if (equip_type == ITEM_TYPE_REAGENT || equip_type == ITEM_TYPE_POTION || equip_type == ITEM_TYPE_GOLD)
             return pItemTable.items.get(itemId).name;
@@ -561,7 +560,7 @@ public class Item implements Cloneable {
     }
 
     //----- (00458260) --------------------------------------------------------
-    public void UpdateTempBonus(Time time) {
+    public void updateTempBonus(Time time) {
         if (flags.has(ItemFlag.ITEM_TEMP_BONUS)) {
             if (time.compareTo(enchantmentExpirationTime) > 0) {
                 standardEnchantment = null;
@@ -572,16 +571,16 @@ public class Item implements Cloneable {
     }
 
     //----- (00402F07) --------------------------------------------------------
-    public void Reset() {
+    public void reset() {
         assign(new Item());
     }
 
     //----- (00439DF3) --------------------------------------------------------
-    public AdditionalDamage _439DF3_get_additional_damage() {
+    public AdditionalDamage getAdditionalDamage() {
         if (itemId == ITEM_NULL)
             return new AdditionalDamage(0, DAMAGE_FIRE, false);
 
-        UpdateTempBonus(pParty.GetPlayingTime());
+        updateTempBonus(pParty.getPlayingTime());
         if (itemId == ITEM_ARTIFACT_IRON_FEATHER)
             return new AdditionalDamage(EngineRandom.grng.random(10) + 6, DAMAGE_AIR, false);
         if (itemId == ITEM_ARTIFACT_GHOULSBANE)
@@ -625,7 +624,7 @@ public class Item implements Cloneable {
      * @param additiveBonus             In-out bonus total, one element.
      * @param halfSkillBonus            In-out bonus of half a skill level, one element.
      */
-    public void GetItemBonusSpecialEnchantment(OeCharacter owner, Attribute attrToGet, int[] additiveBonus,
+    public void getItemBonusSpecialEnchantment(OeCharacter owner, Attribute attrToGet, int[] additiveBonus,
                                                int[] halfSkillBonus) {
         Map<Attribute, CEnchantment> pos = specialBonusMap.get(specialEnchantment);
         if (pos == null)
@@ -653,7 +652,7 @@ public class Item implements Cloneable {
      * @param attrToGet                 Attribute being calculated.
      * @param bonusSum                  In-out bonus total, one element.
      */
-    public void GetItemBonusArtifact(OeCharacter owner, Attribute attrToGet, int[] bonusSum) {
+    public void getItemBonusArtifact(OeCharacter owner, Attribute attrToGet, int[] bonusSum) {
         Map<Attribute, CEnchantment> pos = artifactBonusMap.get(itemId);
         if (pos == null)
             return;
@@ -681,29 +680,29 @@ public class Item implements Cloneable {
         return result;
     }
 
-    public String GetIconName() {
+    public String getIconName() {
         return pItemTable.items.get(itemId).iconName;
     }
 
-    public int GetDamageDice() {
+    public int getDamageDice() {
         return pItemTable.items.get(itemId).damageDice;
     }
 
-    public int GetDamageRoll() {
+    public int getDamageRoll() {
         return pItemTable.items.get(itemId).damageRoll;
     }
 
-    public int GetDamageMod() {
+    public int getDamageMod() {
         return pItemTable.items.get(itemId).damageMod;
     }
 
-    public int GetReagentPower() {
+    public int getReagentPower() {
         return pItemTable.items.get(itemId).reagentPower;
     }
 
     //----- (004BDAAF) --------------------------------------------------------
     public boolean canSellRepairIdentifyAt(HouseId houseId) {
-        if (IsStolen())
+        if (isStolen())
             return false;
 
         if (ItemEnumFunctions.isQuestItem(itemId))
@@ -820,7 +819,7 @@ public class Item implements Cloneable {
         if (type() == ITEM_TYPE_WAND && maxCharges == 0) {
             if (source == ItemSource.ITEM_SOURCE_MONSTER || source == ItemSource.ITEM_SOURCE_SCRIPT
                     || source == ItemSource.ITEM_SOURCE_MAP) {
-                numCharges = maxCharges = EngineRandom.grng.random(6) + GetDamageMod() + 1;
+                numCharges = maxCharges = EngineRandom.grng.random(6) + getDamageMod() + 1;
             } else if (source == ItemSource.ITEM_SOURCE_CHEST) {
                 numCharges = maxCharges = EngineRandom.grng.random(21) + 10;
             }
@@ -834,11 +833,11 @@ public class Item implements Cloneable {
      *                                  charges if it's a wand.
      */
     public boolean isFunctional() {
-        return !IsBroken() && (!isWand() || numCharges > 0);
+        return !isBroken() && (!isWand() || numCharges > 0);
     }
 
     //----- (0043C91D) --------------------------------------------------------
-    public static String GetItemTextureFilename(ItemId item_id, int index, int shoulder) {
+    public static String getItemTextureFilename(ItemId item_id, int index, int shoulder) {
         // For some reason artifact textures are stored using different ids,
         // and textures under original ids simply don't exist.
         int texture_id = itemTextureIdByItemId.getOrDefault(item_id, item_id).value();
@@ -864,7 +863,7 @@ public class Item implements Cloneable {
         };
     }
 
-    public static Segment<ItemTreasureLevel> RemapTreasureLevel(ItemTreasureLevel itemTreasureLevel,
+    public static Segment<ItemTreasureLevel> remapTreasureLevel(ItemTreasureLevel itemTreasureLevel,
                                                                 MapTreasureLevel mapTreasureLevel) {
         // Mapping [item_level][map_level] -> [actual_level_min, actual_level_max].
         // Rows are item treasure levels, columns are map treasure levels.
@@ -888,12 +887,12 @@ public class Item implements Cloneable {
         return Segment.of(ItemTreasureLevel.of(result[0]), ItemTreasureLevel.of(result[1]));
     }
 
-    private static <K> void AddToMap(Map<K, Map<Attribute, CEnchantment>> map, K key, Attribute subkey,
+    private static <K> void addToMap(Map<K, Map<Attribute, CEnchantment>> map, K key, Attribute subkey,
                                      int bonusValue) {
-        AddToMap(map, key, subkey, bonusValue, SKILL_INVALID);
+        addToMap(map, key, subkey, bonusValue, SKILL_INVALID);
     }
 
-    private static <K> void AddToMap(Map<K, Map<Attribute, CEnchantment>> map, K key, Attribute subkey,
+    private static <K> void addToMap(Map<K, Map<Attribute, CEnchantment>> map, K key, Attribute subkey,
                                      int bonusValue, Skill skill) {
         CEnchantment old = map.computeIfAbsent(key, k -> new TreeMap<>())
                 .put(subkey, new CEnchantment(bonusValue, skill));

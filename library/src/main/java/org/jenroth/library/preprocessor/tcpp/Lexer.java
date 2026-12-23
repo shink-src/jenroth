@@ -14,21 +14,21 @@ import java.util.Set;
  */
 public final class Lexer {
     private static final char EOF_CHAR = '\u00FF'; // static_cast<char>(EOF).
-    private static final TToken mEOFToken = new TToken(E_TOKEN_TYPE.END);
+    private static final TToken mEOFToken = new TToken(TokenType.END);
 
-    private record Directive(String name, E_TOKEN_TYPE type) {}
+    private record Directive(String name, TokenType type) {}
 
     private static final List<Directive> mDirectivesTable = List.of(
-            new Directive("define", E_TOKEN_TYPE.DEFINE),
-            new Directive("ifdef", E_TOKEN_TYPE.IFDEF),
-            new Directive("ifndef", E_TOKEN_TYPE.IFNDEF),
-            new Directive("if", E_TOKEN_TYPE.IF),
-            new Directive("else", E_TOKEN_TYPE.ELSE),
-            new Directive("elif", E_TOKEN_TYPE.ELIF),
-            new Directive("undef", E_TOKEN_TYPE.UNDEF),
-            new Directive("endif", E_TOKEN_TYPE.ENDIF),
-            new Directive("include", E_TOKEN_TYPE.INCLUDE),
-            new Directive("defined", E_TOKEN_TYPE.DEFINED));
+            new Directive("define", TokenType.DEFINE),
+            new Directive("ifdef", TokenType.IFDEF),
+            new Directive("ifndef", TokenType.IFNDEF),
+            new Directive("if", TokenType.IF),
+            new Directive("else", TokenType.ELSE),
+            new Directive("elif", TokenType.ELIF),
+            new Directive("undef", TokenType.UNDEF),
+            new Directive("endif", TokenType.ENDIF),
+            new Directive("include", TokenType.INCLUDE),
+            new Directive("defined", TokenType.DEFINED));
 
     private static final Set<String> keywordsMap = Set.of(
             "auto", "double", "int", "struct",
@@ -50,19 +50,19 @@ public final class Lexer {
     private final Set<String> mCustomDirectivesMap = new LinkedHashSet<>();
 
     public Lexer(IInputStream inputStream) {
-        PushStream(inputStream);
+        pushStream(inputStream);
     }
 
-    public boolean AddCustomDirective(String directive) {
+    public boolean addCustomDirective(String directive) {
         return mCustomDirectivesMap.add(directive);
     }
 
-    public TToken GetNextToken() {
-        return _getNextTokenInternal(false);
+    public TToken getNextToken() {
+        return getNextTokenInternal(false);
     }
 
-    public TToken PeekNextToken() {
-        return PeekNextToken(1);
+    public TToken peekNextToken() {
+        return peekNextToken(1);
     }
 
     /**
@@ -72,7 +72,7 @@ public final class Lexer {
      *                                      {@code GetNextToken()}.
      * @return                              The token.
      */
-    public TToken PeekNextToken(int offset) {
+    public TToken peekNextToken(int offset) {
         if (!mTokensQueue.isEmpty() && offset < mTokensQueue.size()) {
             Iterator<TToken> it = mTokensQueue.iterator();
             for (int i = 0; i < offset; i++)
@@ -82,26 +82,26 @@ public final class Lexer {
 
         int count = offset - mTokensQueue.size();
         for (int i = 0; i < count; i++)
-            mTokensQueue.addLast(_getNextTokenInternal(true));
+            mTokensQueue.addLast(getNextTokenInternal(true));
 
         if (mTokensQueue.isEmpty())
-            return GetNextToken();
+            return getNextToken();
 
         return mTokensQueue.peekLast();
     }
 
-    public boolean HasNextToken() {
-        IInputStream currInputStream = _getActiveStream();
-        return (currInputStream != null && currInputStream.HasNextLine()) || !mCurrLine.isEmpty()
+    public boolean hasNextToken() {
+        IInputStream currInputStream = getActiveStream();
+        return (currInputStream != null && currInputStream.hasNextLine()) || !mCurrLine.isEmpty()
                 || !mTokensQueue.isEmpty();
     }
 
-    public void AppendFront(List<TToken> tokens) {
+    public void appendFront(List<TToken> tokens) {
         for (int i = tokens.size() - 1; i >= 0; i--)
             mTokensQueue.addFirst(tokens.get(i));
     }
 
-    public void PushStream(IInputStream stream) {
+    public void pushStream(IInputStream stream) {
         assert stream != null;
 
         if (stream == null)
@@ -110,18 +110,18 @@ public final class Lexer {
         mStreamsContext.push(stream);
     }
 
-    public void PopStream() {
+    public void popStream() {
         if (mStreamsContext.isEmpty())
             return;
 
         mStreamsContext.pop();
     }
 
-    public long GetCurrLineIndex() {
+    public long getCurrLineIndex() {
         return mCurrLineIndex;
     }
 
-    public long GetCurrPos() {
+    public long getCurrPos() {
         return mCurrPos;
     }
 
@@ -145,26 +145,26 @@ public final class Lexer {
         return str.length() >= prefix.length() && str.substring(0, prefix.length()).equals(prefix);
     }
 
-    private char EatNextChar(StringBuilder str, int count) {
+    private char eatNextChar(StringBuilder str, int count) {
         str.delete(0, Math.min(count, str.length()));
         mCurrPos += count;
         return str.isEmpty() ? EOF_CHAR : str.charAt(0);
     }
 
-    private char EatNextChar(StringBuilder str) {
-        return EatNextChar(str, 1);
+    private char eatNextChar(StringBuilder str) {
+        return eatNextChar(str, 1);
     }
 
-    private static char PeekNextChar(CharSequence str, int step) {
+    private static char peekNextChar(CharSequence str, int step) {
         return step < str.length() ? str.charAt(step) : EOF_CHAR;
     }
 
-    private static String ExtractSingleLineComment(StringBuilder currInput) {
+    private static String extractSingleLineComment(StringBuilder currInput) {
         int end = currInput.indexOf("\n");
         return end == -1 ? currInput.toString() : currInput.substring(0, end);
     }
 
-    private String ExtractMultiLineComments(StringBuilder currInput) {
+    private String extractMultiLineComments(StringBuilder currInput) {
         StringBuilder commentStr = new StringBuilder();
 
         int pos = currInput.indexOf("/*");
@@ -192,7 +192,7 @@ public final class Lexer {
                 enterCommentBlock(input, commentStr);
 
             if (input.isEmpty())
-                input.append(_requestSourceLine());
+                input.append(requestSourceLine());
         }
 
         moveFront(input, commentStr, 2); // Remove */.
@@ -204,61 +204,61 @@ public final class Lexer {
         from.delete(0, size);
     }
 
-    private TToken _getNextTokenInternal(boolean ignoreQueue) {
+    private TToken getNextTokenInternal(boolean ignoreQueue) {
         if (!ignoreQueue && !mTokensQueue.isEmpty())
             return mTokensQueue.pollFirst();
 
         if (mCurrLine.isEmpty()) {
             // If it's still empty then we've reached the end of the source.
-            mCurrLine.append(_requestSourceLine());
+            mCurrLine.append(requestSourceLine());
             if (mCurrLine.isEmpty())
                 return mEOFToken;
         }
 
-        return _scanTokens(mCurrLine);
+        return scanTokens(mCurrLine);
     }
 
-    private TToken _scanTokens(StringBuilder inputLine) {
+    private TToken scanTokens(StringBuilder inputLine) {
         StringBuilder currStr = new StringBuilder();
 
         while (!inputLine.isEmpty()) {
             char ch = inputLine.charAt(0);
 
-            if (ch == '.' && PeekNextChar(inputLine, 1) == '.' && PeekNextChar(inputLine, 2) == '.') {
+            if (ch == '.' && peekNextChar(inputLine, 1) == '.' && peekNextChar(inputLine, 2) == '.') {
                 if (!currStr.isEmpty())
                     return blob(currStr);
 
-                EatNextChar(inputLine, 3);
-                return token(E_TOKEN_TYPE.ELLIPSIS, "...");
+                eatNextChar(inputLine, 3);
+                return token(TokenType.ELLIPSIS, "...");
             }
 
             if (ch == '/') {
                 String commentStr = "";
 
-                if (PeekNextChar(inputLine, 1) == '/') { // Found a single line C++ style comment.
-                    commentStr = ExtractSingleLineComment(inputLine);
-                } else if (PeekNextChar(inputLine, 1) == '*') { // Multi-line commentary.
-                    commentStr = ExtractMultiLineComments(inputLine);
+                if (peekNextChar(inputLine, 1) == '/') { // Found a single line C++ style comment.
+                    commentStr = extractSingleLineComment(inputLine);
+                } else if (peekNextChar(inputLine, 1) == '*') { // Multi-line commentary.
+                    commentStr = extractMultiLineComments(inputLine);
                 }
 
                 if (!commentStr.isEmpty()) {
-                    EatNextChar(inputLine, commentStr.length());
-                    return token(E_TOKEN_TYPE.COMMENTARY, commentStr);
+                    eatNextChar(inputLine, commentStr.length());
+                    return token(TokenType.COMMENTARY, commentStr);
                 }
             }
 
             if (ch == '\n' || ch == '\r') {
                 if (!currStr.isEmpty())
-                    return new TToken(E_TOKEN_TYPE.BLOB, currStr.toString(), mCurrLineIndex);
+                    return new TToken(TokenType.BLOB, currStr.toString(), mCurrLineIndex);
 
                 String separatorStr = String.valueOf(ch);
 
-                char nextCh = PeekNextChar(inputLine, 1);
+                char nextCh = peekNextChar(inputLine, 1);
                 if (ch == '\r' && nextCh == '\n')
                     separatorStr += nextCh;
 
-                EatNextChar(inputLine, separatorStr.length());
-                return token(E_TOKEN_TYPE.NEWLINE, separatorStr);
+                eatNextChar(inputLine, separatorStr.length());
+                return token(TokenType.NEWLINE, separatorStr);
             }
 
             if (isspace(ch)) {
@@ -267,8 +267,8 @@ public final class Lexer {
 
                 String separatorStr = String.valueOf(inputLine.charAt(0));
 
-                EatNextChar(inputLine);
-                return token(E_TOKEN_TYPE.SPACE, separatorStr);
+                eatNextChar(inputLine);
+                return token(TokenType.SPACE, separatorStr);
             }
 
             if (ch == '#') { // It could be # operator or a directive.
@@ -277,8 +277,8 @@ public final class Lexer {
 
                 // Skip whitespaces if there're exist.
                 do {
-                    EatNextChar(inputLine);
-                } while (isspace(PeekNextChar(inputLine, 0)));
+                    eatNextChar(inputLine);
+                } while (isspace(peekNextChar(inputLine, 0)));
 
                 for (Directive currDirective : mDirectivesTable) {
                     if (startsWith(inputLine, currDirective.name())) {
@@ -295,7 +295,7 @@ public final class Lexer {
                         inputLine.delete(0, currDirectiveStr.length());
                         mCurrPos += currDirectiveStr.length();
 
-                        return token(E_TOKEN_TYPE.CUSTOM_DIRECTIVE, currDirectiveStr);
+                        return token(TokenType.CUSTOM_DIRECTIVE, currDirectiveStr);
                     }
                 }
 
@@ -305,13 +305,13 @@ public final class Lexer {
                     if (nextCh == '#') { // Concatenation operator.
                         inputLine.delete(0, 1);
                         ++mCurrPos;
-                        return token(E_TOKEN_TYPE.CONCAT_OP, "");
+                        return token(TokenType.CONCAT_OP, "");
                     }
 
                     if (nextCh != ' ') // Stringification operator.
-                        return token(E_TOKEN_TYPE.STRINGIZE_OP, "");
+                        return token(TokenType.STRINGIZE_OP, "");
 
-                    return token(E_TOKEN_TYPE.BLOB, "#");
+                    return token(TokenType.BLOB, "#");
                 }
             }
 
@@ -322,7 +322,7 @@ public final class Lexer {
                 StringBuilder number = new StringBuilder();
 
                 if (ch == '0' && !inputLine.isEmpty()) {
-                    EatNextChar(inputLine);
+                    eatNextChar(inputLine);
 
                     number.append(ch);
 
@@ -333,7 +333,7 @@ public final class Lexer {
 
                         number.append(nextCh);
                     } else {
-                        return token(E_TOKEN_TYPE.NUMBER, number.toString());
+                        return token(TokenType.NUMBER, number.toString());
                     }
                 }
 
@@ -347,36 +347,36 @@ public final class Lexer {
                 inputLine.delete(0, charsToRemove);
                 mCurrPos += charsToRemove;
 
-                return token(E_TOKEN_TYPE.NUMBER, number.toString());
+                return token(TokenType.NUMBER, number.toString());
             }
 
             if (ch == '_' || isalpha(ch)) { // Parse identifier.
                 if (!currStr.isEmpty())
-                    return new TToken(E_TOKEN_TYPE.BLOB, currStr.toString(), mCurrLineIndex);
+                    return new TToken(TokenType.BLOB, currStr.toString(), mCurrLineIndex);
 
                 StringBuilder identifier = new StringBuilder();
 
                 do {
                     identifier.append(ch);
-                    EatNextChar(inputLine);
+                    eatNextChar(inputLine);
                 } while (!inputLine.isEmpty() && (isalnum(ch = inputLine.charAt(0)) || ch == '_'));
 
                 String name = identifier.toString();
-                return token(keywordsMap.contains(name) ? E_TOKEN_TYPE.KEYWORD : E_TOKEN_TYPE.IDENTIFIER, name);
+                return token(keywordsMap.contains(name) ? TokenType.KEYWORD : TokenType.IDENTIFIER, name);
             }
 
-            EatNextChar(inputLine);
+            eatNextChar(inputLine);
 
             if (separators.indexOf(ch) != -1) {
                 if (!currStr.isEmpty()) {
-                    TToken separatingToken = _scanSeparatorTokens(ch, inputLine);
+                    TToken separatingToken = scanSeparatorTokens(ch, inputLine);
                     if (separatingToken.mType() != mEOFToken.mType())
                         mTokensQueue.addFirst(separatingToken);
 
                     return blob(currStr); // Flush current blob.
                 }
 
-                TToken separatingToken = _scanSeparatorTokens(ch, inputLine);
+                TToken separatingToken = scanSeparatorTokens(ch, inputLine);
                 if (separatingToken.mType() != mEOFToken.mType())
                     return separatingToken;
             }
@@ -387,47 +387,47 @@ public final class Lexer {
         if (!currStr.isEmpty())
             return blob(currStr);
 
-        PopStream();
+        popStream();
 
         // Try to continue preprocessing if there is at least one input stream.
         if (!mStreamsContext.isEmpty())
-            return GetNextToken();
+            return getNextToken();
 
         return mEOFToken;
     }
 
-    private TToken token(E_TOKEN_TYPE type, String rawView) {
+    private TToken token(TokenType type, String rawView) {
         return new TToken(type, rawView, mCurrLineIndex, mCurrPos);
     }
 
     private TToken blob(StringBuilder currStr) {
-        return token(E_TOKEN_TYPE.BLOB, currStr.toString());
+        return token(TokenType.BLOB, currStr.toString());
     }
 
-    private static boolean IsEscapeSequenceAtPos(CharSequence str, int pos) {
+    private static boolean isEscapeSequenceAtPos(CharSequence str, int pos) {
         if (pos + 1 >= str.length() || str.charAt(pos) != '\\')
             return false;
 
         return "'\\n\"abfrtv".indexOf(str.charAt(pos + 1)) != -1;
     }
 
-    private String _requestSourceLine() {
-        IInputStream currInputStream = _getActiveStream();
+    private String requestSourceLine() {
+        IInputStream currInputStream = getActiveStream();
 
-        if (currInputStream == null || !currInputStream.HasNextLine())
+        if (currInputStream == null || !currInputStream.hasNextLine())
             return "";
 
-        StringBuilder sourceLine = new StringBuilder(currInputStream.ReadLine());
+        StringBuilder sourceLine = new StringBuilder(currInputStream.readLine());
         ++mCurrLineIndex;
 
         // Join lines that were split with backslash sign.
         int pos;
         while ((pos = sourceLine.indexOf("\\")) != -1
-                && (isspace(PeekNextChar(sourceLine, pos + 1)) || PeekNextChar(sourceLine, pos + 1) == EOF_CHAR)
-                && !IsEscapeSequenceAtPos(sourceLine, pos)) {
-            if (currInputStream.HasNextLine()) {
+                && (isspace(peekNextChar(sourceLine, pos + 1)) || peekNextChar(sourceLine, pos + 1) == EOF_CHAR)
+                && !isEscapeSequenceAtPos(sourceLine, pos)) {
+            if (currInputStream.hasNextLine()) {
                 sourceLine.setLength(pos > 0 ? pos - 1 : 0);
-                sourceLine.append(currInputStream.ReadLine());
+                sourceLine.append(currInputStream.readLine());
                 ++mCurrLineIndex;
 
                 continue;
@@ -439,39 +439,39 @@ public final class Lexer {
         return sourceLine.toString();
     }
 
-    private TToken _scanSeparatorTokens(char ch, StringBuilder inputLine) {
+    private TToken scanSeparatorTokens(char ch, StringBuilder inputLine) {
         return switch (ch) {
-            case ',' -> token(E_TOKEN_TYPE.COMMA, ",");
-            case '(' -> token(E_TOKEN_TYPE.OPEN_BRACKET, "(");
-            case ')' -> token(E_TOKEN_TYPE.CLOSE_BRACKET, ")");
-            case '[' -> token(E_TOKEN_TYPE.OPEN_SQUARE_BRACKET, "[");
-            case ']' -> token(E_TOKEN_TYPE.CLOSE_SQUARE_BRACKET, "]");
-            case '{' -> token(E_TOKEN_TYPE.OPEN_BRACE, "{");
-            case '}' -> token(E_TOKEN_TYPE.CLOSE_BRACE, "}");
+            case ',' -> token(TokenType.COMMA, ",");
+            case '(' -> token(TokenType.OPEN_BRACKET, "(");
+            case ')' -> token(TokenType.CLOSE_BRACKET, ")");
+            case '[' -> token(TokenType.OPEN_SQUARE_BRACKET, "[");
+            case ']' -> token(TokenType.CLOSE_SQUARE_BRACKET, "]");
+            case '{' -> token(TokenType.OPEN_BRACE, "{");
+            case '}' -> token(TokenType.CLOSE_BRACE, "}");
             case '<' -> {
                 if (eat(inputLine, '<'))
-                    yield token(E_TOKEN_TYPE.LSHIFT, "<<");
+                    yield token(TokenType.LSHIFT, "<<");
                 if (eat(inputLine, '='))
-                    yield token(E_TOKEN_TYPE.LE, "<=");
-                yield token(E_TOKEN_TYPE.LESS, "<");
+                    yield token(TokenType.LE, "<=");
+                yield token(TokenType.LESS, "<");
             }
             case '>' -> {
                 if (eat(inputLine, '>'))
-                    yield token(E_TOKEN_TYPE.RSHIFT, ">>");
+                    yield token(TokenType.RSHIFT, ">>");
                 if (eat(inputLine, '='))
-                    yield token(E_TOKEN_TYPE.GE, ">=");
-                yield token(E_TOKEN_TYPE.GREATER, ">");
+                    yield token(TokenType.GE, ">=");
+                yield token(TokenType.GREATER, ">");
             }
-            case '"' -> token(E_TOKEN_TYPE.QUOTES, "\"");
-            case '+' -> token(E_TOKEN_TYPE.PLUS, "+");
-            case '-' -> token(E_TOKEN_TYPE.MINUS, "-");
-            case '*' -> token(E_TOKEN_TYPE.STAR, "*");
-            case '/' -> token(E_TOKEN_TYPE.SLASH, "/");
-            case '&' -> eat(inputLine, '&') ? token(E_TOKEN_TYPE.AND, "&&") : token(E_TOKEN_TYPE.AMPERSAND, "&");
-            case '|' -> eat(inputLine, '|') ? token(E_TOKEN_TYPE.OR, "||") : token(E_TOKEN_TYPE.VLINE, "|");
-            case '!' -> eat(inputLine, '=') ? token(E_TOKEN_TYPE.NE, "!=") : token(E_TOKEN_TYPE.NOT, "!");
-            case '=' -> eat(inputLine, '=') ? token(E_TOKEN_TYPE.EQ, "==") : token(E_TOKEN_TYPE.BLOB, "=");
-            case ';' -> token(E_TOKEN_TYPE.SEMICOLON, ";");
+            case '"' -> token(TokenType.QUOTES, "\"");
+            case '+' -> token(TokenType.PLUS, "+");
+            case '-' -> token(TokenType.MINUS, "-");
+            case '*' -> token(TokenType.STAR, "*");
+            case '/' -> token(TokenType.SLASH, "/");
+            case '&' -> eat(inputLine, '&') ? token(TokenType.AND, "&&") : token(TokenType.AMPERSAND, "&");
+            case '|' -> eat(inputLine, '|') ? token(TokenType.OR, "||") : token(TokenType.VLINE, "|");
+            case '!' -> eat(inputLine, '=') ? token(TokenType.NE, "!=") : token(TokenType.NOT, "!");
+            case '=' -> eat(inputLine, '=') ? token(TokenType.EQ, "==") : token(TokenType.BLOB, "=");
+            case ';' -> token(TokenType.SEMICOLON, ";");
             default -> mEOFToken;
         };
     }
@@ -486,7 +486,7 @@ public final class Lexer {
         return true;
     }
 
-    private IInputStream _getActiveStream() {
+    private IInputStream getActiveStream() {
         return mStreamsContext.peek();
     }
 }

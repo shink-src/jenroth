@@ -11,7 +11,7 @@ import org.junit.jupiter.api.condition.OS;
 
 class MsvcDebuggerLogSinkTest {
     @Test
-    void WritesOnlyWithADebugger() {
+    void writesOnlyWithADebugger() {
         List<String> output = new ArrayList<>();
         try (LogCategory category = new LogCategory("msvc_test")) {
             new MsvcDebuggerLogSink(() -> false, output::add).write(category, LogLevel.LOG_INFO, "nobody listens");
@@ -25,7 +25,7 @@ class MsvcDebuggerLogSinkTest {
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void WindowsFunctionsAreCallable() {
+    void windowsFunctionsAreCallable() {
         MsvcDebuggerLogSink.Kernel32.isDebuggerPresent();
         MsvcDebuggerLogSink.Kernel32.outputDebugString("Jenroth test: ü\n");
     }

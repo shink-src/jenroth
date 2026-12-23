@@ -3,7 +3,7 @@ package org.jenroth.gui.ui;
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.dialogue_show_profession_details;
+import static org.jenroth.engine.Mm7Data.dialogue_show_profession_details;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
 import static org.jenroth.engine.Timer.gameTimer;
@@ -23,6 +23,7 @@ import org.jenroth.engine.objects.AIState;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.SpeechId;
 import org.jenroth.engine.tables.NPCData;
+import org.jenroth.engine.tables.NPCStats;
 import org.jenroth.engine.tables.NpcFlag;
 import org.jenroth.gui.ButtonType;
 import org.jenroth.gui.DialogueId;
@@ -54,7 +55,7 @@ public final class UIDialogue {
     }
 
     public static void initializeNPCDialogue(int npcId, boolean bPlayerSaysHello, Actor actor) {
-        pNPCStats.dword_AE336C_LastMispronouncedNameFirstLetter = -1;
+        NPCStats.dword_AE336C_LastMispronouncedNameFirstLetter = -1;
         gameTimer.setPaused(true);
         animTimer.setPaused(true);
         speakingNpcId = npcId;
@@ -79,9 +80,9 @@ public final class UIDialogue {
         houseNpcs.add(desc);
 
         pDialogueWindow = GUIWindow.replace(pDialogueWindow,
-                new GUIWindow_Dialogue(GUIWindow_Dialogue.DialogWindowType.DIALOG_WINDOW_FULL));
+                new GUIWindowDialogue(GUIWindowDialogue.DialogWindowType.DIALOG_WINDOW_FULL));
 
-        if (bPlayerSaysHello && pParty.hasActiveCharacter() && !pNPCInfo.Hired()) {
+        if (bPlayerSaysHello && pParty.hasActiveCharacter() && !pNPCInfo.hired()) {
             if (pParty.uCurrentHour < 5 || pParty.uCurrentHour > 21) {
                 pParty.activeCharacter().playReaction(SpeechId.SPEECH_GOOD_EVENING);
             } else {
@@ -90,15 +91,15 @@ public final class UIDialogue {
         }
     }
 
-    public static void BuildHireableNpcDialogue() {
+    public static void buildHireableNpcDialogue() {
         pDialogueWindow = GUIWindow.replace(pDialogueWindow,
-                new GUIWindow_Dialogue(GUIWindow_Dialogue.DialogWindowType.DIALOG_WINDOW_HIRE_FIRE_SHORT));
+                new GUIWindowDialogue(GUIWindowDialogue.DialogWindowType.DIALOG_WINDOW_HIRE_FIRE_SHORT));
     }
 
     public static void selectNPCDialogueOption(DialogueId option) {
         NPCData speakingNPC = getNPCData(speakingNpcId);
 
-        ((GUIWindow_Dialogue) pDialogueWindow).setDisplayedDialogueType(option);
+        ((GUIWindowDialogue) pDialogueWindow).setDisplayedDialogueType(option);
 
         if (speakingNPC.flags.isEmpty())
             speakingNPC.flags = speakingNPC.flags.with(NpcFlag.NPC_GREETED_FIRST);
@@ -109,33 +110,33 @@ public final class UIDialogue {
 
             if (newTopic != DialogueId.DIALOGUE_MAIN) {
                 List<DialogueId> topics = NPCTopics.listNPCDialogueOptions(newTopic);
-                ((GUIWindow_Dialogue) pDialogueWindow).setDisplayedDialogueType(newTopic);
-                pDialogueWindow.DeleteButtons();
-                pBtn_ExitCancel = pDialogueWindow.CreateButton("NpcDialogue_Exit", new Vec2i(471, 445),
+                ((GUIWindowDialogue) pDialogueWindow).setDisplayedDialogueType(newTopic);
+                pDialogueWindow.deleteButtons();
+                pBtn_ExitCancel = pDialogueWindow.createButton("NpcDialogue_Exit", new Vec2i(471, 445),
                         new Sizei(0xA9, 0x23), ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_Escape, 0,
                         InputAction.INPUT_ACTION_INVALID, localization.str(LstrId.LSTR_EXIT_DIALOGUE),
                         GUIWindow.ui_exit_cancel_button_background);
 
                 for (int i = 0; i < topics.size(); i++) {
-                    pDialogueWindow.CreateButton(Format.format("NpcDialogue_Option{}", i), new Vec2i(480, 160 + i * 30),
+                    pDialogueWindow.createButton(Format.format("NpcDialogue_Option{}", i), new Vec2i(480, 160 + i * 30),
                             new Sizei(140, 30), ButtonType.BUTTON_TYPE_NORMAL, 0,
                             UIMessageType.UIMSG_SelectNPCDialogueOption, topics.get(i).value(),
                             InputAction.INPUT_ACTION_INVALID, "");
                 }
                 pDialogueWindow.setKeyboardControlGroup(topics.size(), false, 0, 1);
 
-                pDialogueWindow.CreateCharacterButtons();
+                pDialogueWindow.createCharacterButtons();
             }
             return;
         }
 
         if (option == DialogueId.DIALOGUE_13_hiring_related) {
-            if (!speakingNPC.Hired()) {
-                BuildHireableNpcDialogue();
+            if (!speakingNPC.hired()) {
+                buildHireableNpcDialogue();
                 dialogue_show_profession_details = 0;
             } else {
                 for (int i = 0; i < pNPCStats.uNumNewNPCs; ++i)
-                    if (pNPCStats.pNPCData[i].Hired() && speakingNPC.name.equals(pNPCStats.pNPCData[i].name))
+                    if (pNPCStats.pNPCData[i].hired() && speakingNPC.name.equals(pNPCStats.pNPCData[i].name))
                         pNPCStats.pNPCData[i].flags = pNPCStats.pNPCData[i].flags.without(NpcFlag.NPC_HIRED);
                 // TODO(captainurist): #unicode this is not ascii
                 if (Ascii.noCaseEquals(pParty.pHirelings[0].name, speakingNPC.name)) {
@@ -144,7 +145,7 @@ public final class UIDialogue {
                     pParty.pHirelings[1] = new NPCData();
                 }
                 pParty.hirelingScrollPosition = 0;
-                pParty.CountHirelings();
+                pParty.countHirelings();
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 1, 0);
             }
             return;
@@ -152,7 +153,7 @@ public final class UIDialogue {
 
         NPCTopics.selectSpecialNPCTopicSelection(option, speakingNPC);
 
-        if (option == DialogueId.DIALOGUE_HIRE_FIRE && speakingNPC.Hired() && currentSpeakingActor != null
+        if (option == DialogueId.DIALOGUE_HIRE_FIRE && speakingNPC.hired() && currentSpeakingActor != null
                 && currentSpeakingActor.npcId >= 0)
             currentSpeakingActor.aiState = AIState.Removed;
     }

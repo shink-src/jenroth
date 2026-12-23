@@ -1,7 +1,7 @@
 package org.jenroth.engine;
 
 /**
- * The gender tables of {@link Mm7text_ru}, as {@code name:gender} pairs. 0 is masculine, 1 is feminine and 2 is neuter.
+ * The gender tables of {@link Mm7TextRu}, as {@code name:gender} pairs. 0 is masculine, 1 is feminine and 2 is neuter.
  */
 final class Mm7textRuGenderTables {
     static final String CAPS = """

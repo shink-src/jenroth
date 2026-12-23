@@ -26,7 +26,7 @@ public class ArcomageGame {
         ARCO_MSG_RIGHT,
     }
 
-    public static final class ArcomageGame_InputMSG {
+    public static final class ArcomageGameInputMsg {
         public ArcomageMessageType am_input_type = ArcomageMessageType.ARCO_MSG_NULL;
         public PlatformKey am_input_key = PlatformKey.KEY_NONE;
     }
@@ -36,7 +36,7 @@ public class ArcomageGame {
     // TODO(captainurist): drop this, fps_limit in config should be the only target fps.
     public int _targetFPS = 32;
 
-    public final ArcomageGame_InputMSG _amMsg = new ArcomageGame_InputMSG();
+    public final ArcomageGameInputMsg _amMsg = new ArcomageGameInputMsg();
     public Vec2i _mousePos = new Vec2i();
 
     public GraphicsImage pGameBackground = null;
@@ -52,7 +52,7 @@ public class ArcomageGame {
     public boolean _checkExit = false;
     public boolean _gameInProgress = false;
 
-    public static boolean LoadSprites() {
+    public static boolean loadSprites() {
         // load layout sprite
         pArcomageGame.pSprites = assets.getIcon("sprites.pcx");
         return true;
@@ -65,7 +65,7 @@ public class ArcomageGame {
      * @param a2                            Receives the input message.
      * @return                              Whether there was any input.
      */
-    public static boolean MsgLoop(int a1, ArcomageGame_InputMSG a2) {
+    public static boolean msgLoop(int a1, ArcomageGameInputMsg a2) {
         // blank message input
         pArcomageGame._amMsg.am_input_type = ArcomageMessageType.ARCO_MSG_NULL;
         pArcomageGame._amMsg.am_input_key = PlatformKey.KEY_NONE;
@@ -133,7 +133,7 @@ public class ArcomageGame {
      * @param right_left                    0 for the left button, anything else for the right one.
      * @param bDown                         Whether the button went down.
      */
-    public static void OnMouseClick(int right_left, boolean bDown) {
+    public static void onMouseClick(int right_left, boolean bDown) {
         mouseControl = true;
         // only accept one message input
         if (pArcomageGame._amMsg.am_input_type == ArcomageMessageType.ARCO_MSG_NULL) {
@@ -148,7 +148,7 @@ public class ArcomageGame {
         }
     }
 
-    public static void OnMouseMove(Vec2i pos) {
+    public static void onMouseMove(Vec2i pos) {
         mouseControl = true;
         pArcomageGame._mousePos = pos;
     }
@@ -157,25 +157,25 @@ public class ArcomageGame {
      * @param uCardID                       Index into {@code ArcomageCards.pCards}.
      * @return                              Where the card's picture is in the sprite sheet.
      */
-    public static Recti GetCardRect(int uCardID) {
+    public static Recti getCardRect(int uCardID) {
         // slot encoded as 'YX' eg 76 = yslot 7 and xslot 6
         int xslot = ArcomageCards.pCards[uCardID].slot % 10;
         int yslot = ArcomageCards.pCards[uCardID].slot / 10;
         return new Recti(96 * xslot, 128 * yslot + 220, 96, 128);
     }
 
-    public static void PrepareArcomage() {
+    public static void prepareArcomage() {
         // TODO(pskelton): stop audio comment?
         // stop all audio
 
         // load in background pic and render
-        render.BeginScene2D();
+        render.beginScene2D();
         pArcomageGame.pGameBackground = assets.getIcon("layout.pcx");
-        render.DrawQuad2D(pArcomageGame.pGameBackground, new Vec2i(0, 0));
-        render.Present();
+        render.drawQuad2D(pArcomageGame.pGameBackground, new Vec2i(0, 0));
+        render.present();
 
         // load in layout pic containing all AM sprites
-        LoadSprites();
+        loadSprites();
 
         // calc and clear shown table card slots
         hide_card_anim_runnning = false;
@@ -191,12 +191,12 @@ public class ArcomageGame {
         }
 
         // create new explosion effect struct array
-        for (am_effects_struct effect : am_effects_array)
-            effect.explosion_eff = explosion_effect_struct.New();
+        for (AmEffectsStruct effect : am_effects_array)
+            effect.explosion_eff = ExplosionEffectStruct.createNew();
 
         // load in start condtions and create initial deck and deal
-        SetStartGameData();
-        InitalHandsFill();
+        setStartGameData();
+        initalHandsFill();
 
         // set card params
         current_card_slot_index = -1;
@@ -209,21 +209,21 @@ public class ArcomageGame {
         pArcomageGame._gameOver = false;
     }
 
-    public static void Loop() {
+    public static void loop() {
         // reset timer
         deps.frameLimiterReset();
 
         boolean am_turn_not_finished = false;
         while (!pArcomageGame._gameOver) {
             am_turn_not_finished = true;
-            IncreaseResourcesInTurn(current_player_num);
+            increaseResourcesInTurn(current_player_num);
             // LABEL_8:
             while (am_turn_not_finished) {
                 played_card_id = -1;
-                GetNextCardFromDeck(current_player_num);
+                getNextCardFromDeck(current_player_num);
                 while (true) {
-                    am_turn_not_finished = PlayerTurn(current_player_num);
-                    if (GetPlayerHandCardCount(current_player_num) <= minimum_cards_at_hand) {
+                    am_turn_not_finished = playerTurn(current_player_num);
+                    if (getPlayerHandCardCount(current_player_num) <= minimum_cards_at_hand) {
                         need_to_discard_card = false;
                         break;
                     }
@@ -232,24 +232,24 @@ public class ArcomageGame {
                         break;
                 }
             }
-            pArcomageGame._gameOver = IsGameOver();
+            pArcomageGame._gameOver = isGameOver();
             if (!pArcomageGame._gameOver)
-                TurnChange();
+                turnChange();
             if (pArcomageGame._forceExit)
                 pArcomageGame._gameOver = true;
         }
 
-        GameResultsApply();
+        gameResultsApply();
 
         if (!pArcomageGame._checkExit) {
             // add in pause till keypress here
-            ArcomageGame_InputMSG v10 = new ArcomageGame_InputMSG();
+            ArcomageGameInputMsg v10 = new ArcomageGameInputMsg();
             int cnt = 0;
             while (true) {
-                if (deps.FPSLimit() > 0)
+                if (deps.fpsLimit() > 0)
                     deps.frameLimiterTick(pArcomageGame._targetFPS);
 
-                MsgLoop(20, v10);
+                msgLoop(20, v10);
                 if (v10.am_input_type == ArcomageMessageType.ARCO_MSG_PLAYCARD
                         || v10.am_input_type == ArcomageMessageType.ARCO_MSG_DISCARD)
                     break;
@@ -265,14 +265,14 @@ public class ArcomageGame {
                             if (div == 0)
                                 div = 1;
                             am_Players[1].tower_height -= div;
-                            new_explosion_effect(new Vec2i(514, 296), -div);
+                            newExplosionEffect(new Vec2i(514, 296), -div);
                         }
                         if (am_Players[1].wall_height > 0) {
                             int div = am_Players[1].wall_height / 10;
                             if (div == 0)
                                 div = 1;
                             am_Players[1].wall_height -= div;
-                            new_explosion_effect(new Vec2i(442, 296), -div);
+                            newExplosionEffect(new Vec2i(442, 296), -div);
                         }
                     } else {
                         if (am_Players[0].tower_height > 0) {
@@ -280,14 +280,14 @@ public class ArcomageGame {
                             if (div == 0)
                                 div = 1;
                             am_Players[0].tower_height -= div;
-                            new_explosion_effect(new Vec2i(122, 296), -div);
+                            newExplosionEffect(new Vec2i(122, 296), -div);
                         }
                         if (am_Players[0].wall_height > 0) {
                             int div = am_Players[0].wall_height / 10;
                             if (div == 0)
                                 div = 1;
                             am_Players[0].wall_height -= div;
-                            new_explosion_effect(new Vec2i(180, 296), -div);
+                            newExplosionEffect(new Vec2i(180, 296), -div);
                         }
                     }
                 }
@@ -298,21 +298,21 @@ public class ArcomageGame {
                     if (pArcomageGame._gameWinner == 1) {
                         int x = vrng.randomInSegment(75, 175);
                         int y = vrng.randomInSegment(50, 150);
-                        new_explosion_effect(new Vec2i(x, y), 5);
+                        newExplosionEffect(new Vec2i(x, y), 5);
                     } else {
                         int x = vrng.randomInSegment(465, 565);
                         int y = vrng.randomInSegment(50, 150);
-                        new_explosion_effect(new Vec2i(x, y), 5);
+                        newExplosionEffect(new Vec2i(x, y), 5);
                     }
                 }
 
-                DrawGameUI(0);
+                drawGameUI(0);
             }
         }
 
-        for (am_effects_struct effect : am_effects_array) {
-            effect.explosion_eff.Clear(true, true);
-            effect.explosion_eff.Free();
+        for (AmEffectsStruct effect : am_effects_array) {
+            effect.explosion_eff.clear(true, true);
+            effect.explosion_eff.free();
         }
 
         assets.evict(pArcomageGame.pGameBackground);
@@ -322,6 +322,6 @@ public class ArcomageGame {
 
         pArcomageGame._gameInProgress = false;
 
-        deps.BackToHouseMenu();
+        deps.backToHouseMenu();
     }
 }

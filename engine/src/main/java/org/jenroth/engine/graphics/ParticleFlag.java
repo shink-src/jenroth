@@ -12,9 +12,9 @@ public enum ParticleFlag implements IntEnum {
     ParticleType_Bitmap(0x0400), // textured planed
     ParticleType_Sprite(0x0800);
 
-    private final int _value;
-    ParticleFlag(int value) { _value = value; }
-    @Override public int value() { return _value; }
+    private final int value;
+    ParticleFlag(int value) { this.value = value; }
+    @Override public int value() { return value; }
 
     public static ParticleFlag of(int value) { return IntEnum.of(ParticleFlag.class, value); }
 }

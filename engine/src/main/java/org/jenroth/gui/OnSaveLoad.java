@@ -9,7 +9,7 @@ import static org.jenroth.engine.graphics.renderer.Renderer.render;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 public class OnSaveLoad extends GUIWindow {
-    private final GUIButton _button;
+    private final GUIButton button;
 
     public OnSaveLoad(Vec2i position, Sizei dimensions, GUIButton button) {
         this(position, dimensions, button, "");
@@ -17,14 +17,14 @@ public class OnSaveLoad extends GUIWindow {
 
     public OnSaveLoad(Vec2i position, Sizei dimensions, GUIButton button, String hint) {
         super(WindowType.WINDOW_SAVE_LOAD_BUTTON, position, dimensions, hint);
-        _button = button;
+        this.button = button;
     }
 
     @Override
-    public void Update() {
+    public void update() {
         if (!sHint.isEmpty())
             pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
-        render.DrawQuad2D(_button.vTextures.get(0), frameRect.topLeft());
+        render.drawQuad2D(button.vTextures.get(0), frameRect.topLeft());
 
         if (current_screen_type == ScreenType.SCREEN_SAVEGAME) {
             engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_SaveGame, 0, 0);

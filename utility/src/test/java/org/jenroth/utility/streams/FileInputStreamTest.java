@@ -53,7 +53,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void Skip() {
+    void skip() {
         OePath tmpfile = tmp("tmp_test.txt");
         write(tmpfile, "a".repeat(3000));
 
@@ -69,7 +69,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ExceptionMessages() {
+    void exceptionMessages() {
         String fileName = "afjhrbluxnkskghelxrigjmgdhckeog.txt";
 
         assertFalse(Fs.exists(OePath.of(fileName)));
@@ -77,7 +77,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadUntil() {
+    void readUntil() {
         OePath tmpfile = tmp("tmp_readuntil_test.txt");
         write(tmpfile, "hello\0world\0!");
 
@@ -89,7 +89,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadUntilLargeData() {
+    void readUntilLargeData() {
         OePath tmpfile = tmp("tmp_readuntil_large_test.txt");
 
         String first = "a".repeat(10000);
@@ -108,7 +108,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadSmallChunks() {
+    void readSmallChunks() {
         OePath tmpfile = tmp("tmp_readchunks_test.txt");
 
         String data = alphabetTestData(20000);
@@ -129,7 +129,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadAllLargeFile() {
+    void readAllLargeFile() {
         OePath tmpfile = tmp("tmp_readall_large_test.txt");
 
         String data = "z".repeat(50000);
@@ -141,7 +141,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void SkipAndRead() {
+    void skipAndRead() {
         OePath tmpfile = tmp("tmp_skipread_test.txt");
 
         String data = alphabetTestData(20000);
@@ -158,7 +158,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void LargeSkip() {
+    void largeSkip() {
         OePath tmpfile = tmp("tmp_largeskip_test.txt");
 
         String data = alphabetTestData(2000);
@@ -177,7 +177,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void LargeSkipPastEnd() {
+    void largeSkipPastEnd() {
         OePath tmpfile = tmp("tmp_largeskip_end_test.txt");
 
         write(tmpfile, "hello");
@@ -190,7 +190,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void LargeSkipAfterFileGrows() {
+    void largeSkipAfterFileGrows() {
         // A large skip should also go over what was written into the file after the stream was opened.
         OePath tmpfile = tmp("tmp_largeskip_grows_test.txt");
         String data = alphabetTestData(100);
@@ -206,7 +206,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void LargeSkipAfterFileShrinks() {
+    void largeSkipAfterFileShrinks() {
         // A large skip should stop at the end of a file that was truncated after the stream was opened.
         OePath tmpfile = tmp("tmp_largeskip_shrinks_test.txt");
         String data = alphabetTestData(100);
@@ -221,13 +221,13 @@ class FileInputStreamTest {
     }
 
     @Test
-    void OpenDirectory() {
+    void openDirectory() {
         // Opening a directory should fail.
         assertThrows(OeException.class, () -> new FileInputStream(OePath.of(".")));
     }
 
     @Test
-    void DevNull() {
+    void devNull() {
         // The null device should open as an unsized stream that reads as empty.
         try (FileInputStream in = new FileInputStream(OePath.of(OePath.IS_WINDOWS ? "NUL" : "/dev/null"), 64)) {
             assertEquals(-1, in.size());
@@ -239,7 +239,7 @@ class FileInputStreamTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void DevZero() {
+    void devZero() {
         // /dev/zero should open as an unsized stream, and a large skip should read through it.
         try (FileInputStream in = new FileInputStream(OePath.of("/dev/zero"), 64)) {
             assertEquals(-1, in.size());
@@ -250,7 +250,7 @@ class FileInputStreamTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void Pipe() throws IOException, InterruptedException {
+    void pipe() throws IOException, InterruptedException {
         // A pipe should open as an unsized stream that reads up to where the writer closed it.
         Path fifo = tempDir.resolve("fifo");
         assertEquals(0, new ProcessBuilder("mkfifo", fifo.toString()).start().waitFor());
@@ -274,7 +274,7 @@ class FileInputStreamTest {
 
     @Test
     @EnabledOnOs(OS.LINUX)
-    void ProcFile() {
+    void procFile() {
         // /proc/self/status should open as an unsized stream, as it reports a size of 0 whatever it holds.
         try (FileInputStream in = new FileInputStream("/proc/self/status")) {
             assertEquals(-1, in.size());
@@ -283,7 +283,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void CloseIdempotent() {
+    void closeIdempotent() {
         OePath tmpfile = tmp("tmp_closeidem_test.txt");
 
         write(tmpfile, "hello");
@@ -296,7 +296,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         OePath tmpfile1 = tmp("tmp_reopen1_test.txt");
         OePath tmpfile2 = tmp("tmp_reopen2_test.txt");
 
@@ -314,7 +314,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReopenWhileOpen() {
+    void reopenWhileOpen() {
         // Reopening an open stream with a bigger buffer size should work.
         OePath tmpfile = tmp("tmp_reopen_bigger_buffer_test.txt");
         String data = "x".repeat(100000);
@@ -328,7 +328,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void FailedReopen() {
+    void failedReopen() {
         // A reopen that fails should leave the stream closed.
         OePath tmpfile = tmp("tmp_failed_reopen_test.txt");
         write(tmpfile, "x");
@@ -339,7 +339,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadUntilMultiRefill() {
+    void readUntilMultiRefill() {
         OePath tmpfile = tmp("tmp_readuntil_multirefill_test.txt");
 
         // 500 bytes of 'a', then a '\0' delimiter, then 200 bytes of 'b'.
@@ -360,7 +360,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadUntilNotFound() {
+    void readUntilNotFound() {
         OePath tmpfile = tmp("tmp_readuntil_notfound_test.txt");
 
         // No delimiter in data, so readUntil should return everything.
@@ -375,7 +375,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadAllEmpty() {
+    void readAllEmpty() {
         OePath tmpfile = tmp("tmp_readall_empty_test.txt");
 
         new FileOutputStream(tmpfile).close(); // Empty file.
@@ -386,7 +386,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadAllAfterFileGrows() {
+    void readAllAfterFileGrows() {
         // readAll should return what was written into the file after the stream was opened, however short it was then.
         OePath tmpfile = tmp("tmp_readall_grows_test.txt");
         String data = alphabetTestData(5000);
@@ -402,7 +402,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadAllAfterReadPastSize() {
+    void readAllAfterReadPastSize() {
         // readAll after a read past the size the file had when it was opened should return the rest of the file.
         OePath tmpfile = tmp("tmp_readall_past_size_test.txt");
         String data = alphabetTestData(100);
@@ -417,7 +417,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadAllAfterFileShrinks() {
+    void readAllAfterFileShrinks() {
         // readAll should return only what's left of a file that was truncated after the stream was opened.
         OePath tmpfile = tmp("tmp_readall_shrinks_test.txt");
         String data = alphabetTestData(100);
@@ -432,7 +432,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void SizeMatchesFileSize() {
+    void sizeMatchesFileSize() {
         OePath tmpfile = tmp("tmp_size_test.txt");
 
         write(tmpfile, "hello world!");
@@ -443,7 +443,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void EmptyFileSize() {
+    void emptyFileSize() {
         // An empty file should open with a size of 0.
         OePath tmpfile = tmp("tmp_empty_size_test.txt");
         new FileOutputStream(tmpfile).close();
@@ -453,7 +453,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void PositionStartsAtZero() {
+    void positionStartsAtZero() {
         OePath tmpfile = tmp("tmp_pos_start_test.txt");
 
         write(tmpfile, "hello");
@@ -464,7 +464,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void PositionAdvancesOnRead() {
+    void positionAdvancesOnRead() {
         OePath tmpfile = tmp("tmp_pos_read_test.txt");
 
         write(tmpfile, "hello world");
@@ -477,7 +477,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void PositionAdvancesOnSkip() {
+    void positionAdvancesOnSkip() {
         OePath tmpfile = tmp("tmp_pos_skip_test.txt");
 
         String data = "x".repeat(2000);
@@ -497,7 +497,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void PositionAfterReadAll() {
+    void positionAfterReadAll() {
         OePath tmpfile = tmp("tmp_pos_readall_test.txt");
 
         write(tmpfile, "hello");
@@ -510,7 +510,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void PositionResetsOnReopen() {
+    void positionResetsOnReopen() {
         OePath tmpfile1 = tmp("tmp_pos_reopen1_test.txt");
         OePath tmpfile2 = tmp("tmp_pos_reopen2_test.txt");
 
@@ -529,7 +529,7 @@ class FileInputStreamTest {
     }
 
     @Test
-    void ReadInPlace() {
+    void readInPlace() {
         // readInPlace should refill an empty file buffer, and hand out the whole file in order when mixed with reads.
         String data = alphabetTestData(1000);
         OePath tmpfile = tmp("tmp_readinplace_test.txt");

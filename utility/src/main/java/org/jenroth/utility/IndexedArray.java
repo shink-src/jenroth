@@ -16,13 +16,13 @@ import java.util.function.Supplier;
  * @param <V>                               Element type.
  */
 public final class IndexedArray<K, V> implements Iterable<V> {
-    private final Segment<K> _indices;
-    private final Object[] _data;
+    private final Segment<K> indices;
+    private final Object[] data;
 
     private IndexedArray(Segment<K> indices) {
         assert !indices.isEmpty();
-        _indices = indices;
-        _data = new Object[indices.size()];
+        this.indices = indices;
+        data = new Object[indices.size()];
     }
 
     /**
@@ -32,8 +32,8 @@ public final class IndexedArray<K, V> implements Iterable<V> {
      */
     public static <K, V> IndexedArray<K, V> filled(Segment<K> indices, Supplier<? extends V> fill) {
         IndexedArray<K, V> result = new IndexedArray<>(indices);
-        for (int i = 0; i < result._data.length; i++)
-            result._data[i] = fill.get();
+        for (int i = 0; i < result.data.length; i++)
+            result.data[i] = fill.get();
         return result;
     }
 
@@ -44,8 +44,8 @@ public final class IndexedArray<K, V> implements Iterable<V> {
      */
     public static <K, V> IndexedArray<K, V> generate(Segment<K> indices, Function<? super K, ? extends V> initializer) {
         IndexedArray<K, V> result = new IndexedArray<>(indices);
-        for (int i = 0; i < result._data.length; i++)
-            result._data[i] = initializer.apply(indices.get(i));
+        for (int i = 0; i < result.data.length; i++)
+            result.data[i] = initializer.apply(indices.get(i));
         return result;
     }
 
@@ -60,32 +60,32 @@ public final class IndexedArray<K, V> implements Iterable<V> {
     }
 
     public Segment<K> indices() {
-        return _indices;
+        return indices;
     }
 
     public int size() {
-        return _data.length;
+        return data.length;
     }
 
     @SuppressWarnings("unchecked")
     public V get(K key) {
-        return (V) _data[_indices.indexOf(key)];
+        return (V) data[indices.indexOf(key)];
     }
 
     public void set(K key, V value) {
-        _data[_indices.indexOf(key)] = value;
+        data[indices.indexOf(key)] = value;
     }
 
     public void fill(V value) {
-        Arrays.fill(_data, value);
+        Arrays.fill(data, value);
     }
 
     public V front() {
-        return get(_indices.front());
+        return get(indices.front());
     }
 
     public V back() {
-        return get(_indices.back());
+        return get(indices.back());
     }
 
     /** Mutable list view of the elements in index order. */
@@ -94,20 +94,20 @@ public final class IndexedArray<K, V> implements Iterable<V> {
             @Override
             @SuppressWarnings("unchecked")
             public V get(int index) {
-                return (V) _data[index];
+                return (V) data[index];
             }
 
             @Override
             @SuppressWarnings("unchecked")
             public V set(int index, V element) {
-                V result = (V) _data[index];
-                _data[index] = element;
+                V result = (V) data[index];
+                data[index] = element;
                 return result;
             }
 
             @Override
             public int size() {
-                return _data.length;
+                return data.length;
             }
         };
     }
@@ -119,41 +119,41 @@ public final class IndexedArray<K, V> implements Iterable<V> {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof IndexedArray<?, ?> array && Arrays.equals(_data, array._data);
+        return other instanceof IndexedArray<?, ?> array && Arrays.equals(data, array.data);
     }
 
     @Override
     public int hashCode() {
-        return Arrays.hashCode(_data);
+        return Arrays.hashCode(data);
     }
 
     @Override
     public String toString() {
-        return Arrays.toString(_data);
+        return Arrays.toString(data);
     }
 
     public static final class Builder<K, V> {
-        private final Segment<K> _indices;
-        private final Map<Integer, V> _values = new LinkedHashMap<>();
+        private final Segment<K> indices;
+        private final Map<Integer, V> values = new LinkedHashMap<>();
 
         private Builder(Segment<K> indices) {
-            _indices = indices;
+            this.indices = indices;
         }
 
         public Builder<K, V> put(K key, V value) {
-            int index = _indices.indexOf(key);
-            if (_values.containsKey(index))
+            int index = indices.indexOf(key);
+            if (values.containsKey(index))
                 throw new OeException("Duplicate IndexedArray key {}", key);
-            _values.put(index, value);
+            values.put(index, value);
             return this;
         }
 
         public IndexedArray<K, V> build() {
-            if (_values.size() != _indices.size())
+            if (values.size() != indices.size())
                 throw new OeException("IndexedArray initializer has {} entries, expected {}",
-                        _values.size(), _indices.size());
-            IndexedArray<K, V> result = new IndexedArray<>(_indices);
-            _values.forEach((index, value) -> result._data[index] = value);
+                        values.size(), indices.size());
+            IndexedArray<K, V> result = new IndexedArray<>(indices);
+            values.forEach((index, value) -> result.data[index] = value);
             return result;
         }
     }

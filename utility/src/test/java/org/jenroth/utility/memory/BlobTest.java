@@ -28,7 +28,7 @@ class BlobTest {
     }
 
     @Test
-    void FromFile() {
+    void fromFile() {
         OePath fileName = OePath.fromNio(tmp.resolve("abcdefghijklmnopqrstuvwxyz.tmp"));
         String fileContents = "abcd";
 
@@ -43,7 +43,7 @@ class BlobTest {
     }
 
     @Test
-    void FromEmptyFile() throws IOException {
+    void fromEmptyFile() throws IOException {
         OePath fileName = testFile("1.txt", "");
 
         Blob blob = Blob.fromFile(fileName); // Shouldn't throw.
@@ -52,7 +52,7 @@ class BlobTest {
     }
 
     @Test
-    void FromFileNonAscii() throws IOException {
+    void fromFileNonAscii() throws IOException {
         // Non-ASCII file names have to open through both Blob and FileInputStream.
         OePath fileName = testFile("\u043b\u043e\u043b.tmp", "lol");
 
@@ -63,7 +63,7 @@ class BlobTest {
     }
 
     @Test
-    void SharedFromFile() throws IOException {
+    void sharedFromFile() throws IOException {
         String fileContents = "0123456789";
         OePath fileName = testFile("abcdefghijklmnopqrstuvwxyz1.tmp", fileContents);
 
@@ -79,7 +79,7 @@ class BlobTest {
     }
 
     @Test
-    void DisplayPathCopyShare() {
+    void displayPathCopyShare() {
         Blob blob = Blob.fromString("123").withDisplayPath("1.bin");
 
         assertEquals("1.bin", blob.displayPath());
@@ -88,7 +88,7 @@ class BlobTest {
     }
 
     @Test
-    void DisplayPathFromFile() throws IOException {
+    void displayPathFromFile() throws IOException {
         OePath fileName = testFile("1.bin", "123");
 
         String displayPath = Blob.fromFile(fileName).displayPath();
@@ -97,7 +97,7 @@ class BlobTest {
     }
 
     @Test
-    void DisplayPathFromEmptyFile() throws IOException {
+    void displayPathFromEmptyFile() throws IOException {
         OePath fileName = testFile("1.txt", "");
 
         String displayPath = Blob.fromFile(fileName).displayPath();
@@ -106,7 +106,7 @@ class BlobTest {
     }
 
     @Test
-    void DisplayPathFromStream() throws IOException {
+    void displayPathFromStream() throws IOException {
         OePath fileName = testFile("1.bin", "123");
 
         try (FileInputStream in = new FileInputStream(fileName)) {
@@ -117,7 +117,7 @@ class BlobTest {
     }
 
     @Test
-    void ExceptionMessages() {
+    void exceptionMessages() {
         OePath fileName = OePath.of("lknjdfgsbiuherqbhvdfnjkkvsdhjkweqguy.txt");
 
         assertFalse(Fs.exists(fileName));
@@ -126,7 +126,7 @@ class BlobTest {
     }
 
     @Test
-    void SubBlobAndConcat() {
+    void subBlobAndConcat() {
         Blob blob = Blob.fromString("0123456789").withDisplayPath("digits");
 
         assertEquals("789", blob.subBlob(7).str());

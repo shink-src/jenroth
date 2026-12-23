@@ -24,7 +24,7 @@ public final class LocationFunctions {
     }
 
     //----- (00450DA3) --------------------------------------------------------
-    public static boolean GetAlertStatus() {
+    public static boolean getAlertStatus() {
         // TODO(captainurist): indoor & outdoor messed up, is this a bug? Vanilla MM7 does the same, while evt's
         //                     VAR_AlertStatus reads the current location's.
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR)

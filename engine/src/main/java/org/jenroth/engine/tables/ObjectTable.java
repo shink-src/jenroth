@@ -12,7 +12,7 @@ public final class ObjectTable {
     public List<ObjectData> pObjects = new ArrayList<>();
 
     // TODO(captainurist): rename to objectDataId, it takes a SpriteId, not an item id.
-    public int ObjectIDByItemID(SpriteId uItemID) {
+    public int objectIDByItemID(SpriteId uItemID) {
         for (int i = 0; i < pObjects.size(); i++)
             if (uItemID.equals(pObjects.get(i).uObjectID))
                 return i;

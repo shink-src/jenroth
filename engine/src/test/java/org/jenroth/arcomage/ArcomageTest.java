@@ -43,17 +43,17 @@ class ArcomageTest {
         boolean backInTheHouse = false;
 
         @Override
-        public int GetLineWidth(String text) {
+        public int getLineWidth(String text) {
             return 8 * text.length();
         }
 
         @Override
-        public int GetHeight() {
+        public int getHeight() {
             return 15;
         }
 
         @Override
-        public void DrawText(Vec2i position, Color color, String text) {}
+        public void drawText(Vec2i position, Color color, String text) {}
 
         @Override
         public void processMessages() {
@@ -75,7 +75,7 @@ class ArcomageTest {
         }
 
         @Override
-        public int FPSLimit() {
+        public int fpsLimit() {
             return 0;
         }
 
@@ -88,7 +88,7 @@ class ArcomageTest {
         }
 
         @Override
-        public void BackToHouseMenu() {
+        public void backToHouseMenu() {
             backInTheHouse = true;
         }
     }
@@ -140,7 +140,7 @@ class ArcomageTest {
         Arcomage.mouseControl = true;
         Arcomage.played_card_id = -1;
         Arcomage.discarded_card_id = -1;
-        ArcomageGame.PrepareArcomage();
+        ArcomageGame.prepareArcomage();
     }
 
     @AfterEach
@@ -188,8 +188,8 @@ class ArcomageTest {
         assertEquals(30, Arcomage.max_tower_height);
         assertEquals(100, Arcomage.max_resources_amount);
         assertEquals(0, Arcomage.opponent_mastery);
-        assertEquals(0, Arcomage.GetPlayerHandCardCount(0)); // The human draws when the first turn starts.
-        assertEquals(5, Arcomage.GetPlayerHandCardCount(1));
+        assertEquals(0, Arcomage.getPlayerHandCardCount(0)); // The human draws when the first turn starts.
+        assertEquals(5, Arcomage.getPlayerHandCardCount(1));
     }
 
     @Test
@@ -197,25 +197,25 @@ class ArcomageTest {
         setHand(0, "Miners");
 
         Arcomage.am_Players[0].resource_bricks = 2;
-        assertFalse(Arcomage.PlayCard(0, 0));
-        assertEquals(1, Arcomage.GetPlayerHandCardCount(0));
+        assertFalse(Arcomage.playCard(0, 0));
+        assertEquals(1, Arcomage.getPlayerHandCardCount(0));
 
         Arcomage.am_Players[0].resource_bricks = 3;
-        assertTrue(Arcomage.PlayCard(0, 0));
+        assertTrue(Arcomage.playCard(0, 0));
         assertEquals(0, Arcomage.am_Players[0].resource_bricks);
         assertEquals(card("Miners"), Arcomage.played_card_id);
-        assertEquals(0, Arcomage.GetPlayerHandCardCount(0));
+        assertEquals(0, Arcomage.getPlayerHandCardCount(0));
     }
 
     @Test
     void lodestoneCantBeDiscarded() {
         setHand(0, "Lodestone", "Miners");
 
-        assertFalse(Arcomage.DiscardCard(0, 0));
-        assertTrue(Arcomage.DiscardCard(0, 1));
+        assertFalse(Arcomage.discardCard(0, 0));
+        assertTrue(Arcomage.discardCard(0, 1));
         assertEquals(card("Miners"), Arcomage.discarded_card_id);
         assertEquals(card("Lodestone"), Arcomage.am_Players[0].cards_at_hand[0]);
-        assertEquals(1, Arcomage.GetPlayerHandCardCount(0));
+        assertEquals(1, Arcomage.getPlayerHandCardCount(0));
     }
 
     @Test
@@ -223,7 +223,7 @@ class ArcomageTest {
         for (int[] walls : new int[][] {{0, 6}, {5, 8}}) {
             Arcomage.am_Players[0].wall_height = walls[0];
 
-            Arcomage.ApplyCardToPlayer(0, card("Foundations"));
+            Arcomage.applyCardToPlayer(0, card("Foundations"));
 
             assertEquals(walls[1], Arcomage.am_Players[0].wall_height);
         }
@@ -237,7 +237,7 @@ class ArcomageTest {
             Arcomage.am_Players[0].magic_level = magic[0];
             Arcomage.am_Players[1].magic_level = magic[1];
 
-            Arcomage.ApplyCardToPlayer(0, card("Parity"));
+            Arcomage.applyCardToPlayer(0, card("Parity"));
 
             assertEquals(4, Arcomage.am_Players[0].magic_level);
             assertEquals(4, Arcomage.am_Players[1].magic_level);
@@ -249,12 +249,12 @@ class ArcomageTest {
     void damageTheWallCantTakeGoesToTheTower() {
         Arcomage.am_Players[0].wall_height = 3;
         Arcomage.am_Players[0].tower_height = 20;
-        assertEquals(-3, Arcomage.ApplyDamageToBuildings(0, -10));
+        assertEquals(-3, Arcomage.applyDamageToBuildings(0, -10));
         assertEquals(0, Arcomage.am_Players[0].wall_height);
         assertEquals(13, Arcomage.am_Players[0].tower_height);
 
         Arcomage.am_Players[0].wall_height = 15;
-        assertEquals(-10, Arcomage.ApplyDamageToBuildings(0, -10));
+        assertEquals(-10, Arcomage.applyDamageToBuildings(0, -10));
         assertEquals(5, Arcomage.am_Players[0].wall_height);
         assertEquals(13, Arcomage.am_Players[0].tower_height);
     }
@@ -265,7 +265,7 @@ class ArcomageTest {
         setHand(1, "Basic Wall", "Ruby");
         Arcomage.am_Players[1].tower_height = 27;
 
-        assertTrue(Arcomage.OpponentsAITurn(1));
+        assertTrue(Arcomage.opponentsAITurn(1));
 
         assertEquals(card("Ruby"), Arcomage.played_card_id);
         assertEquals(card("Basic Wall"), Arcomage.am_Players[1].cards_at_hand[0]);
@@ -277,7 +277,7 @@ class ArcomageTest {
         Arcomage.need_to_discard_card = true;
         setHand(1, "Lodestone", "Ruby", "Basic Wall");
 
-        assertTrue(Arcomage.OpponentsAITurn(1));
+        assertTrue(Arcomage.opponentsAITurn(1));
 
         assertEquals(card("Basic Wall"), Arcomage.discarded_card_id);
         assertEquals(-1, Arcomage.played_card_id);
@@ -304,7 +304,7 @@ class ArcomageTest {
                 Arcomage.am_Players[i].resource_beasts = 0;
             }
 
-            Arcomage.GameResultsApply();
+            Arcomage.gameResultsApply();
 
             assertEquals(c[4], Arcomage.pArcomageGame._gameWinner, Arrays.toString(c));
             assertEquals(c[5], Arcomage.pArcomageGame._victoryType, Arrays.toString(c));
@@ -320,7 +320,7 @@ class ArcomageTest {
         for (int[] towers : new int[][] {{30, 10}, {10, 30}}) {
             Arcomage.am_Players[0].tower_height = towers[0];
             Arcomage.am_Players[1].tower_height = towers[1];
-            Arcomage.GameResultsApply();
+            Arcomage.gameResultsApply();
         }
 
         for (int i = 0; i < 4; i++) {
@@ -338,7 +338,7 @@ class ArcomageTest {
             Party.pParty.pArcomageWins.set(HouseId.HOUSE_LAST_ARCOMAGE_TAVERN, lastBeaten);
             Arcomage.am_Players[0].tower_height = 30;
 
-            Arcomage.GameResultsApply();
+            Arcomage.gameResultsApply();
 
             assertEquals(lastBeaten, Party.pParty._questBits.test(QuestBit.QBIT_ARCOMAGE_CHAMPION));
         }
@@ -359,24 +359,24 @@ class ArcomageTest {
         assertEquals(ArcomageMessageType.ARCO_MSG_NULL, game._amMsg.am_input_type);
         assertFalse(game._checkExit);
 
-        ArcomageGame.OnMouseClick(1, true);
+        ArcomageGame.onMouseClick(1, true);
         assertEquals(ArcomageMessageType.ARCO_MSG_DISCARD, game._amMsg.am_input_type);
         assertTrue(Arcomage.mouseControl);
     }
 
     @Test
     void sparksFlyAndDieOut() {
-        assertEquals(0, Arcomage.new_explosion_effect(new Vec2i(100, 100), 3));
-        explosion_effect_struct effect = Arcomage.am_effects_array[0].explosion_eff;
+        assertEquals(0, Arcomage.newExplosionEffect(new Vec2i(100, 100), 3));
+        ExplosionEffectStruct effect = Arcomage.am_effects_array[0].explosion_eff;
 
-        effect.UpdateEffect();
-        Arcomage.DrawSparks();
+        effect.updateEffect();
+        Arcomage.drawSparks();
         assertEquals(30, renderer.fills.size());
         assertTrue(renderer.fills.stream().allMatch(colorTable.Green::equals));
 
         for (int i = 0; i < 20; i++)
-            effect.UpdateEffect();
-        assertEquals(0, effect.IsEffectActive());
+            effect.updateEffect();
+        assertEquals(0, effect.isEffectActive());
     }
 
     @Test
@@ -384,7 +384,7 @@ class ArcomageTest {
         Arcomage.current_player_num = 1;
         Arcomage.drawn_card_slot_index = -1;
 
-        Arcomage.DrawCards();
+        Arcomage.drawCards();
 
         assertEquals(6, renderer.quads.stream().filter(CARD_BACK::equals).count()); // Five cards and the deck.
     }
@@ -393,7 +393,7 @@ class ArcomageTest {
     void aWholeGameEndsWithAResultAndReturnsToTheTavern() {
         deps.script = new PlatformKey[] {PlatformKey.KEY_RIGHT, PlatformKey.KEY_RETURN, PlatformKey.KEY_BACKSPACE};
 
-        ArcomageGame.Loop();
+        ArcomageGame.loop();
 
         assertTrue(Arcomage.pArcomageGame._gameOver);
         assertEquals(1, Party.pParty.uNumArcomageWins + Party.pParty.uNumArcomageLoses);

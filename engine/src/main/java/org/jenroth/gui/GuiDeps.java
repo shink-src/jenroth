@@ -16,22 +16,22 @@ import org.jenroth.engine.SaveLoad;
 import org.jenroth.engine.data.HouseId;
 import org.jenroth.engine.data.HouseType;
 import org.jenroth.engine.graphics.GraphicsImage;
-import org.jenroth.engine.graphics.Vis_PIDAndDepth;
+import org.jenroth.engine.graphics.VisPidAndDepth;
 import org.jenroth.engine.objects.Item;
 import org.jenroth.engine.objects.Mastery;
 import org.jenroth.engine.objects.OeCharacter;
 import org.jenroth.engine.snapshots.CompositeSnapshots;
-import org.jenroth.engine.snapshots.SaveGameLite_MM7;
+import org.jenroth.engine.snapshots.SaveGameLiteMm7;
 import org.jenroth.engine.spells.SpellId;
 import org.jenroth.engine.spells.SpellInfo;
 import org.jenroth.engine.spells.Spells;
 import org.jenroth.engine.turnengine.TurnEngineStep;
-import org.jenroth.gui.ui.GUIWindow_House;
+import org.jenroth.gui.ui.GUIWindowHouse;
 import org.jenroth.gui.ui.HouseSoundType;
 import org.jenroth.gui.ui.UIHouses;
-import org.jenroth.gui.ui.books.GUIWindow_LloydsBook;
-import org.jenroth.gui.ui.books.GUIWindow_MapBook;
-import org.jenroth.gui.ui.books.GUIWindow_TownPortalBook;
+import org.jenroth.gui.ui.books.GUIWindowLloydsBook;
+import org.jenroth.gui.ui.books.GUIWindowMapBook;
+import org.jenroth.gui.ui.books.GUIWindowTownPortalBook;
 import org.jenroth.gui.ui.houses.Shops;
 import org.jenroth.io.KeyboardInputHandler;
 import org.jenroth.io.Mouse;
@@ -48,33 +48,33 @@ public class GuiDeps {
         return mouse.position();
     }
 
-    public void SetCursorImage(String name) {
-        mouse.SetCursorImage(name);
+    public void setCursorImage(String name) {
+        mouse.setCursorImage(name);
     }
 
-    public void StartTextInput(TextInputType type, int maxLength, GUIWindow window) {
-        KeyboardInputHandler.keyboardInputHandler.StartTextInput(type, maxLength, window);
+    public void startTextInput(TextInputType type, int maxLength, GUIWindow window) {
+        KeyboardInputHandler.keyboardInputHandler.startTextInput(type, maxLength, window);
     }
 
-    public void EndTextInput() {
-        KeyboardInputHandler.keyboardInputHandler.EndTextInput();
+    public void endTextInput() {
+        KeyboardInputHandler.keyboardInputHandler.endTextInput();
     }
 
-    public void EndTextInput(GUIWindow window) {
-        KeyboardInputHandler.keyboardInputHandler.EndTextInput(window);
+    public void endTextInput(GUIWindow window) {
+        KeyboardInputHandler.keyboardInputHandler.endTextInput(window);
     }
 
-    public String GetTextInput() {
-        return KeyboardInputHandler.keyboardInputHandler.GetTextInput();
+    public String getTextInput() {
+        return KeyboardInputHandler.keyboardInputHandler.getTextInput();
     }
 
-    public void SetTextInput(String text) {
-        KeyboardInputHandler.keyboardInputHandler.SetTextInput(text);
+    public void setTextInput(String text) {
+        KeyboardInputHandler.keyboardInputHandler.setTextInput(text);
     }
 
     public SaveGameLite deserializeSaveGameLite(Blob data) {
         SaveGameLite result = new SaveGameLite();
-        CompositeSnapshots.reconstruct(SaveGameLite_MM7.deserialize(data), result);
+        CompositeSnapshots.reconstruct(SaveGameLiteMm7.deserialize(data), result);
         return result;
     }
 
@@ -86,40 +86,40 @@ public class GuiDeps {
         SaveLoad.autoSave();
     }
 
-    public void TurnEngine_End(boolean bPlaySound) {
-        pTurnEngine.End(bPlaySound);
+    public void turnEngineEnd(boolean bPlaySound) {
+        pTurnEngine.end(bPlaySound);
     }
 
-    public void TurnEngine_ApplyPlayerAction() {
-        pTurnEngine.ApplyPlayerAction();
+    public void turnEngineApplyPlayerAction() {
+        pTurnEngine.applyPlayerAction();
     }
 
     public Duration spellRecoveryTime(SpellId spell, Mastery mastery) {
         return Spells.pSpellDatas.get(spell).recovery_per_skill.get(mastery);
     }
 
-    public void GameOver_Setup() {
-        GameOver.GameOver_Setup();
+    public void gameOverSetup() {
+        GameOver.gameOverSetup();
     }
 
-    public GraphicsImage CreateWinnerCertificate() {
-        return GameOver.CreateWinnerCertificate();
+    public GraphicsImage createWinnerCertificate() {
+        return GameOver.createWinnerCertificate();
     }
 
-    public boolean UI_OnKeyDown(PlatformKey key) {
-        return Mouse.UI_OnKeyDown(key);
+    public boolean uiOnKeyDown(PlatformKey key) {
+        return Mouse.uiOnKeyDown(key);
     }
 
-    public void DrawGUI() {
-        engine.DrawGUI();
+    public void drawGUI() {
+        engine.drawGUI();
     }
 
-    public Vis_PIDAndDepth PickMouseForInfo() {
-        return engine.PickMouseForInfo();
+    public VisPidAndDepth pickMouseForInfo() {
+        return engine.pickMouseForInfo();
     }
 
-    public PlatformKey LastPressedKey() {
-        return KeyboardInputHandler.keyboardInputHandler.LastPressedKey();
+    public PlatformKey lastPressedKey() {
+        return KeyboardInputHandler.keyboardInputHandler.lastPressedKey();
     }
 
     public TurnEngineStep turnStage() {
@@ -139,16 +139,16 @@ public class GuiDeps {
                 && UIHouses.houseNpcs.get(UIHouses.currentHouseNpc).type == UIHouses.HouseNpcType.HOUSE_NPC;
     }
 
-    public DialogueId currentDialogue(GUIWindow_House window) {
+    public DialogueId currentDialogue(GUIWindowHouse window) {
         return window.currentDialogue();
     }
 
     public void hintBeaconSlot(GUIWindow window, int slot) {
-        ((GUIWindow_LloydsBook) window).hintBeaconSlot(slot);
+        ((GUIWindowLloydsBook) window).hintBeaconSlot(slot);
     }
 
     public void hintTown(GUIWindow window, int town) {
-        ((GUIWindow_TownPortalBook) window).hintTown(town);
+        ((GUIWindowTownPortalBook) window).hintTown(town);
     }
 
     public int baseItemBuyingPrice(int value, float priceMultiplier) {
@@ -206,11 +206,11 @@ public class GuiDeps {
         return Spells.pSpellDatas.get(spell).mana_per_skill.get(mastery);
     }
 
-    public HouseType houseBuildingType(GUIWindow_House window) {
+    public HouseType houseBuildingType(GUIWindowHouse window) {
         return window.buildingType();
     }
 
-    public HouseId houseId(GUIWindow_House window) {
+    public HouseId houseId(GUIWindowHouse window) {
         return window.houseId();
     }
 
@@ -226,15 +226,15 @@ public class GuiDeps {
      * @param animationId                   Index into {@code pAnimatedRooms}, whose movie to open.
      */
     public void openAnimatedRoomMovie(int animationId) {
-        pMediaPlayer.OpenHouseMovie(UIHouses.pAnimatedRooms[animationId].video_name());
+        pMediaPlayer.openHouseMovie(UIHouses.pAnimatedRooms[animationId].video_name());
     }
 
     public void playHouseSound(HouseId house, HouseSoundType type) {
         UIHouses.playHouseSound(house, type);
     }
 
-    public String GetMapBookHintText(int mouse_x, int mouse_y) {
-        return GUIWindow_MapBook.GetMapBookHintText(mouse_x, mouse_y);
+    public String getMapBookHintText(int mouse_x, int mouse_y) {
+        return GUIWindowMapBook.getMapBookHintText(mouse_x, mouse_y);
     }
 
     public Vec2i mousePickedItemOffset() {

@@ -33,13 +33,13 @@ class Camera3DTest {
     }
 
     private static void look(int yaw) {
-        pCamera3D.CalculateRotations(yaw, 0);
-        pCamera3D.CreateViewMatrixAndProjectionScale();
-        pCamera3D.BuildViewFrustum();
+        pCamera3D.calculateRotations(yaw, 0);
+        pCamera3D.createViewMatrixAndProjectionScale();
+        pCamera3D.buildViewFrustum();
     }
 
     private static Vec2f projectWorld(Vec3f pos) {
-        return pCamera3D.Project(pCamera3D.ViewTransform(pos));
+        return pCamera3D.project(pCamera3D.viewTransform(pos));
     }
 
     @Test
@@ -60,10 +60,10 @@ class Camera3DTest {
 
     @Test
     void frustumRejectsSpheresOutsideTheFieldOfView() {
-        assertTrue(Vis.IsSphereInFrustum(new Vec3f(100, 0, 0), 1));
-        assertFalse(Vis.IsSphereInFrustum(new Vec3f(-100, 0, 0), 1));
-        assertFalse(Vis.IsSphereInFrustum(new Vec3f(100, 70, 0), 1));
-        assertTrue(Vis.IsSphereInFrustum(new Vec3f(100, 70, 0), 20));
-        assertFalse(Vis.IsSphereInFrustum(new Vec3f(100, 0, 60), 1));
+        assertTrue(Vis.isSphereInFrustum(new Vec3f(100, 0, 0), 1));
+        assertFalse(Vis.isSphereInFrustum(new Vec3f(-100, 0, 0), 1));
+        assertFalse(Vis.isSphereInFrustum(new Vec3f(100, 70, 0), 1));
+        assertTrue(Vis.isSphereInFrustum(new Vec3f(100, 70, 0), 20));
+        assertFalse(Vis.isSphereInFrustum(new Vec3f(100, 0, 60), 1));
     }
 }

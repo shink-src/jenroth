@@ -15,8 +15,8 @@ import org.jenroth.library.geometry.Vec2i;
 public class HitMap<T> {
     private record Entry<T>(Vec2i position, GraphicsImage image, T value) {}
 
-    private final ArrayList<Entry<T>> _entries = new ArrayList<>();
-    private Recti _bounds = new Recti(); // Bounding rectangle of all images.
+    private final ArrayList<Entry<T>> entries = new ArrayList<>();
+    private Recti bounds = new Recti(); // Bounding rectangle of all images.
 
     /**
      * Add an image with associated value to the canvas.
@@ -29,12 +29,12 @@ public class HitMap<T> {
         assert image != null;
 
         Recti imageRect = new Recti(position, image.size());
-        _entries.add(new Entry<>(position, image, value));
+        entries.add(new Entry<>(position, image, value));
 
-        if (_entries.size() == 1) {
-            _bounds = imageRect;
+        if (entries.size() == 1) {
+            bounds = imageRect;
         } else {
-            _bounds = _bounds.or(imageRect);
+            bounds = bounds.or(imageRect);
         }
     }
 
@@ -42,8 +42,8 @@ public class HitMap<T> {
      * Clear all images from the canvas.
      */
     public void clear() {
-        _entries.clear();
-        _bounds = new Recti();
+        entries.clear();
+        bounds = new Recti();
     }
 
     /**
@@ -63,12 +63,12 @@ public class HitMap<T> {
      *                                  or {@code defaultValue} if no such image exists.
      */
     public T query(Vec2i point, T defaultValue) {
-        if (!_bounds.contains(point))
+        if (!bounds.contains(point))
             return defaultValue;
 
         // Iterate entries in reverse order (topmost first).
-        for (int i = _entries.size() - 1; i >= 0; i--) {
-            Entry<T> entry = _entries.get(i);
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            Entry<T> entry = entries.get(i);
 
             Vec2i relativePos = point.minus(entry.position());
             if (entry.image().rgba().geometry().contains(relativePos)) {

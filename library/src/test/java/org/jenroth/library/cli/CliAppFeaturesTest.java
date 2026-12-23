@@ -32,17 +32,17 @@ class CliAppFeaturesTest {
 
         private Options() {
             app.name("tool");
-            app.add_option("--level", int.class, v -> level = v, "Level.").envname("OE_LEVEL");
-            app.add_flag("--loud", v -> loud = v, "Be loud.").group("Sound");
-            app.set_help_all_flag("--help-all", "Print all help.");
+            app.addOption("--level", int.class, v -> level = v, "Level.").envname("OE_LEVEL");
+            app.addFlag("--loud", v -> loud = v, "Be loud.").group("Sound");
+            app.setHelpAllFlag("--help-all", "Print all help.");
 
-            CliApp play = app.add_subcommand("play", "Play.").callback(() -> played = true);
-            play.add_option("--speed", float.class, v -> speed = v, "Speed.");
-            play.add_option("-d,--depth", int.class, v -> depth = v, "Depth.");
-            play.add_option("--trace", String.class, traces, "Traces.");
+            CliApp play = app.addSubcommand("play", "Play.").callback(() -> played = true);
+            play.addOption("--speed", float.class, v -> speed = v, "Speed.");
+            play.addOption("-d,--depth", int.class, v -> depth = v, "Depth.");
+            play.addOption("--trace", String.class, traces, "Traces.");
 
-            CliApp extra = app.add_option_group("Extra", "Rarely needed.");
-            extra.add_option("--seed", v -> {}, "Seed.");
+            CliApp extra = app.addOptionGroup("Extra", "Rarely needed.");
+            extra.addOption("--seed", v -> {}, "Seed.");
         }
 
         private Options environment(Map<String, String> variables) {
@@ -69,7 +69,7 @@ class CliAppFeaturesTest {
     }
 
     @Test
-    void DottedSubcommandOptions() {
+    void dottedSubcommandOptions() {
         Options options = new Options().parse("--play.speed", "2", "--play.d=3", "--play.trace", "a", "b");
         assertEquals(2.0f, options.speed);
         assertEquals(3, options.depth);
@@ -81,7 +81,7 @@ class CliAppFeaturesTest {
     }
 
     @Test
-    void EnvironmentVariables() {
+    void environmentVariables() {
         Map<String, String> environment = Map.of("OE_LEVEL", "5");
 
         assertEquals(5, new Options().environment(environment).parse().level);
@@ -89,7 +89,7 @@ class CliAppFeaturesTest {
     }
 
     @Test
-    void ConfigFile(@TempDir Path dir) throws IOException {
+    void configFile(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("tool.toml");
         Files.writeString(file, """
                 # A comment.
@@ -102,7 +102,7 @@ class CliAppFeaturesTest {
                 """);
 
         Options options = new Options();
-        options.app.set_config("--config", "", "Read a config file.", false);
+        options.app.setConfig("--config", "", "Read a config file.", false);
         options.environment(Map.of("OE_LEVEL", "5")).parse("--config", file.toString());
         assertEquals(7, options.level); // The file takes precedence over the environment.
         assertTrue(options.loud);
@@ -111,27 +111,27 @@ class CliAppFeaturesTest {
         assertFalse(options.played);
 
         Options overridden = new Options();
-        overridden.app.set_config("--config", file.toString(), "Read a config file.", false);
+        overridden.app.setConfig("--config", file.toString(), "Read a config file.", false);
         assertEquals(1, overridden.parse("--level=1").level);
         assertEquals(2.5f, overridden.speed);
     }
 
     @Test
-    void MissingConfigFile(@TempDir Path dir) {
+    void missingConfigFile(@TempDir Path dir) {
         String missing = dir.resolve("missing.ini").toString();
 
         Options optional = new Options();
-        optional.app.set_config("--config", missing, "Read a config file.", false);
+        optional.app.setConfig("--config", missing, "Read a config file.", false);
         assertEquals(0, optional.parse().level);
         assertThrows(OeException.class, () -> optional.parse("--config", missing));
 
         Options required = new Options();
-        required.app.set_config("--config", missing, "Read a config file.", true);
+        required.app.setConfig("--config", missing, "Read a config file.", true);
         assertThrows(OeException.class, () -> required.parse());
     }
 
     @Test
-    void HelpSections() {
+    void helpSections() {
         String output = help("--help");
 
         assertEquals("""
@@ -157,7 +157,7 @@ class CliAppFeaturesTest {
     }
 
     @Test
-    void HelpAll() {
+    void helpAll() {
         String output = help("--help-all");
 
         assertTrue(output.contains("play"), output);

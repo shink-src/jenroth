@@ -26,15 +26,15 @@ import org.jenroth.library.platform.PlatformKey;
  */
 interface GameWindowHandlerDeps {
     default Vec2i mapToRender(Vec2i position) {
-        return render.MapToRender(position);
+        return render.mapToRender(position);
     }
 
     default void reinitializeRenderer() {
-        render.Reinitialize();
+        render.reinitialize();
     }
 
     default RgbaImage makeFullScreenshot() {
-        return render.MakeFullScreenshot();
+        return render.makeFullScreenshot();
     }
 
     default boolean isMoviePlaying() {
@@ -42,11 +42,11 @@ interface GameWindowHandlerDeps {
     }
 
     default void stopMovie() {
-        pMediaPlayer.StopMovie();
+        pMediaPlayer.stopMovie();
     }
 
     default MenuType currentMenuId() {
-        return GUIWindow.GetCurrentMenuID();
+        return GUIWindow.getCurrentMenuID();
     }
 
     default ScreenType currentScreenType() {
@@ -76,19 +76,19 @@ interface GameWindowHandlerDeps {
     }
 
     default boolean processTextInput(PlatformKey key, int c) {
-        return KeyboardInputHandler.keyboardInputHandler.ProcessTextInput(key, c);
+        return KeyboardInputHandler.keyboardInputHandler.processTextInput(key, c);
     }
 
-    default boolean GUI_HandleHotkey(PlatformKey key) {
-        return GUIWindow.GUI_HandleHotkey(key) != null;
+    default boolean guiHandleHotkey(PlatformKey key) {
+        return GUIWindow.guiHandleHotkey(key) != null;
     }
 
-    default void UI_OnKeyDown(PlatformKey key) {
-        Mouse.UI_OnKeyDown(key);
+    default void uiOnKeyDown(PlatformKey key) {
+        Mouse.uiOnKeyDown(key);
     }
 
-    default void back_to_game() {
-        Engine.back_to_game();
+    default void backToGame() {
+        Engine.backToGame();
     }
 
     default boolean isHoldingMouseRightButton() {
@@ -108,7 +108,7 @@ interface GameWindowHandlerDeps {
      */
     default void pickMouseForClick(Vec2i position) {
         if (engine != null) {
-            engine.PickMouse(engine.config.gameplay.MouseInteractionDepth.value(), position.x(), position.y(),
+            engine.pickMouse(engine.config.gameplay.MouseInteractionDepth.value(), position.x(), position.y(),
                     Vis.vis_decoration_noevent_filter, Vis.vis_door_filter);
         }
     }
@@ -117,7 +117,7 @@ interface GameWindowHandlerDeps {
      * Picks what a right click shows information about.
      */
     default void pickMouseForInfo(Vec2i position) {
-        engine.PickMouse(pCamera3D.GetMouseInfoDepth(), position.x(), position.y(), Vis.vis_anything_filter,
+        engine.pickMouse(pCamera3D.getMouseInfoDepth(), position.x(), position.y(), Vis.vis_anything_filter,
                 Vis.vis_door_filter);
     }
 
@@ -134,14 +134,14 @@ interface GameWindowHandlerDeps {
 
     default void doMouseLook(Vec2i relative) {
         if (Mouse.mouse != null)
-            Mouse.mouse.DoMouseLook(relative);
+            Mouse.mouse.doMouseLook(relative);
     }
 
     default void mouseLeftClick(boolean isDoubleClick) {
-        Mouse.mouse.UI_OnMouseLeftClick(isDoubleClick);
+        Mouse.mouse.uiOnMouseLeftClick(isDoubleClick);
     }
 
     default void toggleMouseLook() {
-        Mouse.mouse.ToggleMouseLook();
+        Mouse.mouse.toggleMouseLook();
     }
 }

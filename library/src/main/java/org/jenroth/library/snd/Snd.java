@@ -17,13 +17,13 @@ public final class Snd {
         if (entryCount == 0)
             return false; // Empty snd file is not valid.
 
-        long headerSize = 4 + entryCount * SndEntry_MM6.SIZE;
+        long headerSize = 4 + entryCount * SndEntryMm6.SIZE;
         if (data.size() < headerSize)
             return false;
 
         // Just check up to 16 entries and we're good.
         for (long i = 0, count = Math.min(entryCount, 16); i < count; i++) {
-            SndEntry_MM6 entry = SndEntry_MM6.read(reader);
+            SndEntryMm6 entry = SndEntryMm6.read(reader);
 
             if (entry.offset < headerSize)
                 return false;

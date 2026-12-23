@@ -26,7 +26,7 @@ import org.jenroth.engine.graphics.BLVMapOutline;
 import org.jenroth.engine.graphics.BSPModel;
 import org.jenroth.engine.graphics.FaceAttribute;
 import org.jenroth.engine.graphics.GraphicsImage;
-import org.jenroth.engine.graphics.Vis_PIDAndDepth;
+import org.jenroth.engine.graphics.VisPidAndDepth;
 import org.jenroth.engine.objects.AIState;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.ActorAttribute;
@@ -75,7 +75,7 @@ import static org.jenroth.engine.Engine.uGameState;
 import static org.jenroth.engine.Localization.localization;
 import static org.jenroth.engine.LstrId.*;
 import static org.jenroth.engine.MapEnumFunctions.isHirelingsBlockedOnMap;
-import static org.jenroth.engine.Mm7_data.*;
+import static org.jenroth.engine.Mm7Data.*;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
 import static org.jenroth.engine.evt.Processor.getEventHintString;
@@ -112,9 +112,9 @@ import static org.jenroth.gui.GUIWindow.ui_game_minimap_outline_color;
 import static org.jenroth.gui.GUIWindow.ui_game_minimap_projectile_color;
 import static org.jenroth.gui.GUIWindow.ui_game_minimap_treasure_color;
 import static org.jenroth.gui.GUIWindow.window_SpeakInHouse;
-import static org.jenroth.gui.ui.GUIWindow_Spellbook.spellbookSelectedSpell;
+import static org.jenroth.gui.ui.GUIWindowSpellbook.spellbookSelectedSpell;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 public final class UIGame {
@@ -244,7 +244,7 @@ public final class UIGame {
     private static GraphicsImage GameUI_DrawMinimap_minimaptemp;
 
     //----- (00491CB5) --------------------------------------------------------
-    public static void GameUI_LoadPlayerPortraitsAndVoices() {
+    public static void gameUILoadPlayerPortraitsAndVoices() {
         for (int i = 0; i < 4; ++i) {
             for (int j = 0; j < 56; ++j) {
                 game_ui_player_faces[i][j] = assets.getIcon(
@@ -257,14 +257,14 @@ public final class UIGame {
     }
 
     //----- (00491DE7) --------------------------------------------------------
-    public static void GameUI_ReloadPlayerPortraits(int player_id, int face_id) { // the transition from the zombies to the normal state
+    public static void gameUIReloadPlayerPortraits(int player_id, int face_id) { // the transition from the zombies to the normal state
         for (int i = 0; i <= 55; ++i) {
             String filename = Format.format("{}{:02}", pPlayerPortraitsNames[face_id], i + 1);
             game_ui_player_faces[player_id][i] = assets.getIcon(filename);
         }
     }
 
-    public static void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
+    public static void gameUIOnPlayerPortraitLeftClick(int uPlayerID) {
         OeCharacter player = pParty.pCharacters[uPlayerID];
         if (pParty.pPickedItem.itemId != ItemId.ITEM_NULL) {
             Optional<Vec2i> pos = player.inventory.findSpace(pParty.pPickedItem);
@@ -274,7 +274,7 @@ public final class UIGame {
             }
 
             engine._statusBar.setEvent(LSTR_PACK_IS_FULL);
-            if (player.CanAct()) {
+            if (player.canAct()) {
                 player.playReaction(SpeechId.SPEECH_NO_ROOM);
             } else {
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
@@ -284,14 +284,14 @@ public final class UIGame {
         if (current_screen_type == ScreenType.SCREEN_GAME) {
             if (pParty.hasActiveCharacter()) {
                 if (pParty.activeCharacterIndex() != uPlayerID) {
-                    if (player.timeToRecovery.isNonZero() || !player.CanAct())
+                    if (player.timeToRecovery.isNonZero() || !player.canAct())
                         return;
 
                     pParty.setActiveCharacterIndex(uPlayerID);
                     return;
                 }
                 pGUIWindow_CurrentMenu = GUIWindow.replace(pGUIWindow_CurrentMenu,
-                        new GUIWindow_CharacterRecord(ScreenType.SCREEN_CHARACTERS));
+                        new GUIWindowCharacterRecord(ScreenType.SCREEN_CHARACTERS));
                 return;
             }
             return;
@@ -344,11 +344,11 @@ public final class UIGame {
         if (dialogue == DialogueId.DIALOGUE_SHOP_BUY_STANDARD || dialogue == DialogueId.DIALOGUE_SHOP_BUY_SPECIAL) {
             current_character_screen_window = WindowType.WINDOW_CHARACTER_INVENTORY;
             pGUIWindow_CurrentMenu = GUIWindow.replace(pGUIWindow_CurrentMenu,
-                    new GUIWindow_CharacterRecord(ScreenType.SCREEN_SHOP_INVENTORY));
+                    new GUIWindowCharacterRecord(ScreenType.SCREEN_SHOP_INVENTORY));
         }
     }
 
-    public static String GameUI_GetMinimapHintText() {
+    public static String gameUIGetMinimapHintText() {
         String result = "";
         Vec2i mousePos = GuiDeps.deps.mousePosition();
         Vec2i coord = minimapToWorld(mousePos, viewparams.uMinimapZoom, pParty.pos);
@@ -403,39 +403,39 @@ public final class UIGame {
     }
 
     //----- (0041AD6E) --------------------------------------------------------
-    public static void GameUI_DrawRightPanelItems() {
-        if (bookFlashTimer.compareTo(pParty.GetPlayingTime()) > 0)
+    public static void gameUIDrawRightPanelItems() {
+        if (bookFlashTimer.compareTo(pParty.getPlayingTime()) > 0)
             bookFlashTimer = new Time();
 
-        if (pParty.GetPlayingTime().minus(bookFlashTimer).compareTo(Duration.fromTicks(128)) > 0) {
-            bookFlashTimer = pParty.GetPlayingTime();
+        if (pParty.getPlayingTime().minus(bookFlashTimer).compareTo(Duration.fromTicks(128)) > 0) {
+            bookFlashTimer = pParty.getPlayingTime();
             bookFlashState = !bookFlashState;
         }
 
         if (bookFlashState && current_screen_type != ScreenType.SCREEN_REST) {
             if (bFlashQuestBook)
-                render.DrawQuad2D(game_ui_tome_quests, new Vec2i(493, 355));
+                render.drawQuad2D(game_ui_tome_quests, new Vec2i(493, 355));
             if (bFlashAutonotesBook)
-                render.DrawQuad2D(game_ui_tome_autonotes, new Vec2i(527, 353));
+                render.drawQuad2D(game_ui_tome_autonotes, new Vec2i(527, 353));
             if (bFlashHistoryBook)
-                render.DrawQuad2D(game_ui_tome_storyline, new Vec2i(600, 361));
+                render.drawQuad2D(game_ui_tome_storyline, new Vec2i(600, 361));
         }
 
         if (current_screen_type == ScreenType.SCREEN_BOOKS) {
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_QUEST_BOOK)
-                render.DrawQuad2D(game_ui_tome_quests, new Vec2i(493, 355));
+                render.drawQuad2D(game_ui_tome_quests, new Vec2i(493, 355));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_AUTONOTES_BOOK)
-                render.DrawQuad2D(game_ui_tome_autonotes, new Vec2i(527, 353));
+                render.drawQuad2D(game_ui_tome_autonotes, new Vec2i(527, 353));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_JOURNAL_BOOK)
-                render.DrawQuad2D(game_ui_tome_storyline, new Vec2i(600, 361));
+                render.drawQuad2D(game_ui_tome_storyline, new Vec2i(600, 361));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_MAPS_BOOK)
-                render.DrawQuad2D(game_ui_tome_maps, new Vec2i(546, 353));
+                render.drawQuad2D(game_ui_tome_maps, new Vec2i(546, 353));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_CALENDAR_BOOK)
-                render.DrawQuad2D(game_ui_tome_calendar, new Vec2i(570, 353));
+                render.drawQuad2D(game_ui_tome_calendar, new Vec2i(570, 353));
         }
     }
 
-    public static boolean _44100D_should_alter_right_panel() {
+    public static boolean shouldAlterRightPanel() {
         return current_screen_type == ScreenType.SCREEN_NPC_DIALOGUE ||
                 current_screen_type == ScreenType.SCREEN_CHARACTERS ||
                 current_screen_type == ScreenType.SCREEN_HOUSE ||
@@ -452,23 +452,23 @@ public final class UIGame {
     }
 
     //----- (0041AEBB) --------------------------------------------------------
-    public static void GameUI_DrawFoodAndGold() {
+    public static void gameUIDrawFoodAndGold() {
         if (uGameState != GameState.GAME_STATE_FINAL_WINDOW) {
-            int text_y = _44100D_should_alter_right_panel() ? 381 : 322;
+            int text_y = shouldAlterRightPanel() ? 381 : 322;
 
-            GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(0, text_y), uGameUIFontMain,
-                    Format.format("\r087{}", toCompactString(pParty.GetFood())), pPrimaryWindow.frameRect, 0,
+            GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(0, text_y), uGameUIFontMain,
+                    Format.format("\r087{}", toCompactString(pParty.getFood())), pPrimaryWindow.frameRect, 0,
                     uGameUIFontShadow);
-            GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(0, text_y), uGameUIFontMain,
-                    Format.format("\r028{}", toCompactString(pParty.GetGold())), pPrimaryWindow.frameRect, 0,
+            GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(0, text_y), uGameUIFontMain,
+                    Format.format("\r028{}", toCompactString(pParty.getGold())), pPrimaryWindow.frameRect, 0,
                     uGameUIFontShadow);
             // Render all queued text now, so that it isn't drawn over things it shouldn't, like the item in hand.
-            render.EndTextNew();
+            render.endTextNew();
         }
     }
 
     //----- (00495430) --------------------------------------------------------
-    public static String GetReputationString(int reputation) {
+    public static String getReputationString(int reputation) {
         if (reputation >= 25) {
             return localization.str(LSTR_REPUTATION_HATED);
         } else if (reputation >= 6) {
@@ -483,13 +483,13 @@ public final class UIGame {
     }
 
     //----- (0041B0C9) --------------------------------------------------------
-    public static void GameUI_DrawLifeManaBars() {
+    public static void gameUIDrawLifeManaBars() {
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
             if (pParty.pCharacters[i].health > 0) {
                 int v17 = 0;
                 if (i == 2 || i == 3) v17 = 2;
                 double hpFillRatio =
-                        (double) pParty.pCharacters[i].health / (double) pParty.pCharacters[i].GetMaxHealth();
+                        (double) pParty.pCharacters[i].health / (double) pParty.pCharacters[i].getMaxHealth();
 
                 GraphicsImage pTextureHealth = game_ui_bar_green;
                 if (hpFillRatio > 0.5) {
@@ -502,52 +502,52 @@ public final class UIGame {
                 }
                 if (hpFillRatio > 0.0) {
                     int height = (int) (pTextureHealth.height() * hpFillRatio);
-                    render.SetUIClipRect(new Recti(
+                    render.setUIClipRect(new Recti(
                             v17 + pHealthBarPos[i],
                             pTextureHealth.height() - height + pHealthManaBarYPos,
                             pTextureHealth.width(),
                             height));
-                    render.DrawQuad2D(pTextureHealth, new Vec2i(v17 + pHealthBarPos[i], pHealthManaBarYPos));
-                    render.ResetUIClipRect();
+                    render.drawQuad2D(pTextureHealth, new Vec2i(v17 + pHealthBarPos[i], pHealthManaBarYPos));
+                    render.resetUIClipRect();
                 }
             }
             if (pParty.pCharacters[i].mana > 0) {
                 double mpFillRatio =
-                        (double) pParty.pCharacters[i].mana / (double) pParty.pCharacters[i].GetMaxMana();
+                        (double) pParty.pCharacters[i].mana / (double) pParty.pCharacters[i].getMaxMana();
                 if (mpFillRatio > 1.0)
                     mpFillRatio = 1.0;
                 int v17 = 0;
                 if (i == 2) v17 = 1;
                 int height = (int) (mpFillRatio * game_ui_bar_blue.height());
-                render.SetUIClipRect(new Recti(
+                render.setUIClipRect(new Recti(
                         v17 + pManaBarPos[i],
                         game_ui_bar_blue.height() - height + pHealthManaBarYPos,
                         game_ui_bar_blue.width(), height));
-                render.DrawQuad2D(game_ui_bar_blue, new Vec2i(v17 + pManaBarPos[i], pHealthManaBarYPos));
-                render.ResetUIClipRect();
+                render.drawQuad2D(game_ui_bar_blue, new Vec2i(v17 + pManaBarPos[i], pHealthManaBarYPos));
+                render.resetUIClipRect();
             }
         }
     }
 
     //----- (0041B3B6) --------------------------------------------------------
-    public static void GameUI_DrawRightPanel() {
-        render.DrawQuad2D(game_ui_right_panel_frame, new Vec2i(pViewport.x() + pViewport.w() - 1, 0));
+    public static void gameUIDrawRightPanel() {
+        render.drawQuad2D(game_ui_right_panel_frame, new Vec2i(pViewport.x() + pViewport.w() - 1, 0));
     }
 
     //----- (0041B3E2) --------------------------------------------------------
-    public static void GameUI_DrawRightPanelFrames() {
-        render.DrawQuad2D(game_ui_topframe, new Vec2i(0, 0));
-        render.DrawQuad2D(game_ui_leftframe, new Vec2i(0, 8));
-        render.DrawQuad2D(game_ui_rightframe, new Vec2i(468, 0));
-        render.DrawQuad2D(game_ui_bottomframe, new Vec2i(0, 352));
-        GameUI_DrawRightPanelItems();
+    public static void gameUIDrawRightPanelFrames() {
+        render.drawQuad2D(game_ui_topframe, new Vec2i(0, 0));
+        render.drawQuad2D(game_ui_leftframe, new Vec2i(0, 8));
+        render.drawQuad2D(game_ui_rightframe, new Vec2i(468, 0));
+        render.drawQuad2D(game_ui_bottomframe, new Vec2i(0, 352));
+        gameUIDrawRightPanelItems();
     }
 
-    public static void GameUI_WritePointedObjectStatusString() {
+    public static void gameUIWritePointedObjectStatusString() {
         Vec2i mousePos = GuiDeps.deps.mousePosition();
         int pX = mousePos.x();
         int pY = mousePos.y();
-        Sizei renDims = render.GetRenderDimensions();
+        Sizei renDims = render.getRenderDimensions();
         if (pX < 0 || pX > renDims.w() - 1 || pY < 0 || pY > renDims.h() - 1)
             return;
 
@@ -561,7 +561,7 @@ public final class UIGame {
                     return;
                 }
 
-                Vis_PIDAndDepth pickedObject = GuiDeps.deps.PickMouseForInfo();
+                VisPidAndDepth pickedObject = GuiDeps.deps.pickMouseForInfo();
                 int pickedObjectID = pickedObject.pid().id();
                 if (pickedObject.pid().type() == ObjectType.OBJECT_Sprite) {
                     SpriteObject sprite = pSpriteObjects.get(pickedObjectID);
@@ -572,15 +572,15 @@ public final class UIGame {
                     }
                     if (pickedObject.depth() >= engine.config.gameplay.MouseInteractionDepth.value() ||
                             pParty.pPickedItem.itemId != ItemId.ITEM_NULL) {
-                        engine._statusBar.setPermanent(sprite.containing_item.GetDisplayName());
+                        engine._statusBar.setPermanent(sprite.containing_item.getDisplayName());
                     } else {
-                        engine._statusBar.setPermanent(LSTR_GET_S, sprite.containing_item.GetDisplayName());
+                        engine._statusBar.setPermanent(LSTR_GET_S, sprite.containing_item.getDisplayName());
                     } // intentional fallthrough
                 } else if (pickedObject.pid().type() == ObjectType.OBJECT_Decoration) {
                     LevelDecoration decoration = pLevelDecorations.get(pickedObjectID);
                     if (decoration.uEventID == 0) {
                         String pText;
-                        if (decoration.IsInteractive()) {
+                        if (decoration.isInteractive()) {
                             // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
                             int decorVar = engine._persistentVariables.decorVars[decoration.eventVarId] & 0xFF;
                             pText = pNPCTopics[decorVar + 380].pTopic;
@@ -619,7 +619,7 @@ public final class UIGame {
                     uLastPointedObjectID = new Pid();
                     return;
                 } else if (pickedObject.pid().type() == ObjectType.OBJECT_Actor) {
-                    engine._statusBar.setPermanent(pActors.get(pickedObjectID).GetDisplayName());
+                    engine._statusBar.setPermanent(pActors.get(pickedObjectID).getDisplayName());
                 }
                 if (!pickedObject.pid().isValid() && uLastPointedObjectID.isValid())
                     engine._statusBar.clearPermanent();
@@ -629,7 +629,7 @@ public final class UIGame {
         } else if (current_screen_type == ScreenType.SCREEN_CHEST) {
             if (pX <= (renDims.w() - 1) * 0.73125 &&
                     pY <= (renDims.h() - 1) * 0.73125) { // if in chest area
-                if (Chest.ChestUI_WritePointedObjectStatusString()) {
+                if (Chest.chestUIWritePointedObjectStatusString()) {
                     return;
                 } else if (uLastPointedObjectID.isValid()) { // not found so reset
                     engine._statusBar.clearPermanent();
@@ -655,7 +655,7 @@ public final class UIGame {
                                 engine._statusBar.clearPermanent();
                             uLastPointedObjectID = new Pid();
                         } else {
-                            engine._statusBar.setPermanent(pItemGen.get().GetDisplayName());
+                            engine._statusBar.setPermanent(pItemGen.get().getDisplayName());
                             uLastPointedObjectID = Pid.dummy();
                             return;
                         }
@@ -666,15 +666,15 @@ public final class UIGame {
             // else if inventory
 
             for (GUIWindow pWindow : lWindowList) {
-                if (pWindow.Contains(pX, pY)) {
+                if (pWindow.contains(pX, pY)) {
                     for (GUIButton pButton : pWindow.vButtons) {
                         switch (pButton.uButtonType) {
                             case BUTTON_TYPE_NORMAL: // for dialogue window
-                                if (pButton.Contains(pX, pY)) {
+                                if (pButton.contains(pX, pY)) {
                                     if (shouldMirror(pWindow))
                                         engine._statusBar.setPermanent(pButton.label);
                                     if (pButton.uData != 0)
-                                        GameUI_handleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
+                                        gameUIHandleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
 
                                     uLastPointedObjectID = Pid.dummy();
                                     return;
@@ -684,14 +684,14 @@ public final class UIGame {
                                 if (pButton.containsOval(mousePos)) {
                                     engine._statusBar.setPermanent(pButton.label); // for character name
                                     if (pButton.uData != 0)
-                                        GameUI_handleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
+                                        gameUIHandleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
 
                                     uLastPointedObjectID = Pid.dummy();
                                     return;
                                 }
                                 break;
                             case BUTTON_TYPE_SKILLS: // hovering over buttons
-                                if (pButton.Contains(pX, pY)) {
+                                if (pButton.contains(pX, pY)) {
                                     Skill skill = Skill.of(pButton.msg_param);
                                     int skillLevel = pParty.activeCharacter().getSkillValue(skill).level();
                                     int requiredSkillpoints = skillLevel + 1;
@@ -730,16 +730,16 @@ public final class UIGame {
         // no windows active -outside of game screen area only
         if (!lWindowList.isEmpty()) {
             GUIWindow win = lWindowList.getLast();
-            if (win.Contains(pX, pY)) {
+            if (win.contains(pX, pY)) {
                 // TODO(pskelton): this looks duplicated extract
                 for (GUIButton pButton : win.vButtons) {
                     switch (pButton.uButtonType) {
                         case BUTTON_TYPE_NORMAL:
-                            if (pButton.Contains(mousePos)) {
+                            if (pButton.contains(mousePos)) {
                                 if (pButton.uData == 0) { // For books
                                     engine._statusBar.setPermanent(pButton.label);
                                 } else {
-                                    GameUI_handleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
+                                    gameUIHandleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
                                 }
                                 uLastPointedObjectID = Pid.dummy();
                                 return;
@@ -749,7 +749,7 @@ public final class UIGame {
                             if (pButton.containsOval(mousePos)) {
                                 engine._statusBar.setPermanent(pButton.label); // for character name
                                 if (pButton.uData != 0)
-                                    GameUI_handleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
+                                    gameUIHandleHintMessage(UIMessageType.of(pButton.uData), pButton.msg_param);
                                 uLastPointedObjectID = Pid.dummy();
                                 return;
                             }
@@ -779,20 +779,20 @@ public final class UIGame {
     }
 
     //----- (0044158F) --------------------------------------------------------
-    public static void GameUI_DrawCharacterSelectionFrame() {
+    public static void gameUIDrawCharacterSelectionFrame() {
         if (pParty.hasActiveCharacter())
-            render.DrawQuad2D(game_ui_player_selection_frame, new Vec2i(
+            render.drawQuad2D(game_ui_player_selection_frame, new Vec2i(
                     pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pParty.activeCharacterIndex()] - 9, 380));
     }
 
     //----- (0044162D) --------------------------------------------------------
-    public static void GameUI_DrawPartySpells() {
+    public static void gameUIDrawPartySpells() {
         for (int i = 0; i < spellBuffsAtRightPanel.length; ++i) {
-            if (pParty.pPartyBuffs.get(spellBuffsAtRightPanel[i]).Active()) {
+            if (pParty.pPartyBuffs.get(spellBuffsAtRightPanel[i]).active()) {
                 GraphicsImage icon = party_buff_icons[i];
                 AtlasLayout layout = new AtlasLayout(new Sizei(16, 8), new Sizei(icon.width() / 16, icon.height() / 8));
                 int frame = (int) ((animTimer.time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126);
-                render.DrawQuad2D(icon, layout.get(frame), pPartySpellbuffsUI_XYs[i]);
+                render.drawQuad2D(icon, layout.get(frame), pPartySpellbuffsUI_XYs[i]);
             }
         }
 
@@ -802,40 +802,40 @@ public final class UIGame {
 
             GraphicsImage spell_texture;
 
-            if (pParty.FlyActive()) {
+            if (pParty.flyActive()) {
                 if (pParty.bFlying != 0) {
                     spell_texture = pIconsFrameTable.animationFrame(uIconIdx_FlySpell, frameTime);
                 } else {
                     spell_texture = pIconsFrameTable.animationFrame(uIconIdx_FlySpell, new Duration());
                 }
-                render.DrawQuad2D(spell_texture, new Vec2i(8, 8));
+                render.drawQuad2D(spell_texture, new Vec2i(8, 8));
             }
 
-            if (pParty.WaterWalkActive()) {
+            if (pParty.waterWalkActive()) {
                 if (pParty.uFlags.has(PartyFlag.PARTY_FLAG_STANDING_ON_WATER)) {
                     spell_texture = pIconsFrameTable.animationFrame(uIconIdx_WaterWalk, frameTime);
                 } else {
                     spell_texture = pIconsFrameTable.animationFrame(uIconIdx_WaterWalk, new Duration());
                 }
-                render.DrawQuad2D(spell_texture, new Vec2i(396, 8));
+                render.drawQuad2D(spell_texture, new Vec2i(396, 8));
             }
         }
 
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
             int x = pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72;
-            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HAMMERHANDS).Active())
-                render.DrawQuad2D(game_ui_playerbuff_hammerhands, new Vec2i(x, 427));
-            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_BLESS).Active())
-                render.DrawQuad2D(game_ui_playerbuff_bless, new Vec2i(x, 393));
-            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PRESERVATION).Active())
-                render.DrawQuad2D(game_ui_playerbuff_preservation, new Vec2i(x, 410));
-            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PAIN_REFLECTION).Active())
-                render.DrawQuad2D(game_ui_playerbuff_pain_reflection, new Vec2i(x, 444));
+            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HAMMERHANDS).active())
+                render.drawQuad2D(game_ui_playerbuff_hammerhands, new Vec2i(x, 427));
+            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_BLESS).active())
+                render.drawQuad2D(game_ui_playerbuff_bless, new Vec2i(x, 393));
+            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PRESERVATION).active())
+                render.drawQuad2D(game_ui_playerbuff_preservation, new Vec2i(x, 410));
+            if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_PAIN_REFLECTION).active())
+                render.drawQuad2D(game_ui_playerbuff_pain_reflection, new Vec2i(x, 444));
         }
     }
 
     //----- (004921C1) --------------------------------------------------------
-    public static void GameUI_DrawPortraits() {
+    public static void gameUIDrawPortraits() {
         GraphicsImage pPortrait;
 
         pParty.updateDelayedReaction();
@@ -843,21 +843,21 @@ public final class UIGame {
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
             OeCharacter pPlayer = pParty.pCharacters[i];
             int x = pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i];
-            if (pPlayer.IsEradicated()) {
+            if (pPlayer.isEradicated()) {
                 pPortrait = game_ui_player_face_eradicated;
-                if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Active()) {
-                    render.DrawQuad2D(pPortrait, new Vec2i(x, 387), colorTable.MediumGrey); // was 388
+                if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).active()) {
+                    render.drawQuad2D(pPortrait, new Vec2i(x, 387), colorTable.MediumGrey); // was 388
                 } else {
-                    render.DrawQuad2D(pPortrait, new Vec2i(x + 1, 387)); // was 388
+                    render.drawQuad2D(pPortrait, new Vec2i(x + 1, 387)); // was 388
                 }
                 continue;
             }
-            if (pPlayer.IsDead()) {
+            if (pPlayer.isDead()) {
                 pPortrait = game_ui_player_face_dead;
-                if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Active()) {
-                    render.DrawQuad2D(pPortrait, new Vec2i(x, 388), colorTable.MediumGrey);
+                if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).active()) {
+                    render.drawQuad2D(pPortrait, new Vec2i(x, 388), colorTable.MediumGrey);
                 } else {
-                    render.DrawQuad2D(pPortrait, new Vec2i(x + 1, 388));
+                    render.drawQuad2D(pPortrait, new Vec2i(x + 1, 388));
                 }
                 continue;
             }
@@ -871,10 +871,10 @@ public final class UIGame {
             }
             pPlayer.portraitImageIndex = (short) (faceTextureIndex - 1);
             pPortrait = game_ui_player_faces[i][pPlayer.portraitImageIndex];
-            if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Active()) {
-                render.DrawQuad2D(pPortrait, new Vec2i(x, 388), colorTable.MediumGrey);
+            if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).active()) {
+                render.drawQuad2D(pPortrait, new Vec2i(x, 388), colorTable.MediumGrey);
             } else {
-                render.DrawQuad2D(pPortrait, new Vec2i(x + 1, 388));
+                render.drawQuad2D(pPortrait, new Vec2i(x + 1, 388));
             }
         }
         if (pParty.bTurnBasedModeOn) {
@@ -886,28 +886,28 @@ public final class UIGame {
                             break;
 
                         GraphicsImage alert_texture = game_ui_player_alert_green;
-                        if (pParty.GetRedAlert()) {
+                        if (pParty.getRedAlert()) {
                             alert_texture = game_ui_player_alert_red;
-                        } else if (pParty.GetYellowAlert()) {
+                        } else if (pParty.getYellowAlert()) {
                             alert_texture = game_ui_player_alert_yellow;
                         }
 
-                        render.DrawQuad2D(alert_texture, new Vec2i(
+                        render.drawQuad2D(alert_texture, new Vec2i(
                                 pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pQueue.get(i).id()] - 4, 384)); // was 385
                     }
                 }
             }
         } else {
             for (int i = 0; i < pParty.pCharacters.length; ++i) {
-                if (pParty.pCharacters[i].CanAct() && !pParty.pCharacters[i].timeToRecovery.isNonZero()) {
+                if (pParty.pCharacters[i].canAct() && !pParty.pCharacters[i].timeToRecovery.isNonZero()) {
                     GraphicsImage alert_texture = game_ui_player_alert_green;
-                    if (pParty.GetRedAlert()) {
+                    if (pParty.getRedAlert()) {
                         alert_texture = game_ui_player_alert_red;
-                    } else if (pParty.GetYellowAlert()) {
+                    } else if (pParty.getYellowAlert()) {
                         alert_texture = game_ui_player_alert_yellow;
                     }
 
-                    render.DrawQuad2D(alert_texture, new Vec2i(
+                    render.drawQuad2D(alert_texture, new Vec2i(
                             pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 4, 384)); // was 385
                 }
             }
@@ -915,13 +915,13 @@ public final class UIGame {
     }
 
     //----- (00441D38) --------------------------------------------------------
-    public static void GameUI_DrawMinimap(Recti rect, int zoom) {
+    public static void gameUIDrawMinimap(Recti rect, int zoom) {
         Vec2i center = rect.center();
-        render.SetUIClipRect(rect);
+        render.setUIClipRect(rect);
 
         boolean bWizardEyeActive = pParty.wizardEyeActive();
         Mastery uWizardEyeSkillLevel = pParty.wizardEyeSkillLevel();
-        if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_CARTOGRAPHER)) {
+        if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_CARTOGRAPHER)) {
             bWizardEyeActive = true;
             uWizardEyeSkillLevel = uWizardEyeSkillLevel.compareTo(Mastery.MASTERY_EXPERT) > 0
                     ? uWizardEyeSkillLevel : Mastery.MASTERY_EXPERT;
@@ -941,19 +941,19 @@ public final class UIGame {
             // draw image
             if (GameUI_DrawMinimap_minimaptemp != null)
                 GameUI_DrawMinimap_minimaptemp.close();
-            GameUI_DrawMinimap_minimaptemp = GraphicsImage.Create(minimapImage);
-            render.DrawQuad2D(GameUI_DrawMinimap_minimaptemp, rect.topLeft());
-            render.BeginLines2D();
+            GameUI_DrawMinimap_minimaptemp = GraphicsImage.create(minimapImage);
+            render.drawQuad2D(GameUI_DrawMinimap_minimaptemp, rect.topLeft());
+            render.beginLines2D();
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-            render.FillRect(rect, colorTable.NavyBlue);
+            render.fillRect(rect, colorTable.NavyBlue);
             uNumBlueFacesInBLVMinimap = 0;
-            render.BeginLines2D();
+            render.beginLines2D();
             for (int i = 0; i < pIndoor.mapOutlines.size(); ++i) {
                 BLVMapOutline pOutline = pIndoor.mapOutlines.get(i);
                 BLVFace face1 = pIndoor.faces.get(pOutline.uFace1ID);
                 BLVFace face2 = pIndoor.faces.get(pOutline.uFace2ID);
 
-                if (face1.Visible() && face2.Visible()) {
+                if (face1.visible() && face2.visible()) {
                     if ((pOutline.uFlags & 1) != 0 || face1.attributes.has(FaceAttribute.FACE_SeenByParty) ||
                             face2.attributes.has(FaceAttribute.FACE_SeenByParty)) {
                         pOutline.uFlags = pOutline.uFlags | 1;
@@ -974,7 +974,7 @@ public final class UIGame {
                         Vec2i lineb = center.plus(Vert2.times(zoom).toInt());
 
                         if (bWizardEyeActive && uWizardEyeSkillLevel.compareTo(Mastery.MASTERY_MASTER) >= 0 &&
-                                (face1.Clickable() || face2.Clickable()) &&
+                                (face1.clickable() || face2.clickable()) &&
                                 (face1.eventId != 0 || face2.eventId != 0)) {
                             if (uNumBlueFacesInBLVMinimap < 49) {
                                 pBlueFacesInBLVMinimapIDs[uNumBlueFacesInBLVMinimap++] = i;
@@ -984,7 +984,7 @@ public final class UIGame {
 
                         int LineGreyDim = (int) (Math.abs(pOutline.sZ - pParty.pos.z()) / 8);
                         if (LineGreyDim > 100) LineGreyDim = 100;
-                        render.RasterLine2D(linea, lineb, viewparams.pPalette.colors[-LineGreyDim + 200]);
+                        render.rasterLine2D(linea, lineb, viewparams.pPalette.colors[-LineGreyDim + 200]);
                     }
                 }
             }
@@ -997,7 +997,7 @@ public final class UIGame {
                 int pY = (int) (center.y() - zoom * (vertex1.y() - pParty.pos.y()) / 65536.0f);
                 int pZ = (int) (center.x() + zoom * (vertex2.x() - pParty.pos.x()) / 65536.0f);
                 int pW = (int) (center.y() - zoom * (vertex2.y() - pParty.pos.y()) / 65536.0f);
-                render.RasterLine2D(new Vec2i(pX, pY), new Vec2i(pZ, pW), ui_game_minimap_outline_color);
+                render.rasterLine2D(new Vec2i(pX, pY), new Vec2i(pZ, pW), ui_game_minimap_outline_color);
             }
         }
 
@@ -1031,7 +1031,7 @@ public final class UIGame {
             for (Actor actor : pActors) {
                 if (actor.aiState != AIState.Removed &&
                         actor.aiState != AIState.Disabled &&
-                        (actor.aiState == AIState.Dead || actor.ActorNearby())) {
+                        (actor.aiState == AIState.Dead || actor.actorNearby())) {
                     int pPoint_X = (int) (center.x() + (actor.pos.x() - pParty.pos.x()) * zoom / 65536.0f);
                     int pPoint_Y = (int) (center.y() - (actor.pos.y() - pParty.pos.y()) * zoom / 65536.0f);
                     Color pColor = ui_game_minimap_actor_friendly_color;
@@ -1068,20 +1068,20 @@ public final class UIGame {
             }
         }
 
-        render.EndLines2D();
+        render.endLines2D();
 
         // draw arrow on the minimap(include. Ritor1)
-        render.DrawQuad2D(game_ui_minimap_dirs[minimapArrowIndex(pParty._viewYaw)],
+        render.drawQuad2D(game_ui_minimap_dirs[minimapArrowIndex(pParty._viewYaw)],
                 new Vec2i(center.x() - 3, center.y() - 3));
 
-        render.SetUIClipRect(new Recti(541, 0, 26, 480));
-        render.DrawQuad2D(game_ui_minimap_compass, new Vec2i(minimapCompassX(pParty._viewYaw), 136));
-        render.ResetUIClipRect();
-        render.DrawQuad2D(game_ui_minimap_frame, new Vec2i(468, 0));
+        render.setUIClipRect(new Recti(541, 0, 26, 480));
+        render.drawQuad2D(game_ui_minimap_compass, new Vec2i(minimapCompassX(pParty._viewYaw), 136));
+        render.resetUIClipRect();
+        render.drawQuad2D(game_ui_minimap_frame, new Vec2i(468, 0));
     }
 
     private static void minimapLine(int x1, int y1, int x2, int y2, Color color) {
-        render.RasterLine2D(new Vec2i(x1, y1), new Vec2i(x2, y2), color);
+        render.rasterLine2D(new Vec2i(x1, y1), new Vec2i(x2, y2), color);
     }
 
     /**
@@ -1144,7 +1144,7 @@ public final class UIGame {
     }
 
     //----- (00441498) --------------------------------------------------------
-    public static void GameUI_DrawTorchlightAndWizardEye() {
+    public static void gameUIDrawTorchlightAndWizardEye() {
         if (current_screen_type == ScreenType.SCREEN_GAME ||
                 current_screen_type == ScreenType.SCREEN_MENU ||
                 current_screen_type == ScreenType.SCREEN_OPTIONS ||
@@ -1157,38 +1157,38 @@ public final class UIGame {
                 current_screen_type == ScreenType.SCREEN_BOOKS ||
                 current_screen_type == ScreenType.SCREEN_BRANCHLESS_NPC_DIALOG ||
                 current_screen_type == ScreenType.SCREEN_QUICK_REFERENCE) {
-            if (pParty.TorchlightActive())
-                render.DrawQuad2D(pIconsFrameTable.animationFrame(game_ui_torchLight, animTimer.time()),
+            if (pParty.torchlightActive())
+                render.drawQuad2D(pIconsFrameTable.animationFrame(game_ui_torchLight, animTimer.time()),
                         new Vec2i(468, 0));
             if (pParty.wizardEyeActive())
-                render.DrawQuad2D(pIconsFrameTable.animationFrame(game_ui_wizardEye, animTimer.time()),
+                render.drawQuad2D(pIconsFrameTable.animationFrame(game_ui_wizardEye, animTimer.time()),
                         new Vec2i(606, 0));
         }
     }
 
     //----- (00491F87) --------------------------------------------------------
-    public static void GameUI_DrawHiredNPCs() {
+    public static void gameUIDrawHiredNPCs() {
         if (!isHirelingsBlockedOnMap(engine._currentLoadedMapId)) {
             FlatHirelings buf = new FlatHirelings();
-            buf.Prepare();
+            buf.prepare();
 
-            for (int i = pParty.hirelingScrollPosition, count = 0; i < buf.Size() && count < 2; i++, count++) {
-                String pContainer = Format.format("NPC{:03}", buf.Get(i).portraitId);
+            for (int i = pParty.hirelingScrollPosition, count = 0; i < buf.size() && count < 2; i++, count++) {
+                String pContainer = Format.format("NPC{:03}", buf.get(i).portraitId);
                 int npcX = pHiredNPCsIconsOffsetsX[count];
                 int npcY = pHiredNPCsIconsOffsetsY[count];
-                render.DrawQuad2D(assets.getIcon(pContainer), new Vec2i(npcX, npcY));
+                render.drawQuad2D(assets.getIcon(pContainer), new Vec2i(npcX, npcY));
 
                 // Dark sacrifice animation.
-                if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i).inProgress) {
-                    render.DrawQuad2D(pIconsFrameTable.animationFrame(pIconsFrameTable.animationId("spell96"),
-                            buf.GetSacrificeStatus(i).elapsedTime), new Vec2i(npcX, npcY));
+                if (!buf.isFollower(i) && buf.getSacrificeStatus(i).inProgress) {
+                    render.drawQuad2D(pIconsFrameTable.animationFrame(pIconsFrameTable.animationId("spell96"),
+                            buf.getSacrificeStatus(i).elapsedTime), new Vec2i(npcX, npcY));
                 }
             }
         }
     }
 
     //----- (004178FE) --------------------------------------------------------
-    public static Color UI_GetHealthManaAndOtherQualitiesStringColor(int actual_value, int base_value) {
+    public static Color uiGetHealthManaAndOtherQualitiesStringColor(int actual_value, int base_value) {
         int R, G, B;
 
         if (actual_value == base_value) {
@@ -1213,7 +1213,7 @@ public final class UIGame {
     }
 
     //----- (00417939) --------------------------------------------------------
-    public static Color GetConditionDrawColor(Condition uConditionIdx) {
+    public static Color getConditionDrawColor(Condition uConditionIdx) {
         switch (uConditionIdx) {
             case CONDITION_ZOMBIE:
             case CONDITION_GOOD:
@@ -1247,7 +1247,7 @@ public final class UIGame {
         }
     }
 
-    public static void GameUI_handleHintMessage(UIMessageType type, int param) {
+    public static void gameUIHandleHintMessage(UIMessageType type, int param) {
         switch (type) {
             case UIMSG_HintSelectRemoveQuickSpellBtn: {
                 if (spellbookSelectedSpell != SpellId.SPELL_NONE &&
@@ -1277,7 +1277,7 @@ public final class UIGame {
             }
 
             case UIMSG_ShowStatus_DateTime: {
-                CivilTime time = pParty.GetPlayingTime().toCivilTime();
+                CivilTime time = pParty.getPlayingTime().toCivilTime();
                 String status = Format.format(
                         "{}:{:02}{} {} {} {} {}",
                         time.hourAmPm(),
@@ -1294,27 +1294,27 @@ public final class UIGame {
             case UIMSG_ShowStatus_ManaHP: {
                 OeCharacter character = pParty.pCharacters[param - 1];
                 engine._statusBar.setPermanent(Format.format("{} / {} {}    {} / {} {}",
-                        character.GetHealth(), character.GetMaxHealth(), localization.str(LSTR_HIT_POINTS),
-                        character.GetMana(), character.GetMaxMana(), localization.str(LSTR_SPELL_POINTS)));
+                        character.getHealth(), character.getMaxHealth(), localization.str(LSTR_HIT_POINTS),
+                        character.getMana(), character.getMaxMana(), localization.str(LSTR_SPELL_POINTS)));
                 break;
             }
 
             case UIMSG_ShowStatus_Player: {
                 OeCharacter character = pParty.pCharacters[param];
                 engine._statusBar.setPermanent(Format.format("{}: {}",
-                        Localization.NameAndTitle(character.name, character.classType),
-                        localization.characterConditionName(character.GetMajorConditionIdx())));
+                        Localization.nameAndTitle(character.name, character.classType),
+                        localization.characterConditionName(character.getMajorConditionIdx())));
                 break;
             }
 
             case UIMSG_ShowStatus_Food: {
-                engine._statusBar.setPermanent(LSTR_YOU_HAVE_LU_FOOD, pParty.GetFood());
+                engine._statusBar.setPermanent(LSTR_YOU_HAVE_LU_FOOD, pParty.getFood());
                 break;
             }
 
             case UIMSG_ShowStatus_Funds: {
                 engine._statusBar.setPermanent(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK,
-                        pParty.GetGold() + pParty.uNumGoldInBank, pParty.uNumGoldInBank);
+                        pParty.getGold() + pParty.uNumGoldInBank, pParty.uNumGoldInBank);
                 break;
             }
 
@@ -1337,7 +1337,7 @@ public final class UIGame {
             }
 
             default: {
-                MM_WARNING("GameUI_handleHintMessage - Unhandled message type: {}", type.value());
+                mmWarning("GameUI_handleHintMessage - Unhandled message type: {}", type.value());
                 break;
             }
         }

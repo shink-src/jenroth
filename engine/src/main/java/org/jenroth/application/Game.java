@@ -5,17 +5,17 @@ import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.Engine.uGameState;
 import static org.jenroth.engine.EngineGlobals.engineFlags;
-import static org.jenroth.engine.Mm7_data.AfterEnchClickEventId;
-import static org.jenroth.engine.Mm7_data.AfterEnchClickEventSecondParam;
-import static org.jenroth.engine.Mm7_data.AfterEnchClickEventTimeout;
-import static org.jenroth.engine.Mm7_data.IsEnchantingInProgress;
-import static org.jenroth.engine.Mm7_data.ItemEnchantmentTimer;
-import static org.jenroth.engine.Mm7_data.bDialogueUI_InitializeActor_NPC_ID;
-import static org.jenroth.engine.Mm7_data.enchantingActiveCharacter;
-import static org.jenroth.engine.Mm7_data.maxPartyAxisDistance;
-import static org.jenroth.engine.Mm7_data.npcIdToDismissAfterDialogue;
-import static org.jenroth.engine.Mm7_data.skills_max_level;
-import static org.jenroth.engine.Mm7_data.uCurrentHouse_Animation;
+import static org.jenroth.engine.Mm7Data.AfterEnchClickEventId;
+import static org.jenroth.engine.Mm7Data.AfterEnchClickEventSecondParam;
+import static org.jenroth.engine.Mm7Data.AfterEnchClickEventTimeout;
+import static org.jenroth.engine.Mm7Data.IsEnchantingInProgress;
+import static org.jenroth.engine.Mm7Data.ItemEnchantmentTimer;
+import static org.jenroth.engine.Mm7Data.bDialogueUI_InitializeActor_NPC_ID;
+import static org.jenroth.engine.Mm7Data.enchantingActiveCharacter;
+import static org.jenroth.engine.Mm7Data.maxPartyAxisDistance;
+import static org.jenroth.engine.Mm7Data.npcIdToDismissAfterDialogue;
+import static org.jenroth.engine.Mm7Data.skills_max_level;
+import static org.jenroth.engine.Mm7Data.uCurrentHouse_Animation;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Party.pPartyActionQueue;
 import static org.jenroth.engine.Timer.animTimer;
@@ -34,14 +34,14 @@ import static org.jenroth.gui.GUIWindow.pGUIWindow_CurrentChest;
 import static org.jenroth.gui.GUIWindow.pGUIWindow_CurrentMenu;
 import static org.jenroth.gui.GUIWindow.pGameOverWindow;
 import static org.jenroth.gui.GUIWindow.window_SpeakInHouse;
-import static org.jenroth.gui.ui.UIGame.GameUI_DrawHiredNPCs;
-import static org.jenroth.gui.ui.UIGame.GameUI_LoadPlayerPortraitsAndVoices;
-import static org.jenroth.gui.ui.UIGame.GameUI_OnPlayerPortraitLeftClick;
-import static org.jenroth.gui.ui.UIGame.GameUI_WritePointedObjectStatusString;
+import static org.jenroth.gui.ui.UIGame.gameUIDrawHiredNPCs;
+import static org.jenroth.gui.ui.UIGame.gameUILoadPlayerPortraitsAndVoices;
+import static org.jenroth.gui.ui.UIGame.gameUIOnPlayerPortraitLeftClick;
+import static org.jenroth.gui.ui.UIGame.gameUIWritePointedObjectStatusString;
 import static org.jenroth.io.KeyboardInputHandler.keyboardInputHandler;
 import static org.jenroth.io.Mouse.mouse;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.MPlayer.pMediaPlayer;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
@@ -124,14 +124,14 @@ import org.jenroth.gui.ScreenType;
 import org.jenroth.gui.UIMessageType;
 import org.jenroth.gui.WindowType;
 import org.jenroth.gui.ui.BookButtonAction;
-import org.jenroth.gui.ui.GUIWindow_Book;
-import org.jenroth.gui.ui.GUIWindow_BranchlessDialogue;
-import org.jenroth.gui.ui.GUIWindow_CharacterRecord;
-import org.jenroth.gui.ui.GUIWindow_GameOver;
-import org.jenroth.gui.ui.GUIWindow_IndoorEntryExit;
-import org.jenroth.gui.ui.GUIWindow_QuickReference;
-import org.jenroth.gui.ui.GUIWindow_Rest;
-import org.jenroth.gui.ui.GUIWindow_Spellbook;
+import org.jenroth.gui.ui.GUIWindowBook;
+import org.jenroth.gui.ui.GUIWindowBranchlessDialogue;
+import org.jenroth.gui.ui.GUIWindowCharacterRecord;
+import org.jenroth.gui.ui.GUIWindowGameOver;
+import org.jenroth.gui.ui.GUIWindowIndoorEntryExit;
+import org.jenroth.gui.ui.GUIWindowQuickReference;
+import org.jenroth.gui.ui.GUIWindowRest;
+import org.jenroth.gui.ui.GUIWindowSpellbook;
 import org.jenroth.gui.ui.HouseSoundType;
 import org.jenroth.gui.ui.RestType;
 import org.jenroth.gui.ui.UICharacter;
@@ -139,13 +139,13 @@ import org.jenroth.gui.ui.UIDialogue;
 import org.jenroth.gui.ui.UIGame;
 import org.jenroth.gui.ui.UIHouses;
 import org.jenroth.gui.ui.UIPartyCreation;
-import org.jenroth.gui.ui.books.GUIWindow_AutonotesBook;
-import org.jenroth.gui.ui.books.GUIWindow_CalendarBook;
-import org.jenroth.gui.ui.books.GUIWindow_JournalBook;
-import org.jenroth.gui.ui.books.GUIWindow_LloydsBook;
-import org.jenroth.gui.ui.books.GUIWindow_MapBook;
-import org.jenroth.gui.ui.books.GUIWindow_QuestBook;
-import org.jenroth.gui.ui.books.GUIWindow_TownPortalBook;
+import org.jenroth.gui.ui.books.GUIWindowAutonotesBook;
+import org.jenroth.gui.ui.books.GUIWindowCalendarBook;
+import org.jenroth.gui.ui.books.GUIWindowJournalBook;
+import org.jenroth.gui.ui.books.GUIWindowLloydsBook;
+import org.jenroth.gui.ui.books.GUIWindowMapBook;
+import org.jenroth.gui.ui.books.GUIWindowQuestBook;
+import org.jenroth.gui.ui.books.GUIWindowTownPortalBook;
 import org.jenroth.library.fsm.Fsm;
 import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2i;
@@ -160,11 +160,11 @@ import org.jenroth.utility.Flags;
 public final class Game {
     private static final Sizei ZERO_SIZE = new Sizei(0, 0);
 
-    private final PlatformApplication _application;
-    private final GameMenu _menu = new GameMenu();
+    private final PlatformApplication application;
+    private final GameMenu menu = new GameMenu();
 
     public Game(PlatformApplication application) {
-        _application = application;
+        this.application = application;
     }
 
     /**
@@ -179,15 +179,15 @@ public final class Game {
         String startingState = "Start";
         // TODO(captainurist): get rid of the outer loop once all the states are in the FSM.
         while (true) {
-            Fsm fsm = _application.installComponent(GameFsmBuilder.buildFsm(startingState));
+            Fsm fsm = application.installComponent(GameFsmBuilder.buildFsm(startingState));
             try {
                 while (!fsm.hasReachedExitState()) {
-                    render.ClearTarget();
-                    render.BeginScene2D();
+                    render.clearTarget();
+                    render.beginScene2D();
 
                     fsm.update();
 
-                    GUIWindow.GUI_UpdateWindows();
+                    GUIWindow.guiUpdateWindows();
                     render.flushAndScale();
                     engine.drawOverlay();
                     render.swapBuffers();
@@ -195,7 +195,7 @@ public final class Game {
                     EngineGlobals.messageLoopWithWait();
                 }
             } finally {
-                _application.removeComponent(Fsm.class);
+                application.removeComponent(Fsm.class);
             }
 
             uGameState = GameState.GAME_STATE_PLAYING;
@@ -215,20 +215,20 @@ public final class Game {
      */
     private boolean loop() {
         while (true) {
-            if (uGameState == GameState.GAME_FINISHED || GUIWindow.GetCurrentMenuID() == MenuType.MENU_EXIT_GAME) {
+            if (uGameState == GameState.GAME_FINISHED || GUIWindow.getCurrentMenuID() == MenuType.MENU_EXIT_GAME) {
                 return false;
-            } else if (GUIWindow.GetCurrentMenuID() == MenuType.MENU_LoadingProcInMainMenu) {
+            } else if (GUIWindow.getCurrentMenuID() == MenuType.MENU_LoadingProcInMainMenu) {
                 uGameState = GameState.GAME_STATE_PLAYING;
                 gameLoop();
                 if (uGameState == GameState.GAME_STATE_NEWGAME_OUT_GAMEMENU) {
-                    GUIWindow.SetCurrentMenuID(MenuType.MENU_NEWGAME);
+                    GUIWindow.setCurrentMenuID(MenuType.MENU_NEWGAME);
                     uGameState = GameState.GAME_STATE_PLAYING;
                     continue;
                 }
                 break;
-            } else if (GUIWindow.GetCurrentMenuID() == MenuType.MENU_NEWGAME) {
-                Overlays.pActiveOverlayList.Reset();
-                if (!UIPartyCreation.PartyCreationUI_Loop())
+            } else if (GUIWindow.getCurrentMenuID() == MenuType.MENU_NEWGAME) {
+                Overlays.pActiveOverlayList.reset();
+                if (!UIPartyCreation.partyCreationUILoop())
                     break;
 
                 pParty.pPickedItem.itemId = ItemId.ITEM_NULL;
@@ -237,31 +237,31 @@ public final class Game {
                         new MapDestination(MapId.MAP_EMERALD_ISLAND, MapStartPoint.MAP_START_POINT_PARTY);
 
                 UIGame.bFlashQuestBook = true;
-                pMediaPlayer.PlayFullscreenMovie("Intro Post");
+                pMediaPlayer.playFullscreenMovie("Intro Post");
                 SaveLoad.saveNewGame();
                 if (engine.config.debug.NoMargaret.value())
                     pParty._questBits.set(QuestBit.QBIT_EMERALD_ISLAND_MARGARET_TOUR_OFF);
 
                 gameLoop();
                 if (uGameState == GameState.GAME_STATE_NEWGAME_OUT_GAMEMENU) {
-                    GUIWindow.SetCurrentMenuID(MenuType.MENU_NEWGAME);
+                    GUIWindow.setCurrentMenuID(MenuType.MENU_NEWGAME);
                     uGameState = GameState.GAME_STATE_PLAYING;
                     continue;
                 } else if (uGameState == GameState.GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) {
                     break;
                 }
                 assert false : "Invalid game state";
-            } else if (GUIWindow.GetCurrentMenuID() == MenuType.MENU_5) {
+            } else if (GUIWindow.getCurrentMenuID() == MenuType.MENU_5) {
                 uGameState = GameState.GAME_STATE_PLAYING;
                 gameLoop();
             }
             if (uGameState == GameState.GAME_STATE_LOADING_GAME) {
-                GUIWindow.SetCurrentMenuID(MenuType.MENU_5);
+                GUIWindow.setCurrentMenuID(MenuType.MENU_5);
                 uGameState = GameState.GAME_STATE_PLAYING;
                 continue;
             }
             if (uGameState == GameState.GAME_STATE_NEWGAME_OUT_GAMEMENU) {
-                GUIWindow.SetCurrentMenuID(MenuType.MENU_NEWGAME);
+                GUIWindow.setCurrentMenuID(MenuType.MENU_NEWGAME);
                 uGameState = GameState.GAME_STATE_PLAYING;
                 continue;
             }
@@ -275,8 +275,8 @@ public final class Game {
     }
 
     private void gameLoop() {
-        boolean loading = GUIWindow.GetCurrentMenuID() == MenuType.MENU_LoadingProcInMainMenu;
-        GUIWindow.SetCurrentMenuID(MenuType.MENU_NONE);
+        boolean loading = GUIWindow.getCurrentMenuID() == MenuType.MENU_LoadingProcInMainMenu;
+        GUIWindow.setCurrentMenuID(MenuType.MENU_NONE);
         if (loading) {
             uGameState = GameState.GAME_STATE_PLAYING;
             assert !engine._pendingLoadFileName.isEmpty();
@@ -285,7 +285,7 @@ public final class Game {
             SaveLoad.loadGame(fileName);
         }
 
-        GameUI_LoadPlayerPortraitsAndVoices();
+        gameUILoadPlayerPortraitsAndVoices();
         engine.spell_fx_renedrer.resetPlayerBuffAnims();
 
         while (true) {
@@ -293,10 +293,10 @@ public final class Game {
 
             pPartyActionQueue.uNumActions = 0;
 
-            pTurnEngine.End(false);
+            pTurnEngine.end(false);
             pParty.bTurnBasedModeOn = false; // Make sure the turn engine and the party flag are in sync.
 
-            Engine.DoPrepareWorld(loading, 1);
+            Engine.doPrepareWorld(loading, 1);
             gameTimer.setPaused(false);
             engineFlags = engineFlags.with(EngineFlag.ENGINE_SKIP_NEXT_USER_INPUT);
             current_screen_type = ScreenType.SCREEN_GAME;
@@ -304,9 +304,9 @@ public final class Game {
             runLevel();
 
             gameTimer.setPaused(true);
-            engine.ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
+            engine.resetCursorPalettesLODsLevelAudioSftWindows();
             if (uGameState == GameState.GAME_STATE_LOADING_GAME) {
-                GameUI_LoadPlayerPortraitsAndVoices();
+                gameUILoadPlayerPortraitsAndVoices();
                 uGameState = GameState.GAME_STATE_PLAYING;
                 loading = true;
                 continue;
@@ -323,18 +323,18 @@ public final class Game {
         while (true) {
             EngineGlobals.messageLoopWithWait();
 
-            engine.particle_engine.UpdateParticles();
+            engine.particle_engine.updateParticles();
             engine.decal_builder.bloodsplat_container.uNumBloodsplats = 0;
 
-            keyboardInputHandler.GenerateInputActions();
+            keyboardInputHandler.generateInputActions();
             processQueuedMessages();
             if (pArcomageGame._gameInProgress) {
-                ArcomageGame.Loop();
-                render.Present();
+                ArcomageGame.loop();
+                render.present();
                 continue;
             }
 
-            pMediaPlayer.HouseMovieLoop();
+            pMediaPlayer.houseMovieLoop();
 
             gameTimer.tick();
             animTimer.tick();
@@ -346,16 +346,16 @@ public final class Game {
             if (!gameTimer.isPaused() && uGameState == GameState.GAME_STATE_PLAYING)
                 updateWorld();
 
-            pAudioPlayer.UpdateSounds();
+            pAudioPlayer.updateSounds();
 
-            GameUI_WritePointedObjectStatusString();
+            gameUIWritePointedObjectStatusString();
             engine._statusBar.update();
             turnBasedOverlay.update(animTimer.dt(), pTurnEngine.turn_stage);
 
             switch (uGameState) {
                 case GAME_STATE_CHANGE_LOCATION -> {
                     pAudioPlayer.stopSounds();
-                    Engine.PrepareWorld(0);
+                    Engine.prepareWorld(0);
                     uGameState = GameState.GAME_STATE_PLAYING;
                 }
                 case GAME_STATE_LOADING_GAME, GAME_STATE_NEWGAME_OUT_GAMEMENU, GAME_STATE_5,
@@ -363,12 +363,12 @@ public final class Game {
                     return;
                 }
                 case GAME_STATE_FINAL_WINDOW -> {
-                    render.BeginScene2D();
-                    GUIWindow.GUI_UpdateWindows();
-                    render.Present();
+                    render.beginScene2D();
+                    GUIWindow.guiUpdateWindows();
+                    render.present();
                 }
                 case GAME_STATE_PARTY_DIED -> partyDied();
-                default -> engine.Draw();
+                default -> engine.draw();
             }
         }
     }
@@ -377,7 +377,7 @@ public final class Game {
         Processor.onTimer();
 
         if (!gameTimer.isTurnBased()) {
-            Engine._494035_timed_effects__water_walking_damage__etc(gameTimer.dt());
+            Engine.timedEffectsWaterWalkingDamageEtc(gameTimer.dt());
         } else {
             // Party death still has to be processed in turn-based mode.
             Engine.maybeWakeSoloSurvivor();
@@ -389,8 +389,8 @@ public final class Game {
         if (engineFlags.has(EngineFlag.ENGINE_SKIP_NEXT_WORLD_UPDATE)) {
             engineFlags = engineFlags.without(EngineFlag.ENGINE_SKIP_NEXT_WORLD_UPDATE);
         } else {
-            Actor.UpdateActorAI();
-            Engine.UpdateUserInput_and_MapSpecificStuff();
+            Actor.updateActorAI();
+            Engine.updateUserInputAndMapSpecificStuff();
         }
     }
 
@@ -401,30 +401,30 @@ public final class Game {
         for (int i = 0; i < pNPCStats.uNumNewNPCs; ++i)
             if (pNPCStats.pNPCData[i].field_24 != 0)
                 pNPCStats.pNPCData[i].flags = pNPCStats.pNPCData[i].flags.without(NpcFlag.NPC_HIRED);
-        pMediaPlayer.PlayFullscreenMovie("losegame");
+        pMediaPlayer.playFullscreenMovie("losegame");
         if (MPlayer.pMovie_Track != null)
-            pMediaPlayer.Unload();
+            pMediaPlayer.unload();
         ++pParty.uNumDeaths;
         for (OeCharacter character : pParty.pCharacters)
             character.giveAward(AwardId.AWARD_DEATHS);
         pParty.days_played_without_rest = 0;
         pParty.playing_time = pParty.playing_time.plus(Duration.fromDays(7));
-        pParty.last_regenerated = pParty.GetPlayingTime(); // No regeneration over the skipped week.
+        pParty.last_regenerated = pParty.getPlayingTime(); // No regeneration over the skipped week.
         pParty.uFlags = pParty.uFlags.without(PartyFlag.PARTY_FLAG_WATER_DAMAGE)
                 .without(PartyFlag.PARTY_FLAG_BURNING);
-        pParty.SetGold(0);
-        Overlays.pActiveOverlayList.Reset();
+        pParty.setGold(0);
+        Overlays.pActiveOverlayList.reset();
         for (SpellBuff buff : pParty.pPartyBuffs)
-            buff.Reset();
+            buff.reset();
 
         if (pParty.bTurnBasedModeOn) {
-            pTurnEngine.End(true);
+            pTurnEngine.end(true);
             pParty.bTurnBasedModeOn = false;
         }
         for (OeCharacter character : pParty.pCharacters) {
             character.resetAllConditions();
             for (SpellBuff buff : character.pCharacterBuffs)
-                buff.Reset();
+                buff.reset();
             character.health = 1; // TODO(captainurist): MM8 respawns with full HP and SP, implement that for MM8.
         }
         pParty.setActiveCharacterIndex(0);
@@ -445,12 +445,12 @@ public final class Game {
         if (engine._currentLoadedMapId != mapId) {
             engine._pendingTransition = new MapDestination(mapId,
                     new PartyPlacement(pParty.pos, pParty._viewYaw, pParty._viewPitch, 0));
-            Engine.PrepareWorld(1);
+            Engine.prepareWorld(1);
         }
         animTimer.setPaused(false);
         gameTimer.setPaused(false);
 
-        Actor.InitializeActors();
+        Actor.initializeActors();
 
         int playerId = pParty.getRandomActiveCharacterId(vrng);
         if (playerId != -1)
@@ -460,7 +460,7 @@ public final class Game {
         uGameState = GameState.GAME_STATE_PLAYING;
     }
 
-    static void Game_StartDialogue(int actorId) {
+    static void gameStartDialogue(int actorId) {
         if (pParty.hasActiveCharacter()) {
             engine._messageQueue.clear();
 
@@ -469,7 +469,7 @@ public final class Game {
         }
     }
 
-    static void Game_StartHirelingDialogue(int hirelingId) {
+    static void gameStartHirelingDialogue(int hirelingId) {
         assert hirelingId == 0 || hirelingId == 1;
 
         if (MapEnumFunctions.isHirelingsBlockedOnMap(engine._currentLoadedMapId)
@@ -479,11 +479,11 @@ public final class Game {
         engine._messageQueue.clear();
 
         FlatHirelings buf = new FlatHirelings();
-        buf.Prepare();
+        buf.prepare();
 
         int index = hirelingId + pParty.hirelingScrollPosition;
-        if (index < buf.Size()) {
-            if (buf.GetSacrificeStatus(index) != null && buf.GetSacrificeStatus(index).inProgress)
+        if (index < buf.size()) {
+            if (buf.getSacrificeStatus(index) != null && buf.getSacrificeStatus(index).inProgress)
                 return; // Hireling is being dark sacrificed.
 
             UIDialogue.initializeNPCDialogue(-1 - pParty.hirelingScrollPosition - hirelingId, true);
@@ -493,7 +493,7 @@ public final class Game {
     private void closeTargetedSpellWindow() {
         if (pGUIWindow_CastTargetedSpell != null) {
             if (current_screen_type == ScreenType.SCREEN_CHARACTERS) {
-                mouse.SetCursorImage("MICON2");
+                mouse.setCursorImage("MICON2");
             } else {
                 cancelTargetedSpell();
             }
@@ -502,10 +502,10 @@ public final class Game {
 
     private static void cancelTargetedSpell() {
         pGUIWindow_CastTargetedSpell = GUIWindow.release(pGUIWindow_CastTargetedSpell);
-        mouse.SetCursorImage("MICON1");
+        mouse.setCursorImage("MICON1");
         engine._statusBar.clearEvent();
         IsEnchantingInProgress = false;
-        Engine.back_to_game();
+        Engine.backToGame();
     }
 
     private void onEscape() {
@@ -520,7 +520,7 @@ public final class Game {
         current_screen_type = ScreenType.SCREEN_GAME;
     }
 
-    static boolean IsWindowSwitchable() {
+    static boolean isWindowSwitchable() {
         return current_screen_type != ScreenType.SCREEN_NPC_DIALOGUE
                 && current_screen_type != ScreenType.SCREEN_HOUSE
                 && current_screen_type != ScreenType.SCREEN_INPUT_BLV
@@ -552,9 +552,9 @@ public final class Game {
             engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
             return false;
         }
-        if (!IsWindowSwitchable()) // Talking, in a shop or in a map transition.
+        if (!isWindowSwitchable()) // Talking, in a shop or in a map transition.
             return false;
-        Engine.back_to_game();
+        Engine.backToGame();
         onEscape();
         engine._statusBar.clearAll();
         return true;
@@ -569,7 +569,7 @@ public final class Game {
             pParty.hirelingScrollPosition = 0;
             NPCData data = pNPCStats.pNPCData[npcIdToDismissAfterDialogue];
             data.flags = data.flags.without(NpcFlag.NPC_HIRED);
-            pParty.CountHirelings();
+            pParty.countHirelings();
             npcIdToDismissAfterDialogue = 0;
         }
     }
@@ -583,7 +583,7 @@ public final class Game {
 
     private static void makePartyWeak() {
         for (OeCharacter character : pParty.pCharacters)
-            character.SetCondition(Condition.CONDITION_WEAK, 0);
+            character.setCondition(Condition.CONDITION_WEAK, 0);
         ++pParty.days_played_without_rest;
     }
 
@@ -593,20 +593,20 @@ public final class Game {
     }
 
     private static void startHealingRest() {
-        GUIWindow_Rest.currentRestType = RestType.REST_HEAL;
+        GUIWindowRest.currentRestType = RestType.REST_HEAL;
         pParty.restAndHeal();
         pParty.days_played_without_rest = 0;
         putPartyToSleep(Time.fromTicks(1));
     }
 
     private static void startWaiting(GUIButton button, LstrId hint, Duration duration) {
-        if (GUIWindow_Rest.currentRestType == RestType.REST_HEAL) {
+        if (GUIWindowRest.currentRestType == RestType.REST_HEAL) {
             error(LstrId.LSTR_YOU_ARE_ALREADY_RESTING);
             return;
         }
         new OnButtonClick(button.rect.topLeft(), ZERO_SIZE, button, Localization.localization.str(hint));
-        GUIWindow_Rest.currentRestType = RestType.REST_WAIT;
-        GUIWindow_Rest.remainingRestTime = duration;
+        GUIWindowRest.currentRestType = RestType.REST_WAIT;
+        GUIWindowRest.remainingRestTime = duration;
     }
 
     private void processQueuedMessages() {
@@ -642,13 +642,13 @@ public final class Game {
         switch (type) {
             case UIMSG_ChangeGameState -> uGameState = GameState.GAME_FINISHED;
             case UIMSG_PlayArcomage -> {
-                UIHouses.BackToHouseMenu();
+                UIHouses.backToHouseMenu();
                 pArcomageGame._gameInProgress = true;
-                ArcomageGame.PrepareArcomage();
+                ArcomageGame.prepareArcomage();
             }
-            case UIMSG_StartNPCDialogue -> Game_StartDialogue(param);
-            case UIMSG_StartHireling1Dialogue -> Game_StartHirelingDialogue(0);
-            case UIMSG_StartHireling2Dialogue -> Game_StartHirelingDialogue(1);
+            case UIMSG_StartNPCDialogue -> gameStartDialogue(param);
+            case UIMSG_StartHireling1Dialogue -> gameStartHirelingDialogue(0);
+            case UIMSG_StartHireling2Dialogue -> gameStartHirelingDialogue(1);
             case UIMSG_HouseScreenClick -> {
                 if (window_SpeakInHouse != null)
                     window_SpeakInHouse.houseScreenClick();
@@ -661,23 +661,23 @@ public final class Game {
             case UIMSG_Cancel -> new OnCancel(new Vec2i(350, 302), new Sizei(106, 42), GUIButton.pBtnCancel);
             case UIMSG_OpenQuestBook -> {
                 if (toggleWindow(isBookOpen(WindowType.WINDOW_QUEST_BOOK)))
-                    setCurrentMenu(new GUIWindow_QuestBook());
+                    setCurrentMenu(new GUIWindowQuestBook());
             }
             case UIMSG_OpenAutonotes -> {
                 if (toggleWindow(isBookOpen(WindowType.WINDOW_AUTONOTES_BOOK)))
-                    setCurrentMenu(new GUIWindow_AutonotesBook());
+                    setCurrentMenu(new GUIWindowAutonotesBook());
             }
             case UIMSG_OpenMapBook -> {
                 if (toggleWindow(isBookOpen(WindowType.WINDOW_MAPS_BOOK)))
-                    setCurrentMenu(new GUIWindow_MapBook());
+                    setCurrentMenu(new GUIWindowMapBook());
             }
             case UIMSG_OpenCalendar -> {
                 if (toggleWindow(isBookOpen(WindowType.WINDOW_CALENDAR_BOOK)))
-                    setCurrentMenu(new GUIWindow_CalendarBook());
+                    setCurrentMenu(new GUIWindowCalendarBook());
             }
             case UIMSG_OpenHistoryBook -> {
                 if (toggleWindow(isBookOpen(WindowType.WINDOW_JOURNAL_BOOK)))
-                    setCurrentMenu(new GUIWindow_JournalBook());
+                    setCurrentMenu(new GUIWindowJournalBook());
             }
             case UIMSG_Escape -> escapePressed(playButtonSoundOnEscape[0]);
             case UIMSG_ScrollNPCPanel -> scrollNpcPanel(param != 0);
@@ -686,32 +686,32 @@ public final class Game {
                 enterOrExitIndoor();
             }
             case UIMSG_CancelIndoorEntryExit -> {
-                Engine.PlayButtonClickSound();
-                pMediaPlayer.Unload();
-                GUIWindow.DialogueEnding();
-                Engine.back_to_game();
+                Engine.playButtonClickSound();
+                pMediaPlayer.unload();
+                GUIWindow.dialogueEnding();
+                Engine.backToGame();
                 onEscape();
             }
             case UIMSG_CycleCharacters -> {
                 if (pParty.hasActiveCharacter())
                     pParty.setActiveCharacterIndex(
-                            OeCharacter.cycleCharacter(keyboardInputHandler.IsAdventurerBackcycleToggled()));
+                            OeCharacter.cycleCharacter(keyboardInputHandler.isAdventurerBackcycleToggled()));
             }
             case UIMSG_OnTravelByFoot -> {
                 playButtonSoundOnEscape[0] = false;
                 travelByFoot();
             }
             case UIMSG_CancelTravelByFoot -> {
-                Engine.PlayButtonClickSound();
+                Engine.playButtonClickSound();
                 clampPartyToMap();
-                GUIWindow.DialogueEnding();
+                GUIWindow.dialogueEnding();
                 current_screen_type = ScreenType.SCREEN_GAME;
             }
             case UIMSG_CastSpell_Telekinesis -> castTelekinesis();
             case UIMSG_CastSpell_Hireling -> {
                 FlatHirelings buf = new FlatHirelings();
-                buf.Prepare();
-                if (pParty.hirelingScrollPosition + param >= buf.Size())
+                buf.prepare();
+                if (pParty.hirelingScrollPosition + param >= buf.size())
                     return; // Can't cast sacrifice on an empty slot.
 
                 engine._messageQueue.clear();
@@ -731,12 +731,12 @@ public final class Game {
             case UIMSG_HouseTransitionConfirmation, UIMSG_DD, UIMSG_1C ->
                     throw new AssertionError("Unexpected message " + type);
             case UIMSG_OnCastTownPortal -> setCurrentMenu(
-                    new GUIWindow_TownPortalBook(Pid.fromPacked(param), Flags.<SpellCastFlag>fromValue(param2)));
+                    new GUIWindowTownPortalBook(Pid.fromPacked(param), Flags.<SpellCastFlag>fromValue(param2)));
             case UIMSG_OnCastLloydsBeacon -> setCurrentMenu(
-                    new GUIWindow_LloydsBook(Pid.fromPacked(param), Flags.<SpellCastFlag>fromValue(param2)));
+                    new GUIWindowLloydsBook(Pid.fromPacked(param), Flags.<SpellCastFlag>fromValue(param2)));
             case UIMSG_LloydBookFlipButton -> {
                 if (pGUIWindow_CurrentMenu != null)
-                    ((GUIWindow_LloydsBook) pGUIWindow_CurrentMenu).flipButtonClicked(param != 0);
+                    ((GUIWindowLloydsBook) pGUIWindow_CurrentMenu).flipButtonClicked(param != 0);
             }
             case UIMSG_CloseAfterInstallBeacon -> {
                 playButtonSoundOnEscape[0] = false;
@@ -744,19 +744,19 @@ public final class Game {
             }
             case UIMSG_InstallOrRecallBeacon -> {
                 if (pGUIWindow_CurrentMenu != null)
-                    ((GUIWindow_LloydsBook) pGUIWindow_CurrentMenu).installOrRecallBeacon(param);
+                    ((GUIWindowLloydsBook) pGUIWindow_CurrentMenu).installOrRecallBeacon(param);
             }
             case UIMSG_ClickTownInTP -> {
                 if (pGUIWindow_CurrentMenu != null)
-                    ((GUIWindow_TownPortalBook) pGUIWindow_CurrentMenu).clickTown(param);
+                    ((GUIWindowTownPortalBook) pGUIWindow_CurrentMenu).clickTown(param);
             }
             case UIMSG_ShowGameOverWindow -> {
-                pGameOverWindow = GUIWindow.replace(pGameOverWindow, new GUIWindow_GameOver());
+                pGameOverWindow = GUIWindow.replace(pGameOverWindow, new GUIWindowGameOver());
                 uGameState = GameState.GAME_STATE_FINAL_WINDOW;
             }
             case UIMSG_OnGameOverWindowClose -> continueAfterGameOver();
             case UIMSG_CastQuickSpell, UIMSG_CastQuickSpellAtActor -> {
-                if (engine.IsUnderwater()) {
+                if (engine.isUnderwater()) {
                     error(LstrId.LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
                     return;
                 }
@@ -769,7 +769,7 @@ public final class Game {
                         Flags.of(SpellCastFlag.ON_CAST_CastViaQuickSpell), target);
             }
             case UIMSG_CastSpell_TargetActorBuff, UIMSG_CastSpell_TargetActor -> {
-                Pid pid = engine.PickMouseForTargeting().pid();
+                Pid pid = engine.pickMouseForTargeting().pid();
                 if (pid.type() == ObjectType.OBJECT_Actor) {
                     CastSpellInfo.spellTargetPicked(pid, -1);
                     closeTargetedSpellWindow();
@@ -780,13 +780,13 @@ public final class Game {
                     return;
                 Actor actor = Actor.pActors.get(param);
                 if (actor.aiState == AIState.Dead)
-                    actor.LootActor();
+                    actor.lootActor();
                 else
-                    Actor.StealFrom(param);
+                    Actor.stealFrom(param);
             }
             case UIMSG_Attack -> {
                 if (pParty.hasActiveCharacter() && canActNow())
-                    OeCharacter._42ECB5_CharacterAttacksActor();
+                    OeCharacter.characterAttacksActor();
             }
             case UIMSG_ExitRest -> new OnCancel(GUIButton.pButton_RestUI_Exit.rect.topLeft(), ZERO_SIZE,
                     GUIButton.pButton_RestUI_Exit, Localization.localization.str(LstrId.LSTR_EXIT_REST));
@@ -806,7 +806,7 @@ public final class Game {
                 if (isMovementTurn() || !pParty.hasActiveCharacter()
                         || page == pParty.activeCharacter().lastOpenedSpellbookPage)
                     return;
-                ((GUIWindow_Spellbook) pGUIWindow_CurrentMenu).openSpellbookPage(page);
+                ((GUIWindowSpellbook) pGUIWindow_CurrentMenu).openSpellbookPage(page);
             }
             case UIMSG_SelectSpell -> selectSpell(SpellId.of(param));
             case UIMSG_CastSpellFromBook -> {
@@ -825,7 +825,7 @@ public final class Game {
             case UIMSG_QuickReference -> {
                 if (toggleWindow(current_screen_type == ScreenType.SCREEN_QUICK_REFERENCE)) {
                     new OnButtonClick(new Vec2i(560, 450), ZERO_SIZE, GUIButton.pBtn_QuickReference);
-                    setCurrentMenu(new GUIWindow_QuickReference());
+                    setCurrentMenu(new GUIWindowQuickReference());
                 }
             }
             case UIMSG_GameMenuButton -> {
@@ -851,28 +851,28 @@ public final class Game {
                         GUIButton.pBtn_Down);
                 characterRecord().clickAwardsDown();
             }
-            case UIMSG_ChangeDetaliz -> characterRecord().ToggleRingsOverlay();
-            case UIMSG_ClickPaperdoll -> UICharacter.OnPaperdollLeftClick();
+            case UIMSG_ChangeDetaliz -> characterRecord().toggleRingsOverlay();
+            case UIMSG_ClickPaperdoll -> UICharacter.onPaperdollLeftClick();
             case UIMSG_SkillUp -> skillUp(Skill.of(param));
-            case UIMSG_ClickStatsBtn -> characterRecord().ShowStatsTab();
-            case UIMSG_ClickSkillsBtn -> characterRecord().ShowSkillsTab();
-            case UIMSG_ClickInventoryBtn -> characterRecord().ShowInventoryTab();
-            case UIMSG_ClickAwardsBtn -> characterRecord().ShowAwardsTab();
+            case UIMSG_ClickStatsBtn -> characterRecord().showStatsTab();
+            case UIMSG_ClickSkillsBtn -> characterRecord().showSkillsTab();
+            case UIMSG_ClickInventoryBtn -> characterRecord().showInventoryTab();
+            case UIMSG_ClickAwardsBtn -> characterRecord().showAwardsTab();
             case UIMSG_ClickExitCharacterWindowBtn -> new OnCancel2(
                     GUIButton.pCharacterScreen_ExitBtn.rect.topLeft(), ZERO_SIZE, GUIButton.pCharacterScreen_ExitBtn);
             case UIMSG_ClickBooksBtn ->
-                    ((GUIWindow_Book) pGUIWindow_CurrentMenu).bookButtonClicked(BookButtonAction.values()[param]);
+                    ((GUIWindowBook) pGUIWindow_CurrentMenu).bookButtonClicked(BookButtonAction.values()[param]);
             case UIMSG_SelectCharacter -> {
                 engine._messageQueue.clear();
-                GameUI_OnPlayerPortraitLeftClick(param);
+                gameUIOnPlayerPortraitLeftClick(param);
             }
             case UIMSG_CHEST_ClickItem -> {
                 if (current_screen_type == ScreenType.SCREEN_CHEST_INVENTORY)
-                    pParty.activeCharacter().OnInventoryLeftClick();
+                    pParty.activeCharacter().onInventoryLeftClick();
                 else
-                    Chest.OnChestLeftClick();
+                    Chest.onChestLeftClick();
             }
-            case UIMSG_InventoryLeftClick -> pParty.activeCharacter().OnInventoryLeftClick();
+            case UIMSG_InventoryLeftClick -> pParty.activeCharacter().onInventoryLeftClick();
             case UIMSG_MouseLeftClickInGame -> {
                 engine._messageQueue.clear();
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_MouseLeftClickInScreen, 0, 0);
@@ -884,7 +884,7 @@ public final class Game {
             case UIMSG_Game_Action -> {
                 engine._messageQueue.clear();
                 if (current_screen_type == ScreenType.SCREEN_CHEST)
-                    Chest.GrabItem(keyboardInputHandler.IsTakeAllToggled());
+                    Chest.grabItem(keyboardInputHandler.isTakeAllToggled());
                 else
                     onPressSpace();
             }
@@ -902,8 +902,8 @@ public final class Game {
             }
             case UIMSG_OpenInventory -> {
                 if (pParty.hasActiveCharacter()) {
-                    setCurrentMenu(new GUIWindow_CharacterRecord(ScreenType.SCREEN_CHARACTERS));
-                    characterRecord().ShowInventoryTab();
+                    setCurrentMenu(new GUIWindowCharacterRecord(ScreenType.SCREEN_CHARACTERS));
+                    characterRecord().showInventoryTab();
                 }
             }
             case UIMSG_QuickSave -> {
@@ -913,12 +913,12 @@ public final class Game {
                     SaveLoad.quickSaveGame();
             }
             case UIMSG_QuickLoad -> SaveLoad.quickLoadGame();
-            default -> MM_WARNING("Game::processQueuedMessages - Unhandled message type: {}", type);
+            default -> mmWarning("Game::processQueuedMessages - Unhandled message type: {}", type);
         }
     }
 
-    private static GUIWindow_CharacterRecord characterRecord() {
-        return (GUIWindow_CharacterRecord) pGUIWindow_CurrentMenu;
+    private static GUIWindowCharacterRecord characterRecord() {
+        return (GUIWindowCharacterRecord) pGUIWindow_CurrentMenu;
     }
 
     private static boolean isMovementTurn() {
@@ -936,13 +936,13 @@ public final class Game {
     }
 
     private void escapePressed(boolean playButtonSound) {
-        Engine.back_to_game();
+        Engine.backToGame();
         engine._messageQueue.clear();
         switch (current_screen_type) {
             case SCREEN_SHOP_INVENTORY, SCREEN_NPC_DIALOGUE, SCREEN_CHEST, SCREEN_CHEST_INVENTORY,
                     SCREEN_CHANGE_LOCATION, SCREEN_INPUT_BLV, SCREEN_QUICK_REFERENCE, SCREEN_HOUSE -> {
                 if (playButtonSound)
-                    Engine.PlayButtonClickSound();
+                    Engine.playButtonClickSound();
             }
             default -> {}
         }
@@ -958,7 +958,7 @@ public final class Game {
                 if (pGUIWindow_CastTargetedSpell == null) {
                     new OnButtonClick(new Vec2i(602, 450), ZERO_SIZE, GUIButton.pBtn_GameSettings, "", false);
                     engine._messageQueue.clear();
-                    _menu.MenuLoop();
+                    menu.menuLoop();
                 } else {
                     cancelTargetedSpell();
                 }
@@ -993,29 +993,29 @@ public final class Game {
                 if (uCurrentHouse_Animation == 153)
                     UIHouses.playHouseSound(HouseId.HOUSE_EARTH_GUILD_STONE_CITY,
                             HouseSoundType.HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
-                pMediaPlayer.Unload();
+                pMediaPlayer.unload();
                 dismissPendingNpc();
-                GUIWindow.DialogueEnding();
+                GUIWindow.dialogueEnding();
                 current_screen_type = ScreenType.SCREEN_GAME;
             }
             case SCREEN_NPC_DIALOGUE -> {
                 dismissPendingNpc();
-                GUIWindow.DialogueEnding();
+                GUIWindow.dialogueEnding();
                 current_screen_type = ScreenType.SCREEN_GAME;
             }
             case SCREEN_BRANCHLESS_NPC_DIALOG -> {
                 engine._statusBar.clearEvent();
-                GUIWindow_BranchlessDialogue.releaseBranchlessDialogue();
+                GUIWindowBranchlessDialogue.releaseBranchlessDialogue();
             }
             case SCREEN_CHANGE_LOCATION -> {
                 clampPartyToMap();
-                pMediaPlayer.Unload();
-                GUIWindow.DialogueEnding();
+                pMediaPlayer.unload();
+                GUIWindow.dialogueEnding();
                 onEscape();
             }
-            case SCREEN_VIDEO -> pMediaPlayer.Unload();
+            case SCREEN_VIDEO -> pMediaPlayer.unload();
             case SCREEN_CHARACTERS -> {
-                UICharacter.CharacterUI_ReleaseButtons();
+                UICharacter.characterUIReleaseButtons();
                 characterRecord().releaseAwardsScrollBar();
                 onEscape();
             }
@@ -1033,7 +1033,7 @@ public final class Game {
             pParty.switchToNextActiveCharacter();
             enchantingActiveCharacter = -1;
             if (pParty.bTurnBasedModeOn)
-                pTurnEngine.ApplyPlayerAction();
+                pTurnEngine.applyPlayerAction();
             AfterEnchClickEventId = UIMessageType.UIMSG_0;
             AfterEnchClickEventSecondParam = 0;
             AfterEnchClickEventTimeout = new Duration();
@@ -1047,8 +1047,8 @@ public final class Game {
     }
 
     private static void closeRestScreen() {
-        if (GUIWindow_Rest.currentRestType != RestType.REST_NONE) {
-            Party.Rest(GUIWindow_Rest.remainingRestTime);
+        if (GUIWindowRest.currentRestType != RestType.REST_NONE) {
+            Party.rest(GUIWindowRest.remainingRestTime);
             for (OeCharacter character : pParty.pCharacters)
                 character.conditions.reset(Condition.CONDITION_SLEEP);
         }
@@ -1059,11 +1059,11 @@ public final class Game {
         }
 
         if (LocationFunctions.uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
-            OutdoorLocation.pOutdoor.UpdateSunlightVectors();
-            OutdoorLocation.pOutdoor.UpdateFog();
+            OutdoorLocation.pOutdoor.updateSunlightVectors();
+            OutdoorLocation.pOutdoor.updateFog();
         }
-        GUIWindow_Rest.remainingRestTime = new Duration();
-        GUIWindow_Rest.currentRestType = RestType.REST_NONE;
+        GUIWindowRest.remainingRestTime = new Duration();
+        GUIWindowRest.currentRestType = RestType.REST_NONE;
     }
 
     private void leaveHouse() {
@@ -1074,7 +1074,7 @@ public final class Game {
         }
         window_SpeakInHouse.playHouseGoodbyeSpeech();
         pAudioPlayer.playHouseSound(SoundId.SOUND_WoodDoorClosing, false);
-        pMediaPlayer.Unload();
+        pMediaPlayer.unload();
 
         onEscape();
     }
@@ -1093,12 +1093,12 @@ public final class Game {
             if (pParty.hirelingScrollPosition > 0)
                 --pParty.hirelingScrollPosition;
         }
-        GameUI_DrawHiredNPCs();
+        gameUIDrawHiredNPCs();
     }
 
     private void enterOrExitIndoor() {
         assert pDialogueWindow != null && pDialogueWindow.eWindowType == WindowType.WINDOW_INDOOR_ENTRY_EXIT;
-        var window = (GUIWindow_IndoorEntryExit) pDialogueWindow;
+        var window = (GUIWindowIndoorEntryExit) pDialogueWindow;
         MapDestination destination = window.destination();
         var continuation = window.continuation();
 
@@ -1106,8 +1106,8 @@ public final class Game {
         pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
 
         if (MPlayer.pMovie_Track != null)
-            pMediaPlayer.Unload();
-        GUIWindow.DialogueEnding();
+            pMediaPlayer.unload();
+        GUIWindow.dialogueEnding();
 
         boolean stayingPut = false;
         if (destination.map() != MapId.MAP_INVALID) {
@@ -1124,9 +1124,9 @@ public final class Game {
                 stayingPut = true;
         }
 
-        Engine.PlayButtonClickSound();
-        GUIWindow.DialogueEnding();
-        Engine.back_to_game();
+        Engine.playButtonClickSound();
+        GUIWindow.dialogueEnding();
+        Engine.backToGame();
         onEscape();
         if (stayingPut)
             Processor.runEvent(continuation.context(), continuation.step()); // Can open another dialogue.
@@ -1138,15 +1138,15 @@ public final class Game {
         pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
         MapDestination destination = OutdoorLocation.pOutdoor
                 .getTravelDestination((int) pParty.pos.x(), (int) pParty.pos.y());
-        if (!engine.IsUnderwater() && pParty.bFlying != 0 || destination.map() == MapId.MAP_INVALID) {
-            Engine.PlayButtonClickSound();
+        if (!engine.isUnderwater() && pParty.bFlying != 0 || destination.map() == MapId.MAP_INVALID) {
+            Engine.playButtonClickSound();
             clampPartyToMap();
-            GUIWindow.DialogueEnding();
+            GUIWindow.dialogueEnding();
             current_screen_type = ScreenType.SCREEN_GAME;
             return;
         }
 
-        GUIWindow.DialogueEnding();
+        GUIWindow.dialogueEnding();
         pAudioPlayer.stopSounds();
         gameTimer.setPaused(true);
         SaveLoad.autoSave();
@@ -1154,11 +1154,11 @@ public final class Game {
         engine._pendingTransition = destination;
         // TODO(Nik-RE-dev): the party rests and heals even if it has no food.
         Party.restAndHeal(Duration.fromDays(Party.getTravelTime()));
-        if (pParty.GetFood() > 0) {
+        if (pParty.getFood() > 0) {
             pParty.restAndHeal();
-            if (pParty.GetFood() < Party.getTravelTime())
+            if (pParty.getFood() < Party.getTravelTime())
                 makePartyWeak();
-            pParty.TakeFood(Party.getTravelTime());
+            pParty.takeFood(Party.getTravelTime());
         } else {
             makePartyWeak();
         }
@@ -1166,19 +1166,19 @@ public final class Game {
 
     private void castTelekinesis() {
         engine._messageQueue.clear();
-        Pid pid = engine.PickMouseForTargeting().pid();
+        Pid pid = engine.pickMouseForTargeting().pid();
         int id = pid.id();
         boolean interactionPossible = switch (pid.type()) {
             case OBJECT_Actor -> Actor.pActors.get(id).aiState == AIState.Dead;
-            case OBJECT_Sprite -> !SpriteObject.pSpriteObjects.get(id).IsUnpickable();
+            case OBJECT_Sprite -> !SpriteObject.pSpriteObjects.get(id).isUnpickable();
             case OBJECT_Decoration -> {
                 var decoration = LevelDecoration.pLevelDecorations.get(id);
-                yield decoration.uEventID != 0 || decoration.IsInteractive();
+                yield decoration.uEventID != 0 || decoration.isInteractive();
             }
             case OBJECT_Face -> {
                 var face = LocationFunctions.uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR
                         ? OutdoorLocation.pOutdoor.face(pid) : IndoorLocation.pIndoor.faces.get(id);
-                yield face.Clickable() && face.eventId != 0;
+                yield face.clickable() && face.eventId != 0;
             }
             default -> false;
         };
@@ -1200,8 +1200,8 @@ public final class Game {
 
         engine._pendingTransition = new MapDestination(MapId.MAP_HARMONDALE,
                 new PartyPlacement(pParty.pos, pParty._viewYaw, pParty._viewPitch, 0));
-        Engine.PrepareWorld(1);
-        Actor.InitializeActors();
+        Engine.prepareWorld(1);
+        Actor.initializeActors();
 
         uGameState = GameState.GAME_STATE_PLAYING;
 
@@ -1213,13 +1213,13 @@ public final class Game {
         assert HouseEnumFunctions.isTavern(tavern);
 
         window_SpeakInHouse = GUIWindow.release(window_SpeakInHouse);
-        setCurrentMenu(new GUIWindow_Rest());
+        setCurrentMenu(new GUIWindowRest());
 
         Duration restTime = Engine.timeUntilDawn().plus(Duration.fromHours(1));
         if (tavern == HouseId.HOUSE_TAVERN_DEYJA || tavern == HouseId.HOUSE_TAVERN_PIT
                 || tavern == HouseId.HOUSE_TAVERN_MOUNT_NIGHON)
             restTime = restTime.plus(Duration.fromHours(12));
-        GUIWindow_Rest.remainingRestTime = restTime;
+        GUIWindowRest.remainingRestTime = restTime;
         startHealingRest();
     }
 
@@ -1229,7 +1229,7 @@ public final class Game {
             return;
         closeTargetedSpellWindow();
 
-        boolean hostilesNear = Actor.CheckActors_proximity();
+        boolean hostilesNear = Actor.checkActorsProximity();
         if (pParty.bTurnBasedModeOn) {
             engine._statusBar.setEvent(LstrId.LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
             return;
@@ -1239,13 +1239,13 @@ public final class Game {
         boolean onWater = pParty.uFlags.has(PartyFlag.PARTY_FLAG_STANDING_ON_WATER);
         if (!hostilesNear) {
             if (!airborne && !onWater) {
-                setCurrentMenu(new GUIWindow_Rest());
+                setCurrentMenu(new GUIWindowRest());
                 return;
             }
             if (airborne)
-                MM_TRACE("Party is airborne");
+                mmTrace("Party is airborne");
             if (onWater)
-                MM_TRACE("Party on water");
+                mmTrace("Party on water");
         }
 
         engine._statusBar.setEvent(airborne || onWater
@@ -1255,19 +1255,19 @@ public final class Game {
     }
 
     private static void rest8Hours() {
-        if (GUIWindow_Rest.currentRestType != RestType.REST_NONE) {
+        if (GUIWindowRest.currentRestType != RestType.REST_NONE) {
             error(LstrId.LSTR_YOU_ARE_ALREADY_RESTING);
             return;
         }
-        int food = GUIWindow_Rest.foodRequiredToRest;
-        if (pParty.GetFood() < food) {
+        int food = GUIWindowRest.foodRequiredToRest;
+        if (pParty.getFood() < food) {
             engine._statusBar.setEvent(LstrId.LSTR_YOU_DONT_HAVE_ENOUGH_FOOD_TO_REST);
-            if (pParty.hasActiveCharacter() && pParty.activeCharacter().CanAct())
+            if (pParty.hasActiveCharacter() && pParty.activeCharacter().canAct())
                 pParty.activeCharacter().playReaction(SpeechId.SPEECH_NOT_ENOUGH_FOOD);
             return;
         }
 
-        putPartyToSleep(pParty.GetPlayingTime());
+        putPartyToSleep(pParty.getPlayingTime());
         assert engine._currentLoadedMapId != MapId.MAP_INVALID;
         var mapData = MapTable.pMapTable.pInfos.get(engine._currentLoadedMapId);
 
@@ -1282,12 +1282,12 @@ public final class Game {
             else
                 encounterIndex = 2;
 
-            if (IndoorLocation.SpawnEncounterMonsters(mapData, encounterIndex)) {
+            if (IndoorLocation.spawnEncounterMonsters(mapData, encounterIndex)) {
                 pParty.pCharacters[grng.random(pParty.pCharacters.length)].conditions
                         .reset(Condition.CONDITION_SLEEP);
-                Party.Rest(Duration.fromHours(1).plus(Duration.fromMinutes(grng.random(6))));
-                GUIWindow_Rest.remainingRestTime = new Duration();
-                GUIWindow_Rest.currentRestType = RestType.REST_NONE;
+                Party.rest(Duration.fromHours(1).plus(Duration.fromMinutes(grng.random(6))));
+                GUIWindowRest.remainingRestTime = new Duration();
+                GUIWindowRest.currentRestType = RestType.REST_NONE;
 
                 engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
                 engine._statusBar.setEvent(LstrId.LSTR_ENCOUNTER);
@@ -1296,8 +1296,8 @@ public final class Game {
             }
         }
 
-        pParty.TakeFood(food);
-        GUIWindow_Rest.remainingRestTime = Duration.fromHours(8);
+        pParty.takeFood(food);
+        GUIWindowRest.remainingRestTime = Duration.fromHours(8);
         startHealingRest();
     }
 
@@ -1307,10 +1307,10 @@ public final class Game {
         if (!pParty.hasActiveCharacter())
             return;
         OeCharacter character = pParty.activeCharacter();
-        SpellId selected = GUIWindow_Spellbook.spellbookSelectedSpell;
+        SpellId selected = GUIWindowSpellbook.spellbookSelectedSpell;
         if (selected == SpellId.SPELL_NONE || selected == character.uQuickSpell) {
             character.uQuickSpell = SpellId.SPELL_NONE;
-            GUIWindow_Spellbook.spellbookSelectedSpell = SpellId.SPELL_NONE;
+            GUIWindowSpellbook.spellbookSelectedSpell = SpellId.SPELL_NONE;
             pAudioPlayer.playUISound(SoundId.SOUND_fizzle);
             return;
         }
@@ -1336,8 +1336,8 @@ public final class Game {
             pAudioPlayer.playUISound(vrng.randomBool() ? SoundId.SOUND_TurnPage2 : SoundId.SOUND_TurnPage1);
             return;
         }
-        int step = keyboardInputHandler.IsSpellBackcycleToggled() ? -1 : 1;
-        ((GUIWindow_Spellbook) pGUIWindow_CurrentMenu)
+        int step = keyboardInputHandler.isSpellBackcycleToggled() ? -1 : 1;
+        ((GUIWindowSpellbook) pGUIWindow_CurrentMenu)
                 .openSpellbookPage(pages.get(Math.floorMod(current + step, pages.size())));
     }
 
@@ -1349,7 +1349,7 @@ public final class Game {
         if (!character.bHaveSpell.get(spell) && !engine.config.debug.AllMagic.value())
             return;
 
-        if (GUIWindow_Spellbook.spellbookSelectedSpell == spell) {
+        if (GUIWindowSpellbook.spellbookSelectedSpell == spell) {
             closeCurrentMenu();
             gameTimer.setPaused(false);
             current_screen_type = ScreenType.SCREEN_GAME;
@@ -1358,12 +1358,12 @@ public final class Game {
             engine._messageQueue.addMessageNextFrame(UIMessageType.UIMSG_CastSpellFromBook, spell.value(),
                     pParty.activeCharacterIndex());
         } else {
-            GUIWindow_Spellbook.spellbookSelectedSpell = spell;
+            GUIWindowSpellbook.spellbookSelectedSpell = spell;
         }
     }
 
     private void openSpellbook() {
-        if (engine.IsUnderwater()) {
+        if (engine.isUnderwater()) {
             error(LstrId.LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
             return;
         }
@@ -1372,7 +1372,7 @@ public final class Game {
             return;
         if (toggleWindow(current_screen_type == ScreenType.SCREEN_SPELL_BOOK)) {
             new OnButtonClick(new Vec2i(476, 450), ZERO_SIZE, GUIButton.pBtn_CastSpell);
-            setCurrentMenu(new GUIWindow_Spellbook());
+            setCurrentMenu(new GUIWindowSpellbook());
         }
     }
 
@@ -1394,10 +1394,10 @@ public final class Game {
     }
 
     private void onPressSpace() {
-        Pid pid = engine.PickKeyboard(engine.config.gameplay.KeyboardInteractionDepth.value(),
+        Pid pid = engine.pickKeyboard(engine.config.gameplay.KeyboardInteractionDepth.value(),
                 Vis.vis_decoration_noevent_filter, Vis.vis_door_filter).pid();
         if (pid.packed() != 0)
-            Interaction.DoInteractionWithTopmostZObject(pid);
+            Interaction.doInteractionWithTopmostZObject(pid);
     }
 
     /**

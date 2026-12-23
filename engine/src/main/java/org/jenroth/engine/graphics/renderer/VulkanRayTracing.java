@@ -6,7 +6,7 @@ import static org.lwjgl.vulkan.VK10.*;
 import static org.lwjgl.vulkan.VK12.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.graphics.renderer.VulkanCheck.vkCheck;
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -42,6 +42,10 @@ import org.jenroth.engine.graphics.FaceAttribute;
 import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.IndoorLocation;
 import org.jenroth.engine.graphics.OutdoorLocation;
+import org.jenroth.engine.objects.AIState;
+import org.jenroth.engine.objects.Actor;
+import org.jenroth.engine.objects.ActorBuff;
+import org.jenroth.engine.spells.SpellBuff;
 import org.jenroth.library.color.Colorf;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
@@ -52,235 +56,307 @@ import org.jenroth.library.image.RgbaImage;
  * material/normal SSBO data for {@code VK_KHR_ray_query} inline ray tracing.
  */
 final class VulkanRayTracing implements AutoCloseable {
+    static final int INSTANCE_MASK_WORLD = 0x01;
+    static final int INSTANCE_MASK_ACTOR = 0x02;
+
     record SceneHandle(long tlasHandle, long triBuffer, long triBufferSize) {}
+    record ActorShadowProxy(float x, float y, float z, float radius, float height) {}
+    record ProxyMesh(float[] positions, float[] normals, int triangleCount) {}
 
     private record Blas(long handle, long deviceAddress, VulkanContext.AllocatedBuffer storage, int triangleCount) {}
     private record Tlas(long handle, VulkanContext.AllocatedBuffer storage) {}
+    private record TlasInstance(long blasDeviceAddress, int customIndex, int mask,
+            float sx, float sy, float sz, float tx, float ty, float tz) {
+        static TlasInstance world(Blas blas, int customIndex) {
+            return new TlasInstance(blas.deviceAddress, customIndex, INSTANCE_MASK_WORLD,
+                    1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f);
+        }
+
+        static TlasInstance actor(Blas proxyBlas, int customIndex, ActorShadowProxy p) {
+            return new TlasInstance(proxyBlas.deviceAddress, customIndex, INSTANCE_MASK_ACTOR,
+                    p.radius, p.radius, p.height, p.x, p.y, p.z);
+        }
+    }
+    private static final class DynamicTlasSlot {
+        final long tlasHandle;
+        final VulkanContext.AllocatedBuffer tlasStorage;
+        final VulkanContext.AllocatedBuffer instanceBuffer;
+        final VulkanContext.AllocatedBuffer scratchBuffer;
+        final int maxInstances;
+        long builtStaticGen = Long.MIN_VALUE;
+        long builtActorHash = Long.MIN_VALUE;
+
+        DynamicTlasSlot(long tlasHandle, VulkanContext.AllocatedBuffer tlasStorage,
+                VulkanContext.AllocatedBuffer instanceBuffer, VulkanContext.AllocatedBuffer scratchBuffer,
+                int maxInstances) {
+            this.tlasHandle = tlasHandle;
+            this.tlasStorage = tlasStorage;
+            this.instanceBuffer = instanceBuffer;
+            this.scratchBuffer = scratchBuffer;
+            this.maxInstances = maxInstances;
+        }
+    }
     private record RetiredResources(long frameNumber, List<Blas> blases, List<Tlas> tlases,
             List<VulkanContext.AllocatedBuffer> buffers) {}
 
     private static final int RT_TRI_BYTES = 32; // vec4 albedoFlags + vec4 normalEmit
     private static final Colorf DEFAULT_AVG_COLOR = new Colorf(0.55f, 0.55f, 0.55f);
+    private static final Colorf ACTOR_PROXY_ALBEDO = new Colorf(0.28f, 0.25f, 0.22f);
 
-    private final VulkanContext _ctx;
-    private final Deque<RetiredResources> _retired = new ArrayDeque<>();
-    private final Map<String, Colorf> _avgColorCache = new HashMap<>();
+    private final VulkanContext ctx;
+    private final Deque<RetiredResources> retired = new ArrayDeque<>();
+    private final Map<String, Colorf> avgColorCache = new HashMap<>();
 
     // Fallback 1-degenerate-triangle scene so descriptor writes always receive valid handles.
-    private final Blas _dummyBlas;
-    private final Tlas _dummyTlas;
-    private final VulkanContext.AllocatedBuffer _dummyTriBuffer;
-    private final SceneHandle _dummyScene;
+    private final Blas dummyBlas;
+    private final Tlas dummyTlas;
+    private final VulkanContext.AllocatedBuffer dummyTriBuffer;
+    private final SceneHandle dummyScene;
 
-    // Outdoor scene state (terrain + buildings).
-    private boolean _outdoorBuilt = false;
-    private Blas _outdoorTerrainBlas;
-    private Blas _outdoorBuildingBlas;
-    private Tlas _outdoorTlas;
-    private VulkanContext.AllocatedBuffer _outdoorTriBuffer;
-    private SceneHandle _outdoorScene;
+    // Reusable unit humanoid/creature silhouette proxy for actor shadow casting.
+    private final Blas actorProxyBlas;
+    private final ByteBuffer actorProxyTriBytes;
+    private final int actorProxyTriCount;
 
-    // Indoor scene state (static faces + dynamic doors).
-    private boolean _indoorStaticBuilt = false;
-    private Blas _indoorStaticBlas;
-    private ByteBuffer _indoorStaticTriBytes;
-    private int _indoorStaticTriCount = 0;
-    private Set<Integer> _indoorDoorFaceIds = new HashSet<>();
-    private Blas _indoorDoorBlas;
-    private Tlas _indoorTlas;
-    private VulkanContext.AllocatedBuffer _indoorTriBuffer;
-    private SceneHandle _indoorScene;
-    private long _lastDoorHash = Long.MIN_VALUE;
+    // Outdoor scene state (terrain + buildings + dynamic actor proxies).
+    private boolean outdoorBuilt = false;
+    private Blas outdoorTerrainBlas;
+    private Blas outdoorBuildingBlas;
+    private int outdoorBuildingTriOffset = 0;
+    private int outdoorActorTriOffset = 0;
+    private long outdoorStaticGen = 0;
+    private final DynamicTlasSlot[] outdoorTlasSlots = new DynamicTlasSlot[VulkanSwapchain.MAX_FRAMES_IN_FLIGHT];
+    private VulkanContext.AllocatedBuffer outdoorTriBuffer;
+    private SceneHandle outdoorScene;
+
+    // Indoor scene state (static faces + dynamic doors + dynamic actor proxies).
+    private boolean indoorStaticBuilt = false;
+    private Blas indoorStaticBlas;
+    private ByteBuffer indoorStaticTriBytes;
+    private int indoorStaticTriCount = 0;
+    private Set<Integer> indoorDoorFaceIds = new HashSet<>();
+    private Blas indoorDoorBlas;
+    private int indoorActorTriOffset = 0;
+    private long indoorStaticGen = 0;
+    private final DynamicTlasSlot[] indoorTlasSlots = new DynamicTlasSlot[VulkanSwapchain.MAX_FRAMES_IN_FLIGHT];
+    private VulkanContext.AllocatedBuffer indoorTriBuffer;
+    private SceneHandle indoorScene;
+    private long lastDoorHash = Long.MIN_VALUE;
 
     VulkanRayTracing(VulkanContext ctx) {
-        _ctx = ctx;
+        this.ctx = ctx;
         float[] dummyPos = {0.0f, 0.0f, -100000.0f, 0.001f, 0.0f, -100000.0f, 0.0f, 0.001f, -100000.0f};
-        _dummyBlas = buildBlas(dummyPos, 1);
-        _dummyTlas = buildTlas(List.of(_dummyBlas), new int[] {0});
+        dummyBlas = buildBlas(dummyPos, 1);
+        dummyTlas = buildTlas(List.of(TlasInstance.world(dummyBlas, 0)));
         ByteBuffer dummyTri = ByteBuffer.allocate(RT_TRI_BYTES).order(ByteOrder.LITTLE_ENDIAN);
         putTri(dummyTri, 0, DEFAULT_AVG_COLOR, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
         dummyTri.flip();
-        _dummyTriBuffer = _ctx.createDeviceLocalBuffer(dummyTri, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        _dummyScene = new SceneHandle(_dummyTlas.handle, _dummyTriBuffer.buffer(), _dummyTriBuffer.size());
+        dummyTriBuffer = this.ctx.createDeviceLocalBuffer(dummyTri, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        dummyScene = new SceneHandle(dummyTlas.handle, dummyTriBuffer.buffer(), dummyTriBuffer.size());
+
+        ProxyMesh proxyMesh = buildActorProxyMesh();
+        actorProxyTriCount = proxyMesh.triangleCount();
+        actorProxyBlas = buildBlas(proxyMesh.positions(), actorProxyTriCount);
+        actorProxyTriBytes = ByteBuffer.allocate(actorProxyTriCount * RT_TRI_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < actorProxyTriCount; i++) {
+            int nBase = i * 3;
+            putTri(actorProxyTriBytes, i * RT_TRI_BYTES, ACTOR_PROXY_ALBEDO, 0.0f,
+                    proxyMesh.normals()[nBase], proxyMesh.normals()[nBase + 1], proxyMesh.normals()[nBase + 2], 0.0f);
+        }
+        actorProxyTriBytes.position(actorProxyTriCount * RT_TRI_BYTES);
+        actorProxyTriBytes.flip();
     }
 
     SceneHandle outdoorScene() {
-        return _outdoorScene != null ? _outdoorScene : _dummyScene;
+        return outdoorScene != null ? outdoorScene : dummyScene;
     }
 
     SceneHandle indoorScene() {
-        return _indoorScene != null ? _indoorScene : _dummyScene;
+        return indoorScene != null ? indoorScene : dummyScene;
     }
 
-    void ensureOutdoorScene(OpenGLShaderParams.ShaderVertex[] terrainVerts, OutdoorLocation outdoor) {
-        if (_outdoorBuilt || outdoor == null)
+    void ensureOutdoorScene(VkCommandBuffer cmd, int frameIndex, long currentFrame, Runnable beforeCmdBuild,
+            OpenGLShaderParams.ShaderVertex[] terrainVerts, OutdoorLocation outdoor, List<Actor> actors) {
+        if (outdoor == null)
             return;
 
-        FloatArrayBuilder terrainPos = new FloatArrayBuilder(terrainVerts != null ? terrainVerts.length * 3 : 0);
-        TriArrayBuilder terrainTris = new TriArrayBuilder(terrainVerts != null ? terrainVerts.length / 3 : 0);
-        if (terrainVerts != null) {
-            int triCount = terrainVerts.length / 3;
-            for (int t = 0; t < triCount; t++) {
-                int base = t * 3;
-                OpenGLShaderParams.ShaderVertex v0 = terrainVerts[base];
-                OpenGLShaderParams.ShaderVertex v1 = terrainVerts[base + 1];
-                OpenGLShaderParams.ShaderVertex v2 = terrainVerts[base + 2];
-                terrainPos.addVec3(v0.pos);
-                terrainPos.addVec3(v1.pos);
-                terrainPos.addVec3(v2.pos);
+        if (!outdoorBuilt) {
+            FloatArrayBuilder terrainPos = new FloatArrayBuilder(terrainVerts != null ? terrainVerts.length * 3 : 0);
+            TriArrayBuilder terrainTris = new TriArrayBuilder(terrainVerts != null ? terrainVerts.length / 3 : 0);
+            if (terrainVerts != null) {
+                int triCount = terrainVerts.length / 3;
+                for (int t = 0; t < triCount; t++) {
+                    int base = t * 3;
+                    OpenGLShaderParams.ShaderVertex v0 = terrainVerts[base];
+                    OpenGLShaderParams.ShaderVertex v1 = terrainVerts[base + 1];
+                    OpenGLShaderParams.ShaderVertex v2 = terrainVerts[base + 2];
+                    terrainPos.addVec3(v0.pos);
+                    terrainPos.addVec3(v1.pos);
+                    terrainPos.addVec3(v2.pos);
 
-                int quadIdx = base / 6;
-                int gx = quadIdx % 127;
-                int gy = quadIdx / 127;
-                boolean isWater = (((int) v0.attribs) & 0x1) != 0;
-                Colorf avg = isWater ? new Colorf(0.12f, 0.28f, 0.42f) : terrainTileColor(outdoor, gx, gy);
-                terrainTris.add(avg, isWater ? 1.0f : 0.0f, v0.normal, 0.0f);
+                    int quadIdx = base / 6;
+                    int gx = quadIdx % 127;
+                    int gy = quadIdx / 127;
+                    boolean isWater = (((int) v0.attribs) & 0x1) != 0;
+                    Colorf avg = isWater ? new Colorf(0.12f, 0.28f, 0.42f) : terrainTileColor(outdoor, gx, gy);
+                    terrainTris.add(avg, isWater ? 1.0f : 0.0f, v0.normal, 0.0f);
+                }
             }
-        }
 
-        FloatArrayBuilder bldgPos = new FloatArrayBuilder(4096);
-        TriArrayBuilder bldgTris = new TriArrayBuilder(1024);
-        for (BSPModel model : outdoor.pBModels) {
-            for (int faceId : model.faces) {
-                BLVFace face = outdoor.faces.get(faceId);
-                appendFaceGeometry(outdoor.vertices, face, bldgPos, bldgTris);
+            FloatArrayBuilder bldgPos = new FloatArrayBuilder(4096);
+            TriArrayBuilder bldgTris = new TriArrayBuilder(1024);
+            for (BSPModel model : outdoor.pBModels) {
+                for (int faceId : model.faces) {
+                    BLVFace face = outdoor.faces.get(faceId);
+                    appendFaceGeometry(outdoor.vertices, face, bldgPos, bldgTris);
+                }
             }
-        }
 
-        List<Blas> instances = new ArrayList<>(2);
-        List<Integer> customIndices = new ArrayList<>(2);
-        if (terrainTris.count > 0) {
-            _outdoorTerrainBlas = buildBlas(terrainPos.toArray(), terrainTris.count);
-            instances.add(_outdoorTerrainBlas);
-            customIndices.add(0);
-        }
-        int bldgOffset = terrainTris.count;
-        if (bldgTris.count > 0) {
-            _outdoorBuildingBlas = buildBlas(bldgPos.toArray(), bldgTris.count);
-            instances.add(_outdoorBuildingBlas);
-            customIndices.add(bldgOffset);
-        }
+            if (terrainTris.count > 0)
+                outdoorTerrainBlas = buildBlas(terrainPos.toArray(), terrainTris.count);
+            outdoorBuildingTriOffset = terrainTris.count;
+            if (bldgTris.count > 0)
+                outdoorBuildingBlas = buildBlas(bldgPos.toArray(), bldgTris.count);
+            outdoorActorTriOffset = terrainTris.count + bldgTris.count;
 
-        if (instances.isEmpty()) {
-            _outdoorScene = _dummyScene;
-        } else {
-            ByteBuffer combinedTris = ByteBuffer.allocate((terrainTris.count + bldgTris.count) * RT_TRI_BYTES)
+            ByteBuffer combinedTris = ByteBuffer
+                    .allocate((outdoorActorTriOffset + actorProxyTriCount) * RT_TRI_BYTES)
                     .order(ByteOrder.LITTLE_ENDIAN);
             terrainTris.copyTo(combinedTris);
             bldgTris.copyTo(combinedTris);
+            combinedTris.put(actorProxyTriBytes.duplicate());
             combinedTris.flip();
-            _outdoorTriBuffer = _ctx.createDeviceLocalBuffer(combinedTris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-            _outdoorTlas = buildTlas(instances, toIntArray(customIndices));
-            _outdoorScene = new SceneHandle(_outdoorTlas.handle, _outdoorTriBuffer.buffer(), _outdoorTriBuffer.size());
+            outdoorTriBuffer = ctx.createDeviceLocalBuffer(combinedTris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+            outdoorStaticGen++;
+            outdoorBuilt = true;
+            mmInfo("Built outdoor RT acceleration structure (terrainTris={}, buildingTris={}, actorProxyTris={}).",
+                    terrainTris.count, bldgTris.count, actorProxyTriCount);
         }
-        _outdoorBuilt = true;
-        MM_INFO("Built outdoor RT acceleration structure (terrainTris={}, buildingTris={}).",
-                terrainTris.count, bldgTris.count);
+
+        List<ActorShadowProxy> proxies = collectActorShadowProxies(actors);
+        long actorHash = computeActorHash(proxies);
+        List<TlasInstance> instances = new ArrayList<>(2 + proxies.size());
+        if (outdoorTerrainBlas != null)
+            instances.add(TlasInstance.world(outdoorTerrainBlas, 0));
+        if (outdoorBuildingBlas != null)
+            instances.add(TlasInstance.world(outdoorBuildingBlas, outdoorBuildingTriOffset));
+        for (ActorShadowProxy proxy : proxies)
+            instances.add(TlasInstance.actor(actorProxyBlas, outdoorActorTriOffset, proxy));
+
+        if (instances.isEmpty()) {
+            outdoorScene = dummyScene;
+        } else {
+            long tlasHandle = updateDynamicTlasSlot(outdoorTlasSlots, frameIndex, currentFrame, cmd, beforeCmdBuild,
+                    outdoorStaticGen, actorHash, instances);
+            outdoorScene = new SceneHandle(tlasHandle, outdoorTriBuffer.buffer(), outdoorTriBuffer.size());
+        }
     }
 
-    void ensureIndoorScene(IndoorLocation indoor, long currentFrame) {
+    void ensureIndoorScene(VkCommandBuffer cmd, int frameIndex, long currentFrame, Runnable beforeCmdBuild,
+            IndoorLocation indoor, List<Actor> actors) {
         if (indoor == null)
             return;
 
-        if (!_indoorStaticBuilt) {
-            _indoorDoorFaceIds = new HashSet<>();
+        if (!indoorStaticBuilt) {
+            indoorDoorFaceIds = new HashSet<>();
             for (BLVDoor door : indoor.doors) {
                 for (int j = 0; j < door.numFaces; j++)
-                    _indoorDoorFaceIds.add((int) door.pFaceIDs.get(j));
+                    indoorDoorFaceIds.add((int) door.pFaceIDs.get(j));
             }
 
             FloatArrayBuilder staticPos = new FloatArrayBuilder(8192);
             TriArrayBuilder staticTris = new TriArrayBuilder(2048);
             for (int faceId = 0; faceId < indoor.faces.size(); faceId++) {
-                if (_indoorDoorFaceIds.contains(faceId))
+                if (indoorDoorFaceIds.contains(faceId))
                     continue;
                 BLVFace face = indoor.faces.get(faceId);
-                if (face.isPortal() || face.Indoor_sky())
+                if (face.isPortal() || face.indoorSky())
                     continue;
                 appendFaceGeometry(indoor.vertices, face, staticPos, staticTris);
             }
 
             if (staticTris.count > 0) {
-                _indoorStaticBlas = buildBlas(staticPos.toArray(), staticTris.count);
-                _indoorStaticTriCount = staticTris.count;
-                _indoorStaticTriBytes = ByteBuffer.allocate(staticTris.count * RT_TRI_BYTES)
+                indoorStaticBlas = buildBlas(staticPos.toArray(), staticTris.count);
+                indoorStaticTriCount = staticTris.count;
+                indoorStaticTriBytes = ByteBuffer.allocate(staticTris.count * RT_TRI_BYTES)
                         .order(ByteOrder.LITTLE_ENDIAN);
-                staticTris.copyTo(_indoorStaticTriBytes);
-                _indoorStaticTriBytes.flip();
+                staticTris.copyTo(indoorStaticTriBytes);
+                indoorStaticTriBytes.flip();
             } else {
-                _indoorStaticBlas = null;
-                _indoorStaticTriCount = 0;
-                _indoorStaticTriBytes = ByteBuffer.allocate(0).order(ByteOrder.LITTLE_ENDIAN);
+                indoorStaticBlas = null;
+                indoorStaticTriCount = 0;
+                indoorStaticTriBytes = ByteBuffer.allocate(0).order(ByteOrder.LITTLE_ENDIAN);
             }
-            _indoorStaticBuilt = true;
-            _lastDoorHash = Long.MIN_VALUE;
+            indoorStaticBuilt = true;
+            lastDoorHash = Long.MIN_VALUE;
         }
 
         long doorHash = computeDoorHash(indoor);
-        if (_indoorTlas != null && doorHash == _lastDoorHash)
-            return;
+        if (indoorTriBuffer == null || doorHash != lastDoorHash) {
+            List<Blas> oldBlas = new ArrayList<>(1);
+            List<VulkanContext.AllocatedBuffer> oldBufs = new ArrayList<>(1);
+            if (indoorDoorBlas != null) {
+                oldBlas.add(indoorDoorBlas);
+                indoorDoorBlas = null;
+            }
+            if (indoorTriBuffer != null) {
+                oldBufs.add(indoorTriBuffer);
+                indoorTriBuffer = null;
+            }
+            if (!oldBlas.isEmpty() || !oldBufs.isEmpty())
+                retired.addLast(new RetiredResources(currentFrame, oldBlas, List.of(), oldBufs));
 
-        List<Blas> oldBlas = new ArrayList<>(1);
-        List<Tlas> oldTlas = new ArrayList<>(1);
-        List<VulkanContext.AllocatedBuffer> oldBufs = new ArrayList<>(1);
-        if (_indoorDoorBlas != null) {
-            oldBlas.add(_indoorDoorBlas);
-            _indoorDoorBlas = null;
-        }
-        if (_indoorTlas != null) {
-            oldTlas.add(_indoorTlas);
-            _indoorTlas = null;
-        }
-        if (_indoorTriBuffer != null) {
-            oldBufs.add(_indoorTriBuffer);
-            _indoorTriBuffer = null;
-        }
-        if (!oldBlas.isEmpty() || !oldTlas.isEmpty() || !oldBufs.isEmpty())
-            _retired.addLast(new RetiredResources(currentFrame, oldBlas, oldTlas, oldBufs));
+            FloatArrayBuilder doorPos = new FloatArrayBuilder(512);
+            TriArrayBuilder doorTris = new TriArrayBuilder(128);
+            for (int faceId : indoorDoorFaceIds) {
+                if (faceId < 0 || faceId >= indoor.faces.size())
+                    continue;
+                BLVFace face = indoor.faces.get(faceId);
+                if (face.isPortal() || face.indoorSky())
+                    continue;
+                appendFaceGeometry(indoor.vertices, face, doorPos, doorTris);
+            }
 
-        FloatArrayBuilder doorPos = new FloatArrayBuilder(512);
-        TriArrayBuilder doorTris = new TriArrayBuilder(128);
-        for (int faceId : _indoorDoorFaceIds) {
-            if (faceId < 0 || faceId >= indoor.faces.size())
-                continue;
-            BLVFace face = indoor.faces.get(faceId);
-            if (face.isPortal() || face.Indoor_sky())
-                continue;
-            appendFaceGeometry(indoor.vertices, face, doorPos, doorTris);
+            if (doorTris.count > 0)
+                indoorDoorBlas = buildBlas(doorPos.toArray(), doorTris.count);
+            indoorActorTriOffset = indoorStaticTriCount + doorTris.count;
+
+            ByteBuffer combined = ByteBuffer
+                    .allocate((indoorActorTriOffset + actorProxyTriCount) * RT_TRI_BYTES)
+                    .order(ByteOrder.LITTLE_ENDIAN);
+            combined.put(indoorStaticTriBytes.duplicate());
+            doorTris.copyTo(combined);
+            combined.put(actorProxyTriBytes.duplicate());
+            combined.flip();
+            indoorTriBuffer = ctx.createDeviceLocalBuffer(combined, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+            indoorStaticGen++;
+            lastDoorHash = doorHash;
         }
 
-        List<Blas> instances = new ArrayList<>(2);
-        List<Integer> customIndices = new ArrayList<>(2);
-        if (_indoorStaticBlas != null) {
-            instances.add(_indoorStaticBlas);
-            customIndices.add(0);
-        }
-        if (doorTris.count > 0) {
-            _indoorDoorBlas = buildBlas(doorPos.toArray(), doorTris.count);
-            instances.add(_indoorDoorBlas);
-            customIndices.add(_indoorStaticTriCount);
-        }
+        List<ActorShadowProxy> proxies = collectActorShadowProxies(actors);
+        long actorHash = computeActorHash(proxies);
+        List<TlasInstance> instances = new ArrayList<>(2 + proxies.size());
+        if (indoorStaticBlas != null)
+            instances.add(TlasInstance.world(indoorStaticBlas, 0));
+        if (indoorDoorBlas != null)
+            instances.add(TlasInstance.world(indoorDoorBlas, indoorStaticTriCount));
+        for (ActorShadowProxy proxy : proxies)
+            instances.add(TlasInstance.actor(actorProxyBlas, indoorActorTriOffset, proxy));
 
         if (instances.isEmpty()) {
-            _indoorScene = _dummyScene;
+            indoorScene = dummyScene;
         } else {
-            ByteBuffer combined = ByteBuffer.allocate((_indoorStaticTriCount + doorTris.count) * RT_TRI_BYTES)
-                    .order(ByteOrder.LITTLE_ENDIAN);
-            combined.put(_indoorStaticTriBytes.duplicate());
-            doorTris.copyTo(combined);
-            combined.flip();
-            _indoorTriBuffer = _ctx.createDeviceLocalBuffer(combined, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-            _indoorTlas = buildTlas(instances, toIntArray(customIndices));
-            _indoorScene = new SceneHandle(_indoorTlas.handle, _indoorTriBuffer.buffer(), _indoorTriBuffer.size());
+            long tlasHandle = updateDynamicTlasSlot(indoorTlasSlots, frameIndex, currentFrame, cmd, beforeCmdBuild,
+                    indoorStaticGen, actorHash, instances);
+            indoorScene = new SceneHandle(tlasHandle, indoorTriBuffer.buffer(), indoorTriBuffer.size());
         }
-        _lastDoorHash = doorHash;
     }
 
     /** Builds a standalone BLAS + TLAS + SSBO scene for unit/hardware tests. */
     SceneHandle buildTestScene(float[] positions, float[] normals, float[] albedos) {
         int triCount = positions.length / 9;
         Blas blas = buildBlas(positions, triCount);
-        Tlas tlas = buildTlas(List.of(blas), new int[] {0});
+        Tlas tlas = buildTlas(List.of(TlasInstance.world(blas, 0)));
         ByteBuffer tris = ByteBuffer.allocate(Math.max(1, triCount) * RT_TRI_BYTES).order(ByteOrder.LITTLE_ENDIAN);
         for (int i = 0; i < triCount; i++) {
             int nBase = i * 3;
@@ -291,75 +367,114 @@ final class VulkanRayTracing implements AutoCloseable {
         }
         tris.position(Math.max(1, triCount) * RT_TRI_BYTES);
         tris.flip();
-        VulkanContext.AllocatedBuffer triBuf = _ctx.createDeviceLocalBuffer(tris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        _retired.addLast(new RetiredResources(-1L, List.of(blas), List.of(tlas), List.of(triBuf)));
+        VulkanContext.AllocatedBuffer triBuf = ctx.createDeviceLocalBuffer(tris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        retired.addLast(new RetiredResources(-1L, List.of(blas), List.of(tlas), List.of(triBuf)));
+        return new SceneHandle(tlas.handle, triBuf.buffer(), triBuf.size());
+    }
+
+    /** Builds a standalone world + instanced actor proxy BLAS/TLAS/SSBO scene for live GPU tests. */
+    SceneHandle buildTestSceneWithActors(float[] positions, float[] normals, float[] albedos, List<Actor> actors) {
+        int triCount = positions.length / 9;
+        Blas worldBlas = buildBlas(positions, triCount);
+        List<ActorShadowProxy> proxies = collectActorShadowProxies(actors);
+        List<TlasInstance> instances = new ArrayList<>(1 + proxies.size());
+        instances.add(TlasInstance.world(worldBlas, 0));
+        for (ActorShadowProxy proxy : proxies)
+            instances.add(TlasInstance.actor(actorProxyBlas, triCount, proxy));
+        Tlas tlas = buildTlas(instances);
+        ByteBuffer tris = ByteBuffer.allocate((triCount + actorProxyTriCount) * RT_TRI_BYTES)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < triCount; i++) {
+            int nBase = i * 3;
+            int aBase = i * 3;
+            putTri(tris, i * RT_TRI_BYTES,
+                    new Colorf(albedos[aBase], albedos[aBase + 1], albedos[aBase + 2]),
+                    0.0f, normals[nBase], normals[nBase + 1], normals[nBase + 2], 0.0f);
+        }
+        tris.position(triCount * RT_TRI_BYTES);
+        tris.put(actorProxyTriBytes.duplicate());
+        tris.flip();
+        VulkanContext.AllocatedBuffer triBuf = ctx.createDeviceLocalBuffer(tris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        retired.addLast(new RetiredResources(-1L, List.of(worldBlas), List.of(tlas), List.of(triBuf)));
         return new SceneHandle(tlas.handle, triBuf.buffer(), triBuf.size());
     }
 
     void releaseOutdoor(long currentFrame) {
         List<Blas> blases = new ArrayList<>(2);
-        List<Tlas> tlases = new ArrayList<>(1);
-        List<VulkanContext.AllocatedBuffer> bufs = new ArrayList<>(1);
-        if (_outdoorTerrainBlas != null) {
-            blases.add(_outdoorTerrainBlas);
-            _outdoorTerrainBlas = null;
+        List<Tlas> tlases = new ArrayList<>(outdoorTlasSlots.length);
+        List<VulkanContext.AllocatedBuffer> bufs = new ArrayList<>(1 + outdoorTlasSlots.length * 2);
+        if (outdoorTerrainBlas != null) {
+            blases.add(outdoorTerrainBlas);
+            outdoorTerrainBlas = null;
         }
-        if (_outdoorBuildingBlas != null) {
-            blases.add(_outdoorBuildingBlas);
-            _outdoorBuildingBlas = null;
+        if (outdoorBuildingBlas != null) {
+            blases.add(outdoorBuildingBlas);
+            outdoorBuildingBlas = null;
         }
-        if (_outdoorTlas != null) {
-            tlases.add(_outdoorTlas);
-            _outdoorTlas = null;
-        }
-        if (_outdoorTriBuffer != null) {
-            bufs.add(_outdoorTriBuffer);
-            _outdoorTriBuffer = null;
+        retireDynamicTlasSlots(outdoorTlasSlots, tlases, bufs);
+        if (outdoorTriBuffer != null) {
+            bufs.add(outdoorTriBuffer);
+            outdoorTriBuffer = null;
         }
         if (!blases.isEmpty() || !tlases.isEmpty() || !bufs.isEmpty())
-            _retired.addLast(new RetiredResources(currentFrame, blases, tlases, bufs));
-        _outdoorScene = null;
-        _outdoorBuilt = false;
+            retired.addLast(new RetiredResources(currentFrame, blases, tlases, bufs));
+        outdoorScene = null;
+        outdoorBuilt = false;
+        outdoorBuildingTriOffset = 0;
+        outdoorActorTriOffset = 0;
     }
 
     void releaseIndoor(long currentFrame) {
         List<Blas> blases = new ArrayList<>(2);
-        List<Tlas> tlases = new ArrayList<>(1);
-        List<VulkanContext.AllocatedBuffer> bufs = new ArrayList<>(1);
-        if (_indoorStaticBlas != null) {
-            blases.add(_indoorStaticBlas);
-            _indoorStaticBlas = null;
+        List<Tlas> tlases = new ArrayList<>(indoorTlasSlots.length);
+        List<VulkanContext.AllocatedBuffer> bufs = new ArrayList<>(1 + indoorTlasSlots.length * 2);
+        if (indoorStaticBlas != null) {
+            blases.add(indoorStaticBlas);
+            indoorStaticBlas = null;
         }
-        if (_indoorDoorBlas != null) {
-            blases.add(_indoorDoorBlas);
-            _indoorDoorBlas = null;
+        if (indoorDoorBlas != null) {
+            blases.add(indoorDoorBlas);
+            indoorDoorBlas = null;
         }
-        if (_indoorTlas != null) {
-            tlases.add(_indoorTlas);
-            _indoorTlas = null;
-        }
-        if (_indoorTriBuffer != null) {
-            bufs.add(_indoorTriBuffer);
-            _indoorTriBuffer = null;
+        retireDynamicTlasSlots(indoorTlasSlots, tlases, bufs);
+        if (indoorTriBuffer != null) {
+            bufs.add(indoorTriBuffer);
+            indoorTriBuffer = null;
         }
         if (!blases.isEmpty() || !tlases.isEmpty() || !bufs.isEmpty())
-            _retired.addLast(new RetiredResources(currentFrame, blases, tlases, bufs));
-        _indoorScene = null;
-        _indoorStaticBuilt = false;
-        _indoorStaticTriBytes = null;
-        _indoorStaticTriCount = 0;
-        _indoorDoorFaceIds.clear();
-        _lastDoorHash = Long.MIN_VALUE;
+            retired.addLast(new RetiredResources(currentFrame, blases, tlases, bufs));
+        indoorScene = null;
+        indoorStaticBuilt = false;
+        indoorStaticTriBytes = null;
+        indoorStaticTriCount = 0;
+        indoorActorTriOffset = 0;
+        indoorDoorFaceIds.clear();
+        lastDoorHash = Long.MIN_VALUE;
+    }
+
+    private static void retireDynamicTlasSlots(DynamicTlasSlot[] slots, List<Tlas> tlases,
+            List<VulkanContext.AllocatedBuffer> bufs) {
+        for (int i = 0; i < slots.length; i++) {
+            DynamicTlasSlot slot = slots[i];
+            if (slot != null) {
+                tlases.add(new Tlas(slot.tlasHandle, slot.tlasStorage));
+                if (slot.instanceBuffer != null)
+                    bufs.add(slot.instanceBuffer);
+                if (slot.scratchBuffer != null)
+                    bufs.add(slot.scratchBuffer);
+                slots[i] = null;
+            }
+        }
     }
 
     void flushDeferredDeletes(long currentFrame, boolean all) {
-        while (!_retired.isEmpty()) {
-            RetiredResources head = _retired.peekFirst();
+        while (!retired.isEmpty()) {
+            RetiredResources head = retired.peekFirst();
             if (!all && (head.frameNumber < 0
                     || currentFrame - head.frameNumber < VulkanSwapchain.MAX_FRAMES_IN_FLIGHT)) {
                 break;
             }
-            _retired.removeFirst();
+            retired.removeFirst();
             destroyRetired(head);
         }
     }
@@ -369,9 +484,10 @@ final class VulkanRayTracing implements AutoCloseable {
         releaseOutdoor(Long.MAX_VALUE);
         releaseIndoor(Long.MAX_VALUE);
         flushDeferredDeletes(Long.MAX_VALUE, true);
-        destroyTlas(_dummyTlas);
-        destroyBlas(_dummyBlas);
-        _ctx.destroyBuffer(_dummyTriBuffer);
+        destroyBlas(actorProxyBlas);
+        destroyTlas(dummyTlas);
+        destroyBlas(dummyBlas);
+        ctx.destroyBuffer(dummyTriBuffer);
     }
 
     private void destroyRetired(RetiredResources res) {
@@ -380,27 +496,27 @@ final class VulkanRayTracing implements AutoCloseable {
         for (Blas b : res.blases)
             destroyBlas(b);
         for (VulkanContext.AllocatedBuffer buf : res.buffers)
-            _ctx.destroyBuffer(buf);
+            ctx.destroyBuffer(buf);
     }
 
     private void destroyBlas(Blas blas) {
         if (blas == null)
             return;
-        vkDestroyAccelerationStructureKHR(_ctx.device(), blas.handle, null);
-        _ctx.destroyBuffer(blas.storage);
+        vkDestroyAccelerationStructureKHR(ctx.device(), blas.handle, null);
+        ctx.destroyBuffer(blas.storage);
     }
 
     private void destroyTlas(Tlas tlas) {
         if (tlas == null)
             return;
-        vkDestroyAccelerationStructureKHR(_ctx.device(), tlas.handle, null);
-        _ctx.destroyBuffer(tlas.storage);
+        vkDestroyAccelerationStructureKHR(ctx.device(), tlas.handle, null);
+        ctx.destroyBuffer(tlas.storage);
     }
 
     private Blas buildBlas(float[] positions, int triangleCount) {
         int vertexCount = triangleCount * 3;
         long vertexBytes = (long) vertexCount * 3 * Float.BYTES;
-        VulkanContext.AllocatedBuffer vertexBuf = _ctx.createBuffer(vertexBytes,
+        VulkanContext.AllocatedBuffer vertexBuf = ctx.createBuffer(vertexBytes,
                 VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
                         | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
@@ -410,7 +526,7 @@ final class VulkanRayTracing implements AutoCloseable {
             FloatBuffer fb = MemoryUtil.memByteBuffer(vertexBuf.mappedAddress(), (int) vertexBytes)
                     .order(ByteOrder.nativeOrder()).asFloatBuffer();
             fb.put(positions, 0, vertexCount * 3);
-            long vertexAddr = _ctx.getBufferDeviceAddress(vertexBuf.buffer());
+            long vertexAddr = ctx.getBufferDeviceAddress(vertexBuf.buffer());
 
             try (MemoryStack stack = stackPush()) {
                 VkAccelerationStructureGeometryKHR.Buffer geom = VkAccelerationStructureGeometryKHR.calloc(1, stack)
@@ -436,11 +552,11 @@ final class VulkanRayTracing implements AutoCloseable {
 
                 VkAccelerationStructureBuildSizesInfoKHR sizes =
                         VkAccelerationStructureBuildSizesInfoKHR.calloc(stack).sType$Default();
-                vkGetAccelerationStructureBuildSizesKHR(_ctx.device(),
+                vkGetAccelerationStructureBuildSizesKHR(ctx.device(),
                         VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR,
                         buildInfo, stack.ints(triangleCount), sizes);
 
-                VulkanContext.AllocatedBuffer storage = _ctx.createBuffer(sizes.accelerationStructureSize(),
+                VulkanContext.AllocatedBuffer storage = ctx.createBuffer(sizes.accelerationStructureSize(),
                         VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR
                                 | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, true);
@@ -452,15 +568,15 @@ final class VulkanRayTracing implements AutoCloseable {
                         .size(sizes.accelerationStructureSize())
                         .type(VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR);
                 LongBuffer pAs = stack.mallocLong(1);
-                vkCheck(vkCreateAccelerationStructureKHR(_ctx.device(), createInfo, null, pAs),
+                vkCheck(vkCreateAccelerationStructureKHR(ctx.device(), createInfo, null, pAs),
                         "vkCreateAccelerationStructureKHR(BLAS)");
                 long blasHandle = pAs.get(0);
 
-                long align = _ctx.minScratchOffsetAlignment();
-                scratchBuf = _ctx.createBuffer(sizes.buildScratchSize() + align,
+                long align = ctx.minScratchOffsetAlignment();
+                scratchBuf = ctx.createBuffer(sizes.buildScratchSize() + align,
                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, true);
-                long scratchAddr = alignUp(_ctx.getBufferDeviceAddress(scratchBuf.buffer()), align);
+                long scratchAddr = alignUp(ctx.getBufferDeviceAddress(scratchBuf.buffer()), align);
 
                 buildInfo.dstAccelerationStructure(blasHandle);
                 buildInfo.scratchData().deviceAddress(scratchAddr);
@@ -473,48 +589,184 @@ final class VulkanRayTracing implements AutoCloseable {
                                 .transformOffset(0);
                 PointerBuffer ppRanges = stack.pointers(range);
 
-                VkCommandBuffer cmd = _ctx.beginSingleTimeCommands();
+                VkCommandBuffer cmd = ctx.beginSingleTimeCommands();
                 vkCmdBuildAccelerationStructuresKHR(cmd,
                         VkAccelerationStructureBuildGeometryInfoKHR.create(buildInfo.address(), 1), ppRanges);
                 recordAsBuildBarrier(cmd, stack);
-                _ctx.endSingleTimeCommands(cmd);
+                ctx.endSingleTimeCommands(cmd);
 
                 VkAccelerationStructureDeviceAddressInfoKHR addrInfo =
                         VkAccelerationStructureDeviceAddressInfoKHR.calloc(stack)
                                 .sType$Default()
                                 .accelerationStructure(blasHandle);
-                long blasAddr = vkGetAccelerationStructureDeviceAddressKHR(_ctx.device(), addrInfo);
+                long blasAddr = vkGetAccelerationStructureDeviceAddressKHR(ctx.device(), addrInfo);
                 return new Blas(blasHandle, blasAddr, storage, triangleCount);
             }
         } finally {
-            _ctx.destroyBuffer(scratchBuf);
-            _ctx.destroyBuffer(vertexBuf);
+            ctx.destroyBuffer(scratchBuf);
+            ctx.destroyBuffer(vertexBuf);
         }
     }
 
-    private Tlas buildTlas(List<Blas> instances, int[] customIndices) {
+    private long updateDynamicTlasSlot(DynamicTlasSlot[] slots, int frameIndex, long currentFrame,
+            VkCommandBuffer cmd, Runnable beforeCmdBuild, long staticGen, long actorHash,
+            List<TlasInstance> instances) {
+        if (instances.isEmpty())
+            return 0L;
+
+        DynamicTlasSlot slot = slots[frameIndex];
+        if (slot != null && slot.builtStaticGen == staticGen && slot.builtActorHash == actorHash)
+            return slot.tlasHandle;
+
+        if (beforeCmdBuild != null)
+            beforeCmdBuild.run();
+
+        int count = instances.size();
+        if (slot == null || slot.maxInstances < count) {
+            if (slot != null) {
+                List<VulkanContext.AllocatedBuffer> oldBufs = new ArrayList<>(2);
+                if (slot.instanceBuffer != null)
+                    oldBufs.add(slot.instanceBuffer);
+                if (slot.scratchBuffer != null)
+                    oldBufs.add(slot.scratchBuffer);
+                retired.addLast(new RetiredResources(currentFrame, List.of(),
+                        List.of(new Tlas(slot.tlasHandle, slot.tlasStorage)), oldBufs));
+            }
+            int capacity = Math.max(64, Integer.highestOneBit(Math.max(1, count - 1)) << 1);
+            long instBytes = (long) capacity * VkAccelerationStructureInstanceKHR.SIZEOF;
+            VulkanContext.AllocatedBuffer instBuf = ctx.createBuffer(instBytes,
+                    VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
+                            | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+                    VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                    true, true);
+            long instAddr = ctx.getBufferDeviceAddress(instBuf.buffer());
+
+            try (MemoryStack stack = stackPush()) {
+                VkAccelerationStructureGeometryKHR.Buffer geom = VkAccelerationStructureGeometryKHR.calloc(1, stack)
+                        .sType$Default()
+                        .geometryType(VK_GEOMETRY_TYPE_INSTANCES_KHR);
+                geom.geometry().instances()
+                        .sType$Default()
+                        .arrayOfPointers(false);
+                geom.geometry().instances().data().deviceAddress(instAddr);
+
+                VkAccelerationStructureBuildGeometryInfoKHR buildInfo =
+                        VkAccelerationStructureBuildGeometryInfoKHR.calloc(stack)
+                                .sType$Default()
+                                .type(VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR)
+                                .flags(VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR)
+                                .mode(VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR)
+                                .geometryCount(1)
+                                .pGeometries(geom);
+
+                VkAccelerationStructureBuildSizesInfoKHR sizes =
+                        VkAccelerationStructureBuildSizesInfoKHR.calloc(stack).sType$Default();
+                vkGetAccelerationStructureBuildSizesKHR(ctx.device(),
+                        VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR,
+                        buildInfo, stack.ints(capacity), sizes);
+
+                VulkanContext.AllocatedBuffer storage = ctx.createBuffer(sizes.accelerationStructureSize(),
+                        VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR
+                                | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+                        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, true);
+
+                VkAccelerationStructureCreateInfoKHR createInfo = VkAccelerationStructureCreateInfoKHR.calloc(stack)
+                        .sType$Default()
+                        .buffer(storage.buffer())
+                        .offset(0)
+                        .size(sizes.accelerationStructureSize())
+                        .type(VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR);
+                LongBuffer pAs = stack.mallocLong(1);
+                vkCheck(vkCreateAccelerationStructureKHR(ctx.device(), createInfo, null, pAs),
+                        "vkCreateAccelerationStructureKHR(DynamicTLAS)");
+                long tlasHandle = pAs.get(0);
+
+                long align = ctx.minScratchOffsetAlignment();
+                VulkanContext.AllocatedBuffer scratchBuf = ctx.createBuffer(sizes.buildScratchSize() + align,
+                        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+                        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, true);
+
+                slot = new DynamicTlasSlot(tlasHandle, storage, instBuf, scratchBuf, capacity);
+                slots[frameIndex] = slot;
+            }
+        }
+
+        writeTlasInstances(slot.instanceBuffer.mappedAddress(), instances);
+        long instAddr = ctx.getBufferDeviceAddress(slot.instanceBuffer.buffer());
+        long scratchAddr = alignUp(ctx.getBufferDeviceAddress(slot.scratchBuffer.buffer()),
+                ctx.minScratchOffsetAlignment());
+
+        try (MemoryStack stack = stackPush()) {
+            VkAccelerationStructureGeometryKHR.Buffer geom = VkAccelerationStructureGeometryKHR.calloc(1, stack)
+                    .sType$Default()
+                    .geometryType(VK_GEOMETRY_TYPE_INSTANCES_KHR);
+            geom.geometry().instances()
+                    .sType$Default()
+                    .arrayOfPointers(false);
+            geom.geometry().instances().data().deviceAddress(instAddr);
+
+            VkAccelerationStructureBuildGeometryInfoKHR buildInfo =
+                    VkAccelerationStructureBuildGeometryInfoKHR.calloc(stack)
+                            .sType$Default()
+                            .type(VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR)
+                            .flags(VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_BUILD_BIT_KHR)
+                            .mode(VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR)
+                            .dstAccelerationStructure(slot.tlasHandle)
+                            .geometryCount(1)
+                            .pGeometries(geom);
+            buildInfo.scratchData().deviceAddress(scratchAddr);
+
+            VkAccelerationStructureBuildRangeInfoKHR.Buffer range =
+                    VkAccelerationStructureBuildRangeInfoKHR.calloc(1, stack)
+                            .primitiveCount(count)
+                            .primitiveOffset(0)
+                            .firstVertex(0)
+                            .transformOffset(0);
+            PointerBuffer ppRanges = stack.pointers(range);
+
+            vkCmdBuildAccelerationStructuresKHR(cmd,
+                    VkAccelerationStructureBuildGeometryInfoKHR.create(buildInfo.address(), 1), ppRanges);
+            recordAsBuildBarrier(cmd, stack);
+        }
+
+        slot.builtStaticGen = staticGen;
+        slot.builtActorHash = actorHash;
+        return slot.tlasHandle;
+    }
+
+    private static void writeTlasInstances(long mappedAddress, List<TlasInstance> instances) {
+        int count = instances.size();
+        long bytes = (long) count * VkAccelerationStructureInstanceKHR.SIZEOF;
+        MemoryUtil.memSet(mappedAddress, 0, bytes);
+        VkAccelerationStructureInstanceKHR.Buffer instView =
+                VkAccelerationStructureInstanceKHR.create(mappedAddress, count);
+        for (int i = 0; i < count; i++) {
+            TlasInstance it = instances.get(i);
+            VkAccelerationStructureInstanceKHR inst = instView.get(i);
+            inst.transform()
+                    .matrix(0, it.sx).matrix(3, it.tx)
+                    .matrix(5, it.sy).matrix(7, it.ty)
+                    .matrix(10, it.sz).matrix(11, it.tz);
+            inst.instanceCustomIndex(it.customIndex);
+            inst.mask(it.mask);
+            inst.instanceShaderBindingTableRecordOffset(0);
+            inst.flags(VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR);
+            inst.accelerationStructureReference(it.blasDeviceAddress);
+        }
+    }
+
+    private Tlas buildTlas(List<TlasInstance> instances) {
         int count = instances.size();
         long instBytes = (long) count * VkAccelerationStructureInstanceKHR.SIZEOF;
-        VulkanContext.AllocatedBuffer instBuf = _ctx.createBuffer(instBytes,
+        VulkanContext.AllocatedBuffer instBuf = ctx.createBuffer(instBytes,
                 VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR
                         | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
                 true, true);
         VulkanContext.AllocatedBuffer scratchBuf = null;
         try {
-            MemoryUtil.memSet(instBuf.mappedAddress(), 0, instBytes);
-            VkAccelerationStructureInstanceKHR.Buffer instView =
-                    VkAccelerationStructureInstanceKHR.create(instBuf.mappedAddress(), count);
-            for (int i = 0; i < count; i++) {
-                VkAccelerationStructureInstanceKHR inst = instView.get(i);
-                inst.transform().matrix(0, 1.0f).matrix(5, 1.0f).matrix(10, 1.0f);
-                inst.instanceCustomIndex(customIndices[i]);
-                inst.mask(0xFF);
-                inst.instanceShaderBindingTableRecordOffset(0);
-                inst.flags(VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR);
-                inst.accelerationStructureReference(instances.get(i).deviceAddress);
-            }
-            long instAddr = _ctx.getBufferDeviceAddress(instBuf.buffer());
+            writeTlasInstances(instBuf.mappedAddress(), instances);
+            long instAddr = ctx.getBufferDeviceAddress(instBuf.buffer());
 
             try (MemoryStack stack = stackPush()) {
                 VkAccelerationStructureGeometryKHR.Buffer geom = VkAccelerationStructureGeometryKHR.calloc(1, stack)
@@ -536,11 +788,11 @@ final class VulkanRayTracing implements AutoCloseable {
 
                 VkAccelerationStructureBuildSizesInfoKHR sizes =
                         VkAccelerationStructureBuildSizesInfoKHR.calloc(stack).sType$Default();
-                vkGetAccelerationStructureBuildSizesKHR(_ctx.device(),
+                vkGetAccelerationStructureBuildSizesKHR(ctx.device(),
                         VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR,
                         buildInfo, stack.ints(count), sizes);
 
-                VulkanContext.AllocatedBuffer storage = _ctx.createBuffer(sizes.accelerationStructureSize(),
+                VulkanContext.AllocatedBuffer storage = ctx.createBuffer(sizes.accelerationStructureSize(),
                         VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR
                                 | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, true);
@@ -552,15 +804,15 @@ final class VulkanRayTracing implements AutoCloseable {
                         .size(sizes.accelerationStructureSize())
                         .type(VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR);
                 LongBuffer pAs = stack.mallocLong(1);
-                vkCheck(vkCreateAccelerationStructureKHR(_ctx.device(), createInfo, null, pAs),
+                vkCheck(vkCreateAccelerationStructureKHR(ctx.device(), createInfo, null, pAs),
                         "vkCreateAccelerationStructureKHR(TLAS)");
                 long tlasHandle = pAs.get(0);
 
-                long align = _ctx.minScratchOffsetAlignment();
-                scratchBuf = _ctx.createBuffer(sizes.buildScratchSize() + align,
+                long align = ctx.minScratchOffsetAlignment();
+                scratchBuf = ctx.createBuffer(sizes.buildScratchSize() + align,
                         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false, true);
-                long scratchAddr = alignUp(_ctx.getBufferDeviceAddress(scratchBuf.buffer()), align);
+                long scratchAddr = alignUp(ctx.getBufferDeviceAddress(scratchBuf.buffer()), align);
 
                 buildInfo.dstAccelerationStructure(tlasHandle);
                 buildInfo.scratchData().deviceAddress(scratchAddr);
@@ -573,17 +825,17 @@ final class VulkanRayTracing implements AutoCloseable {
                                 .transformOffset(0);
                 PointerBuffer ppRanges = stack.pointers(range);
 
-                VkCommandBuffer cmd = _ctx.beginSingleTimeCommands();
+                VkCommandBuffer cmd = ctx.beginSingleTimeCommands();
                 vkCmdBuildAccelerationStructuresKHR(cmd,
                         VkAccelerationStructureBuildGeometryInfoKHR.create(buildInfo.address(), 1), ppRanges);
                 recordAsBuildBarrier(cmd, stack);
-                _ctx.endSingleTimeCommands(cmd);
+                ctx.endSingleTimeCommands(cmd);
 
                 return new Tlas(tlasHandle, storage);
             }
         } finally {
-            _ctx.destroyBuffer(scratchBuf);
-            _ctx.destroyBuffer(instBuf);
+            ctx.destroyBuffer(scratchBuf);
+            ctx.destroyBuffer(instBuf);
         }
     }
 
@@ -599,7 +851,7 @@ final class VulkanRayTracing implements AutoCloseable {
 
     private void appendFaceGeometry(List<Vec3f> vertices, BLVFace face, FloatArrayBuilder posOut,
             TriArrayBuilder triOut) {
-        if (face.vertexIds.length < 3 || face.Invisible())
+        if (face.vertexIds.length < 3 || face.invisible())
             return;
         boolean isLava = face.attributes.has(FaceAttribute.FACE_IsLava);
         boolean isFluid = face.attributes.has(FaceAttribute.FACE_IsFluid);
@@ -627,25 +879,25 @@ final class VulkanRayTracing implements AutoCloseable {
     }
 
     private Colorf faceAverageColor(BLVFace face) {
-        GraphicsImage tex = face.GetTexture();
+        GraphicsImage tex = face.getTexture();
         if (tex == null)
             return DEFAULT_AVG_COLOR;
         String name = tex.name();
-        Colorf cached = _avgColorCache.get(name);
+        Colorf cached = avgColorCache.get(name);
         if (cached != null)
             return cached;
         Colorf avg = computeAverageColor(tex.rgba());
-        _avgColorCache.put(name, avg);
+        avgColorCache.put(name, avg);
         return avg;
     }
 
     private Colorf cachedAverageColor(String name, boolean generated) {
-        Colorf cached = _avgColorCache.get(name);
+        Colorf cached = avgColorCache.get(name);
         if (cached != null)
             return cached;
         GraphicsImage tex = assets.getBitmap(name, generated);
         Colorf avg = tex != null ? computeAverageColor(tex.rgba()) : DEFAULT_AVG_COLOR;
-        _avgColorCache.put(name, avg);
+        avgColorCache.put(name, avg);
         return avg;
     }
 
@@ -699,11 +951,171 @@ final class VulkanRayTracing implements AutoCloseable {
         buf.putFloat(offset + 28, emit);
     }
 
-    private static int[] toIntArray(List<Integer> list) {
-        int[] out = new int[list.size()];
-        for (int i = 0; i < out.length; i++)
-            out[i] = list.get(i);
+    static ProxyMesh buildActorProxyMesh() {
+        final int segments = 10;
+        final float[][] rings = {
+            {0.02f, 0.56f},
+            {0.35f, 0.72f},
+            {0.70f, 0.86f},
+            {0.84f, 0.42f},
+            {0.93f, 0.48f},
+        };
+        int bands = rings.length - 1;
+        int triCount = segments * 2 * bands + segments + segments;
+        float[] pos = new float[triCount * 9];
+        float[] norm = new float[triCount * 3];
+        int[] ti = {0};
+
+        // Precompute ring vertices.
+        float[][] rx = new float[rings.length][segments];
+        float[][] ry = new float[rings.length][segments];
+        for (int r = 0; r < rings.length; r++) {
+            float rad = rings[r][1];
+            for (int s = 0; s < segments; s++) {
+                double ang = (2.0 * Math.PI * s) / segments;
+                rx[r][s] = (float) Math.cos(ang) * rad;
+                ry[r][s] = (float) Math.sin(ang) * rad;
+            }
+        }
+
+        // Side bands.
+        for (int r = 0; r < bands; r++) {
+            float z0 = rings[r][0];
+            float z1 = rings[r + 1][0];
+            float midZ = (z0 + z1) * 0.5f;
+            for (int s = 0; s < segments; s++) {
+                int ns = (s + 1) % segments;
+                appendProxyTri(pos, norm, ti,
+                        rx[r][s], ry[r][s], z0,
+                        rx[r][ns], ry[r][ns], z0,
+                        rx[r + 1][ns], ry[r + 1][ns], z1,
+                        0.0f, 0.0f, midZ);
+                appendProxyTri(pos, norm, ti,
+                        rx[r][s], ry[r][s], z0,
+                        rx[r + 1][ns], ry[r + 1][ns], z1,
+                        rx[r + 1][s], ry[r + 1][s], z1,
+                        0.0f, 0.0f, midZ);
+            }
+        }
+
+        // Top dome cap.
+        int topRing = rings.length - 1;
+        float topZ = rings[topRing][0];
+        for (int s = 0; s < segments; s++) {
+            int ns = (s + 1) % segments;
+            appendProxyTri(pos, norm, ti,
+                    rx[topRing][s], ry[topRing][s], topZ,
+                    rx[topRing][ns], ry[topRing][ns], topZ,
+                    0.0f, 0.0f, 1.0f,
+                    0.0f, 0.0f, 0.85f);
+        }
+
+        // Bottom cap.
+        float botZ = rings[0][0];
+        for (int s = 0; s < segments; s++) {
+            int ns = (s + 1) % segments;
+            appendProxyTri(pos, norm, ti,
+                    rx[0][ns], ry[0][ns], botZ,
+                    rx[0][s], ry[0][s], botZ,
+                    0.0f, 0.0f, botZ,
+                    0.0f, 0.0f, 0.5f);
+        }
+
+        return new ProxyMesh(pos, norm, ti[0]);
+    }
+
+    private static void appendProxyTri(float[] pos, float[] norm, int[] triIdx,
+            float x0, float y0, float z0,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            float refX, float refY, float refZ) {
+        float ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+        float vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
+        float nx = uy * vz - uz * vy;
+        float ny = uz * vx - ux * vz;
+        float nz = ux * vy - uy * vx;
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len > 1e-6f) {
+            nx /= len;
+            ny /= len;
+            nz /= len;
+        } else {
+            nx = 0.0f;
+            ny = 0.0f;
+            nz = 1.0f;
+        }
+        float cx = (x0 + x1 + x2) / 3.0f - refX;
+        float cy = (y0 + y1 + y2) / 3.0f - refY;
+        float cz = (z0 + z1 + z2) / 3.0f - refZ;
+        if (nx * cx + ny * cy + nz * cz < 0.0f) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+            float tx = x1, ty = y1, tz = z1;
+            x1 = x2; y1 = y2; z1 = z2;
+            x2 = tx; y2 = ty; z2 = tz;
+        }
+        int i = triIdx[0]++;
+        int p = i * 9;
+        pos[p] = x0; pos[p + 1] = y0; pos[p + 2] = z0;
+        pos[p + 3] = x1; pos[p + 4] = y1; pos[p + 5] = z1;
+        pos[p + 6] = x2; pos[p + 7] = y2; pos[p + 8] = z2;
+        int n = i * 3;
+        norm[n] = nx; norm[n + 1] = ny; norm[n + 2] = nz;
+    }
+
+    static List<ActorShadowProxy> collectActorShadowProxies(List<Actor> actors) {
+        if (actors == null || actors.isEmpty())
+            return List.of();
+        List<ActorShadowProxy> out = new ArrayList<>(actors.size());
+        for (Actor actor : actors) {
+            if (actor == null
+                    || actor.aiState == AIState.Removed
+                    || actor.aiState == AIState.Disabled
+                    || actor.aiState == AIState.Materializing) {
+                continue;
+            }
+            float r = Math.max(8.0f, actor.radius);
+            float h = Math.max(16.0f, actor.height);
+            SpellBuff shrink = actor.buffs != null ? actor.buffs.get(ActorBuff.ACTOR_BUFF_SHRINK) : null;
+            if (shrink != null && shrink.active() && shrink.power > 0) {
+                r /= shrink.power;
+                h /= shrink.power;
+            }
+            if (actor.aiState == AIState.Dead) {
+                h *= 0.14f;
+                r *= 1.10f;
+            } else if (actor.aiState == AIState.Dying
+                    && actor.currentActionLength != null && actor.currentActionLength.ticks() > 0) {
+                float t = Math.clamp((float) actor.currentActionTime.ticks()
+                        / (float) actor.currentActionLength.ticks(), 0.0f, 1.0f);
+                h *= (1.0f - 0.86f * t);
+                r *= (1.0f + 0.10f * t);
+            } else if (actor.aiState == AIState.Rising
+                    && actor.currentActionLength != null && actor.currentActionLength.ticks() > 0) {
+                float t = Math.clamp((float) actor.currentActionTime.ticks()
+                        / (float) actor.currentActionLength.ticks(), 0.0f, 1.0f);
+                h *= (0.14f + 0.86f * t);
+                r *= (1.10f - 0.10f * t);
+            }
+            if (r < 1.0f || h < 1.0f)
+                continue;
+            out.add(new ActorShadowProxy(actor.pos.x(), actor.pos.y(), actor.pos.z(), r, h));
+        }
         return out;
+    }
+
+    static long computeActorHash(List<ActorShadowProxy> proxies) {
+        long hash = 1469598103934665603L;
+        hash = (hash ^ proxies.size()) * 1099511628211L;
+        for (ActorShadowProxy p : proxies) {
+            hash = (hash ^ Math.round(p.x * 4.0f)) * 1099511628211L;
+            hash = (hash ^ Math.round(p.y * 4.0f)) * 1099511628211L;
+            hash = (hash ^ Math.round(p.z * 4.0f)) * 1099511628211L;
+            hash = (hash ^ Math.round(p.radius * 4.0f)) * 1099511628211L;
+            hash = (hash ^ Math.round(p.height * 4.0f)) * 1099511628211L;
+        }
+        return hash;
     }
 
     private static long alignUp(long value, long alignment) {
@@ -711,56 +1123,56 @@ final class VulkanRayTracing implements AutoCloseable {
     }
 
     private static final class FloatArrayBuilder {
-        private float[] _data;
-        private int _size = 0;
+        private float[] data;
+        private int size = 0;
 
         FloatArrayBuilder(int initialCapacity) {
-            _data = new float[Math.max(16, initialCapacity)];
+            data = new float[Math.max(16, initialCapacity)];
         }
 
         void addVec3(Vec3f v) {
             ensure(3);
-            _data[_size++] = v.x();
-            _data[_size++] = v.y();
-            _data[_size++] = v.z();
+            data[size++] = v.x();
+            data[size++] = v.y();
+            data[size++] = v.z();
         }
 
         float[] toArray() {
-            return _data;
+            return data;
         }
 
         private void ensure(int extra) {
-            if (_size + extra > _data.length)
-                _data = java.util.Arrays.copyOf(_data, Math.max(_data.length * 2, _size + extra));
+            if (size + extra > data.length)
+                data = java.util.Arrays.copyOf(data, Math.max(data.length * 2, size + extra));
         }
     }
 
     private static final class TriArrayBuilder {
-        private float[] _data;
+        private float[] data;
         int count = 0;
 
         TriArrayBuilder(int initialTris) {
-            _data = new float[Math.max(16, initialTris) * 8];
+            data = new float[Math.max(16, initialTris) * 8];
         }
 
         void add(Colorf albedo, float flag, Vec3f normal, float emit) {
             int offset = count * 8;
-            if (offset + 8 > _data.length)
-                _data = java.util.Arrays.copyOf(_data, Math.max(_data.length * 2, offset + 8));
-            _data[offset] = albedo.r();
-            _data[offset + 1] = albedo.g();
-            _data[offset + 2] = albedo.b();
-            _data[offset + 3] = flag;
-            _data[offset + 4] = normal.x();
-            _data[offset + 5] = normal.y();
-            _data[offset + 6] = normal.z();
-            _data[offset + 7] = emit;
+            if (offset + 8 > data.length)
+                data = java.util.Arrays.copyOf(data, Math.max(data.length * 2, offset + 8));
+            data[offset] = albedo.r();
+            data[offset + 1] = albedo.g();
+            data[offset + 2] = albedo.b();
+            data[offset + 3] = flag;
+            data[offset + 4] = normal.x();
+            data[offset + 5] = normal.y();
+            data[offset + 6] = normal.z();
+            data[offset + 7] = emit;
             count++;
         }
 
         void copyTo(ByteBuffer dst) {
             for (int i = 0; i < count * 8; i++)
-                dst.putFloat(_data[i]);
+                dst.putFloat(data[i]);
         }
     }
 }

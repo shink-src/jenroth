@@ -11,10 +11,10 @@ import party.iroiro.luajava.Lua;
 
 /** {@code require "bindings.overlay"}. */
 public final class OverlayBindings implements IBindings {
-    private final OverlaySystem _overlaySystem;
+    private final OverlaySystem overlaySystem;
 
     public OverlayBindings(OverlaySystem overlaySystem) {
-        _overlaySystem = overlaySystem;
+        this.overlaySystem = overlaySystem;
     }
 
     @Override
@@ -23,11 +23,11 @@ public final class OverlayBindings implements IBindings {
         setFunction(lua, "addOverlay", state -> {
             String name = checkString(state, 1);
             checkTable(state, 2);
-            _overlaySystem.addOverlay(name, new ScriptedOverlay(name, state, 2));
+            overlaySystem.addOverlay(name, new ScriptedOverlay(name, state, 2));
             return 0;
         });
         setFunction(lua, "removeOverlay", state -> {
-            _overlaySystem.removeOverlay(checkString(state, 1));
+            overlaySystem.removeOverlay(checkString(state, 1));
             return 0;
         });
         ImGuiBindings.init(lua);

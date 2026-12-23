@@ -18,7 +18,7 @@ public final class HistoryTable {
     }
 
     //----- (00453E6D) --------------------------------------------------------
-    public void Initialize(Blob history) {
+    public void initialize(Blob history) {
         // history.txt table structure: index | text (localized) | notes (localized, not used) | page title (localized).
         historyLines[0].pText = "";
         historyLines[0].pPageTitle = "";

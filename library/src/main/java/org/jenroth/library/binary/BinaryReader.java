@@ -30,12 +30,12 @@ public class BinaryReader {
     private static final int CHUNK_SIZE = 64 * 1024;
     private static final int MAX_PREALLOCATED_ELEMENTS = 64 * 1024;
 
-    private final InputStream _stream;
-    private final byte[] _scratch = new byte[8];
-    private final ByteBuffer _scratchBuffer = ByteBuffer.wrap(_scratch).order(ByteOrder.LITTLE_ENDIAN);
+    private final InputStream stream;
+    private final byte[] scratch = new byte[8];
+    private final ByteBuffer scratchBuffer = ByteBuffer.wrap(scratch).order(ByteOrder.LITTLE_ENDIAN);
 
     public BinaryReader(InputStream stream) {
-        _stream = stream;
+        this.stream = stream;
     }
 
     public static BinaryReader of(Blob blob) {
@@ -43,62 +43,62 @@ public class BinaryReader {
     }
 
     public InputStream stream() {
-        return _stream;
+        return stream;
     }
 
     public long position() {
-        return _stream.position();
+        return stream.position();
     }
 
     public byte i8() {
         fill(1, "int8");
-        return _scratch[0];
+        return scratch[0];
     }
 
     public int u8() {
         fill(1, "uint8");
-        return _scratch[0] & 0xFF;
+        return scratch[0] & 0xFF;
     }
 
     public boolean bool() {
         fill(1, "bool");
-        return _scratch[0] != 0;
+        return scratch[0] != 0;
     }
 
     public short i16() {
         fill(2, "int16");
-        return _scratchBuffer.getShort(0);
+        return scratchBuffer.getShort(0);
     }
 
     public int u16() {
         fill(2, "uint16");
-        return _scratchBuffer.getShort(0) & 0xFFFF;
+        return scratchBuffer.getShort(0) & 0xFFFF;
     }
 
     public int i32() {
         fill(4, "int32");
-        return _scratchBuffer.getInt(0);
+        return scratchBuffer.getInt(0);
     }
 
     /** Use {@link #i32} for values that are used as bits. */
     public long u32() {
         fill(4, "uint32");
-        return Integer.toUnsignedLong(_scratchBuffer.getInt(0));
+        return Integer.toUnsignedLong(scratchBuffer.getInt(0));
     }
 
     public long i64() {
         fill(8, "int64");
-        return _scratchBuffer.getLong(0);
+        return scratchBuffer.getLong(0);
     }
 
     public float f32() {
         fill(4, "float");
-        return Float.intBitsToFloat(_scratchBuffer.getInt(0));
+        return Float.intBitsToFloat(scratchBuffer.getInt(0));
     }
 
     public double f64() {
         fill(8, "double");
-        return Double.longBitsToDouble(_scratchBuffer.getLong(0));
+        return Double.longBitsToDouble(scratchBuffer.getLong(0));
     }
 
     public Vec3s vec3s() {
@@ -119,7 +119,7 @@ public class BinaryReader {
     }
 
     public void skip(long size) {
-        long bytesSkipped = _stream.skip(size);
+        long bytesSkipped = stream.skip(size);
         if (bytesSkipped != size)
             throwBinarySerializationNoMoreDataError(bytesSkipped, size, "padding");
     }
@@ -209,7 +209,7 @@ public class BinaryReader {
         long size = u32();
 
         // Best-effort check - number of records required can't be larger than the number of bytes in the stream.
-        long left = _stream.size() == -1 ? Long.MAX_VALUE : _stream.size() - _stream.position();
+        long left = stream.size() == -1 ? Long.MAX_VALUE : stream.size() - stream.position();
         if (size > left || size > Integer.MAX_VALUE)
             throwBinarySerializationNoMoreDataError(left, size, "vector element");
 
@@ -218,11 +218,11 @@ public class BinaryReader {
 
     /** Reads a string up to the next zero byte, which is consumed. Each char is one byte of the data. */
     public String nullTerminatedString() {
-        return new String(_stream.readUntil((byte) 0), StandardCharsets.ISO_8859_1);
+        return new String(stream.readUntil((byte) 0), StandardCharsets.ISO_8859_1);
     }
 
     private void fill(int size, String typeName) {
-        int bytesRead = _stream.read(_scratch, 0, size);
+        int bytesRead = stream.read(scratch, 0, size);
         if (bytesRead != size)
             throwBinarySerializationNoMoreDataError(bytesRead, size, typeName);
     }
@@ -239,16 +239,16 @@ public class BinaryReader {
 
     private byte[] elements(int size, int elementSize, String typeName) {
         long bytesExpected = (long) size(size) * elementSize;
-        long left = _stream.size() == -1 ? Long.MAX_VALUE : _stream.size() - _stream.position();
+        long left = stream.size() == -1 ? Long.MAX_VALUE : stream.size() - stream.position();
         if (bytesExpected > left)
             throwBinarySerializationNoMoreDataError(left % elementSize, elementSize, typeName);
 
         // The buffer grows as data arrives, so that a garbage size doesn't allocate gigabytes.
         int total = Math.toIntExact(bytesExpected);
-        byte[] result = new byte[Math.min(total, _stream.size() == -1 ? CHUNK_SIZE : total)];
+        byte[] result = new byte[Math.min(total, stream.size() == -1 ? CHUNK_SIZE : total)];
         int bytesRead = 0;
         while (true) {
-            bytesRead += _stream.read(result, bytesRead, result.length - bytesRead);
+            bytesRead += stream.read(result, bytesRead, result.length - bytesRead);
             if (bytesRead < result.length)
                 throwBinarySerializationNoMoreDataError(bytesRead % elementSize, elementSize, typeName);
             if (result.length == total)

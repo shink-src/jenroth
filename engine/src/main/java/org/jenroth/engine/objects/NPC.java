@@ -18,7 +18,7 @@ import static org.jenroth.engine.spells.SpellId.SPELL_AIR_FLY;
 import static org.jenroth.engine.spells.SpellId.SPELL_WATER_WATER_WALK;
 import static org.jenroth.engine.tables.NPCStats.pNPCStats;
 import static org.jenroth.engine.tables.NPCStats.pNPCTopics;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import org.jenroth.core.time.Duration;
@@ -46,17 +46,17 @@ public final class NPC {
 
     // TODO(Nik-RE-dev): remove
     //----- (0047730C) --------------------------------------------------------
-    public static boolean CheckPortretAgainstSex(int a1, Sex sex) {
+    public static boolean checkPortretAgainstSex(int a1, Sex sex) {
         return true;
     }
 
-    public static boolean PartyHasDragon() {
-        return pNPCStats.pNPCData[57].Hired();
+    public static boolean partyHasDragon() {
+        return pNPCStats.pNPCData[57].hired();
     }
 
     //----- (00476395) --------------------------------------------------------
     // 0x26 Wizard eye at skill level 2
-    public static boolean CheckHiredNPCSpeciality(NpcProfession prof) {
+    public static boolean checkHiredNPCSpeciality(NpcProfession prof) {
         if (isHirelingsBlockedOnMap(engine._currentLoadedMapId))
             return false;
 
@@ -68,11 +68,11 @@ public final class NPC {
     }
 
     //----- (004BB756) --------------------------------------------------------
-    public static int UseNPCSkill(NpcProfession profession, int id) {
+    public static int useNPCSkill(NpcProfession profession, int id) {
         switch (profession) {
             case NPC_PROFESSION_HEALER -> {
                 for (OeCharacter player : pParty.pCharacters) {
-                    player.health = player.GetMaxHealth();
+                    player.health = player.getMaxHealth();
                     player.playReaction(SPEECH_TEMPLE_HEAL);
                 }
                 pAudioPlayer.playExclusiveSound(SOUND_heal);
@@ -80,7 +80,7 @@ public final class NPC {
 
             case NPC_PROFESSION_EXPERT_HEALER -> {
                 for (OeCharacter player : pParty.pCharacters) {
-                    player.health = player.GetMaxHealth();
+                    player.health = player.getMaxHealth();
                     for (Condition condition : standardConditionsExcludeDead)
                         player.conditions.reset(condition);
                     player.playReaction(SPEECH_TEMPLE_HEAL);
@@ -90,7 +90,7 @@ public final class NPC {
 
             case NPC_PROFESSION_MASTER_HEALER -> {
                 for (OeCharacter player : pParty.pCharacters) {
-                    player.health = player.GetMaxHealth();
+                    player.health = player.getMaxHealth();
                     for (Condition condition : standardConditionsIncludeDead) // Cures all but eradicated and zombie.
                         if (condition != CONDITION_ERADICATED)
                             player.conditions.reset(condition);
@@ -100,20 +100,20 @@ public final class NPC {
             }
 
             case NPC_PROFESSION_COOK -> {
-                if (pParty.GetFood() >= 14)
+                if (pParty.getFood() >= 14)
                     return 1;
 
-                pParty.GiveFood(1);
+                pParty.giveFood(1);
             }
 
             case NPC_PROFESSION_CHEF -> {
-                if (pParty.GetFood() >= 14)
+                if (pParty.getFood() >= 14)
                     return 1;
 
-                if (pParty.GetFood() == 13) {
-                    pParty.GiveFood(1);
+                if (pParty.getFood() == 13) {
+                    pParty.giveFood(1);
                 } else {
-                    pParty.GiveFood(2);
+                    pParty.giveFood(2);
                 }
             }
 
@@ -123,8 +123,8 @@ public final class NPC {
                     pAudioPlayer.playUISound(SOUND_fizzle);
                 } else {
                     // Spell power was changed to 0 because it does not have meaning for this buff
-                    pParty.pPartyBuffs.get(PARTY_BUFF_FLY).Apply(
-                            pParty.GetPlayingTime().plus(Duration.fromHours(2)), MASTERY_MASTER, 0, 0, -1);
+                    pParty.pPartyBuffs.get(PARTY_BUFF_FLY).apply(
+                            pParty.getPlayingTime().plus(Duration.fromHours(2)), MASTERY_MASTER, 0, 0, -1);
                     // Mark buff as GM because NPC buff does not drain mana
                     pParty.pPartyBuffs.get(PARTY_BUFF_FLY).isGM = true;
                     pAudioPlayer.playSpellSound(SPELL_AIR_FLY, false, SOUND_MODE_UI);
@@ -132,8 +132,8 @@ public final class NPC {
             }
 
             case NPC_PROFESSION_WATER_MASTER -> {
-                pParty.pPartyBuffs.get(PARTY_BUFF_WATER_WALK).Apply(
-                        pParty.GetPlayingTime().plus(Duration.fromHours(3)), MASTERY_MASTER, 0, 0, -1);
+                pParty.pPartyBuffs.get(PARTY_BUFF_WATER_WALK).apply(
+                        pParty.getPlayingTime().plus(Duration.fromHours(3)), MASTERY_MASTER, 0, 0, -1);
                 // Mark buff as GM because NPC buff does not drain mana
                 pParty.pPartyBuffs.get(PARTY_BUFF_WATER_WALK).isGM = true;
                 pAudioPlayer.playSpellSound(SPELL_WATER_WATER_WALK, false, SOUND_MODE_UI);
@@ -168,7 +168,7 @@ public final class NPC {
         return 0;
     }
 
-    public static String GetProfessionActionText(NpcProfession prof) {
+    public static String getProfessionActionText(NpcProfession prof) {
         return switch (prof) {
             case NPC_PROFESSION_HEALER, NPC_PROFESSION_EXPERT_HEALER, NPC_PROFESSION_MASTER_HEALER,
                     NPC_PROFESSION_COOK, NPC_PROFESSION_CHEF, NPC_PROFESSION_WIND_MASTER,
@@ -192,16 +192,16 @@ public final class NPC {
         if (npcId >= 0) {
             if (npcId < 5000) {
                 if (npcId >= 501)
-                    MM_WARNING("NPC id exceeds MAX_DATA!");
+                    mmWarning("NPC id exceeds MAX_DATA!");
                 return pNPCStats.pNPCData[npcId];
             } else {
                 return pNPCStats.pAdditionalNPC[npcId - 5000];
             }
         } else {
             FlatHirelings buf = new FlatHirelings();
-            buf.Prepare();
+            buf.prepare();
 
-            return buf.Get(Math.abs(npcId) - 1);
+            return buf.get(Math.abs(npcId) - 1);
         }
     }
 
@@ -228,8 +228,8 @@ public final class NPC {
         }
 
         FlatHirelings buf = new FlatHirelings();
-        buf.Prepare();
+        buf.prepare();
 
-        return buf.IsFollower(Math.abs(npcId) - 1) ? NpcType.NPC_TYPE_QUEST : NpcType.NPC_TYPE_HIREABLE;
+        return buf.isFollower(Math.abs(npcId) - 1) ? NpcType.NPC_TYPE_QUEST : NpcType.NPC_TYPE_HIREABLE;
     }
 }

@@ -62,7 +62,7 @@ class EvtInstructionTest {
     }
 
     @Test
-    void ParseFields() {
+    void parseFields() {
         // Numbers are little endian, a string runs up to its zero, and a byte that Jenroth doesn't keep is skipped.
         EvtInstruction sprite = parse(EVENT_SetSprite.value(), 3, 20, 1, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0);
         assertEquals(EVENT_SetSprite, sprite.opcode);
@@ -89,7 +89,7 @@ class EvtInstructionTest {
     }
 
     @Test
-    void ParseMasteries() {
+    void parseMasteries() {
         // A spell's mastery is stored from 0 for novice. A skill check's is stored as 0 for any mastery, then from 1
         // for expert.
         assertEquals(MASTERY_NOVICE, spellMastery(0));
@@ -103,15 +103,15 @@ class EvtInstructionTest {
     private static Mastery spellMastery(int mastery) {
         int[] payload = new int[27];
         payload[1] = mastery;
-        return parse(EVENT_CastSpell, payload).data.spell_descr.spell_mastery();
+        return parse(EVENT_CastSpell, payload).data.spell_descr.spellMastery();
     }
 
     private static Mastery checkMastery(int mastery) {
-        return parse(EVENT_CheckSkill, 0, mastery, 4, 0, 0, 0, 9).data.check_skill_descr.skill_mastery();
+        return parse(EVENT_CheckSkill, 0, mastery, 4, 0, 0, 0, 9).data.check_skill_descr.skillMastery();
     }
 
     @Test
-    void ParseKillCheck() {
+    void parseKillCheck() {
         // Monster ids are stored from 0 and kept from 1. Groups and counts are kept as stored.
         EvtInstruction byMonster = parse(EVENT_IsActorKilled, KILL_CHECK_MONSTERID.value(), 10, 0, 0, 0, 2, 5);
         assertEquals(11, byMonster.data.actor_descr.param);
@@ -123,7 +123,7 @@ class EvtInstructionTest {
     }
 
     @Test
-    void ParseRandomGoTo() {
+    void parseRandomGoTo() {
         // A random jump has six slots, and the ones that hold a zero aren't targets.
         EvtInstruction jump = parse(EVENT_RandomGoTo, 4, 8, 12, 0, 0, 0);
         assertEquals(3, jump.data.random_goto_descr.random_goto_len);
@@ -133,7 +133,7 @@ class EvtInstructionTest {
     }
 
     @Test
-    void ParseErrors() {
+    void parseErrors() {
         // A record that is shorter or longer than its fields is malformed, and so is one that nobody knows the fields
         // of.
         assertDoesNotThrow(() -> parse(EVENT_OpenChest, 3));
@@ -145,7 +145,7 @@ class EvtInstructionTest {
     }
 
     @Test
-    void ToStringNamesHousesAndTopics() {
+    void toStringNamesHousesAndTopics() {
         // A global event refers to a house and to a topic by number, and the log names them from the data tables.
         HouseData house = houseTable.get(new HouseId(2));
         String oldName = house.name;
@@ -164,7 +164,7 @@ class EvtInstructionTest {
     }
 
     @Test
-    void ToString() {
+    void testToString() {
         // The log shows an instruction as its step and the call that a script makes for it, with MMExtension's names.
         assertEquals("3: evt.SetSprite{SpriteId = 20, Visible = true, Name = \"dec05\"}",
                 parse(EVENT_SetSprite.value(), 3, 20, 0, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0).toString(EVT_SOURCE_MAP));

@@ -11,15 +11,15 @@ public enum ActorSound implements IntEnum {
     public static final ActorSound ACTOR_SOUND_FIRST = ACTOR_ATTACK_SOUND;
     public static final ActorSound ACTOR_SOUND_LAST = ACTOR_BORED_SOUND;
 
-    private final int _value;
+    private final int value;
 
     ActorSound(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ActorSound of(int value) {

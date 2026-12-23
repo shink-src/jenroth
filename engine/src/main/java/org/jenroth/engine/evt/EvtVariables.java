@@ -1,7 +1,7 @@
 package org.jenroth.engine.evt;
 
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.npcIdToDismissAfterDialogue;
+import static org.jenroth.engine.Mm7Data.npcIdToDismissAfterDialogue;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.evt.EvtEnumFunctions.historyIndex;
 import static org.jenroth.engine.evt.EvtOpcode.EVENT_Add;
@@ -56,9 +56,8 @@ import org.jenroth.engine.objects.SpeechId;
 import org.jenroth.engine.spells.SpellId;
 import org.jenroth.engine.tables.NPCData;
 import org.jenroth.engine.tables.NpcFlag;
-import org.jenroth.gui.ui.GUIWindow_Dialogue;
 import org.jenroth.gui.ui.UIGame;
-import org.jenroth.gui.ui.books.GUIWindow_AutonotesBook;
+import org.jenroth.gui.ui.books.GUIWindowAutonotesBook;
 import org.jenroth.library.logger.Logger;
 import org.jenroth.utility.Flags;
 
@@ -154,51 +153,51 @@ public final class EvtVariables {
         return switch (var) {
             case VAR_Sex -> value == character.uSex.value();
             case VAR_Class -> value == character.classType.value();
-            case VAR_Race -> value == character.GetRace().value();
+            case VAR_Race -> value == character.getRace().value();
             case VAR_CurrentHP -> character.health >= value;
-            case VAR_MaxHP -> character.health >= character.GetMaxHealth();
+            case VAR_MaxHP -> character.health >= character.getMaxHealth();
             case VAR_CurrentSP -> character.mana >= value;
-            case VAR_MaxSP -> character.mana >= character.GetMaxMana();
-            case VAR_ActualAC -> character.GetActualAC() >= value;
-            case VAR_Age -> character.GetActualAge() >= value;
+            case VAR_MaxSP -> character.mana >= character.getMaxMana();
+            case VAR_ActualAC -> character.getActualAC() >= value;
+            case VAR_Age -> character.getActualAge() >= value;
             case VAR_Award -> character._achievedAwardsBits.test(AwardId.of(value));
             case VAR_Experience -> Long.compareUnsigned(character.experience, value) >= 0;
             case VAR_QBits_QuestsDone -> pParty._questBits.test(QuestBit.of(value));
             case VAR_PlayerItemInHands -> character.inventory.find(ItemId.of(value)).isValid()
                     || pParty.pPickedItem.itemId == ItemId.of(value);
-            case VAR_Hour -> pParty.GetPlayingTime().toCivilTime().hour() == value;
-            case VAR_DayOfYear -> pParty.GetPlayingTime().toDays() % 336 + 1 == value;
-            case VAR_DayOfWeek -> pParty.GetPlayingTime().toDays() % 7 == value;
-            case VAR_FixedGold -> pParty.GetGold() >= value;
-            case VAR_FixedFood -> pParty.GetFood() >= value;
-            case VAR_ActualMight -> character.GetActualMight() >= value;
-            case VAR_ActualIntellect -> character.GetActualIntelligence() >= value;
-            case VAR_ActualPersonality -> character.GetActualPersonality() >= value;
-            case VAR_ActualEndurance -> character.GetActualEndurance() >= value;
-            case VAR_ActualSpeed -> character.GetActualSpeed() >= value;
-            case VAR_ActualAccuracy -> character.GetActualAccuracy() >= value;
-            case VAR_ActualLuck -> character.GetActualLuck() >= value;
+            case VAR_Hour -> pParty.getPlayingTime().toCivilTime().hour() == value;
+            case VAR_DayOfYear -> pParty.getPlayingTime().toDays() % 336 + 1 == value;
+            case VAR_DayOfWeek -> pParty.getPlayingTime().toDays() % 7 == value;
+            case VAR_FixedGold -> pParty.getGold() >= value;
+            case VAR_FixedFood -> pParty.getFood() >= value;
+            case VAR_ActualMight -> character.getActualMight() >= value;
+            case VAR_ActualIntellect -> character.getActualIntelligence() >= value;
+            case VAR_ActualPersonality -> character.getActualPersonality() >= value;
+            case VAR_ActualEndurance -> character.getActualEndurance() >= value;
+            case VAR_ActualSpeed -> character.getActualSpeed() >= value;
+            case VAR_ActualAccuracy -> character.getActualAccuracy() >= value;
+            case VAR_ActualLuck -> character.getActualLuck() >= value;
             case VAR_PhysicalResistance -> {
                 Logger.logger().error("Physical resistance isn't used in events");
                 yield false;
             }
             case VAR_MajorCondition -> {
-                Condition major = character.GetMajorConditionIdx();
+                Condition major = character.getMajorConditionIdx();
                 yield major == Condition.CONDITION_GOOD || major.value() >= value;
             }
             case VAR_AutoNotes -> pParty._autonoteBits.test(value);
-            case VAR_IsMightMoreThanBase -> character.GetActualMight() >= character.GetBaseMight();
-            case VAR_IsIntellectMoreThanBase -> character.GetActualIntelligence() >= character.GetBaseIntelligence();
-            case VAR_IsPersonalityMoreThanBase -> character.GetActualPersonality() >= character.GetBasePersonality();
-            case VAR_IsEnduranceMoreThanBase -> character.GetActualEndurance() >= character.GetBaseEndurance();
-            case VAR_IsSpeedMoreThanBase -> character.GetActualSpeed() >= character.GetBaseSpeed();
-            case VAR_IsAccuracyMoreThanBase -> character.GetActualAccuracy() >= character.GetBaseAccuracy();
-            case VAR_IsLuckMoreThanBase -> character.GetActualLuck() >= character.GetBaseLuck();
+            case VAR_IsMightMoreThanBase -> character.getActualMight() >= character.getBaseMight();
+            case VAR_IsIntellectMoreThanBase -> character.getActualIntelligence() >= character.getBaseIntelligence();
+            case VAR_IsPersonalityMoreThanBase -> character.getActualPersonality() >= character.getBasePersonality();
+            case VAR_IsEnduranceMoreThanBase -> character.getActualEndurance() >= character.getBaseEndurance();
+            case VAR_IsSpeedMoreThanBase -> character.getActualSpeed() >= character.getBaseSpeed();
+            case VAR_IsAccuracyMoreThanBase -> character.getActualAccuracy() >= character.getBaseAccuracy();
+            case VAR_IsLuckMoreThanBase -> character.getActualLuck() >= character.getBaseLuck();
             case VAR_PlayerBits -> character._characterEventBits.test(value);
-            case VAR_NPCs2 -> pNPCStats.pNPCData[value].Hired();
+            case VAR_NPCs2 -> pNPCStats.pNPCData[value].hired();
             case VAR_IsFlying ->
-                    pParty.bFlying != 0 && pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_FLY).Active();
-            case VAR_HiredNPCHasSpeciality -> NPC.CheckHiredNPCSpeciality(NpcProfession.of(value));
+                    pParty.bFlying != 0 && pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_FLY).active();
+            case VAR_HiredNPCHasSpeciality -> NPC.checkHiredNPCSpeciality(NpcProfession.of(value));
             case VAR_CircusPrizes -> circusPrizePoints() >= value;
             case VAR_NumSkillPoints -> character.uSkillPoints >= value;
             case VAR_MonthIs -> pParty.uCurrentMonth == value;
@@ -206,7 +205,7 @@ public final class EvtVariables {
                  VAR_Counter8, VAR_Counter9, VAR_Counter10 -> {
                 Time start = pParty.PartyTimes.CounterEventValues[var.value() - EvtVariable.VAR_Counter1.value()];
                 yield start.isValid()
-                        && start.plus(Duration.fromHours(value)).compareTo(pParty.GetPlayingTime()) <= 0;
+                        && start.plus(Duration.fromHours(value)).compareTo(pParty.getPlayingTime()) <= 0;
             }
             case VAR_ReputationInCurrentLocation -> currentLocationInfo().reputation >= value;
             case VAR_AlertStatus -> (currentLocationInfo().alertStatus ? 1 : 0) == value; // Equality, not >=.
@@ -214,7 +213,7 @@ public final class EvtVariables {
             case VAR_NumDeaths -> pParty.uNumDeaths >= value;
             case VAR_NumBounties -> pParty.uNumBountiesCollected >= value;
             case VAR_PrisonTerms -> pParty.uNumPrisonTerms >= value;
-            case VAR_Invisible -> pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Active();
+            case VAR_Invisible -> pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).active();
             case VAR_ItemEquipped -> character.wearsItem(ItemId.of(value));
             default -> {
                 NumberField field = numberFieldOf(var);
@@ -245,8 +244,8 @@ public final class EvtVariables {
 
         if (isUnknownTimeEvent(var)) {
             pParty.PartyTimes._s_times[var.value() - EvtVariable.VAR_UnknownTimeEvent0.value()] =
-                    pParty.GetPlayingTime();
-            character.PlayAwardSound();
+                    pParty.getPlayingTime();
+            character.playAwardSound();
             return;
         }
 
@@ -258,14 +257,14 @@ public final class EvtVariables {
         Skill skill = skillOf(var);
         if (skill != null) {
             character.pActiveSkills.set(skill, CombinedSkillValue.fromJoined(value));
-            character.SetSkillReaction();
+            character.setSkillReaction();
             return;
         }
 
         Condition condition = conditionOf(var);
         if (condition != null) {
-            character.SetCondition(condition, 1);
-            character.PlayAwardSound_Anim();
+            character.setCondition(condition, 1);
+            character.playAwardSoundAnim();
             return;
         }
 
@@ -279,12 +278,12 @@ public final class EvtVariables {
         if (field != null) {
             field.set().accept(character, value & 0xFF);
             if (field.speech() == null) {
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             } else {
                 boolean isAccuracyOrLuckBonus = var == EvtVariable.VAR_AccuracyBonus
                         || var == EvtVariable.VAR_ActualAccuracy || var == EvtVariable.VAR_LuckBonus
                         || var == EvtVariable.VAR_ActualLuck;
-                character.PlayAwardSound_Anim_Face(
+                character.playAwardSoundAnimFace(
                         isAccuracyOrLuckBonus ? SpeechId.SPEECH_STAT_BASE_INC : field.speech());
             }
             return;
@@ -293,36 +292,36 @@ public final class EvtVariables {
         switch (var) {
             case VAR_Sex -> {
                 character.uSex = Sex.of(value);
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
             case VAR_Class -> {
                 character.classType = CharacterClass.of(value);
                 if (character.classType == CharacterClass.CLASS_LICH)
                     turnIntoLich(character);
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
             case VAR_CurrentHP -> {
                 character.health = value;
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
-            case VAR_MaxHP -> character.health = character.GetMaxHealth();
+            case VAR_MaxHP -> character.health = character.getMaxHealth();
             case VAR_CurrentSP -> {
                 character.mana = value;
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
-            case VAR_MaxSP -> character.mana = character.GetMaxMana();
+            case VAR_MaxSP -> character.mana = character.getMaxMana();
             case VAR_Age -> character.sAgeModifier = (short) value;
             case VAR_Award -> character.giveAward(AwardId.of(value));
             case VAR_Experience -> {
                 character.experience = value;
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
             case VAR_QBits_QuestsDone -> {
                 QuestBit questBit = QuestBit.of(value);
                 if (!pParty._questBits.test(questBit) && !pQuestTable.get(questBit).isEmpty()) {
                     flashQuestBook();
-                    spellFxRenderer().SetPlayerBuffAnim(SpellId.BECOME_MAGIC_GUILD_MEMBER, character.characterIndex());
-                    character.PlayAwardSound();
+                    spellFxRenderer().setPlayerBuffAnim(SpellId.BECOME_MAGIC_GUILD_MEMBER, character.characterIndex());
+                    character.playAwardSound();
                     character.playReaction(SpeechId.SPEECH_QUEST_GOT);
                 }
                 pParty._questBits.set(questBit);
@@ -334,28 +333,28 @@ public final class EvtVariables {
                 pParty.setHoldingItem(item);
                 markArtifactGenerated(item.itemId);
             }
-            case VAR_FixedGold -> pParty.SetGold(value);
+            case VAR_FixedGold -> pParty.setGold(value);
             case VAR_RandomGold -> {
                 int gold = grng.random(value) + 1;
-                pParty.SetGold(gold);
+                pParty.setGold(gold);
                 setStatusEvent(LstrId.LSTR_YOU_HAVE_LU_GOLD, gold);
                 drawFoodAndGold();
             }
             case VAR_FixedFood -> {
-                pParty.SetFood(value);
-                character.PlayAwardSound_Anim();
+                pParty.setFood(value);
+                character.playAwardSoundAnim();
             }
             case VAR_RandomFood -> {
                 int food = grng.random(value) + 1;
-                pParty.SetFood(food);
+                pParty.setFood(food);
                 setStatusEvent(LstrId.LSTR_YOU_HAVE_LU_FOOD, food);
                 drawFoodAndGold();
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
             case VAR_PhysicalResistanceBonus -> Logger.logger().error("Physical res. bonus not used");
             case VAR_MajorCondition -> {
                 character.resetAllConditions();
-                character.PlayAwardSound_Anim();
+                character.playAwardSoundAnim();
             }
             case VAR_AutoNotes -> character.giveAutonote(value);
             case VAR_PlayerBits -> character._characterEventBits.set(value);
@@ -381,8 +380,8 @@ public final class EvtVariables {
 
         if (isUnknownTimeEvent(var)) {
             pParty.PartyTimes._s_times[var.value() - EvtVariable.VAR_UnknownTimeEvent0.value()] =
-                    pParty.GetPlayingTime();
-            character.PlayAwardSound();
+                    pParty.getPlayingTime();
+            character.playAwardSound();
             return;
         }
 
@@ -409,15 +408,15 @@ public final class EvtVariables {
         Skill skill = skillOf(var);
         if (skill != null) {
             CombinedSkillValue.LevelAndMastery pair = CombinedSkillValue.fromJoinedUnchecked(value);
-            character.AddSkillByEvent(skill, pair.level(), pair.mastery());
-            character.PlayAwardSound_Anim97();
+            character.addSkillByEvent(skill, pair.level(), pair.mastery());
+            character.playAwardSoundAnim97();
             return;
         }
 
         Condition condition = conditionOf(var);
         if (condition != null) {
-            character.SetCondition(condition, 1);
-            character.PlayAwardSound_Anim97();
+            character.setCondition(condition, 1);
+            character.playAwardSoundAnim97();
             return;
         }
 
@@ -431,9 +430,9 @@ public final class EvtVariables {
         if (field != null) {
             field.set().accept(character, Math.min(field.get().applyAsInt(character) + value, 255));
             if (field.speech() == null) {
-                character.PlayAwardSound_Anim97();
+                character.playAwardSoundAnim97();
             } else {
-                character.PlayAwardSound_Anim97_Face(field.speech());
+                character.playAwardSoundAnim97Face(field.speech());
             }
             return;
         }
@@ -445,55 +444,55 @@ public final class EvtVariables {
             }
             case VAR_RandomFood -> {
                 int food = grng.random(value) + 1;
-                pParty.GiveFood(food);
+                pParty.giveFood(food);
                 setStatusEvent(LstrId.LSTR_YOU_FIND_LU_FOOD, food);
                 drawFoodAndGold();
-                character.PlayAwardSound();
+                character.playAwardSound();
             }
             case VAR_Sex -> {
                 character.uSex = Sex.of(value);
-                character.PlayAwardSound_Anim97();
+                character.playAwardSoundAnim97();
             }
             case VAR_Class -> {
                 character.classType = CharacterClass.of(value);
-                character.PlayAwardSound_Anim97();
+                character.playAwardSoundAnim97();
             }
             case VAR_CurrentHP -> {
-                character.health = Math.min(character.health + value, character.GetMaxHealth());
-                character.PlayAwardSound_Anim97();
+                character.health = Math.min(character.health + value, character.getMaxHealth());
+                character.playAwardSoundAnim97();
             }
             case VAR_MaxHP -> {
                 character._health_related = 0;
                 character.uFullHealthBonus = 0;
-                character.health = character.GetMaxHealth();
+                character.health = character.getMaxHealth();
             }
             case VAR_CurrentSP -> {
-                character.mana = Math.min(character.mana + value, character.GetMaxMana());
-                character.PlayAwardSound_Anim97();
+                character.mana = Math.min(character.mana + value, character.getMaxMana());
+                character.playAwardSoundAnim97();
             }
             case VAR_MaxSP -> {
                 character._mana_related = 0;
                 character.uFullManaBonus = 0;
-                character.mana = character.GetMaxMana();
+                character.mana = character.getMaxMana();
             }
-            case VAR_Age -> character.sAgeModifier += value;
+            case VAR_Age -> character.sAgeModifier = (short) (character.sAgeModifier + value);
             case VAR_Award -> {
                 AwardId award = AwardId.of(value);
                 if (!character._achievedAwardsBits.test(award) && !pAwards.get(award).pText.isEmpty())
-                    character.PlayAwardSound_Anim97_Face(SpeechId.SPEECH_AWARD_GOT);
+                    character.playAwardSoundAnim97Face(SpeechId.SPEECH_AWARD_GOT);
                 character._achievedAwardsBits.set(award);
             }
             case VAR_Experience -> {
                 long experience = character.experience + value;
                 character.experience =
                         Long.compareUnsigned(experience, 4_000_000_000L) < 0 ? experience : 4_000_000_000L;
-                character.PlayAwardSound_Anim97();
+                character.playAwardSoundAnim97();
             }
             case VAR_QBits_QuestsDone -> {
                 QuestBit questBit = QuestBit.of(value);
                 if (!pParty._questBits.test(questBit) && !pQuestTable.get(questBit).isEmpty()) {
                     flashQuestBook();
-                    character.PlayAwardSound_Anim97_Face(SpeechId.SPEECH_QUEST_GOT);
+                    character.playAwardSoundAnim97Face(SpeechId.SPEECH_QUEST_GOT);
                 }
                 pParty._questBits.set(questBit);
             }
@@ -507,22 +506,22 @@ public final class EvtVariables {
             }
             case VAR_FixedGold -> pParty.partyFindsGold(value, GoldReceivePolicy.GOLD_RECEIVE_NOSHARE_MSG);
             case VAR_FixedFood -> {
-                pParty.GiveFood(value);
+                pParty.giveFood(value);
                 setStatusEvent(LstrId.LSTR_YOU_FIND_LU_FOOD, value);
-                character.PlayAwardSound();
+                character.playAwardSound();
             }
             case VAR_MajorCondition -> {
                 character.resetAllConditions();
-                character.PlayAwardSound_Anim97();
+                character.playAwardSoundAnim97();
             }
             case VAR_AutoNotes -> {
                 if (!pParty._autonoteBits.test(value) && !pAutonoteTxt[value].pText.isEmpty()) {
                     character.playReaction(SpeechId.SPEECH_AWARD_GOT);
                     flashAutonotesBook(pAutonoteTxt[value].eType);
-                    spellFxRenderer().SetPlayerBuffAnim(SpellId.SPELL_QUEST_COMPLETED, character.characterIndex());
+                    spellFxRenderer().setPlayerBuffAnim(SpellId.SPELL_QUEST_COMPLETED, character.characterIndex());
                 }
                 pParty._autonoteBits.set(value);
-                character.PlayAwardSound();
+                character.playAwardSound();
             }
             case VAR_PlayerBits -> character._characterEventBits.set(value);
             case VAR_NPCs2 -> hireNpc(value);
@@ -549,12 +548,14 @@ public final class EvtVariables {
     //----- (0044B9C4) --------------------------------------------------------
     public static boolean subtractEvtVariable(OeCharacter character, EvtVariable var, int value) {
         if (isMapVariable(var)) {
-            mapVars()[var.value() - EvtVariable.VAR_MapPersistentVariable_0.value()] -= value;
+            mapVars()[var.value() - EvtVariable.VAR_MapPersistentVariable_0.value()] =
+                    (byte) (mapVars()[var.value() - EvtVariable.VAR_MapPersistentVariable_0.value()] - value);
             return true;
         }
 
         if (isDecorVariable(var)) {
-            decorVars()[var.value() - EvtVariable.VAR_MapPersistentDecorVariable_0.value()] -= value;
+            decorVars()[var.value() - EvtVariable.VAR_MapPersistentDecorVariable_0.value()] =
+                    (byte) (decorVars()[var.value() - EvtVariable.VAR_MapPersistentDecorVariable_0.value()] - value);
             return true;
         }
 
@@ -565,15 +566,15 @@ public final class EvtVariables {
 
         Skill skill = skillOf(var);
         if (skill != null) {
-            character.SubtractSkillByEvent(skill, value);
-            character.PlayAwardSound_AnimSubtract();
+            character.subtractSkillByEvent(skill, value);
+            character.playAwardSoundAnimSubtract();
             return true;
         }
 
         Condition condition = conditionOf(var);
         if (condition != null) {
             character.conditions.reset(condition);
-            character.PlayAwardSound_AnimSubtract();
+            character.playAwardSoundAnimSubtract();
             return true;
         }
 
@@ -587,11 +588,11 @@ public final class EvtVariables {
         if (field != null) {
             field.set().accept(character, field.get().applyAsInt(character) - field.subtrahend().applyAsInt(value));
             if (field.speech() == null) {
-                character.PlayAwardSound_AnimSubtract();
+                character.playAwardSoundAnimSubtract();
             } else {
                 boolean isFireOrAirBonus = var == EvtVariable.VAR_FireResistanceBonus
                         || var == EvtVariable.VAR_AirResistanceBonus;
-                character.PlayAwardSound_AnimSubtract_Face(
+                character.playAwardSoundAnimSubtractFace(
                         isFireOrAirBonus ? SpeechId.SPEECH_STAT_BASE_INC : field.speech());
             }
             return true;
@@ -600,17 +601,17 @@ public final class EvtVariables {
         switch (var) {
             case VAR_CurrentHP -> {
                 character.receiveDamage(value, DamageType.DAMAGE_PHYSICAL);
-                character.PlayAwardSound_AnimSubtract();
+                character.playAwardSoundAnimSubtract();
             }
             case VAR_CurrentSP -> {
                 character.mana = Math.max(character.mana - value, 0);
-                character.PlayAwardSound_AnimSubtract();
+                character.playAwardSoundAnimSubtract();
             }
             case VAR_Age -> character.sAgeModifier -= (short) value;
             case VAR_Award -> character._achievedAwardsBits.reset(AwardId.of(value));
             case VAR_Experience -> {
                 character.experience -= value;
-                character.PlayAwardSound_AnimSubtract();
+                character.playAwardSoundAnimSubtract();
             }
             case VAR_QBits_QuestsDone -> {
                 pParty._questBits.reset(QuestBit.of(value));
@@ -625,26 +626,26 @@ public final class EvtVariables {
                 }
             }
             case VAR_FixedGold -> {
-                if (value > pParty.GetGold())
+                if (value > pParty.getGold())
                     return false;
-                pParty.TakeGold(value);
+                pParty.takeGold(value);
             }
             case VAR_RandomGold -> {
-                int gold = Math.min(grng.random(value) + 1, pParty.GetGold());
-                pParty.TakeGold(gold);
+                int gold = Math.min(grng.random(value) + 1, pParty.getGold());
+                pParty.takeGold(gold);
                 setStatusEvent(LstrId.LSTR_YOU_LOSE_LU_GOLD, gold);
                 drawFoodAndGold();
             }
             case VAR_FixedFood -> {
-                pParty.TakeFood(value);
-                character.PlayAwardSound_AnimSubtract();
+                pParty.takeFood(value);
+                character.playAwardSoundAnimSubtract();
             }
             case VAR_RandomFood -> {
-                int food = Math.min(grng.random(value) + 1, pParty.GetFood());
-                pParty.TakeFood(food);
+                int food = Math.min(grng.random(value) + 1, pParty.getFood());
+                pParty.takeFood(food);
                 setStatusEvent(LstrId.LSTR_YOU_LOSE_LU_FOOD, food);
                 drawFoodAndGold();
-                character.PlayAwardSound_AnimSubtract();
+                character.playAwardSoundAnimSubtract();
             }
             case VAR_AutoNotes -> pParty._autonoteBits.reset(value);
             case VAR_PlayerBits -> character._characterEventBits.reset(value);
@@ -656,7 +657,7 @@ public final class EvtVariables {
                     npcIdToDismissAfterDialogue = 0;
                     pParty.hirelingScrollPosition = 0;
                     pNPCStats.pNPCData[value].flags = pNPCStats.pNPCData[value].flags.without(NpcFlag.NPC_HIRED);
-                    pParty.CountHirelings();
+                    pParty.countHirelings();
                 }
             }
             case VAR_HiredNPCHasSpeciality -> dismissHirelings(NpcProfession.of(value));
@@ -867,7 +868,7 @@ public final class EvtVariables {
 
     private static void addSaturating(byte[] variables, int index, int value) {
         if (255 - value > (variables[index] & 0xFF)) {
-            variables[index] += value;
+            variables[index] = (byte) (variables[index] + value);
         } else {
             variables[index] = (byte) 255;
         }
@@ -876,22 +877,22 @@ public final class EvtVariables {
     private static void addHistoryEvent(OeCharacter character, EvtVariable var) {
         int index = historyIndex(var);
         if (!pParty.PartyTimes.HistoryEventTimes[index].isValid()) {
-            pParty.PartyTimes.HistoryEventTimes[index] = pParty.GetPlayingTime();
+            pParty.PartyTimes.HistoryEventTimes[index] = pParty.getPlayingTime();
             if (!pHistoryTable.historyLines[1 + index].pText.isEmpty()) {
                 flashHistoryBook();
-                character.PlayAwardSound();
+                character.playAwardSound();
             }
         }
     }
 
     private static void startCounter(EvtVariable var) {
-        pParty.PartyTimes.CounterEventValues[var.value() - EvtVariable.VAR_Counter1.value()] = pParty.GetPlayingTime();
+        pParty.PartyTimes.CounterEventValues[var.value() - EvtVariable.VAR_Counter1.value()] = pParty.getPlayingTime();
     }
 
     private static void hireNpc(int npcIndex) {
         pParty.hirelingScrollPosition = 0;
         pNPCStats.pNPCData[npcIndex].flags = pNPCStats.pNPCData[npcIndex].flags.with(NpcFlag.NPC_HIRED);
-        pParty.CountHirelings();
+        pParty.countHirelings();
     }
 
     private static void dismissHirelings(NpcProfession profession) {
@@ -902,7 +903,7 @@ public final class EvtVariables {
             if (pParty.pHirelings[i].profession == profession)
                 pParty.pHirelings[i] = new NPCData();
         pParty.hirelingScrollPosition = 0;
-        pParty.CountHirelings();
+        pParty.countHirelings();
     }
 
     // Not used in MM6, where 470 is a book of regeneration.
@@ -938,7 +939,7 @@ public final class EvtVariables {
         character.sResBodyBase = 200;
         character.resetCondition(Condition.CONDITION_ZOMBIE);
 
-        Sex sex = character.GetSexByVoice();
+        Sex sex = character.getSexByVoice();
         character.uPrevVoiceID = character.uVoiceID;
         character.uPrevFace = character.uCurrentFace;
         int lichFace = sex == Sex.SEX_FEMALE ? 21 : 20;
@@ -965,11 +966,11 @@ public final class EvtVariables {
     }
 
     private static void drawFoodAndGold() {
-        UIGame.GameUI_DrawFoodAndGold();
+        UIGame.gameUIDrawFoodAndGold();
     }
 
     private static void reloadPlayerPortraits(int playerId, int faceId) {
-        UIGame.GameUI_ReloadPlayerPortraits(playerId, faceId);
+        UIGame.gameUIReloadPlayerPortraits(playerId, faceId);
     }
 
     private static void flashHistoryBook() {
@@ -982,10 +983,10 @@ public final class EvtVariables {
 
     private static void flashAutonotesBook(AutonoteType type) {
         UIGame.bFlashAutonotesBook = true;
-        GUIWindow_AutonotesBook.autonoteBookDisplayType = type;
+        GUIWindowAutonotesBook.autonoteBookDisplayType = type;
     }
 
     private static SpellFxRenderer spellFxRenderer() {
-        return EngineIocContainer.ResolveSpellFxRenderer();
+        return EngineIocContainer.resolveSpellFxRenderer();
     }
 }

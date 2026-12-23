@@ -17,11 +17,11 @@ import org.jenroth.engine.objects.Chest;
 import org.jenroth.engine.objects.LevelDecoration;
 import org.jenroth.engine.objects.SpriteObject;
 import org.jenroth.engine.resources.LOD;
-import org.jenroth.engine.snapshots.BLVHeader_MM7;
-import org.jenroth.engine.snapshots.IndoorDelta_MM7;
-import org.jenroth.engine.snapshots.LocationHeader_MM7;
-import org.jenroth.engine.snapshots.OutdoorDelta_MM7;
-import org.jenroth.engine.snapshots.OutdoorLocation_MM7;
+import org.jenroth.engine.snapshots.BLVHeaderMm7;
+import org.jenroth.engine.snapshots.IndoorDeltaMm7;
+import org.jenroth.engine.snapshots.LocationHeaderMm7;
+import org.jenroth.engine.snapshots.OutdoorDeltaMm7;
+import org.jenroth.engine.snapshots.OutdoorLocationMm7;
 import org.jenroth.engine.tables.MapTable;
 import org.jenroth.library.binary.BlobSerialization;
 import org.jenroth.library.lod.LodInfo;
@@ -53,7 +53,7 @@ class LocationLoadTest {
         Engine.engine = new Engine(new GameConfig());
         Renderer.render = new RecordingRenderer() {
             @Override
-            public void ReleaseBSP() {}
+            public void releaseBSP() {}
         };
         MapTable.pMapTable = new MapTable();
         MapTable.pMapTable.pInfos.get(MapId.MAP_EMERALD_ISLAND).fileName = "test.blv";
@@ -94,16 +94,16 @@ class LocationLoadTest {
 
     // A level without any geometry, that's the header followed by ten zero element counts.
     private static Blob emptyBlv() {
-        return Blob.view(new byte[BLVHeader_MM7.SIZE + 10 * Integer.BYTES]);
+        return Blob.view(new byte[BLVHeaderMm7.SIZE + 10 * Integer.BYTES]);
     }
 
-    private static void fillDelta(LocationHeader_MM7 header, int lastRespawnDay, int reputation) {
+    private static void fillDelta(LocationHeaderMm7 header, int lastRespawnDay, int reputation) {
         header.info.lastRespawnDay = lastRespawnDay;
         header.info.reputation = reputation;
     }
 
     private static Blob indoorDelta(int lastRespawnDay, int reputation, int lastVisitTime, int outline) {
-        IndoorDelta_MM7 result = new IndoorDelta_MM7();
+        IndoorDeltaMm7 result = new IndoorDeltaMm7();
         fillDelta(result.header, lastRespawnDay, reputation);
         result.lastVisitTime = lastVisitTime;
         result.visibleOutlines[0] = (byte) outline;
@@ -111,7 +111,7 @@ class LocationLoadTest {
     }
 
     private static Blob outdoorDelta(int lastRespawnDay, int reputation, int lastVisitTime, int revealed) {
-        OutdoorDelta_MM7 result = new OutdoorDelta_MM7();
+        OutdoorDeltaMm7 result = new OutdoorDeltaMm7();
         fillDelta(result.header, lastRespawnDay, reputation);
         result.lastVisitTime = lastVisitTime;
         result.fullyRevealedCells[0][0] = revealed;
@@ -126,7 +126,7 @@ class LocationLoadTest {
         SaveLoad.pMapDeltas.put(deltaName, saved);
         IndoorLocation.pIndoor = new IndoorLocation();
         IndoorLocation.pIndoor.decal_builder = Engine.engine.decal_builder;
-        return IndoorLocation.pIndoor.Load(name, day, RESPAWN_INTERVAL);
+        return IndoorLocation.pIndoor.load(name, day, RESPAWN_INTERVAL);
     }
 
     private static void assertIndoor(int lastRespawnDay, int respawnCount, int reputation, int lastVisitTime) {
@@ -195,7 +195,7 @@ class LocationLoadTest {
             OutdoorLocation.pOutdoor = new OutdoorLocation();
             SaveLoad.pMapDeltas.put("test.ddm", outdoorDelta(test.lastRespawnDay, 2, 200, 0xFF));
 
-            OutdoorLocation.DeltaRespawn respawn = OutdoorLocation.pOutdoor.loadDelta(new OutdoorLocation_MM7(),
+            OutdoorLocation.DeltaRespawn respawn = OutdoorLocation.pOutdoor.loadDelta(new OutdoorLocationMm7(),
                     "test.ddm", 20, RESPAWN_INTERVAL);
 
             assertEquals(new OutdoorLocation.DeltaRespawn(test.initial, test.timed), respawn);

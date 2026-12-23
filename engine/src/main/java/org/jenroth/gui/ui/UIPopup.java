@@ -3,8 +3,7 @@ package org.jenroth.gui.ui;
 import org.jenroth.core.time.CivilDuration;
 import org.jenroth.core.time.Duration;
 import org.jenroth.core.time.LongCivilDuration;
-import org.jenroth.engine.Engine;
-import org.jenroth.engine.Mm7_data;
+import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.ObjectType;
 import org.jenroth.engine.PartyBuff;
 import org.jenroth.engine.Pid;
@@ -71,10 +70,10 @@ import org.jenroth.utility.string.Format;
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Conditions.conditionImportancyTable;
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Localization.NameAndTitle;
+import static org.jenroth.engine.Localization.nameAndTitle;
 import static org.jenroth.engine.Localization.localization;
 import static org.jenroth.engine.LstrId.*;
-import static org.jenroth.engine.Mm7_data.skillMaxMasteryPerClass;
+import static org.jenroth.engine.Mm7Data.skillMaxMasteryPerClass;
 import static org.jenroth.engine.MapEnumFunctions.isHirelingsBlockedOnMap;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.animTimer;
@@ -104,8 +103,8 @@ import static org.jenroth.gui.GUIWindow.*;
 import static org.jenroth.gui.GuiDeps.deps;
 import static org.jenroth.gui.UIMessageType.UIMSG_SkillUp;
 import static org.jenroth.gui.ui.ItemGrid.mapToInventoryGrid;
-import static org.jenroth.gui.ui.UIGame.GameUI_GetMinimapHintText;
-import static org.jenroth.gui.ui.UIGame.UI_GetHealthManaAndOtherQualitiesStringColor;
+import static org.jenroth.gui.ui.UIGame.gameUIGetMinimapHintText;
+import static org.jenroth.gui.ui.UIGame.uiGetHealthManaAndOtherQualitiesStringColor;
 import static org.jenroth.library.color.ColorTable.colorTable;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
@@ -128,23 +127,23 @@ public final class UIPopup {
     public static boolean identifyOrRepairReactionPlayed = false;
     public static boolean monsterIdReactionPlayed = false;
 
-    private record stat_coord(int x, int y, int width, int height) {
+    private record StatCoord(int x, int y, int width, int height) {
     }
 
-    private static final stat_coord[] stat_string_coord = { // 4E2940
-        new stat_coord(0x1A, 0x39, 0xDC, 0x12), new stat_coord(0x1A, 0x4A, 0xDC, 0x12),
-        new stat_coord(0x1A, 0x5B, 0xDC, 0x12), new stat_coord(0x1A, 0x6C, 0xDC, 0x12),
-        new stat_coord(0x1A, 0x7D, 0xDC, 0x12), new stat_coord(0x1A, 0x8E, 0xDC, 0x12),
-        new stat_coord(0x1A, 0x9F, 0xDC, 0x12), new stat_coord(0x1A, 0xC6, 0xDC, 0x12),
-        new stat_coord(0x1A, 0xD7, 0xDC, 0x12), new stat_coord(0x1A, 0xE8, 0xDC, 0x12),
-        new stat_coord(0x1A, 0x10C, 0xDC, 0x12), new stat_coord(0x1A, 0x11E, 0xDC, 0x12),
-        new stat_coord(0x111, 0x36, 0xBA, 0x12), new stat_coord(0x111, 0x47, 0xBA, 0x12),
-        new stat_coord(0x111, 0x58, 0xBA, 0x12), new stat_coord(0x111, 0x7E, 0xBA, 0x12),
-        new stat_coord(0x111, 0x8F, 0xBA, 0x12), new stat_coord(0x111, 0xA0, 0xBA, 0x12),
-        new stat_coord(0x111, 0xB1, 0xBA, 0x12), new stat_coord(0x111, 0xCA, 0xBA, 0x12),
-        new stat_coord(0x111, 0xDD, 0xBA, 0x12), new stat_coord(0x111, 0xF0, 0xBA, 0x12),
-        new stat_coord(0x111, 0x103, 0xBA, 0x12), new stat_coord(0x111, 0x116, 0xBA, 0x12),
-        new stat_coord(0x111, 0x129, 0xBA, 0x12), new stat_coord(0x13E, 0x12, 0x89, 0x12),
+    private static final StatCoord[] stat_string_coord = { // 4E2940
+        new StatCoord(0x1A, 0x39, 0xDC, 0x12), new StatCoord(0x1A, 0x4A, 0xDC, 0x12),
+        new StatCoord(0x1A, 0x5B, 0xDC, 0x12), new StatCoord(0x1A, 0x6C, 0xDC, 0x12),
+        new StatCoord(0x1A, 0x7D, 0xDC, 0x12), new StatCoord(0x1A, 0x8E, 0xDC, 0x12),
+        new StatCoord(0x1A, 0x9F, 0xDC, 0x12), new StatCoord(0x1A, 0xC6, 0xDC, 0x12),
+        new StatCoord(0x1A, 0xD7, 0xDC, 0x12), new StatCoord(0x1A, 0xE8, 0xDC, 0x12),
+        new StatCoord(0x1A, 0x10C, 0xDC, 0x12), new StatCoord(0x1A, 0x11E, 0xDC, 0x12),
+        new StatCoord(0x111, 0x36, 0xBA, 0x12), new StatCoord(0x111, 0x47, 0xBA, 0x12),
+        new StatCoord(0x111, 0x58, 0xBA, 0x12), new StatCoord(0x111, 0x7E, 0xBA, 0x12),
+        new StatCoord(0x111, 0x8F, 0xBA, 0x12), new StatCoord(0x111, 0xA0, 0xBA, 0x12),
+        new StatCoord(0x111, 0xB1, 0xBA, 0x12), new StatCoord(0x111, 0xCA, 0xBA, 0x12),
+        new StatCoord(0x111, 0xDD, 0xBA, 0x12), new StatCoord(0x111, 0xF0, 0xBA, 0x12),
+        new StatCoord(0x111, 0x103, 0xBA, 0x12), new StatCoord(0x111, 0x116, 0xBA, 0x12),
+        new StatCoord(0x111, 0x129, 0xBA, 0x12), new StatCoord(0x13E, 0x12, 0x89, 0x12),
     };
 
     private static final int[] RightClickPortraitXmin = {20, 131, 242, 357};
@@ -300,29 +299,29 @@ public final class UIPopup {
     /**
      * @offset 0x4179BC
      */
-    private static void CharacterUI_DrawTooltip(String title, String content) {
+    private static void characterUIDrawTooltip(String title, String content) {
         Vec2i pt = deps.mousePosition();
 
         Recti popup_window = new Recti(128, pt.y() + 30, 384, 256);
-        popup_window = popup_window.withH(assets.pFontSmallnum.CalcTextHeight(content, popup_window.w(), 24)
-                + 2 * assets.pFontLucida.GetHeight() + 24);
-        popup_window = GUIWindow.DrawMessageBox(popup_window, "");
+        popup_window = popup_window.withH(assets.pFontSmallnum.calcTextHeight(content, popup_window.w(), 24)
+                + 2 * assets.pFontLucida.getHeight() + 24);
+        popup_window = GUIWindow.drawMessageBox(popup_window, "");
 
         popup_window = new Recti(popup_window.x() + 12, popup_window.y() + 12,
                 popup_window.w() - 28, popup_window.h() - 12);
 
         String colored_title = Format.format("{::}{}\f00000\n", ui_character_tooltip_header_default_color.tag(), title);
-        GUIWindow.DrawTitleText(assets.pFontCreate, 0, 0, colorTable.White, colored_title, 3, popup_window);
-        GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(1, assets.pFontLucida.GetHeight()), colorTable.White,
+        GUIWindow.drawTitleText(assets.pFontCreate, 0, 0, colorTable.White, colored_title, 3, popup_window);
+        GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(1, assets.pFontLucida.getHeight()), colorTable.White,
                 content, popup_window); // popup_window.uFrameY + popup_window.uFrameHeight
     }
 
     //----- (004151D9) --------------------------------------------------------
-    public static void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
+    public static void drawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
         if (parchment == null)
             return;
 
-        render.SetUIClipRect(new Recti(uX, uY, uWidth, uHeight));
+        render.setUIClipRect(new Recti(uX, uY, uWidth, uHeight));
 
         int parchment_width = parchment.width();
         int parchment_height = parchment.height();
@@ -335,49 +334,49 @@ public final class UIPopup {
             int coord_x = uX - parchment_width;
             for (int i = uNumTiles + 1; i != 0; --i) {
                 coord_x += parchment_width;
-                render.DrawQuad2D(parchment, new Vec2i(coord_x, coord_y));
+                render.drawQuad2D(parchment, new Vec2i(coord_x, coord_y));
             }
             coord_y += parchment_height;
         }
 
-        render.DrawQuad2D(messagebox_corner_x, new Vec2i(uX, uY));
-        render.DrawQuad2D(messagebox_corner_y, new Vec2i(uX, uY + uHeight - messagebox_corner_y.height()));
-        render.DrawQuad2D(messagebox_corner_z, new Vec2i(uX + uWidth - messagebox_corner_z.width(), uY));
-        render.DrawQuad2D(messagebox_corner_w, new Vec2i(uX + uWidth - messagebox_corner_z.width(),
+        render.drawQuad2D(messagebox_corner_x, new Vec2i(uX, uY));
+        render.drawQuad2D(messagebox_corner_y, new Vec2i(uX, uY + uHeight - messagebox_corner_y.height()));
+        render.drawQuad2D(messagebox_corner_z, new Vec2i(uX + uWidth - messagebox_corner_z.width(), uY));
+        render.drawQuad2D(messagebox_corner_w, new Vec2i(uX + uWidth - messagebox_corner_z.width(),
                 uY + uHeight - messagebox_corner_y.height()));
 
         if (uWidth > messagebox_corner_x.width() + messagebox_corner_z.width()) {
-            render.SetUIClipRect(new Recti(uX + messagebox_corner_x.width(), uY,
+            render.setUIClipRect(new Recti(uX + messagebox_corner_x.width(), uY,
                     uWidth - messagebox_corner_z.width() - messagebox_corner_x.width(), uHeight));
 
             // horizontal borders
             for (int x = uX + messagebox_corner_x.width();
                     x < uX + uWidth - messagebox_corner_x.width();
                     x += messagebox_border_top.width()) {
-                render.DrawQuad2D(messagebox_border_top, new Vec2i(x, uY));
-                render.DrawQuad2D(messagebox_border_bottom,
+                render.drawQuad2D(messagebox_border_top, new Vec2i(x, uY));
+                render.drawQuad2D(messagebox_border_bottom,
                         new Vec2i(x, uY + uHeight - messagebox_border_bottom.height()));
             }
         }
 
         // vertical borders
         if (uHeight > messagebox_corner_x.height() + messagebox_corner_y.height()) {
-            render.SetUIClipRect(new Recti(uX, uY + messagebox_corner_x.height(), uWidth,
+            render.setUIClipRect(new Recti(uX, uY + messagebox_corner_x.height(), uWidth,
                     uHeight - messagebox_corner_y.height() - messagebox_corner_x.height()));
 
             for (int y = uY + messagebox_corner_x.height();
                     y < uY + uHeight - messagebox_corner_y.height();
                     y += messagebox_border_right.height()) {
-                render.DrawQuad2D(messagebox_border_left, new Vec2i(uX, y));
-                render.DrawQuad2D(messagebox_border_right,
+                render.drawQuad2D(messagebox_border_left, new Vec2i(uX, y));
+                render.drawQuad2D(messagebox_border_right,
                         new Vec2i(uX + uWidth - messagebox_border_right.width() - 1, y));
             }
         }
-        render.ResetUIClipRect();
+        render.resetUIClipRect();
     }
 
     //----- (0041D895) --------------------------------------------------------
-    public static void GameUI_DrawItemInfo(Item inspect_item) {
+    public static void gameUIDrawItemInfo(Item inspect_item) {
         int frameXpos; // eax@3
         int v34; // esi@81
         int v85;
@@ -385,7 +384,7 @@ public final class UIPopup {
         if (inspect_item.itemId == ItemId.ITEM_NULL)
             return;
 
-        GraphicsImage inspect_item_image = assets.getIcon(inspect_item.GetIconName());
+        GraphicsImage inspect_item_image = assets.getIcon(inspect_item.getIconName());
 
         Recti iteminfo_window = new Recti(0, 40, 384, 180);
 
@@ -411,7 +410,7 @@ public final class UIPopup {
         iteminfo_window = iteminfo_window.withH(inspect_item_image.height() + itemYspacing + 54);
 
         if (pItemTable.items.get(inspect_item.itemId).identifyAndRepairDifficulty == 0)
-            inspect_item.SetIdentified();
+            inspect_item.setIdentified();
 
         int GoldAmount = 0;
         if (inspect_item.isGold())
@@ -421,23 +420,23 @@ public final class UIPopup {
             SpeechId speech = SPEECH_NONE;
 
             // try to identify
-            if (!inspect_item.IsIdentified()) {
-                if (pParty.activeCharacter().CanIdentify(inspect_item))
-                    inspect_item.SetIdentified();
+            if (!inspect_item.isIdentified()) {
+                if (pParty.activeCharacter().canIdentify(inspect_item))
+                    inspect_item.setIdentified();
                 speech = SPEECH_ID_ITEM_FAIL;
-                if (!inspect_item.IsIdentified()) {
+                if (!inspect_item.isIdentified()) {
                     engine._statusBar.setEvent(LSTR_IDENTIFY_FAILED);
                 } else {
                     speech = SPEECH_ID_ITEM_STRONG;
-                    if (inspect_item.GetValue() < 100 * (pParty.activeCharacter().uLevel + 5))
+                    if (inspect_item.getValue() < 100 * (pParty.activeCharacter().uLevel + 5))
                         speech = SPEECH_ID_ITEM_WEAK;
                 }
             }
-            inspect_item.UpdateTempBonus(pParty.GetPlayingTime());
-            if (inspect_item.IsBroken()) {
-                if (pParty.activeCharacter().CanRepair(inspect_item))
-                    inspect_item.SetRepaired();
-                if (!inspect_item.IsBroken()) { // Repair success outranks any identification speech, repair failure yields to it.
+            inspect_item.updateTempBonus(pParty.getPlayingTime());
+            if (inspect_item.isBroken()) {
+                if (pParty.activeCharacter().canRepair(inspect_item))
+                    inspect_item.setRepaired();
+                if (!inspect_item.isBroken()) { // Repair success outranks any identification speech, repair failure yields to it.
                     speech = SPEECH_REPAIR_SUCCESS;
                 } else {
                     engine._statusBar.setEvent(LSTR_REPAIR_FAILED);
@@ -452,40 +451,40 @@ public final class UIPopup {
             }
         }
 
-        if (inspect_item.IsBroken()) {
-            iteminfo_window = GUIWindow.DrawMessageBox(iteminfo_window, "");
-            render.SetUIClipRect(new Recti(iteminfo_window.x() + 12, iteminfo_window.y() + 12,
+        if (inspect_item.isBroken()) {
+            iteminfo_window = GUIWindow.drawMessageBox(iteminfo_window, "");
+            render.setUIClipRect(new Recti(iteminfo_window.x() + 12, iteminfo_window.y() + 12,
                     iteminfo_window.w() - 24, iteminfo_window.h() - 24));
             iteminfo_window = iteminfo_window.withW(iteminfo_window.w() - 24).withH(iteminfo_window.h() - 12);
 
-            render.DrawQuad2D(inspect_item_image, new Vec2i(iteminfo_window.x() + itemXspacing,
+            render.drawQuad2D(inspect_item_image, new Vec2i(iteminfo_window.x() + itemXspacing,
                     itemYspacing + iteminfo_window.y() + 30), colorTable.Red);
 
-            GUIWindow.DrawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary, inspect_item.GetDisplayName(), 3,
+            GUIWindow.drawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary, inspect_item.getDisplayName(), 3,
                     iteminfo_window);
-            GUIWindow.DrawTitleText(assets.pFontArrus, 100,
-                    (iteminfo_window.h() >> 1) - assets.pFontArrus.CalcTextHeight(localization.str(LSTR_BROKEN_ITEM),
+            GUIWindow.drawTitleText(assets.pFontArrus, 100,
+                    (iteminfo_window.h() >> 1) - assets.pFontArrus.calcTextHeight(localization.str(LSTR_BROKEN_ITEM),
                             iteminfo_window.w(), 0) / 2,
                     colorTable.TorchRed, localization.str(LSTR_BROKEN_ITEM), 3, iteminfo_window);
-            render.ResetUIClipRect();
+            render.resetUIClipRect();
 
             return;
         }
 
-        if (!inspect_item.IsIdentified()) {
-            iteminfo_window = GUIWindow.DrawMessageBox(iteminfo_window, "");
-            render.SetUIClipRect(new Recti(iteminfo_window.x() + 12, iteminfo_window.y() + 12,
+        if (!inspect_item.isIdentified()) {
+            iteminfo_window = GUIWindow.drawMessageBox(iteminfo_window, "");
+            render.setUIClipRect(new Recti(iteminfo_window.x() + 12, iteminfo_window.y() + 12,
                     iteminfo_window.w() - 24, iteminfo_window.h() - 24));
             iteminfo_window = iteminfo_window.withW(iteminfo_window.w() - 24).withH(iteminfo_window.h() - 12);
-            render.DrawQuad2D(inspect_item_image, new Vec2i(iteminfo_window.x() + itemXspacing,
+            render.drawQuad2D(inspect_item_image, new Vec2i(iteminfo_window.x() + itemXspacing,
                     itemYspacing + iteminfo_window.y() + 30));
-            GUIWindow.DrawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary,
+            GUIWindow.drawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary,
                     pItemTable.items.get(inspect_item.itemId).unidentifiedName, 3, iteminfo_window);
-            GUIWindow.DrawTitleText(assets.pFontArrus, 100,
-                    (iteminfo_window.h() >> 1) - assets.pFontArrus.CalcTextHeight(localization.str(LSTR_NOT_IDENTIFIED),
+            GUIWindow.drawTitleText(assets.pFontArrus, 100,
+                    (iteminfo_window.h() >> 1) - assets.pFontArrus.calcTextHeight(localization.str(LSTR_NOT_IDENTIFIED),
                             iteminfo_window.w(), 0) / 2,
                     colorTable.TorchRed, localization.str(LSTR_NOT_IDENTIFIED), 3, iteminfo_window);
-            render.ResetUIClipRect();
+            render.resetUIClipRect();
             return;
         }
 
@@ -496,23 +495,23 @@ public final class UIPopup {
         switch (inspect_item.type()) {
             case ITEM_TYPE_SINGLE_HANDED, ITEM_TYPE_TWO_HANDED -> {
                 text[1] = Format.format("{}: +{}   {}: {}d{}", localization.str(LSTR_ATTACK),
-                        inspect_item.GetDamageMod(), localization.str(LSTR_DAMAGE), inspect_item.GetDamageDice(),
-                        inspect_item.GetDamageRoll());
-                if (inspect_item.GetDamageMod() != 0)
-                    text[1] += Format.format("+{}", inspect_item.GetDamageMod());
+                        inspect_item.getDamageMod(), localization.str(LSTR_DAMAGE), inspect_item.getDamageDice(),
+                        inspect_item.getDamageRoll());
+                if (inspect_item.getDamageMod() != 0)
+                    text[1] += Format.format("+{}", inspect_item.getDamageMod());
             }
             case ITEM_TYPE_BOW -> {
                 text[1] = Format.format("{}: +{}   {}: {}d{}", localization.str(LSTR_SHOOT),
-                        inspect_item.GetDamageMod(), localization.str(LSTR_DAMAGE), inspect_item.GetDamageDice(),
-                        inspect_item.GetDamageRoll());
-                if (inspect_item.GetDamageMod() != 0)
-                    text[1] += Format.format("+{}", inspect_item.GetDamageMod());
+                        inspect_item.getDamageMod(), localization.str(LSTR_DAMAGE), inspect_item.getDamageDice(),
+                        inspect_item.getDamageRoll());
+                if (inspect_item.getDamageMod() != 0)
+                    text[1] += Format.format("+{}", inspect_item.getDamageMod());
             }
             case ITEM_TYPE_ARMOUR, ITEM_TYPE_SHIELD, ITEM_TYPE_HELMET, ITEM_TYPE_BELT, ITEM_TYPE_CLOAK,
                     ITEM_TYPE_GAUNTLETS, ITEM_TYPE_BOOTS, ITEM_TYPE_RING, ITEM_TYPE_AMULET -> {
-                if (inspect_item.GetDamageDice() != 0)
+                if (inspect_item.getDamageDice() != 0)
                     text[1] = Format.format("{}: +{}", localization.str(LSTR_ARMOR),
-                            inspect_item.GetDamageDice() + inspect_item.GetDamageMod());
+                            inspect_item.getDamageDice() + inspect_item.getDamageMod());
             }
             default -> {
             }
@@ -524,7 +523,7 @@ public final class UIPopup {
                 if (inspect_item.potionPower != 0)
                     text[2] = Format.format("{}: {}", localization.str(LSTR_POWER), inspect_item.potionPower);
             } else if (inspect_item.isReagent()) {
-                text[2] = Format.format("{}: {}", localization.str(LSTR_POWER), inspect_item.GetReagentPower());
+                text[2] = Format.format("{}: {}", localization.str(LSTR_POWER), inspect_item.getReagentPower());
             } else if (inspect_item.standardEnchantment != null) {
                 text[2] = Format.format("{}: {} +{}", localization.str(LSTR_SPECIAL),
                         pItemTable.standardEnchantments.get(inspect_item.standardEnchantment).attributeName,
@@ -538,64 +537,64 @@ public final class UIPopup {
             }
         }
         iteminfo_window = iteminfo_window.withW(iteminfo_window.w() - 12);
-        int Str_int = 3 * (assets.pFontArrus.GetHeight() + 8);
+        int Str_int = 3 * (assets.pFontArrus.getHeight() + 8);
         for (String s : text)
             if (!s.isEmpty())
-                Str_int += assets.pFontComic.CalcTextHeight(s, iteminfo_window.w(), 100) + 3;
+                Str_int += assets.pFontComic.calcTextHeight(s, iteminfo_window.w(), 100) + 3;
         String description = pItemTable.items.get(inspect_item.itemId).description;
         if (!description.isEmpty())
-            Str_int += assets.pFontSmallnum.CalcTextHeight(description, iteminfo_window.w(), 100);
+            Str_int += assets.pFontSmallnum.calcTextHeight(description, iteminfo_window.w(), 100);
         iteminfo_window = iteminfo_window.withH(inspect_item_image.height() + itemYspacing + 54);
         if (Str_int > iteminfo_window.h())
             iteminfo_window = iteminfo_window.withH(Str_int);
         boolean hasTempEnchantment = inspect_item.flags.has(ItemFlag.ITEM_TEMP_BONUS)
                 && (inspect_item.specialEnchantment != ITEM_ENCHANTMENT_NULL || inspect_item.standardEnchantment != null);
         if (hasTempEnchantment)
-            iteminfo_window = iteminfo_window.withH(iteminfo_window.h() + assets.pFontComic.GetHeight());
+            iteminfo_window = iteminfo_window.withH(iteminfo_window.h() + assets.pFontComic.getHeight());
         v85 = 0;
-        if (assets.pFontArrus.GetHeight() != 0) {
-            if (assets.pFontArrus.CalcTextHeight(inspect_item.GetIdentifiedName(), iteminfo_window.w() - 24, 0)
-                    / assets.pFontArrus.GetHeight() != 0)
-                v85 = assets.pFontArrus.GetHeight();
+        if (assets.pFontArrus.getHeight() != 0) {
+            if (assets.pFontArrus.calcTextHeight(inspect_item.getIdentifiedName(), iteminfo_window.w() - 24, 0)
+                    / assets.pFontArrus.getHeight() != 0)
+                v85 = assets.pFontArrus.getHeight();
         }
         iteminfo_window = iteminfo_window.withW(iteminfo_window.w() + 12).withH(iteminfo_window.h() + v85);
 
         // flush draw before starting popup window
-        render.DrawTwodVerts();
+        render.drawTwodVerts();
 
-        iteminfo_window = GUIWindow.DrawMessageBox(iteminfo_window, "");
-        render.SetUIClipRect(new Recti(iteminfo_window.x() + 12, iteminfo_window.y() + 12,
+        iteminfo_window = GUIWindow.drawMessageBox(iteminfo_window, "");
+        render.setUIClipRect(new Recti(iteminfo_window.x() + 12, iteminfo_window.y() + 12,
                 iteminfo_window.w() - 24, iteminfo_window.h() - 24));
         iteminfo_window = iteminfo_window.withW(iteminfo_window.w() - 12).withH(iteminfo_window.h() - 12);
-        render.DrawQuad2D(inspect_item_image, new Vec2i(iteminfo_window.x() + itemXspacing,
+        render.drawQuad2D(inspect_item_image, new Vec2i(iteminfo_window.x() + itemXspacing,
                 iteminfo_window.y() + (iteminfo_window.h() - inspect_item_image.height()) / 2));
 
         v34 = v85 + 35;
 
         for (String s : text) {
             if (!s.isEmpty()) {
-                GUIWindow.DrawText(assets.pFontComic, new Vec2i(100, v34), colorTable.White, s, iteminfo_window);
-                v34 += assets.pFontComic.CalcTextHeight(s, iteminfo_window.w(), 100) + 3;
+                GUIWindow.drawText(assets.pFontComic, new Vec2i(100, v34), colorTable.White, s, iteminfo_window);
+                v34 += assets.pFontComic.calcTextHeight(s, iteminfo_window.w(), 100) + 3;
             }
         }
         if (!description.isEmpty())
-            GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(100, v34), colorTable.White, description,
+            GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(100, v34), colorTable.White, description,
                     iteminfo_window);
         iteminfo_window = iteminfo_window.withX(iteminfo_window.x() + 12).withW(iteminfo_window.w() - 24);
-        GUIWindow.DrawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary, inspect_item.GetIdentifiedName(), 3,
+        GUIWindow.drawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary, inspect_item.getIdentifiedName(), 3,
                 iteminfo_window);
         iteminfo_window = iteminfo_window.withW(iteminfo_window.w() + 24).withX(iteminfo_window.x() - 12);
 
         if (GoldAmount != 0) {
             String txt = Format.format("{}: {}", localization.str(LSTR_VALUE), GoldAmount);
-            GUIWindow.DrawText(assets.pFontComic,
-                    new Vec2i(100, iteminfo_window.h() - assets.pFontComic.GetHeight()), colorTable.White, txt,
+            GUIWindow.drawText(assets.pFontComic,
+                    new Vec2i(100, iteminfo_window.h() - assets.pFontComic.getHeight()), colorTable.White, txt,
                     iteminfo_window);
-            render.ResetUIClipRect();
+            render.resetUIClipRect();
         } else {
             if (hasTempEnchantment) {
                 LongCivilDuration d =
-                        inspect_item.enchantmentExpirationTime.minus(pParty.GetPlayingTime()).toLongCivilDuration();
+                        inspect_item.enchantmentExpirationTime.minus(pParty.getPlayingTime()).toLongCivilDuration();
 
                 String txt4 = "Duration:";
                 boolean formatting = false;
@@ -623,14 +622,14 @@ public final class UIPopup {
                 if (formatting)
                     txt4 += Format.format(" {}:mn", d.minutes());
 
-                GUIWindow.DrawText(assets.pFontComic,
-                        new Vec2i(100, iteminfo_window.h() - 2 * assets.pFontComic.GetHeight()), colorTable.White,
+                GUIWindow.drawText(assets.pFontComic,
+                        new Vec2i(100, iteminfo_window.h() - 2 * assets.pFontComic.getHeight()), colorTable.White,
                         txt4, iteminfo_window);
             }
 
-            String txt2 = Format.format("{}: {}", localization.str(LSTR_VALUE), inspect_item.GetValue());
-            GUIWindow.DrawText(assets.pFontComic,
-                    new Vec2i(100, iteminfo_window.h() - assets.pFontComic.GetHeight()), colorTable.White, txt2,
+            String txt2 = Format.format("{}: {}", localization.str(LSTR_VALUE), inspect_item.getValue());
+            GUIWindow.drawText(assets.pFontComic,
+                    new Vec2i(100, iteminfo_window.h() - assets.pFontComic.getHeight()), colorTable.White, txt2,
                     iteminfo_window);
 
             String txt3;
@@ -638,15 +637,15 @@ public final class UIPopup {
                 txt3 = localization.str(LSTR_STOLEN);
             } else {
                 if (!inspect_item.flags.has(ItemFlag.ITEM_HARDENED)) {
-                    render.ResetUIClipRect();
+                    render.resetUIClipRect();
                     return;
                 }
                 txt3 = localization.str(LSTR_HARDENED);
             }
 
-            GUIWindow.DrawText(assets.pFontComic, new Vec2i(assets.pFontComic.GetLineWidth(txt2) + 132,
-                    iteminfo_window.h() - assets.pFontComic.GetHeight()), colorTable.Red, txt3, iteminfo_window);
-            render.ResetUIClipRect();
+            GUIWindow.drawText(assets.pFontComic, new Vec2i(assets.pFontComic.getLineWidth(txt2) + 132,
+                    iteminfo_window.h() - assets.pFontComic.getHeight()), colorTable.Red, txt3, iteminfo_window);
+            render.resetUIClipRect();
         }
     }
 
@@ -660,7 +659,7 @@ public final class UIPopup {
      * @param pWindow                       The window to render into, or {@code null} to measure content only.
      * @return                              Actual width/height needed to render.
      */
-    public static Sizei MonsterPopup_Draw(int uActorID, Recti pWindow) {
+    public static Sizei monsterPopupDraw(int uActorID, Recti pWindow) {
         // Geometry hardcoded constants
         final int X_LEFT_COLUMN = 12; // "Effects" label
         final int X_EFFECT_LIST = X_LEFT_COLUMN + 16; // Effects list
@@ -709,34 +708,34 @@ public final class UIPopup {
 
             Recti doll_rect = new Recti(pWindow.x() + X_POS_DOLL, pWindow.y() + Y_POS_DOLL, SIZE_DOLL, SIZE_DOLL);
 
-            SpriteFrame Portrait_Sprite = pSpriteFrameTable.GetFrame(
+            SpriteFrame Portrait_Sprite = pSpriteFrameTable.getFrame(
                     actor.spriteIds.get(doll.currentActionAnimation), doll.currentActionTime);
 
             // Draw portrait border
-            render.ResetUIClipRect();
-            render.FillRect(doll_rect, colorTable.Black);
+            render.resetUIClipRect();
+            render.fillRect(doll_rect, colorTable.Black);
 
             Recti frameRect = new Recti(doll_rect.topLeft().minus(new Vec2i(1, 1)),
                     doll_rect.bottomRight().plus(new Vec2i(1, 1)));
-            render.BeginLines2D();
-            render.RasterLine2D(frameRect.topLeft(), frameRect.topRight(), colorTable.Jonquil, colorTable.Jonquil);
-            render.RasterLine2D(frameRect.topRight(), frameRect.bottomRight(), colorTable.Jonquil, colorTable.Jonquil);
-            render.RasterLine2D(frameRect.bottomRight(), frameRect.bottomLeft(), colorTable.Jonquil,
+            render.beginLines2D();
+            render.rasterLine2D(frameRect.topLeft(), frameRect.topRight(), colorTable.Jonquil, colorTable.Jonquil);
+            render.rasterLine2D(frameRect.topRight(), frameRect.bottomRight(), colorTable.Jonquil, colorTable.Jonquil);
+            render.rasterLine2D(frameRect.bottomRight(), frameRect.bottomLeft(), colorTable.Jonquil,
                     colorTable.Jonquil);
-            render.RasterLine2D(frameRect.bottomLeft(), frameRect.topLeft(), colorTable.Jonquil, colorTable.Jonquil);
-            render.EndLines2D();
+            render.rasterLine2D(frameRect.bottomLeft(), frameRect.topLeft(), colorTable.Jonquil, colorTable.Jonquil);
+            render.endLines2D();
 
             // Draw portrait
             int Popup_Y_Offset = monster_popup_y_offsets.get(monsterTypeForMonsterId(monsterInfo.id)) - 40;
-            render.DrawMonsterPortrait(doll_rect, Portrait_Sprite, Popup_Y_Offset);
+            render.drawMonsterPortrait(doll_rect, Portrait_Sprite, Popup_Y_Offset);
             doll.currentActionTime = doll.currentActionTime.plus(animTimer.dt());
 
             // Draw name and profession
-            String str = actor.GetDisplayName();
-            GUIWindow.DrawTitleText(assets.pFontComic, 0, 12, colorTable.PaleCanary, str, 3, pWindow);
+            String str = actor.getDisplayName();
+            GUIWindow.drawTitleText(assets.pFontComic, 0, 12, colorTable.PaleCanary, str, 3, pWindow);
 
             // health bar
-            Actor.DrawHealthBar(actor, pWindow);
+            Actor.drawHealthBar(actor, pWindow);
         }
 
         /*------------------------------- Determine Detail Level -------------------------------*/
@@ -748,7 +747,7 @@ public final class UIPopup {
         boolean grandmaster_level = monster_full_informations;
         boolean for_effects = monster_full_informations;
         boolean showCurrentHp = monster_full_informations
-                || pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_DETECT_LIFE).Active();
+                || pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_DETECT_LIFE).active();
 
         if (pParty.hasActiveCharacter()) {
             Mastery skill_mastery = Mastery.MASTERY_NONE;
@@ -805,34 +804,34 @@ public final class UIPopup {
 
         /*------------------------------- Left side -------------------------------*/
         GUIFont font = assets.pFontSmallnum;
-        int lineAdvance = assets.pFontSmallnum.GetHeight() - 3;
+        int lineAdvance = assets.pFontSmallnum.getHeight() - 3;
         int pTextHeight = Y_EFFECT_LIST + lineAdvance; // Start effects below portrait
         if (pWindow != null)
-            GUIWindow.DrawText(font, new Vec2i(X_LEFT_COLUMN, pTextHeight), colorTable.Jonquil,
+            GUIWindow.drawText(font, new Vec2i(X_LEFT_COLUMN, pTextHeight), colorTable.Jonquil,
                     localization.str(LSTR_EFFECTS), pWindow);
         pTextHeight += lineAdvance;
         if (!for_effects) {
             if (pWindow != null)
-                GUIWindow.DrawText(font, new Vec2i(X_EFFECT_LIST, pTextHeight), colorTable.White,
+                GUIWindow.drawText(font, new Vec2i(X_EFFECT_LIST, pTextHeight), colorTable.White,
                         localization.str(LSTR_UNKNOWN_VALUE), pWindow);
             pTextHeight += lineAdvance;
         } else {
             boolean hasBuffs = false;
             for (ActorBuff buff : actor.buffs.indices()) {
-                if (actor.buffs.get(buff).Active()) {
+                if (actor.buffs.get(buff).active()) {
                     hasBuffs = true;
                     String text = localization.actorBuffName(buff);
                     if (!text.isEmpty()) {
                         if (pWindow != null)
-                            GUIWindow.DrawText(font, new Vec2i(X_EFFECT_LIST, pTextHeight),
-                                    GetSpellColor(spellForActorBuff(buff)), text, pWindow);
+                            GUIWindow.drawText(font, new Vec2i(X_EFFECT_LIST, pTextHeight),
+                                    getSpellColor(spellForActorBuff(buff)), text, pWindow);
                         pTextHeight += lineAdvance;
                     }
                 }
             }
             if (!hasBuffs) {
                 if (pWindow != null)
-                    GUIWindow.DrawText(font, new Vec2i(X_EFFECT_LIST, pTextHeight), colorTable.White,
+                    GUIWindow.drawText(font, new Vec2i(X_EFFECT_LIST, pTextHeight), colorTable.White,
                             localization.str(LSTR_NONE), pWindow);
                 pTextHeight += lineAdvance;
             }
@@ -853,19 +852,19 @@ public final class UIPopup {
         if (showCurrentHp && extended)
             hpStr = Format.format("{} / {}", actor.hp, hpStr);
         if (pWindow != null) {
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                     localization.str(LSTR_HIT_POINTS), pWindow);
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, hpStr, pWindow);
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, hpStr, pWindow);
         } else {
-            maxWidth = Math.max(maxWidth, font.GetLineWidth(hpStr));
+            maxWidth = Math.max(maxWidth, font.getLineWidth(hpStr));
         }
         pTextHeight += lineAdvance;
         if (pWindow != null) {
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                     localization.str(LSTR_ARMOR_CLASS), pWindow);
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, acStr, pWindow);
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, acStr, pWindow);
         } else {
-            maxWidth = Math.max(maxWidth, font.GetLineWidth(acStr));
+            maxWidth = Math.max(maxWidth, font.getLineWidth(acStr));
         }
         pTextHeight += 2 * lineAdvance;
 
@@ -886,19 +885,19 @@ public final class UIPopup {
             attackStr = damageStr = localization.str(LSTR_UNKNOWN_VALUE);
         }
         if (pWindow != null) {
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                     localization.str(LSTR_ATTACK), pWindow);
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, attackStr, pWindow);
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, attackStr, pWindow);
         } else {
-            maxWidth = Math.max(maxWidth, font.GetLineWidth(attackStr));
+            maxWidth = Math.max(maxWidth, font.getLineWidth(attackStr));
         }
         pTextHeight += lineAdvance;
         if (pWindow != null) {
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                     localization.str(LSTR_DAMAGE), pWindow);
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, damageStr, pWindow);
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, damageStr, pWindow);
         } else {
-            maxWidth = Math.max(maxWidth, font.GetLineWidth(damageStr));
+            maxWidth = Math.max(maxWidth, font.getLineWidth(damageStr));
         }
         if (expert_level && extended && monsterInfo.attack2Chance > 0
                 && (monsterInfo.attack2DamageDiceRolls > 0 || monsterInfo.attack2DamageBonus > 0)) {
@@ -912,25 +911,25 @@ public final class UIPopup {
             }
             pTextHeight += lineAdvance;
             if (pWindow != null) {
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                         localization.str(LSTR_ATTACK), pWindow);
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, attackStr, pWindow);
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, attackStr, pWindow);
             } else {
-                maxWidth = Math.max(maxWidth, font.GetLineWidth(attackStr));
+                maxWidth = Math.max(maxWidth, font.getLineWidth(attackStr));
             }
             pTextHeight += lineAdvance;
             if (pWindow != null) {
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                         localization.str(LSTR_DAMAGE), pWindow);
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, damageStr, pWindow);
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, damageStr, pWindow);
             } else {
-                maxWidth = Math.max(maxWidth, font.GetLineWidth(damageStr));
+                maxWidth = Math.max(maxWidth, font.getLineWidth(damageStr));
             }
         }
         if (master_level && extended && monsterInfo.specialAttackType != MonsterSpecialAttack.SPECIAL_ATTACK_NONE) {
             pTextHeight += lineAdvance;
             if (pWindow != null) {
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_INDENTED, pTextHeight),
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_INDENTED, pTextHeight),
                         monsterSpecialAttackColors.get(monsterInfo.specialAttackType),
                         localization.specialAttackName(monsterInfo.specialAttackType), pWindow);
             }
@@ -939,7 +938,7 @@ public final class UIPopup {
                 && monsterInfo.specialAbilityType != MonsterSpecialAbility.MONSTER_SPECIAL_ABILITY_NONE) {
             pTextHeight += lineAdvance;
             if (pWindow != null) {
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_INDENTED, pTextHeight),
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_INDENTED, pTextHeight),
                         monsterSpecialAbilityColors.get(monsterInfo.specialAbilityType),
                         localization.monsterSpecialAbilityName(monsterInfo.specialAbilityType), pWindow);
             }
@@ -978,20 +977,20 @@ public final class UIPopup {
             spellX = X_RIGHT_DATA;
         }
         if (pWindow != null) {
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil, spellTitleStr,
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil, spellTitleStr,
                     pWindow);
             if (!spell1Str.isEmpty())
-                GUIWindow.DrawText(font, new Vec2i(spellX, pTextHeight), colorTable.White, spell1Str, pWindow);
+                GUIWindow.drawText(font, new Vec2i(spellX, pTextHeight), colorTable.White, spell1Str, pWindow);
         }
         if (!spell2Str.isEmpty()) {
             pTextHeight += lineAdvance;
             if (pWindow != null)
-                GUIWindow.DrawText(font, new Vec2i(spellX, pTextHeight), colorTable.White, spell2Str, pWindow);
+                GUIWindow.drawText(font, new Vec2i(spellX, pTextHeight), colorTable.White, spell2Str, pWindow);
         }
         if (!spell3Str.isEmpty()) {
             pTextHeight += lineAdvance;
             if (pWindow != null)
-                GUIWindow.DrawText(font, new Vec2i(spellX, pTextHeight), colorTable.White, spell3Str, pWindow);
+                GUIWindow.drawText(font, new Vec2i(spellX, pTextHeight), colorTable.White, spell3Str, pWindow);
         }
         pTextHeight += 2 * lineAdvance;
 
@@ -1022,7 +1021,7 @@ public final class UIPopup {
         };
 
         if (pWindow != null)
-            GUIWindow.DrawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
+            GUIWindow.drawText(font, new Vec2i(X_RIGHT_COLUMN, pTextHeight), colorTable.Jonquil,
                     localization.str(LSTR_RESISTANCES), pWindow);
         pTextHeight += lineAdvance;
 
@@ -1043,11 +1042,11 @@ public final class UIPopup {
             }
 
             if (pWindow != null) {
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_INDENTED, pTextHeight), colorTable.Jonquil, resTypes[i],
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_INDENTED, pTextHeight), colorTable.Jonquil, resTypes[i],
                         pWindow);
-                GUIWindow.DrawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, resStr, pWindow);
+                GUIWindow.drawText(font, new Vec2i(X_RIGHT_DATA, pTextHeight), colorTable.White, resStr, pWindow);
             } else {
-                maxWidth = Math.max(maxWidth, font.GetLineWidth(resStr));
+                maxWidth = Math.max(maxWidth, font.getLineWidth(resStr));
             }
             pTextHeight += lineAdvance;
         }
@@ -1061,7 +1060,7 @@ public final class UIPopup {
         if (showCurrentHp && !extended) {
             if (pWindow != null) {
                 String str = Format.format("{}: {}", localization.str(LSTR_CURRENT_HIT_POINTS), actor.hp);
-                GUIWindow.DrawTitleText(font, 0, pTextHeight, colorTable.White, str, 3, pWindow);
+                GUIWindow.drawTitleText(font, 0, pTextHeight, colorTable.White, str, 3, pWindow);
             }
             pTextHeight += lineAdvance;
         }
@@ -1070,7 +1069,7 @@ public final class UIPopup {
         if (monster_full_informations) {
             if (pWindow != null) {
                 String str = Format.format("ActorId: {}   AI State: {}", uActorID, actor.aiState.value());
-                GUIWindow.DrawTitleText(font, 0, pTextHeight, colorTable.White, str, 3, pWindow);
+                GUIWindow.drawTitleText(font, 0, pTextHeight, colorTable.White, str, 3, pWindow);
             }
             pTextHeight += lineAdvance;
         }
@@ -1086,13 +1085,13 @@ public final class UIPopup {
      * @param uPlayerID                     Character identifier.
      * @param uPlayerSkillType              Skill type identifier.
      */
-    public static String CharacterUI_GetSkillDescText(int uPlayerID, Skill uPlayerSkillType) {
+    public static String characterUIGetSkillDescText(int uPlayerID, Skill uPlayerSkillType) {
         int line_width = Math.max(Math.max(Math.max(Math.max(
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_NORMAL)),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_EXPERT))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_MASTER))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_GRAND_1))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_BONUS_2)));
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_NORMAL)),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_EXPERT))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_MASTER))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_GRAND_1))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_BONUS_2)));
 
         int base_skill = pParty.pCharacters[uPlayerID].getSkillValue(uPlayerSkillType).level();
         int actual_skill = pParty.pCharacters[uPlayerID].getActualSkillValue(uPlayerSkillType).level();
@@ -1104,7 +1103,7 @@ public final class UIPopup {
             for (Mastery mastery : allSkillMasteries()) {
                 Description += Format.format(
                         "{::}{}\t{:03}:\t{:03}{}\t000\n",
-                        GUIWindow.GetSkillColor(pParty.pCharacters[uPlayerID].classType, uPlayerSkillType, mastery).tag(),
+                        GUIWindow.getSkillColor(pParty.pCharacters[uPlayerID].classType, uPlayerSkillType, mastery).tag(),
                         localization.masteryName(mastery),
                         line_width + 3,
                         line_width + 10,
@@ -1119,27 +1118,27 @@ public final class UIPopup {
         return Description;
     }
 
-    public static void CharacterUI_SkillsTab_ShowHint() {
+    public static void characterUISkillsTabShowHint() {
         Vec2i mousePos = deps.mousePosition();
         int pX = mousePos.x();
         int pY = mousePos.y();
 
         if (pX < 24 || pX > 455 || pY < 18 || pY > 36) {
             for (GUIButton pButton : GUIWindow.pGUIWindow_CurrentMenu.vButtons) {
-                if (pButton.msg == UIMSG_SkillUp && pButton.Contains(pX, pY)) {
+                if (pButton.msg == UIMSG_SkillUp && pButton.contains(pX, pY)) {
                     Skill skill = Skill.of(pButton.msg_param);
-                    String pSkillDescText = CharacterUI_GetSkillDescText(pParty.activeCharacterIndex(), skill);
-                    CharacterUI_DrawTooltip(localization.skillName(skill), pSkillDescText);
+                    String pSkillDescText = characterUIGetSkillDescText(pParty.activeCharacterIndex(), skill);
+                    characterUIDrawTooltip(localization.skillName(skill), pSkillDescText);
                     return;
                 }
             }
         } else {
-            CharacterUI_DrawTooltip(localization.str(LSTR_SKILL_POINTS), localization.skillPointsDescription());
+            characterUIDrawTooltip(localization.str(LSTR_SKILL_POINTS), localization.skillPointsDescription());
         }
     }
 
     //----- (00418083) --------------------------------------------------------
-    public static void CharacterUI_StatsTab_ShowHint() {
+    public static void characterUIStatsTabShowHint() {
         int pStringNum; // edi@1
         Color pTextColor; // eax@15
         String pHourWord; // ecx@17
@@ -1157,15 +1156,15 @@ public final class UIPopup {
 
         switch (pStringNum) {
             case 0, 1, 2, 3, 4, 5, 6 -> // Attributes
-                    CharacterUI_DrawTooltip(
+                    characterUIDrawTooltip(
                             localization.attributeName(Attribute.of(pStringNum)),
                             localization.attributeDescription(Attribute.of(pStringNum)));
             case 7 -> // Health Points
-                    CharacterUI_DrawTooltip(localization.str(LSTR_HIT_POINTS), localization.hpDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_HIT_POINTS), localization.hpDescription());
             case 8 -> // Spell Points
-                    CharacterUI_DrawTooltip(localization.str(LSTR_SPELL_POINTS), localization.spDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_SPELL_POINTS), localization.spDescription());
             case 9 -> // Armour class
-                    CharacterUI_DrawTooltip(localization.str(LSTR_ARMOR_CLASS), localization.armourClassDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_ARMOR_CLASS), localization.armourClassDescription());
             case 10 -> { // Character Condition
                 String str = localization.characterConditionDescription() + "\n";
 
@@ -1173,9 +1172,9 @@ public final class UIPopup {
                     if (pParty.activeCharacter().conditions.has(condition)) {
                         str += " \n";
                         Duration condition_time =
-                                pParty.GetPlayingTime().minus(pParty.activeCharacter().conditions.get(condition));
+                                pParty.getPlayingTime().minus(pParty.activeCharacter().conditions.get(condition));
                         CivilDuration d = condition_time.toCivilDuration();
-                        pTextColor = UIGame.GetConditionDrawColor(condition);
+                        pTextColor = UIGame.getConditionDrawColor(condition);
                         str += Format.format("{::}{}\f00000 - ", pTextColor.tag(),
                                 localization.characterConditionName(condition));
                         if (d.hours() != 0 && d.hours() <= 1) {
@@ -1193,18 +1192,18 @@ public final class UIPopup {
                 }
 
                 if (!str.isEmpty())
-                    CharacterUI_DrawTooltip(localization.str(LSTR_CONDITION), str);
+                    characterUIDrawTooltip(localization.str(LSTR_CONDITION), str);
             }
             case 11 -> // Fast Spell
-                    CharacterUI_DrawTooltip(localization.str(LSTR_QUICK_SPELL), localization.fastSpellDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_QUICK_SPELL), localization.fastSpellDescription());
             case 12 -> // Character Age
-                    CharacterUI_DrawTooltip(localization.str(LSTR_AGE), localization.ageDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_AGE), localization.ageDescription());
             case 13 -> // Character Level
-                    CharacterUI_DrawTooltip(localization.str(LSTR_LEVEL), localization.levelDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_LEVEL), localization.levelDescription());
             case 14 -> { // Experience
                 int eligbleLevel = pParty.activeCharacter().uLevel;
                 do {
-                    if (pParty.activeCharacter().experience < GetExperienceRequiredForLevel(eligbleLevel))
+                    if (pParty.activeCharacter().experience < getExperienceRequiredForLevel(eligbleLevel))
                         break;
                     ++eligbleLevel;
                 } while (eligbleLevel <= 10000);
@@ -1212,24 +1211,24 @@ public final class UIPopup {
                 String str = "";
                 if (eligbleLevel > pParty.activeCharacter().uLevel)
                     str = localization.format(LSTR_YOU_ARE_ELIGIBLE_TO_TRAIN_TO_U, eligbleLevel);
-                int nextLevelExp = (int) (GetExperienceRequiredForLevel(eligbleLevel)
+                int nextLevelExp = (int) (getExperienceRequiredForLevel(eligbleLevel)
                         - pParty.activeCharacter().experience);
                 str += "\n" + localization.format(LSTR_YOU_NEED_D_MORE_EXPERIENCE_TO_TRAIN_TO, nextLevelExp,
                         eligbleLevel + 1);
                 str = localization.expDescription() + "\n \n" + str;
 
-                CharacterUI_DrawTooltip(localization.str(LSTR_EXPERIENCE), str);
+                characterUIDrawTooltip(localization.str(LSTR_EXPERIENCE), str);
             }
             case 15 -> { // Attack Bonus
-                Duration meleerecov = pParty.activeCharacter().GetAttackRecoveryTime(false);
+                Duration meleerecov = pParty.activeCharacter().getAttackRecoveryTime(false);
                 // TODO(captainurist): fmt can throw
                 // TODO(captainurist): write it out in game seconds?
                 String description = Format.sprintf(localization.str(LSTR_FMT_RECOVERY_TIME_D), meleerecov.ticks());
                 description = Format.format("{}\n\n{}", localization.meleeAttackDescription(), description);
-                CharacterUI_DrawTooltip(localization.str(LSTR_ATTACK_BONUS), description);
+                characterUIDrawTooltip(localization.str(LSTR_ATTACK_BONUS), description);
             }
             case 16 -> // Attack Damage
-                    CharacterUI_DrawTooltip(localization.str(LSTR_ATTACK_DAMAGE),
+                    characterUIDrawTooltip(localization.str(LSTR_ATTACK_DAMAGE),
                             localization.meleeDamageDescription());
             case 17 -> { // Missle Bonus
                 boolean hasBow = pParty.activeCharacter().inventory.entry(ItemSlot.ITEM_SLOT_BOW).isValid();
@@ -1239,33 +1238,33 @@ public final class UIPopup {
                 String description;
                 if (hasBow || hasBlaster) {
                     // Blaster takes precendence in the event both are equipped
-                    Duration missRecov = pParty.activeCharacter().GetAttackRecoveryTime(!hasBlaster);
+                    Duration missRecov = pParty.activeCharacter().getAttackRecoveryTime(!hasBlaster);
                     description = Format.sprintf(localization.str(LSTR_FMT_RECOVERY_TIME_D), missRecov.ticks()); // NOLINT: this is not ::sprintf.
                 } else {
                     description = localization.str(LSTR_RECOVERY_TIME_NA);
                 }
                 description = Format.format("{}\n\n{}", localization.rangedAttackDescription(), description);
-                CharacterUI_DrawTooltip(localization.str(LSTR_SHOOT_BONUS), description);
+                characterUIDrawTooltip(localization.str(LSTR_SHOOT_BONUS), description);
             }
             case 18 -> // Missle Damage
-                    CharacterUI_DrawTooltip(localization.str(LSTR_SHOOT_DAMAGE),
+                    characterUIDrawTooltip(localization.str(LSTR_SHOOT_DAMAGE),
                             localization.rangedDamageDescription());
             case 19 -> // Fire Resistance
-                    CharacterUI_DrawTooltip(localization.str(LSTR_FIRE), localization.fireResistanceDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_FIRE), localization.fireResistanceDescription());
             case 20 -> // Air Resistance
-                    CharacterUI_DrawTooltip(localization.str(LSTR_AIR), localization.airResistanceDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_AIR), localization.airResistanceDescription());
             case 21 -> // Water Resistance
-                    CharacterUI_DrawTooltip(localization.str(LSTR_WATER), localization.waterResistanceDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_WATER), localization.waterResistanceDescription());
             case 22 -> // Earth Resistance
-                    CharacterUI_DrawTooltip(localization.str(LSTR_EARTH), localization.earthResistanceDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_EARTH), localization.earthResistanceDescription());
             case 23 -> // Mind Resistance
-                    CharacterUI_DrawTooltip(localization.str(LSTR_MIND), localization.mindResistanceDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_MIND), localization.mindResistanceDescription());
             case 24 -> // Body Resistance
-                    CharacterUI_DrawTooltip(localization.str(LSTR_BODY), localization.bodyResistanceDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_BODY), localization.bodyResistanceDescription());
             case 25 -> // Skill Points
-                    CharacterUI_DrawTooltip(localization.str(LSTR_SKILL_POINTS), localization.skillPointsDescription());
+                    characterUIDrawTooltip(localization.str(LSTR_SKILL_POINTS), localization.skillPointsDescription());
             case 26 -> // Class description
-                    CharacterUI_DrawTooltip(
+                    characterUIDrawTooltip(
                             localization.expand(localization.className(pParty.activeCharacter().classType)),
                             localization.classDescription(pParty.activeCharacter().classType));
             default -> {
@@ -1274,7 +1273,7 @@ public final class UIPopup {
     }
 
     //----- (00410B28) --------------------------------------------------------
-    public static void DrawSpellDescriptionPopup(SpellId spell_id) {
+    public static void drawSpellDescriptionPopup(SpellId spell_id) {
         int v3; // eax@2
 
         Vec2i pt = deps.mousePosition();
@@ -1288,25 +1287,25 @@ public final class UIPopup {
         Recti frameRect = new Recti(90, v3, 328, 68);
 
         int v5 = Math.max(Math.max(Math.max(
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_NORMAL)),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_EXPERT))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_MASTER))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_GRAND_1)));
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_NORMAL)),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_EXPERT))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_MASTER))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_GRAND_1)));
 
-        String str = SpellDescriptionText(spell_id, v5);
-        frameRect = frameRect.withH(frameRect.h() + assets.pFontSmallnum.CalcTextHeight(str, frameRect.w(), 0));
+        String str = spellDescriptionText(spell_id, v5);
+        frameRect = frameRect.withH(frameRect.h() + assets.pFontSmallnum.calcTextHeight(str, frameRect.w(), 0));
         if (frameRect.h() < 150)
             frameRect = frameRect.withH(150);
         frameRect = frameRect.withW(pViewport.w());
-        frameRect = GUIWindow.DrawMessageBox(frameRect, "");
+        frameRect = GUIWindow.drawMessageBox(frameRect, "");
         frameRect = frameRect.withW(frameRect.w() - 12).withH(frameRect.h() - 12);
-        GUIWindow.DrawTitleText(assets.pFontArrus, 120, 12, colorTable.PaleCanary, deps.spellName(spell_id), 3,
+        GUIWindow.drawTitleText(assets.pFontArrus, 120, 12, colorTable.PaleCanary, deps.spellName(spell_id), 3,
                 frameRect);
-        GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(120, 44), colorTable.White, str, frameRect);
+        GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(120, 44), colorTable.White, str, frameRect);
         frameRect = frameRect.withW(108);
         Skill skill = skillForMagicSchool(pParty.activeCharacter().lastOpenedSpellbookPage);
         Mastery skill_mastery = pParty.activeCharacter().getSkillValue(skill).mastery();
-        GUIWindow.DrawTitleText(assets.pFontComic, 12, 75, colorTable.White, localization.skillName(skill), 3,
+        GUIWindow.drawTitleText(assets.pFontComic, 12, 75, colorTable.White, localization.skillName(skill), 3,
                 frameRect);
 
         if (skill_mastery == Mastery.MASTERY_NONE) {
@@ -1319,12 +1318,12 @@ public final class UIPopup {
 
         String str2 = Format.format("{}\n{}", localization.str(LSTR_SP_COST),
                 deps.spellManaCost(spell_id, skill_mastery));
-        GUIWindow.DrawTitleText(assets.pFontComic, 12, frameRect.h() - assets.pFontComic.GetHeight() - 16,
+        GUIWindow.drawTitleText(assets.pFontComic, 12, frameRect.h() - assets.pFontComic.getHeight() - 16,
                 colorTable.White, str2, 3, frameRect);
-        Mm7_data.dword_507B00_spell_info_to_draw_in_popup = SpellId.SPELL_NONE;
+        Mm7Data.dword_507B00_spell_info_to_draw_in_popup = SpellId.SPELL_NONE;
     }
 
-    private static String SpellDescriptionText(SpellId spell, int lineWidth) {
+    private static String spellDescriptionText(SpellId spell, int lineWidth) {
         return Format.format(
                 "{}\n\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}",
                 deps.spellDescription(spell),
@@ -1372,30 +1371,30 @@ public final class UIPopup {
 
         stringCount = 0;
         for (SpellBuff spellBuff : pParty.pPartyBuffs)
-            stringCount += spellBuff.Active() ? 1 : 0;
+            stringCount += spellBuff.active() ? 1 : 0;
 
-        frameRect = frameRect.withH(assets.pFontArrus.GetHeight() + 72);
-        frameRect = frameRect.withH(frameRect.h() + (stringCount - 1) * assets.pFontArrus.GetHeight());
-        frameRect = GUIWindow.DrawMessageBox(frameRect, "");
-        GUIWindow.DrawTitleText(assets.pFontArrus, 0, 12, colorTable.White, localization.str(LSTR_ACTIVE_PARTY_SPELLS),
+        frameRect = frameRect.withH(assets.pFontArrus.getHeight() + 72);
+        frameRect = frameRect.withH(frameRect.h() + (stringCount - 1) * assets.pFontArrus.getHeight());
+        frameRect = GUIWindow.drawMessageBox(frameRect, "");
+        GUIWindow.drawTitleText(assets.pFontArrus, 0, 12, colorTable.White, localization.str(LSTR_ACTIVE_PARTY_SPELLS),
                 3, frameRect);
         if (stringCount == 0)
-            GUIWindow.DrawTitleText(assets.pFontComic, 0, 40, colorTable.White, localization.str(LSTR_NONE), 3,
+            GUIWindow.drawTitleText(assets.pFontComic, 0, 40, colorTable.White, localization.str(LSTR_NONE), 3,
                     frameRect);
 
         stringCount = 0;
         for (PartyBuff i : pParty.pPartyBuffs.indices()) {
-            if (pParty.pPartyBuffs.get(i).Active()) {
-                Duration remaingTime = pParty.pPartyBuffs.get(i).GetExpireTime().minus(pParty.GetPlayingTime());
-                int yPos = stringCount * assets.pFontComic.GetHeight() + 40;
-                GUIWindow.DrawText(assets.pFontComic, new Vec2i(52, yPos),
+            if (pParty.pPartyBuffs.get(i).active()) {
+                Duration remaingTime = pParty.pPartyBuffs.get(i).getExpireTime().minus(pParty.getPlayingTime());
+                int yPos = stringCount * assets.pFontComic.getHeight() + 40;
+                GUIWindow.drawText(assets.pFontComic, new Vec2i(52, yPos),
                         drawBuffPopupWindow_spellTooltipColors.get(i), localization.partyBuffName(i), frameRect);
-                GUIWindow.DrawBuff_remaining_time_string(yPos, frameRect, remaingTime, assets.pFontComic);
+                GUIWindow.drawBuffRemainingTimeString(yPos, frameRect, remaingTime, assets.pFontComic);
                 stringCount++;
                 if (i == PartyBuff.PARTY_BUFF_PROTECTION_FROM_MAGIC
                         && engine.config.gameplay.ShowProtectionMagicPower.value()) {
-                    yPos = stringCount * assets.pFontComic.GetHeight() + 40;
-                    GUIWindow.DrawText(assets.pFontComic, new Vec2i(32, yPos), colorTable.White,
+                    yPos = stringCount * assets.pFontComic.getHeight() + 40;
+                    GUIWindow.drawText(assets.pFontComic, new Vec2i(32, yPos), colorTable.White,
                             "\r020" + localization.format(LSTR_REMAINING_POWER, pParty.pPartyBuffs.get(i).power),
                             frameRect);
                     stringCount++;
@@ -1419,49 +1418,49 @@ public final class UIPopup {
         Recti popup = new Recti(90, popupVertPos, 328, 68);
 
         int maxLineWidth = Math.max(Math.max(Math.max(
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_NORMAL)),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_EXPERT))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_MASTER))),
-                assets.pFontSmallnum.GetLineWidth(localization.str(LSTR_GRAND_1)));
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_NORMAL)),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_EXPERT))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_MASTER))),
+                assets.pFontSmallnum.getLineWidth(localization.str(LSTR_GRAND_1)));
 
-        String str = SpellDescriptionText(spell, maxLineWidth);
+        String str = spellDescriptionText(spell, maxLineWidth);
 
-        popup = popup.withH(popup.h() + assets.pFontSmallnum.CalcTextHeight(str, popup.w(), 0));
+        popup = popup.withH(popup.h() + assets.pFontSmallnum.calcTextHeight(str, popup.w(), 0));
         if (popup.h() < 150)
             popup = popup.withH(150);
         popup = popup.withW(pViewport.w());
-        popup = GUIWindow.DrawMessageBox(popup, "");
+        popup = GUIWindow.drawMessageBox(popup, "");
         popup = popup.withW(popup.w() - 12).withH(popup.h() - 12);
-        GUIWindow.DrawTitleText(assets.pFontArrus, 120, 12, colorTable.PaleCanary, deps.spellName(spell), 3, popup);
-        GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(120, 44), colorTable.White, str, popup);
+        GUIWindow.drawTitleText(assets.pFontArrus, 120, 12, colorTable.PaleCanary, deps.spellName(spell), 3, popup);
+        GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(120, 44), colorTable.White, str, popup);
         popup = popup.withW(108);
-        GUIWindow.DrawTitleText(assets.pFontComic, 12, 75, colorTable.White,
+        GUIWindow.drawTitleText(assets.pFontComic, 12, 75, colorTable.White,
                 localization.skillName(skillForSpell(spell)), 3, popup);
 
         str = Format.format("{}\n{}", localization.str(LSTR_SP_COST),
                 deps.spellManaCost(spell, Mastery.MASTERY_NOVICE));
-        GUIWindow.DrawTitleText(assets.pFontComic, 12, popup.h() - assets.pFontComic.GetHeight() - 16,
+        GUIWindow.drawTitleText(assets.pFontComic, 12, popup.h() - assets.pFontComic.getHeight() - 16,
                 colorTable.White, str, 3, popup);
     }
 
     //----- new function
-    public static void ShowPopupShopSkills() {
+    public static void showPopupShopSkills() {
         Vec2i mousePos = deps.mousePosition();
         int pX = mousePos.x();
         int pY = mousePos.y();
 
         if (GUIWindow.pDialogueWindow != null && GUIWindow.pDialogueWindow.pNumPresenceButton != 0) {
             for (GUIButton pButton : GUIWindow.pDialogueWindow.vButtons) {
-                if (pButton.Contains(pX, pY)) {
-                    if (IsSkillLearningDialogue(DialogueId.of(pButton.msg_param))) {
-                        Skill skill_id = GetLearningDialogueSkill(DialogueId.of(pButton.msg_param));
+                if (pButton.contains(pX, pY)) {
+                    if (isSkillLearningDialogue(DialogueId.of(pButton.msg_param))) {
+                        Skill skill_id = getLearningDialogueSkill(DialogueId.of(pButton.msg_param));
                         if (skillMaxMasteryPerClass.get(pParty.activeCharacter().classType).get(skill_id)
                                 != Mastery.MASTERY_NONE
                                 && !pParty.activeCharacter().pActiveSkills.get(skill_id).exists()) {
                             // is this skill visible
                             String pSkillDescText =
-                                    CharacterUI_GetSkillDescText(pParty.activeCharacterIndex(), skill_id);
-                            CharacterUI_DrawTooltip(localization.skillName(skill_id), pSkillDescText);
+                                    characterUIGetSkillDescText(pParty.activeCharacterIndex(), skill_id);
+                            characterUIDrawTooltip(localization.skillName(skill_id), pSkillDescText);
                             return;
                         }
                     }
@@ -1471,7 +1470,7 @@ public final class UIPopup {
     }
 
     //----- (004B1A2D) --------------------------------------------------------
-    public static void ShowPopupShopItem() {
+    public static void showPopupShopItem() {
         // TODO(pskelton): Extract common item picking code
         Item item; // ecx@13
         int testpos;
@@ -1500,7 +1499,7 @@ public final class UIPopup {
                                         && pt.x() < (testpos + (deps.shopUiItemInStore(testx).width()))) {
                                     if (pt.y() >= deps.weaponYPos(testx) + 30 && pt.y() < (deps.weaponYPos(testx) + 30
                                             + (deps.shopUiItemInStore(testx).height())))
-                                        GameUI_DrawItemInfo(item);
+                                        gameUIDrawItemInfo(item);
                                 } else {
                                     return;
                                 }
@@ -1533,7 +1532,7 @@ public final class UIPopup {
                                     if ((pt.y() >= 126 && pt.y() < (126 + (deps.shopUiItemInStore(testx).height())))
                                             || (pt.y() <= 98
                                             && pt.y() >= (98 - (deps.shopUiItemInStore(testx).height())))) {
-                                        GameUI_DrawItemInfo(item);
+                                        gameUIDrawItemInfo(item);
                                     } else {
                                         return;
                                     }
@@ -1567,7 +1566,7 @@ public final class UIPopup {
                                     if ((pt.y() <= 308 && pt.y() >= (308 - (deps.shopUiItemInStore(testx).height())))
                                             || (pt.y() <= 152
                                             && pt.y() >= (152 - (deps.shopUiItemInStore(testx).height())))) {
-                                        GameUI_DrawItemInfo(item);
+                                        gameUIDrawItemInfo(item);
                                     } else {
                                         return;
                                     }
@@ -1591,7 +1590,7 @@ public final class UIPopup {
                 if (pt.x() <= 13 || pt.x() >= 462 || !pParty.activeCharacter().inventory.entry(pos).isValid())
                     return;
 
-                GameUI_DrawItemInfo(pParty.activeCharacter().inventory.entry(pos).get());
+                gameUIDrawItemInfo(pParty.activeCharacter().inventory.entry(pos).get());
                 return;
             }
         }
@@ -1630,7 +1629,7 @@ public final class UIPopup {
     }
 
     //----- (0041D3B7) --------------------------------------------------------
-    public static void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
+    public static void gameUICharacterQuickRecordDraw(Recti window, int characterIndex) {
         GraphicsImage v13; // eax@6
         String spellName; // eax@16
         int v36; // esi@22
@@ -1639,16 +1638,16 @@ public final class UIPopup {
 
         int numActivePlayerBuffs = 0;
         for (SpellBuff buff : player.pCharacterBuffs)
-            if (buff.Active())
+            if (buff.active())
                 ++numActivePlayerBuffs;
 
-        window = window.withH((assets.pFontArrus.GetHeight() + 162)
-                + ((numActivePlayerBuffs - 1) * assets.pFontArrus.GetHeight()));
-        window = GUIWindow.DrawMessageBox(window, "");
+        window = window.withH((assets.pFontArrus.getHeight() + 162)
+                + ((numActivePlayerBuffs - 1) * assets.pFontArrus.getHeight()));
+        window = GUIWindow.drawMessageBox(window, "");
 
-        if (player.IsEradicated()) {
+        if (player.isEradicated()) {
             v13 = UIGame.game_ui_player_face_eradicated;
-        } else if (player.IsDead()) {
+        } else if (player.isDead()) {
             v13 = UIGame.game_ui_player_face_dead;
         } else {
             int faceTextureIndex = 1;
@@ -1662,24 +1661,24 @@ public final class UIPopup {
             v13 = UIGame.game_ui_player_faces[characterIndex][faceTextureIndex - 1];
         }
 
-        render.DrawQuad2D(v13, new Vec2i(window.x() + 24, window.y() + 24));
+        render.drawQuad2D(v13, new Vec2i(window.x() + 24, window.y() + 24));
 
         // TODO(captainurist): do a 2nd rewrite here
         String str =
                 Format.format("{::}{}\f00000\n", ui_character_header_text_color.tag(),
-                        NameAndTitle(player.name, player.classType))
+                        nameAndTitle(player.name, player.classType))
                 + Format.format("{} : {::}{}\f00000 / {}\n",
                         localization.str(LSTR_HIT_POINTS),
-                        UI_GetHealthManaAndOtherQualitiesStringColor(player.health, player.GetMaxHealth()).tag(),
-                        player.health, player.GetMaxHealth())
+                        uiGetHealthManaAndOtherQualitiesStringColor(player.health, player.getMaxHealth()).tag(),
+                        player.health, player.getMaxHealth())
                 + Format.format("{} : {::}{}\f00000 / {}\n",
                         localization.str(LSTR_SPELL_POINTS),
-                        UI_GetHealthManaAndOtherQualitiesStringColor(player.mana, player.GetMaxMana()).tag(),
-                        player.mana, player.GetMaxMana())
+                        uiGetHealthManaAndOtherQualitiesStringColor(player.mana, player.getMaxMana()).tag(),
+                        player.mana, player.getMaxMana())
                 + Format.format("{}: {::}{}\f00000\n",
                         localization.str(LSTR_CONDITION),
-                        UIGame.GetConditionDrawColor(player.GetMajorConditionIdx()).tag(),
-                        localization.characterConditionName(player.GetMajorConditionIdx()));
+                        UIGame.getConditionDrawColor(player.getMajorConditionIdx()).tag(),
+                        localization.characterConditionName(player.getMajorConditionIdx()));
 
         if (player.uQuickSpell != SpellId.SPELL_NONE) {
             spellName = deps.spellShortName(player.uQuickSpell);
@@ -1689,31 +1688,31 @@ public final class UIPopup {
 
         str += Format.format("{}: {}", localization.str(LSTR_QUICK_SPELL), spellName);
 
-        GUIWindow.DrawText(assets.pFontArrus, new Vec2i(120, 22), colorTable.White, str, window);
+        GUIWindow.drawText(assets.pFontArrus, new Vec2i(120, 22), colorTable.White, str, window);
 
         uFramesetIDa = 0;
         for (CharacterBuff i : player.pCharacterBuffs.indices()) {
             SpellBuff buff = player.pCharacterBuffs.get(i);
-            if (buff.Active()) {
-                v36 = uFramesetIDa++ * assets.pFontComic.GetHeight() + 134;
-                GUIWindow.DrawText(assets.pFontComic, new Vec2i(52, v36),
+            if (buff.active()) {
+                v36 = uFramesetIDa++ * assets.pFontComic.getHeight() + 134;
+                GUIWindow.drawText(assets.pFontComic, new Vec2i(52, v36),
                         ui_game_character_record_playerbuff_colors.get(i), localization.characterBuffName(i), window);
-                GUIWindow.DrawBuff_remaining_time_string(v36, window,
-                        buff.GetExpireTime().minus(pParty.GetPlayingTime()), assets.pFontComic);
+                GUIWindow.drawBuffRemainingTimeString(v36, window,
+                        buff.getExpireTime().minus(pParty.getPlayingTime()), assets.pFontComic);
             }
         }
 
         String active_spells = localization.format(LSTR_ACTIVE_SPELLS_S,
                 uFramesetIDa == 0 ? localization.str(LSTR_NONE) : "");
-        GUIWindow.DrawText(assets.pFontArrus, new Vec2i(14, 114), colorTable.White, active_spells, window);
+        GUIWindow.drawText(assets.pFontArrus, new Vec2i(14, 114), colorTable.White, active_spells, window);
     }
 
-    public static void GameUI_DrawNPCPopup(int _this) { // PopupWindowForBenefitAndJoinText
+    public static void gameUIDrawNPCPopup(int _this) { // PopupWindowForBenefitAndJoinText
         if (!isHirelingsBlockedOnMap(engine._currentLoadedMapId)) {
             FlatHirelings buf = new FlatHirelings();
-            buf.Prepare();
+            buf.prepare();
 
-            if (_this + pParty.hirelingScrollPosition < buf.Size()) {
+            if (_this + pParty.hirelingScrollPosition < buf.size()) {
                 NPCData pNPC = getNPCData(-1 - pParty.hirelingScrollPosition - _this);
                 String pText = "";
 
@@ -1729,21 +1728,21 @@ public final class UIPopup {
                     }
 
                     Recti popup_window = new Recti(38, 60, 276, 0);
-                    popup_window = popup_window.withH(assets.pFontArrus.CalcTextHeight(pText, popup_window.w(), 0)
-                            + 2 * assets.pFontArrus.GetHeight() + 24);
+                    popup_window = popup_window.withH(assets.pFontArrus.calcTextHeight(pText, popup_window.w(), 0)
+                            + 2 * assets.pFontArrus.getHeight() + 24);
                     if (popup_window.h() < 130)
                         popup_window = popup_window.withH(130);
                     popup_window = popup_window.withW(400);
-                    popup_window = GUIWindow.DrawMessageBox(popup_window, "");
+                    popup_window = GUIWindow.drawMessageBox(popup_window, "");
                     String tex_name = Format.format("NPC{:03}", pNPC.portraitId);
-                    render.DrawQuad2D(assets.getIcon(tex_name),
+                    render.drawQuad2D(assets.getIcon(tex_name),
                             new Vec2i(popup_window.x() + 22, popup_window.y() + 36));
 
-                    GUIWindow.DrawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary, NameAndTitle(pNPC), 3,
+                    GUIWindow.drawTitleText(assets.pFontArrus, 0, 12, colorTable.PaleCanary, nameAndTitle(pNPC), 3,
                             popup_window);
                     popup_window = popup_window.withW(popup_window.w() - 24);
-                    GUIWindow.DrawText(assets.pFontArrus, new Vec2i(100, 36), colorTable.White,
-                            GUIWindow.BuildDialogueString(pText, 0, pNPC), popup_window);
+                    GUIWindow.drawText(assets.pFontArrus, new Vec2i(100, 36), colorTable.White,
+                            GUIWindow.buildDialogueString(pText, 0, pNPC), popup_window);
                 }
             }
         }
@@ -1760,24 +1759,24 @@ public final class UIPopup {
      * @param mousePos                      Mouse position in 640x480 UI coordinates.
      * @offset 0x00416D62
      */
-    public static void UI_OnMouseRightClick(Vec2i mousePos) {
+    public static void uiOnMouseRightClick(Vec2i mousePos) {
         int pX = mousePos.x();
         int pY = mousePos.y();
 
         switch (current_screen_type) {
             case SCREEN_CASTING: {
-                Inventory_ItemPopupAndAlchemy();
+                inventoryItemPopupAndAlchemy();
                 break;
             }
             case SCREEN_CHEST: {
-                if (!pParty.activeCharacter().CanAct()) {
+                if (!pParty.activeCharacter().canAct()) {
                     Recti popup_window = new Recti(0, 40, 384, 180);
                     if (pX <= 320) {
                         popup_window = popup_window.withX(pX + 30);
                     } else {
                         popup_window = popup_window.withX(pX - 414);
                     }
-                    GUIWindow.DrawMessageBox(popup_window, localization.format(
+                    GUIWindow.drawMessageBox(popup_window, localization.format(
                             LSTR_S_IS_IN_NO_CONDITION_TO_S,
                             pParty.activeCharacter().name,
                             localization.str(LSTR_IDENTIFY_ITEMS)));
@@ -1791,51 +1790,51 @@ public final class UIPopup {
                     InventoryEntry entry = Chest.vChests.get(pGUIWindow_CurrentChest.chestId()).inventory
                             .entry(new Vec2i(inventoryXCoord, inventoryYCoord));
                     if (entry.isValid())
-                        GameUI_DrawItemInfo(entry.get());
+                        gameUIDrawItemInfo(entry.get());
                 }
                 break;
             }
 
             case SCREEN_GAME: {
-                if (GUIWindow.GetCurrentMenuID().value() > MenuType.MENU_MAIN.value())
+                if (GUIWindow.getCurrentMenuID().value() > MenuType.MENU_MAIN.value())
                     break;
 
                 if (pY > pViewport.y() + pViewport.h() - 1) {
                     int characterIndex = Integer.divideUnsigned(pX, 118);
                     if (characterIndex < 4) // portaits zone
-                        GameUI_CharacterQuickRecord_Draw(new Recti(38, 60, 400, 200), characterIndex);
+                        gameUICharacterQuickRecordDraw(new Recti(38, 60, 400, 200), characterIndex);
                 } else if (pX > pViewport.x() + pViewport.w() - 1) {
                     if (pY >= 130) {
                         if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) { // buff_tooltip zone
                             drawBuffPopupWindow();
                         } else if (pX < 485 || pX > 548 || pY < 156 || pY > 229) { // NPC zone
                             if (!(pX < 566 || pX > 629 || pY < 156 || pY > 229)) {
-                                GameUI_DrawNPCPopup(1); // NPC 2
+                                gameUIDrawNPCPopup(1); // NPC 2
                             }
                         } else {
-                            GameUI_DrawNPCPopup(0); // NPC 1
+                            gameUIDrawNPCPopup(0); // NPC 1
                         }
                     } else { // minimap zone
                         Recti popupRect = new Recti(130, 140, 256, 64);
-                        GUIWindow.DrawMessageBox(popupRect, GameUI_GetMinimapHintText());
+                        GUIWindow.drawMessageBox(popupRect, gameUIGetMinimapHintText());
                     }
                 } else { // game zone
                     Recti popup_window = new Recti(pX - 350, 40, 320, 320);
                     if (pX <= 320)
                         popup_window = popup_window.withX(pX + 30);
 
-                    Pid pointedObject = deps.PickMouseForInfo().pid();
+                    Pid pointedObject = deps.pickMouseForInfo().pid();
                     if (pointedObject.type() == ObjectType.OBJECT_Actor) {
-                        render.BeginScene2D();
-                        Sizei size = MonsterPopup_Draw(pointedObject.id(), null);
+                        render.beginScene2D();
+                        Sizei size = monsterPopupDraw(pointedObject.id(), null);
                         popup_window = popup_window.withW(size.w()).withH(size.h());
-                        popup_window = GUIWindow.DrawMessageBox(popup_window, "");
-                        MonsterPopup_Draw(pointedObject.id(), popup_window);
+                        popup_window = GUIWindow.drawMessageBox(popup_window, "");
+                        monsterPopupDraw(pointedObject.id(), popup_window);
                     }
                     if (pointedObject.type() == ObjectType.OBJECT_Sprite && !pObjectTable.pObjects
                             .get(pSpriteObjects.get(pointedObject.id()).uObjectDescID).uFlags
                             .has(ObjectDescFlag.OBJECT_DESC_UNPICKABLE))
-                        GameUI_DrawItemInfo(pSpriteObjects.get(pointedObject.id()).containing_item);
+                        gameUIDrawItemInfo(pSpriteObjects.get(pointedObject.id()).containing_item);
                 }
                 break;
             }
@@ -1843,10 +1842,10 @@ public final class UIPopup {
                 if (pGUIWindow_CurrentMenu.eWindowType != WindowType.WINDOW_MAPS_BOOK || !pViewport.contains(mousePos))
                     break;
 
-                String hint = deps.GetMapBookHintText(mousePos.x(), mousePos.y());
+                String hint = deps.getMapBookHintText(mousePos.x(), mousePos.y());
                 if (!hint.isEmpty()) {
-                    Recti popupRect = new Recti(pX + 5, pY + 5, assets.pFontArrus.GetLineWidth(hint) + 32, 64);
-                    GUIWindow.DrawMessageBox(popupRect, hint);
+                    Recti popupRect = new Recti(pX + 5, pY + 5, assets.pFontArrus.getLineWidth(hint) + 32, 64);
+                    GUIWindow.drawMessageBox(popupRect, hint);
                 }
                 break;
             }
@@ -1854,38 +1853,38 @@ public final class UIPopup {
             case SCREEN_SHOP_INVENTORY:
             case SCREEN_CHEST_INVENTORY: {
                 if (pX > 467 && current_screen_type != ScreenType.SCREEN_SHOP_INVENTORY) {
-                    Inventory_ItemPopupAndAlchemy();
+                    inventoryItemPopupAndAlchemy();
                 } else if (pY >= 345) {
                     break;
                 } else if (current_character_screen_window == WindowType.WINDOW_CHARACTER_STATS) {
                     // 2DEvent - CharacerScreenStats
-                    CharacterUI_StatsTab_ShowHint();
+                    characterUIStatsTabShowHint();
                 } else if (current_character_screen_window == WindowType.WINDOW_CHARACTER_SKILLS) {
                     // 2DEvent - CharacerScreenSkills
-                    CharacterUI_SkillsTab_ShowHint();
+                    characterUISkillsTabShowHint();
                 } else if (current_character_screen_window == WindowType.WINDOW_CHARACTER_INVENTORY) {
                     // 2DEvent - CharacerScreenInventory
-                    Inventory_ItemPopupAndAlchemy();
+                    inventoryItemPopupAndAlchemy();
                 }
                 break;
             }
             case SCREEN_SPELL_BOOK: {
-                if (Mm7_data.dword_507B00_spell_info_to_draw_in_popup != SpellId.SPELL_NONE)
-                    DrawSpellDescriptionPopup(Mm7_data.dword_507B00_spell_info_to_draw_in_popup);
+                if (Mm7Data.dword_507B00_spell_info_to_draw_in_popup != SpellId.SPELL_NONE)
+                    drawSpellDescriptionPopup(Mm7Data.dword_507B00_spell_info_to_draw_in_popup);
                 break;
             }
             case SCREEN_HOUSE: {
                 if (pY < 345 && pX < 469)
-                    ShowPopupShopItem();
+                    showPopupShopItem();
                 if (pX >= 469)
-                    ShowPopupShopSkills();
+                    showPopupShopSkills();
                 break;
             }
             case SCREEN_PARTY_CREATION: {
                 String sHint = "";
                 String pStr = "";
                 for (GUIButton pButton : pGUIWindow_CurrentMenu.vButtons) {
-                    if (pButton.uButtonType == ButtonType.BUTTON_TYPE_NORMAL && pButton.Contains(pX, pY)) {
+                    if (pButton.uButtonType == ButtonType.BUTTON_TYPE_NORMAL && pButton.contains(pX, pY)) {
                         switch (pButton.msg) {
                             case UIMSG_0: // stats info
                                 sHint = localization.attributeDescription(Attribute.of(pButton.msg_param % 7));
@@ -1901,11 +1900,11 @@ public final class UIPopup {
                                 break;
                             case UIMSG_PlayerCreationSelectActiveSkill: // Available skill button info
                                 pStr = localization.skillName(
-                                        pParty.pCharacters[Mm7_data.uPlayerCreationUI_SelectedCharacter]
-                                                .GetSkillIdxByOrder(pButton.msg_param + 4));
+                                        pParty.pCharacters[Mm7Data.uPlayerCreationUI_SelectedCharacter]
+                                                .getSkillIdxByOrder(pButton.msg_param + 4));
                                 sHint = localization.skillDescription(
-                                        pParty.pCharacters[Mm7_data.uPlayerCreationUI_SelectedCharacter]
-                                                .GetSkillIdxByOrder(pButton.msg_param + 4));
+                                        pParty.pCharacters[Mm7Data.uPlayerCreationUI_SelectedCharacter]
+                                                .getSkillIdxByOrder(pButton.msg_param + 4));
                                 break;
                             case UIMSG_PlayerCreationSelectClass: // Available Class Info
                                 sHint = localization.classDescription(CharacterClass.of(pButton.msg_param));
@@ -1933,12 +1932,12 @@ public final class UIPopup {
                             // Sellected skills info
                             pY = 0;
                             int order = pButton.msg.value() - UIMessageType.UIMSG_48.value();
-                            if (pParty.pCharacters[pButton.msg_param].GetSkillIdxByOrder(order) != Skill.SKILL_INVALID) {
-                                sHint = CharacterUI_GetSkillDescText(pButton.msg_param,
-                                        pParty.pCharacters[pButton.msg_param].GetSkillIdxByOrder(order));
+                            if (pParty.pCharacters[pButton.msg_param].getSkillIdxByOrder(order) != Skill.SKILL_INVALID) {
+                                sHint = characterUIGetSkillDescText(pButton.msg_param,
+                                        pParty.pCharacters[pButton.msg_param].getSkillIdxByOrder(order));
 
                                 pStr = localization.skillName(
-                                        pParty.pCharacters[pButton.msg_param].GetSkillIdxByOrder(order));
+                                        pParty.pCharacters[pButton.msg_param].getSkillIdxByOrder(order));
                             }
                         }
                     }
@@ -1946,17 +1945,17 @@ public final class UIPopup {
                 if (!sHint.isEmpty()) {
                     Recti popup_window = new Recti(128, 40, 384, 256);
                     popup_window = popup_window.withH(
-                            assets.pFontSmallnum.CalcTextHeight(sHint, popup_window.w(), 24)
-                                    + 2 * assets.pFontLucida.GetHeight() + 24);
-                    popup_window = GUIWindow.DrawMessageBox(popup_window, "");
+                            assets.pFontSmallnum.calcTextHeight(sHint, popup_window.w(), 24)
+                                    + 2 * assets.pFontLucida.getHeight() + 24);
+                    popup_window = GUIWindow.drawMessageBox(popup_window, "");
                     popup_window = popup_window.withX(popup_window.x() + 12)
                             .withW(popup_window.w() - 24)
                             .withY(popup_window.y() + 12)
                             .withH(popup_window.h() - 12);
 
                     String str = Format.format("{::}{}\f00000\n", colorTable.PaleCanary.tag(), pStr);
-                    GUIWindow.DrawTitleText(assets.pFontCreate, 0, 0, colorTable.White, str, 3, popup_window);
-                    GUIWindow.DrawText(assets.pFontSmallnum, new Vec2i(1, assets.pFontLucida.GetHeight()),
+                    GUIWindow.drawTitleText(assets.pFontCreate, 0, 0, colorTable.White, str, 3, popup_window);
+                    GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(1, assets.pFontLucida.getHeight()),
                             colorTable.White, sHint, popup_window);
                 }
                 break;
@@ -1970,7 +1969,7 @@ public final class UIPopup {
     private static final int[] Inventory_ItemPopupAndAlchemy_ringsY = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
 
     //----- (00416196) --------------------------------------------------------
-    public static void Inventory_ItemPopupAndAlchemy() {
+    public static void inventoryItemPopupAndAlchemy() {
         if (rightClickItemActionPerformed)
             return; // Forbid doing anything until the right click has been released.
 
@@ -2035,7 +2034,7 @@ public final class UIPopup {
             return;
 
         // check character condition
-        if (!pParty.activeCharacter().CanAct()) {
+        if (!pParty.activeCharacter().canAct()) {
             String hint_reference = localization.format(LSTR_S_IS_IN_NO_CONDITION_TO_S,
                     pParty.activeCharacter().name, localization.str(LSTR_IDENTIFY_ITEMS));
 
@@ -2045,14 +2044,14 @@ public final class UIPopup {
             } else {
                 frameRect = frameRect.withX(pX - 414);
             }
-            GUIWindow.DrawMessageBox(frameRect, hint_reference);
+            GUIWindow.drawMessageBox(frameRect, hint_reference);
             return;
         }
 
         CombinedSkillValue alchemySkill = pParty.activeCharacter().getActualSkillValue(Skill.SKILL_ALCHEMY);
 
         if (pParty.pPickedItem.itemId == ItemId.ITEM_POTION_BOTTLE) {
-            GameUI_DrawItemInfo(entry.get());
+            gameUIDrawItemInfo(entry.get());
             return;
         }
 
@@ -2070,7 +2069,7 @@ public final class UIPopup {
 
             if (potionID == ItemId.ITEM_NULL) {
                 // Combining same potions
-                GameUI_DrawItemInfo(entry.get());
+                gameUIDrawItemInfo(entry.get());
                 return;
             }
 
@@ -2107,13 +2106,13 @@ public final class UIPopup {
                     pParty.activeCharacter().receiveDamage(EngineRandom.grng.random(11) + 10, DamageType.DAMAGE_FIRE);
                 } else if (damage_level == 2) {
                     pParty.activeCharacter().receiveDamage(EngineRandom.grng.random(71) + 30, DamageType.DAMAGE_FIRE);
-                    pParty.activeCharacter().ItemsPotionDmgBreak(1); // break 1
+                    pParty.activeCharacter().itemsPotionDmgBreak(1); // break 1
                 } else if (damage_level == 3) {
                     pParty.activeCharacter().receiveDamage(EngineRandom.grng.random(201) + 50, DamageType.DAMAGE_FIRE);
-                    pParty.activeCharacter().ItemsPotionDmgBreak(5); // break 5
+                    pParty.activeCharacter().itemsPotionDmgBreak(5); // break 5
                 } else if (damage_level >= 4) {
-                    pParty.activeCharacter().SetCondition(Condition.CONDITION_ERADICATED, 0);
-                    pParty.activeCharacter().ItemsPotionDmgBreak(0); // break everything
+                    pParty.activeCharacter().setCondition(Condition.CONDITION_ERADICATED, 0);
+                    pParty.activeCharacter().itemsPotionDmgBreak(0); // break everything
                 }
 
                 pAudioPlayer.playUISound(SoundId.SOUND_fireBall);
@@ -2122,7 +2121,7 @@ public final class UIPopup {
                 Vec3f pos = pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel))
                         .plus(Vec3f.fromPolar(64, pParty._viewYaw, pParty._viewPitch));
                 SpriteObject.dropItemAt(SpriteId.SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);
-                if (pParty.activeCharacter().CanAct())
+                if (pParty.activeCharacter().canAct())
                     pParty.activeCharacter().playReaction(SpeechId.SPEECH_POTION_EXPLODE);
                 engine._statusBar.setEvent(LSTR_OOOPS);
                 pParty.takeHoldingItem();
@@ -2186,7 +2185,7 @@ public final class UIPopup {
                     item.maxCharges = item.numCharges = newCharges;
                     // Effect and sound was not present previously
                     item.flags = item.flags.with(ItemFlag.ITEM_AURA_EFFECT_GREEN);
-                    Mm7_data.ItemEnchantmentTimer = Duration.fromRealtimeSeconds(2);
+                    Mm7Data.ItemEnchantmentTimer = Duration.fromRealtimeSeconds(2);
                     pAudioPlayer.playSpellSound(SpellId.SPELL_WATER_RECHARGE_ITEM, false,
                             SoundPlaybackMode.SOUND_MODE_UI);
                 }
@@ -2195,13 +2194,13 @@ public final class UIPopup {
                 rightClickItemActionPerformed = true;
                 return;
             }
-            GameUI_DrawItemInfo(item);
+            gameUIDrawItemInfo(item);
             return;
         }
 
         if (pParty.pPickedItem.itemId == ItemId.ITEM_POTION_HARDEN_ITEM) {
             Item item = entry.get();
-            if (item.IsBroken() || isArtifact(item.itemId)) {
+            if (item.isBroken() || isArtifact(item.itemId)) {
                 // Sound error and stop right click item actions until button is released
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 rightClickItemActionPerformed = true;
@@ -2213,18 +2212,18 @@ public final class UIPopup {
                 // Sound was missing previously
                 pAudioPlayer.playSpellSound(SpellId.SPELL_WATER_ENCHANT_ITEM, false, SoundPlaybackMode.SOUND_MODE_UI);
 
-                Mm7_data.ItemEnchantmentTimer = Duration.fromRealtimeSeconds(2);
+                Mm7Data.ItemEnchantmentTimer = Duration.fromRealtimeSeconds(2);
                 pParty.takeHoldingItem();
                 rightClickItemActionPerformed = true;
                 return;
             }
-            GameUI_DrawItemInfo(item);
+            gameUIDrawItemInfo(item);
             return;
         }
 
         if (isEnchantingPotion(pParty.pPickedItem.itemId)) {
             Item item = entry.get();
-            if (item.IsBroken() || isArtifact(item.itemId) || item.isPassiveEquipment() || item.isWand()
+            if (item.isBroken() || isArtifact(item.itemId) || item.isPassiveEquipment() || item.isWand()
                     || isAncientWeapon(item.itemId)) {
                 // Sound error and stop right click item actions until button is released
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
@@ -2241,25 +2240,25 @@ public final class UIPopup {
                 }
 
                 Duration effectTime = Duration.fromMinutes(30 * pParty.pPickedItem.potionPower);
-                item.UpdateTempBonus(pParty.GetPlayingTime());
+                item.updateTempBonus(pParty.getPlayingTime());
                 item.specialEnchantment = potionEnchantment(pParty.pPickedItem.itemId);
-                item.enchantmentExpirationTime = pParty.GetPlayingTime().plus(effectTime);
+                item.enchantmentExpirationTime = pParty.getPlayingTime().plus(effectTime);
                 // Sound was missing previously
                 item.flags = item.flags.with(ItemFlag.ITEM_TEMP_BONUS).with(ItemFlag.ITEM_AURA_EFFECT_RED);
                 pAudioPlayer.playSpellSound(SpellId.SPELL_WATER_ENCHANT_ITEM, false, SoundPlaybackMode.SOUND_MODE_UI);
 
-                Mm7_data.ItemEnchantmentTimer = Duration.fromRealtimeSeconds(2);
+                Mm7Data.ItemEnchantmentTimer = Duration.fromRealtimeSeconds(2);
                 pParty.takeHoldingItem();
                 rightClickItemActionPerformed = true;
                 return;
             }
-            GameUI_DrawItemInfo(item);
+            gameUIDrawItemInfo(item);
             return;
         }
 
         if (isReagent(pParty.pPickedItem.itemId) && entry.get().itemId == ItemId.ITEM_POTION_BOTTLE) {
             Item item = entry.get();
-            item.potionPower = alchemySkill.level() + pParty.pPickedItem.GetReagentPower();
+            item.potionPower = alchemySkill.level() + pParty.pPickedItem.getReagentPower();
             switch (pParty.pPickedItem.itemId) {
                 case ITEM_REAGENT_WIDOWSWEEP_BERRIES:
                 case ITEM_REAGENT_CRUSHED_ROSE_PETALS:
@@ -2302,11 +2301,11 @@ public final class UIPopup {
             return;
         }
 
-        GameUI_DrawItemInfo(entry.get());
+        gameUIDrawItemInfo(entry.get());
     }
 
     //----- (0045828B) --------------------------------------------------------
-    public static Color GetSpellColor(SpellId spellId) {
+    public static Color getSpellColor(SpellId spellId) {
         if (spellId == SpellId.SPELL_NONE)
             return colorTable.White;
 
@@ -2336,7 +2335,7 @@ public final class UIPopup {
     }
 
     //----- (004B46F8) --------------------------------------------------------
-    public static long GetExperienceRequiredForLevel(int level) {
+    public static long getExperienceRequiredForLevel(int level) {
         int effectiveLevel = 0;
         for (int i = 0; i < level; ++i)
             effectiveLevel += i + 1;

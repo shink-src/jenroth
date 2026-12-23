@@ -32,15 +32,15 @@ public enum MusicId implements IntEnum {
     public static final MusicId MUSIC_MAIN_MENU = MUSIC_CASTLE_GRYPHONHEART_CASTLE_NAVAN;
     public static final MusicId MUSIC_CREDITS = MUSIC_CASTLE_LAMBENT;
 
-    private final int _value;
+    private final int value;
 
     MusicId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MusicId of(int value) {

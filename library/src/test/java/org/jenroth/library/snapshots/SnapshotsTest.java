@@ -19,12 +19,12 @@ import org.jenroth.utility.streams.BlobInputStream;
 import org.jenroth.utility.streams.BlobOutputStream;
 
 class SnapshotsTest {
-    private static final class Int_MM implements BinaryWritable {
+    private static final class IntMm implements BinaryWritable {
         int dummy;
         int value;
 
-        static Int_MM read(BinaryReader reader) {
-            Int_MM result = new Int_MM();
+        static IntMm read(BinaryReader reader) {
+            IntMm result = new IntMm();
             result.dummy = reader.i32();
             result.value = reader.i32();
             return result;
@@ -37,21 +37,21 @@ class SnapshotsTest {
         }
     }
 
-    private static Int_MM snapshot(int src) {
-        Int_MM dst = new Int_MM();
+    private static IntMm snapshot(int src) {
+        IntMm dst = new IntMm();
         dst.value = src;
         return dst;
     }
 
-    private static int reconstruct(Int_MM src) {
+    private static int reconstruct(IntMm src) {
         return src.value;
     }
 
-    private static final class Offset_MM implements BinaryWritable {
+    private static final class OffsetMm implements BinaryWritable {
         int value;
 
-        static Offset_MM read(BinaryReader reader) {
-            Offset_MM result = new Offset_MM();
+        static OffsetMm read(BinaryReader reader) {
+            OffsetMm result = new OffsetMm();
             result.value = reader.i32();
             return result;
         }
@@ -62,11 +62,11 @@ class SnapshotsTest {
         }
     }
 
-    private static void snapshot(int src, Offset_MM dst, int offset) {
+    private static void snapshot(int src, OffsetMm dst, int offset) {
         dst.value = src + offset;
     }
 
-    private static int reconstruct(Offset_MM src, int offset) {
+    private static int reconstruct(OffsetMm src, int offset) {
         return src.value - offset;
     }
 
@@ -74,13 +74,13 @@ class SnapshotsTest {
     private static final List<Integer> ints345 = List.of(3, 4, 5);
     private static final List<Integer> ints012345 = List.of(0, 1, 2, 3, 4, 5);
 
-    private static List<Int_MM> snapshotAll(List<Integer> src) {
-        List<Int_MM> result = new ArrayList<>();
+    private static List<IntMm> snapshotAll(List<Integer> src) {
+        List<IntMm> result = new ArrayList<>();
         CommonSnapshots.snapshot(src, result, SnapshotsTest::snapshot);
         return result;
     }
 
-    private static void reconstructAll(List<Int_MM> src, List<Integer> dst) {
+    private static void reconstructAll(List<IntMm> src, List<Integer> dst) {
         CommonSnapshots.reconstruct(src, dst, SnapshotsTest::reconstruct);
     }
 
@@ -95,78 +95,78 @@ class SnapshotsTest {
     }
 
     @Test
-    void Via() {
+    void via() {
         Blob blob = write(writer -> writer.vector(snapshotAll(ints012)));
         List<Integer> ref = new ArrayList<>(List.of(100, 200)); // Also test overwrite.
-        reconstructAll(BlobSerialization.deserialize(blob, reader -> reader.vector(Int_MM::read)), ref);
+        reconstructAll(BlobSerialization.deserialize(blob, reader -> reader.vector(IntMm::read)), ref);
         assertEquals(ints012, ref);
     }
 
     @Test
-    void SizedVia() {
+    void sizedVia() {
         Blob blob = write(writer -> writer.elements(snapshotAll(ints012)));
         List<Integer> ref = new ArrayList<>(List.of(100, 200)); // Also test overwrite.
-        reconstructAll(BlobSerialization.deserialize(blob, reader -> reader.array(3, Int_MM::read)), ref);
+        reconstructAll(BlobSerialization.deserialize(blob, reader -> reader.array(3, IntMm::read)), ref);
         assertEquals(ints012, ref);
     }
 
     @Test
-    void MultiSizedVia() {
+    void multiSizedVia() {
         Blob blob = write(writer -> writer.elements(snapshotAll(ints012)),
                 writer -> writer.elements(snapshotAll(ints345)));
         BinaryReader input = new BinaryReader(new BlobInputStream(blob));
         List<Integer> ref = new ArrayList<>(List.of(100, 200)); // Also test overwrite.
-        reconstructAll(input.array(6, Int_MM::read), ref);
+        reconstructAll(input.array(6, IntMm::read), ref);
         assertEquals(ints012345, ref);
     }
 
     @Test
-    void AppendSizedVia() {
+    void appendSizedVia() {
         Blob blob = write(writer -> writer.elements(snapshotAll(ints012)),
                 writer -> writer.elements(snapshotAll(ints345)));
         BinaryReader input = new BinaryReader(new BlobInputStream(blob));
-        List<Int_MM> tmp = new ArrayList<>();
-        input.appendArray(tmp, 3, Int_MM::read);
-        input.appendArray(tmp, 3, Int_MM::read);
+        List<IntMm> tmp = new ArrayList<>();
+        input.appendArray(tmp, 3, IntMm::read);
+        input.appendArray(tmp, 3, IntMm::read);
         List<Integer> ref = new ArrayList<>();
         reconstructAll(tmp, ref);
         assertEquals(ints012345, ref);
     }
 
     @Test
-    void AppendVia() {
+    void appendVia() {
         Blob blob = write(writer -> writer.vector(snapshotAll(ints012)),
                 writer -> writer.vector(snapshotAll(ints345)));
         BinaryReader input = new BinaryReader(new BlobInputStream(blob));
-        List<Int_MM> tmp = new ArrayList<>();
-        input.appendVector(tmp, Int_MM::read);
-        input.appendVector(tmp, Int_MM::read);
+        List<IntMm> tmp = new ArrayList<>();
+        input.appendVector(tmp, IntMm::read);
+        input.appendVector(tmp, IntMm::read);
         List<Integer> ref = new ArrayList<>();
         reconstructAll(tmp, ref);
         assertEquals(ints012345, ref);
     }
 
     @Test
-    void ArrayVia() {
+    void arrayVia() {
         List<Integer> ints123 = List.of(1, 2, 3);
         Blob blob = write(writer -> writer.elements(snapshotAll(ints123)));
-        Int_MM[] tmp = BlobSerialization.deserialize(blob,
-                reader -> reader.array(new Int_MM[3], Int_MM::read));
+        IntMm[] tmp = BlobSerialization.deserialize(blob,
+                reader -> reader.array(new IntMm[3], IntMm::read));
         List<Integer> ref = new ArrayList<>();
         reconstructAll(Arrays.asList(tmp), ref);
         assertEquals(ints123, ref);
     }
 
     @Test
-    void ViaWithTags() {
-        Offset_MM snapshot = new Offset_MM();
+    void viaWithTags() {
+        OffsetMm snapshot = new OffsetMm();
         snapshot(10, snapshot, 100);
         Blob blob = write(snapshot);
-        assertEquals(10, reconstruct(BlobSerialization.deserialize(blob, Offset_MM::read), 100));
+        assertEquals(10, reconstruct(BlobSerialization.deserialize(blob, OffsetMm::read), 100));
     }
 
     @Test
-    void IndexedBitset() {
+    void indexedBitset() {
         byte[] bytes = {(byte) 255, 1, (byte) 128, 0};
 
         IndexedBitset<Integer> bits = new IndexedBitset<>(Segment.of(1, 32));

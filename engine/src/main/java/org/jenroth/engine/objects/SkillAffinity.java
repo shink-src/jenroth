@@ -7,15 +7,15 @@ public enum SkillAffinity implements IntEnum {
     SKILL_AFFINITY_AVAILABLE(1),
     SKILL_AFFINITY_PRIMARY(2);
 
-    private final int _value;
+    private final int value;
 
     SkillAffinity(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SkillAffinity of(int value) {

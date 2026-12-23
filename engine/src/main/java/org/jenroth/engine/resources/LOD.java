@@ -8,7 +8,7 @@ public final class LOD {
     /** LOD reader for data/games.lod. */
     public static LodReader pGames_LOD = null;
 
-    public static boolean Initialize_GamesLOD_NewLOD() {
+    public static boolean initializeGamesLODNewLOD() {
         pGames_LOD = new LodReader(dfs.read("data/games.lod"));
         return true;
     }

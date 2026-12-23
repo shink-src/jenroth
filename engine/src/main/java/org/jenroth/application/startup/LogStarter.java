@@ -3,7 +3,7 @@ package org.jenroth.application.startup;
 import static org.jenroth.library.logger.LogLevel.LOG_ERROR;
 import static org.jenroth.library.logger.LogLevel.LOG_NONE;
 import static org.jenroth.library.logger.LogLevel.LOG_TRACE;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
+import static org.jenroth.library.logger.Logger.mmError;
 
 import java.lang.invoke.MethodHandles;
 
@@ -22,27 +22,27 @@ import org.jenroth.media.FFmpegLogProxy;
  * flushes the buffer if {@code initialize} was never called, and then restores the fallback logger.
  */
 public final class LogStarter implements AutoCloseable {
-    private final DistLogSink _rootLogSink = new DistLogSink();
-    private final Logger _logger;
-    private BufferLogSink _bufferLogSink = new BufferLogSink(); // Holds messages until the log level is known.
-    private LogSink _defaultLogSink;
-    private LogSink _userLogSink;
-    private boolean _initialized = false;
+    private final DistLogSink rootLogSink = new DistLogSink();
+    private final Logger logger;
+    private BufferLogSink bufferLogSink = new BufferLogSink(); // Holds messages until the log level is known.
+    private LogSink defaultLogSink;
+    private LogSink userLogSink;
+    private boolean initialized = false;
 
     public LogStarter() {
         ensureFFmpegLogCategory();
 
-        _logger = new Logger(LOG_TRACE, _rootLogSink);
-        _rootLogSink.addLogSink(_bufferLogSink);
+        logger = new Logger(LOG_TRACE, rootLogSink);
+        rootLogSink.addLogSink(bufferLogSink);
 
         // Quiet down FFMPEG logs a little.
-        _logger.setLevel(LogCategory.instance("ffmpeg"), LOG_ERROR);
+        logger.setLevel(LogCategory.instance("ffmpeg"), LOG_ERROR);
     }
 
     @Override
     public void close() {
         // We never got around to finding out the desired log level => flush everything at LOG_TRACE.
-        if (!_initialized) {
+        if (!initialized) {
             try {
                 initialize(null, LOG_TRACE);
             } catch (RuntimeException e) {
@@ -50,11 +50,11 @@ public final class LogStarter implements AutoCloseable {
             }
         }
 
-        if (_userLogSink != null)
-            _userLogSink.close();
-        if (_defaultLogSink != null)
-            _defaultLogSink.close();
-        _logger.close();
+        if (userLogSink != null)
+            userLogSink.close();
+        if (defaultLogSink != null)
+            defaultLogSink.close();
+        logger.close();
     }
 
     /**
@@ -62,30 +62,30 @@ public final class LogStarter implements AutoCloseable {
      * @param logLevel                      Log level to apply to the buffered and all following messages.
      */
     public void initialize(FileSystem userFs, LogLevel logLevel) {
-        assert !_initialized;
-        _initialized = true;
+        assert !initialized;
+        initialized = true;
 
-        _defaultLogSink = LogSink.createDefaultSink();
-        _rootLogSink.addLogSink(_defaultLogSink);
+        defaultLogSink = LogSink.createDefaultSink();
+        rootLogSink.addLogSink(defaultLogSink);
 
         // Set up filesystem logging. We skip this on LOG_NONE b/c we don't want any FS changes in this case.
         if (userFs != null && logLevel != LOG_NONE) {
             try {
-                _userLogSink = new RotatingLogSink("logs/jenroth.log", userFs, 16);
-                _rootLogSink.addLogSink(_userLogSink);
+                userLogSink = new RotatingLogSink("logs/jenroth.log", userFs, 16);
+                rootLogSink.addLogSink(userLogSink);
             } catch (RuntimeException e) {
-                MM_ERROR("Could not open log file for writing: {}", e.getMessage());
+                mmError("Could not open log file for writing: {}", e.getMessage());
             }
         }
 
-        _rootLogSink.removeLogSink(_bufferLogSink);
-        _logger.setLevel(logLevel);
-        _bufferLogSink.flush(_logger);
-        _bufferLogSink = null;
+        rootLogSink.removeLogSink(bufferLogSink);
+        logger.setLevel(logLevel);
+        bufferLogSink.flush(logger);
+        bufferLogSink = null;
     }
 
     public DistLogSink rootSink() {
-        return _rootLogSink;
+        return rootLogSink;
     }
 
     private static void ensureFFmpegLogCategory() {

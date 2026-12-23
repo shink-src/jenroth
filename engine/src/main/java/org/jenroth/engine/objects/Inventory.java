@@ -39,23 +39,23 @@ public class Inventory {
     }
 
     /** Inventory storage area size in cells. */
-    private final Sizei _gridSize;
+    private final Sizei gridSize;
 
     /** Number of items in this inventory. */
-    private int _size = 0;
+    private int size = 0;
 
     /** Max number of items that can be stuffed into this inventory. */
-    private final int _capacity;
+    private final int capacity;
 
     /** All items in inventory. {@code ITEM_NULL} means the slot is empty. */
-    private final InventoryRecord[] _records = new InventoryRecord[MAX_ITEMS];
+    private final InventoryRecord[] records = new InventoryRecord[MAX_ITEMS];
 
     /** Backpack grid. 0 means empty cell. Positive number is an index into {@code _records} plus one. Negative number
      * is an index into the main slot in {@code _grid} minus one. */
-    private final int[] _grid = new int[MAX_ITEMS];
+    private final int[] grid = new int[MAX_ITEMS];
 
     /** Equipment array. Positive number is an index into {@code _records} plus one. Zero means empty. */
-    private final IndexedArray<ItemSlot, Integer> _equipment =
+    private final IndexedArray<ItemSlot, Integer> equipment =
             IndexedArray.filled(Segment.of(ITEM_SLOT_FIRST_VALID, ITEM_SLOT_LAST_VALID), () -> 0);
 
     /**
@@ -68,10 +68,10 @@ public class Inventory {
         assert capacity > 0;
         assert capacity <= MAX_ITEMS;
 
-        _gridSize = gridSize;
-        _capacity = capacity;
+        this.gridSize = gridSize;
+        this.capacity = capacity;
         for (int i = 0; i < MAX_ITEMS; i++)
-            _records[i] = new InventoryRecord();
+            records[i] = new InventoryRecord();
     }
 
     /**
@@ -82,46 +82,46 @@ public class Inventory {
     }
 
     public Inventory copy() {
-        Inventory result = new Inventory(_gridSize, _capacity);
+        Inventory result = new Inventory(gridSize, capacity);
         copyContentsTo(result);
         return result;
     }
 
     protected final void copyContentsTo(Inventory other) {
-        assert other._gridSize.equals(_gridSize) && other._capacity == _capacity;
+        assert other.gridSize.equals(gridSize) && other.capacity == capacity;
 
-        other._size = _size;
+        other.size = size;
         for (int i = 0; i < MAX_ITEMS; i++) {
-            InventoryRecord record = other._records[i];
-            record.item = _records[i].item.copy();
-            record.zone = _records[i].zone;
-            record.position = _records[i].position;
-            record.slot = _records[i].slot;
+            InventoryRecord record = other.records[i];
+            record.item = records[i].item.copy();
+            record.zone = records[i].zone;
+            record.position = records[i].position;
+            record.slot = records[i].slot;
         }
-        System.arraycopy(_grid, 0, other._grid, 0, MAX_ITEMS);
-        for (ItemSlot slot : _equipment.indices())
-            other._equipment.set(slot, _equipment.get(slot));
+        System.arraycopy(grid, 0, other.grid, 0, MAX_ITEMS);
+        for (ItemSlot slot : equipment.indices())
+            other.equipment.set(slot, equipment.get(slot));
     }
 
     /**
      * @return                          How many items are currently held in this inventory object.
      */
     public int size() {
-        return _size;
+        return size;
     }
 
     /**
      * @return                          How many items can this inventory object hold.
      */
     public int capacity() {
-        return _capacity;
+        return capacity;
     }
 
     /**
      * @return                          Size of this inventory's grid, in cells.
      */
     public Sizei gridSize() {
-        return _gridSize;
+        return gridSize;
     }
 
     /**
@@ -129,7 +129,7 @@ public class Inventory {
      *                                  {@code inventory.gridRect().contains(pos)}.
      */
     public Recti gridRect() {
-        return new Recti(new Vec2i(), _gridSize);
+        return new Recti(new Vec2i(), gridSize);
     }
 
     /**
@@ -137,7 +137,7 @@ public class Inventory {
      *                                  invalid.
      */
     public Iterable<InventoryEntry> entries() {
-        return indexRange(i -> _records[i].item.itemId != ItemId.ITEM_NULL);
+        return indexRange(i -> records[i].item.itemId != ItemId.ITEM_NULL);
     }
 
     /**
@@ -146,7 +146,7 @@ public class Inventory {
      *                                  {@code itemId}. Returned entries are never invalid.
      */
     public Iterable<InventoryEntry> entries(ItemId itemId) {
-        return indexRange(i -> _records[i].item.itemId == itemId);
+        return indexRange(i -> records[i].item.itemId == itemId);
     }
 
     /**
@@ -154,7 +154,7 @@ public class Inventory {
      *                                  entries are never invalid.
      */
     public Iterable<InventoryEntry> equipment() {
-        return slotRange(slot -> _equipment.get(slot) != 0);
+        return slotRange(slot -> equipment.get(slot) != 0);
     }
 
     /**
@@ -163,7 +163,7 @@ public class Inventory {
      *                                  invalid.
      */
     public Iterable<InventoryEntry> functionalEquipment() {
-        return slotRange(slot -> _equipment.get(slot) != 0 && _records[_equipment.get(slot) - 1].item.isFunctional());
+        return slotRange(slot -> equipment.get(slot) != 0 && records[equipment.get(slot) - 1].item.isFunctional());
     }
 
     /**
@@ -175,21 +175,21 @@ public class Inventory {
         if (!gridRect().contains(position))
             return new InventoryEntry();
 
-        int xy = position.y() * _gridSize.w() + position.x();
-        int index = _grid[xy];
+        int xy = position.y() * gridSize.w() + position.x();
+        int index = grid[xy];
         if (index == 0)
             return new InventoryEntry();
 
         if (index < 0) {
             xy = -index - 1;
-            assert xy >= 0 && xy < position.y() * _gridSize.w() + position.x();
-            index = _grid[xy];
+            assert xy >= 0 && xy < position.y() * gridSize.w() + position.x();
+            index = grid[xy];
             assert index > 0;
         }
 
         index--;
-        assert _records[index].item.itemId != ItemId.ITEM_NULL;
-        assert _records[index].zone == INVENTORY_ZONE_GRID;
+        assert records[index].item.itemId != ItemId.ITEM_NULL;
+        assert records[index].zone == INVENTORY_ZONE_GRID;
         return entryAt(index);
     }
 
@@ -199,13 +199,13 @@ public class Inventory {
      *                                  that slot is empty.
      */
     public InventoryEntry entry(ItemSlot slot) {
-        int index = _equipment.get(slot);
+        int index = equipment.get(slot);
         if (index == 0)
             return new InventoryEntry();
 
         index--;
-        assert _records[index].item.itemId != ItemId.ITEM_NULL;
-        assert _records[index].zone == INVENTORY_ZONE_EQUIPMENT;
+        assert records[index].item.itemId != ItemId.ITEM_NULL;
+        assert records[index].zone == INVENTORY_ZONE_EQUIPMENT;
         return entryAt(index);
     }
 
@@ -226,7 +226,7 @@ public class Inventory {
      *                                  of bounds or if there is no item at {@code index}.
      */
     public InventoryEntry entry(int index) {
-        if (index < 0 || index >= _capacity || _records[index].item.itemId == ItemId.ITEM_NULL)
+        if (index < 0 || index >= capacity || records[index].item.itemId == ItemId.ITEM_NULL)
             return new InventoryEntry();
         return entryAt(index);
     }
@@ -237,7 +237,7 @@ public class Inventory {
         if (!gridRect().contains(new Recti(position, size)))
             return false;
 
-        if (_size >= _capacity)
+        if (this.size >= capacity)
             return false;
 
         return isGridFree(position, size);
@@ -281,7 +281,7 @@ public class Inventory {
     }
 
     public boolean canEquip(ItemSlot slot) {
-        return _size < _capacity && _equipment.get(slot) == 0;
+        return size < capacity && equipment.get(slot) == 0;
     }
 
     public InventoryEntry equip(ItemSlot slot, Item item) {
@@ -299,7 +299,7 @@ public class Inventory {
     }
 
     public boolean canStash() {
-        return _size < _capacity;
+        return size < capacity;
     }
 
     public InventoryEntry stash(Item item) {
@@ -326,21 +326,21 @@ public class Inventory {
 
         if (entry.zone() == INVENTORY_ZONE_GRID) {
             Recti geometry = entry.geometry();
-            int xy = geometry.y() * _gridSize.w() + geometry.x();
-            assert xy >= 0 && xy < _gridSize.w() * _gridSize.h();
+            int xy = geometry.y() * gridSize.w() + geometry.x();
+            assert xy >= 0 && xy < gridSize.w() * gridSize.h();
 
-            for (int y = 0; y < geometry.h(); y++, xy += _gridSize.w() - geometry.w())
+            for (int y = 0; y < geometry.h(); y++, xy += gridSize.w() - geometry.w())
                 for (int x = 0; x < geometry.w(); x++, xy++)
-                    _grid[xy] = 0;
+                    grid[xy] = 0;
         } else if (entry.zone() == INVENTORY_ZONE_EQUIPMENT) {
-            _equipment.set(entry.slot(), 0);
+            equipment.set(entry.slot(), 0);
         }
 
-        Item item = _records[entry.index()].item;
+        Item item = records[entry.index()].item;
         Item result = item.copy();
-        item.Reset();
-        _records[entry.index()] = new InventoryRecord();
-        _size--;
+        item.reset();
+        records[entry.index()] = new InventoryRecord();
+        size--;
 
         checkInvariants();
         return result;
@@ -349,14 +349,14 @@ public class Inventory {
     public Optional<Vec2i> findSpace(Sizei size) {
         assert size.w() > 0 && size.h() > 0;
 
-        if (_size >= _capacity)
+        if (this.size >= capacity)
             return Optional.empty();
 
-        if (_gridSize.w() < size.w() || _gridSize.h() < size.h())
+        if (gridSize.w() < size.w() || gridSize.h() < size.h())
             return Optional.empty();
 
-        for (int x = 0, xx = _gridSize.w() - size.w() + 1; x < xx; x++)
-            for (int y = 0, yy = _gridSize.h() - size.h() + 1; y < yy; y++)
+        for (int x = 0, xx = gridSize.w() - size.w() + 1; x < xx; x++)
+            for (int y = 0, yy = gridSize.h() - size.h() + 1; y < yy; y++)
                 if (isGridFree(new Vec2i(x, y), size))
                     return Optional.of(new Vec2i(x, y));
 
@@ -368,20 +368,20 @@ public class Inventory {
     }
 
     public InventoryEntry find(ItemId itemId) {
-        for (int i = 0; i < _capacity; i++)
-            if (_records[i].item.itemId == itemId)
+        for (int i = 0; i < capacity; i++)
+            if (records[i].item.itemId == itemId)
                 return entryAt(i);
         return new InventoryEntry();
     }
 
     public void clear() {
-        _size = 0;
+        size = 0;
         for (int i = 0; i < MAX_ITEMS; i++) {
-            _records[i].item.Reset();
-            _records[i] = new InventoryRecord();
+            records[i].item.reset();
+            records[i] = new InventoryRecord();
         }
-        Arrays.fill(_grid, 0);
-        _equipment.fill(0);
+        Arrays.fill(grid, 0);
+        equipment.fill(0);
         checkInvariants();
     }
 
@@ -390,87 +390,87 @@ public class Inventory {
     //
 
     public Item recordItem(int index) {
-        return _records[index].item;
+        return records[index].item;
     }
 
     public ItemSlot recordSlot(int index) {
-        return _records[index].slot;
+        return records[index].slot;
     }
 
     public int gridValue(int xy) {
-        return _grid[xy];
+        return grid[xy];
     }
 
     public int equipmentValue(ItemSlot slot) {
-        return _equipment.get(slot);
+        return equipment.get(slot);
     }
 
     public InventoryEntry addAt(Vec2i position, Item item, int index) {
-        int cornerXy = position.y() * _gridSize.w() + position.x();
+        int cornerXy = position.y() * gridSize.w() + position.x();
         Sizei itemSize = item.inventorySize();
-        for (int y = 0, xy = cornerXy; y < itemSize.h(); y++, xy += _gridSize.w() - itemSize.w())
+        for (int y = 0, xy = cornerXy; y < itemSize.h(); y++, xy += gridSize.w() - itemSize.w())
             for (int x = 0; x < itemSize.w(); x++, xy++)
-                _grid[xy] = -cornerXy - 1;
-        _grid[cornerXy] = index + 1;
+                grid[xy] = -cornerXy - 1;
+        grid[cornerXy] = index + 1;
 
-        InventoryRecord record = _records[index];
+        InventoryRecord record = records[index];
         record.item = item.copy();
         record.zone = INVENTORY_ZONE_GRID;
         record.position = position;
         record.slot = ITEM_SLOT_INVALID;
-        _size++;
+        size++;
 
         checkInvariants();
         return entryAt(index);
     }
 
     public InventoryEntry equipAt(ItemSlot slot, Item item, int index) {
-        _equipment.set(slot, index + 1);
+        equipment.set(slot, index + 1);
 
-        InventoryRecord record = _records[index];
+        InventoryRecord record = records[index];
         record.item = item.copy();
         record.zone = INVENTORY_ZONE_EQUIPMENT;
         record.position = new Vec2i();
         record.slot = slot;
-        _size++;
+        size++;
 
         checkInvariants();
         return entryAt(index);
     }
 
     public InventoryEntry stashAt(Item item, int index) {
-        InventoryRecord record = _records[index];
+        InventoryRecord record = records[index];
         record.item = item.copy();
         record.zone = INVENTORY_ZONE_STASH;
         record.position = new Vec2i();
         record.slot = ITEM_SLOT_INVALID;
-        _size++;
+        size++;
 
         checkInvariants();
         return entryAt(index);
     }
 
     InventoryZone recordZone(int index) {
-        return _records[index].zone;
+        return records[index].zone;
     }
 
     Recti recordGeometry(int index) {
-        InventoryRecord data = _records[index];
+        InventoryRecord data = records[index];
         return data.zone == INVENTORY_ZONE_GRID ? new Recti(data.position, data.item.inventorySize()) : new Recti();
     }
 
     private int findFreeIndex() {
-        for (int i = 0; i < _capacity; i++)
-            if (_records[i].item.itemId == ItemId.ITEM_NULL)
+        for (int i = 0; i < capacity; i++)
+            if (records[i].item.itemId == ItemId.ITEM_NULL)
                 return i;
         return -1;
     }
 
     private boolean isGridFree(Vec2i position, Sizei size) {
         assert gridRect().contains(new Recti(position, size));
-        for (int y = 0, xy = position.y() * _gridSize.w() + position.x(); y < size.h(); y++, xy += _gridSize.w() - size.w())
+        for (int y = 0, xy = position.y() * gridSize.w() + position.x(); y < size.h(); y++, xy += gridSize.w() - size.w())
             for (int x = 0; x < size.w(); x++, xy++)
-                if (_grid[xy] != 0)
+                if (grid[xy] != 0)
                     return false;
         return true;
     }
@@ -479,45 +479,45 @@ public class Inventory {
         // Check size.
         int actualSize = 0;
         for (int i = 0; i < MAX_ITEMS; i++)
-            if (_records[i].item.itemId != ItemId.ITEM_NULL)
+            if (records[i].item.itemId != ItemId.ITEM_NULL)
                 actualSize++;
-        assert _size == actualSize;
+        assert size == actualSize;
 
         // Check that we don't touch tail entries.
-        for (int i = _capacity; i < MAX_ITEMS; i++)
-            assert _records[i].item.itemId == ItemId.ITEM_NULL;
+        for (int i = capacity; i < MAX_ITEMS; i++)
+            assert records[i].item.itemId == ItemId.ITEM_NULL;
 
         // Check that grid looks valid.
-        for (int xy = 0; xy < _gridSize.w() * _gridSize.h(); xy++) {
-            if (_grid[xy] == 0)
+        for (int xy = 0; xy < gridSize.w() * gridSize.h(); xy++) {
+            if (grid[xy] == 0)
                 continue;
 
-            if (_grid[xy] > 0) {
-                int index = _grid[xy] - 1;
-                assert _records[index].zone == INVENTORY_ZONE_GRID;
-                assert _records[index].position.equals(new Vec2i(xy % _gridSize.w(), xy / _gridSize.w()));
-                assert _records[index].item.itemId != ItemId.ITEM_NULL;
+            if (grid[xy] > 0) {
+                int index = grid[xy] - 1;
+                assert records[index].zone == INVENTORY_ZONE_GRID;
+                assert records[index].position.equals(new Vec2i(xy % gridSize.w(), xy / gridSize.w()));
+                assert records[index].item.itemId != ItemId.ITEM_NULL;
             }
 
-            if (_grid[xy] < 0) {
-                int mainXy = -_grid[xy] - 1;
-                assert _grid[mainXy] > 0;
+            if (grid[xy] < 0) {
+                int mainXy = -grid[xy] - 1;
+                assert grid[mainXy] > 0;
             }
         }
 
         // Check that equipment looks valid.
-        for (ItemSlot i : _equipment.indices()) {
-            if (_equipment.get(i) == 0)
+        for (ItemSlot i : equipment.indices()) {
+            if (equipment.get(i) == 0)
                 continue;
-            int index = _equipment.get(i) - 1;
-            assert _records[index].zone == INVENTORY_ZONE_EQUIPMENT;
-            assert _records[index].item.itemId != ItemId.ITEM_NULL;
+            int index = equipment.get(i) - 1;
+            assert records[index].zone == INVENTORY_ZONE_EQUIPMENT;
+            assert records[index].item.itemId != ItemId.ITEM_NULL;
         }
 
         // Check that ITEM_NULL entries have INVENTORY_ZONE_INVALID. We check tail entries too.
         for (int i = 0; i < MAX_ITEMS; i++)
-            if (_records[i].item.itemId == ItemId.ITEM_NULL)
-                assert _records[i].zone == INVENTORY_ZONE_INVALID;
+            if (records[i].item.itemId == ItemId.ITEM_NULL)
+                assert records[i].zone == INVENTORY_ZONE_INVALID;
     }
 
     private InventoryEntry entryAt(int index) {
@@ -526,41 +526,41 @@ public class Inventory {
 
     private Iterable<InventoryEntry> indexRange(IntPredicate filter) {
         return () -> new Iterator<>() {
-            private int _next = 0;
+            private int next = 0;
 
             @Override
             public boolean hasNext() {
-                while (_next < _capacity && !filter.test(_next))
-                    _next++;
-                return _next < _capacity;
+                while (next < capacity && !filter.test(next))
+                    next++;
+                return next < capacity;
             }
 
             @Override
             public InventoryEntry next() {
                 if (!hasNext())
                     throw new NoSuchElementException();
-                return entryAt(_next++);
+                return entryAt(next++);
             }
         };
     }
 
     private Iterable<InventoryEntry> slotRange(Predicate<ItemSlot> filter) {
-        Segment<ItemSlot> slots = _equipment.indices();
+        Segment<ItemSlot> slots = equipment.indices();
         return () -> new Iterator<>() {
-            private int _next = 0;
+            private int next = 0;
 
             @Override
             public boolean hasNext() {
-                while (_next < slots.size() && !filter.test(slots.get(_next)))
-                    _next++;
-                return _next < slots.size();
+                while (next < slots.size() && !filter.test(slots.get(next)))
+                    next++;
+                return next < slots.size();
             }
 
             @Override
             public InventoryEntry next() {
                 if (!hasNext())
                     throw new NoSuchElementException();
-                return entryAt(_equipment.get(slots.get(_next++)) - 1);
+                return entryAt(equipment.get(slots.get(next++)) - 1);
             }
         };
     }

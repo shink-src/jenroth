@@ -15,7 +15,7 @@ class BlobOutputStreamTest {
     private final AtomicReference<Blob> blob = new AtomicReference<>(new Blob());
 
     @Test
-    void DestructorFlushesData() {
+    void destructorFlushesData() {
         try (BlobOutputStream output = new BlobOutputStream(blob::set)) {
             output.write("hello");
             output.write("world");
@@ -24,7 +24,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void MultipleChunks() {
+    void multipleChunks() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
 
         StringBuilder expected = new StringBuilder();
@@ -39,7 +39,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void CloseWithoutWriting() {
+    void closeWithoutWriting() {
         blob.set(Blob.fromString("old"));
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.close();
@@ -47,7 +47,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void FlushMidStream() {
+    void flushMidStream() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("hello");
         output.flush();
@@ -59,7 +59,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void DisplayPath() {
+    void displayPath() {
         BlobOutputStream output = new BlobOutputStream(blob::set, "test.bin");
         output.write("data");
         output.close();
@@ -67,14 +67,14 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void DisplayPathEmptyStream() {
+    void displayPathEmptyStream() {
         BlobOutputStream output = new BlobOutputStream(blob::set, "empty.bin");
         output.close();
         assertEquals("empty.bin", blob.get().displayPath());
     }
 
     @Test
-    void CloseIdempotent() {
+    void closeIdempotent() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("hello");
         output.close();
@@ -85,7 +85,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("first");
         output.close();
@@ -98,7 +98,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void ReopenWhileOpen() {
+    void reopenWhileOpen() {
         // Reopening an open stream should hand the first blob what was written into it.
         AtomicReference<Blob> first = new AtomicReference<>(new Blob());
         AtomicReference<Blob> second = new AtomicReference<>(new Blob());
@@ -112,7 +112,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void ReopenWithOwnDisplayPath() {
+    void reopenWithOwnDisplayPath() {
         // Reopening an open stream with its own display path should keep that path.
         BlobOutputStream output = new BlobOutputStream(blob::set, "first.bin");
         output.open(blob::set, output.displayPath());
@@ -120,7 +120,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void LargeWrite() {
+    void largeWrite() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
 
         String large = "x".repeat(8192);
@@ -130,7 +130,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void GrowthCap() {
+    void growthCap() {
         // Chunks grow geometrically (1KB, 2KB, ..., 1MB cap). Write ~3MB to hit the cap.
         BlobOutputStream output = new BlobOutputStream(blob::set);
 
@@ -146,7 +146,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void WriteZero() {
+    void writeZero() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("hello");
         output.write(new byte[0]);
@@ -156,14 +156,14 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void PositionStartsAtZero() {
+    void positionStartsAtZero() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         assertEquals(0, output.position());
         output.close();
     }
 
     @Test
-    void PositionAdvancesOnWrite() {
+    void positionAdvancesOnWrite() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("hello");
         assertEquals(5, output.position());
@@ -173,7 +173,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void PositionAfterFlush() {
+    void positionAfterFlush() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("hello");
         output.flush();
@@ -184,7 +184,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void PositionAfterLargeWrite() {
+    void positionAfterLargeWrite() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("x".repeat(8192));
         assertEquals(8192, output.position());
@@ -192,7 +192,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void PositionResetsOnReopen() {
+    void positionResetsOnReopen() {
         BlobOutputStream output = new BlobOutputStream(blob::set);
         output.write("hello");
         assertEquals(5, output.position());
@@ -204,7 +204,7 @@ class BlobOutputStreamTest {
     }
 
     @Test
-    void WriteInPlace() {
+    void writeInPlace() {
         // writeInPlace mixed with plain writes should write the data unchanged.
         String data = alphabetTestData(10000);
         BlobOutputStream output = new BlobOutputStream(blob::set);

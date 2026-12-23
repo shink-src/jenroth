@@ -13,7 +13,7 @@ public final class CliOption {
     final String _description;
     final boolean _isFlag;
     final boolean _isVector;
-    private final Consumer<List<String>> _assign;
+    private final Consumer<List<String>> assign;
 
     boolean _required = false;
     boolean _isHelp = false;
@@ -32,7 +32,7 @@ public final class CliOption {
         _description = description;
         _isFlag = isFlag;
         _isVector = isVector;
-        _assign = assign;
+        this.assign = assign;
         assert !_names.isEmpty() && _names.stream().noneMatch(String::isEmpty);
         assert !isPositional() || (_names.size() == 1 && !isFlag);
     }
@@ -49,7 +49,7 @@ public final class CliOption {
     /**
      * @param text                          Text shown in the help message in place of the value type.
      */
-    public CliOption option_text(String text) {
+    public CliOption optionText(String text) {
         _optionText = text;
         return this;
     }
@@ -85,6 +85,6 @@ public final class CliOption {
     }
 
     void assign(List<String> values) {
-        _assign.accept(values);
+        assign.accept(values);
     }
 }

@@ -1,6 +1,6 @@
 package org.jenroth.engine.graphics;
 
-import static org.jenroth.library.logger.Logger.MM_INFO;
+import static org.jenroth.library.logger.Logger.mmInfo;
 
 import org.jenroth.library.geometry.Planef;
 import org.jenroth.library.geometry.Vec3f;
@@ -32,10 +32,10 @@ public final class ClippingFunctions {
      * @return                              New vertex count of {@code pVertices2}.
      */
     //----- (00498377) --------------------------------------------------------
-    public static int ClipVertsToPortal(RenderVertexSoft[] pPortalBounding, int uNumfrust, Planef[] pfrustnorm,
+    public static int clipVertsToPortal(RenderVertexSoft[] pPortalBounding, int uNumfrust, Planef[] pfrustnorm,
             RenderVertexSoft[] pVertices2, int pOutNumVertices) {
         if (pPortalBounding[0].vWorldPosition.equals(new Vec3f())) {
-            MM_INFO("no portal bounding");
+            mmInfo("no portal bounding");
             return pOutNumVertices;
         }
 
@@ -60,23 +60,23 @@ public final class ClippingFunctions {
 
                 for (int i = 0; i < pOutNumVertices; i++) {
                     if (j != 0) {
-                        if (DoDecalVertsNeedClipping(pVertices2[i], pVertices2[i], corner, static_AE3FA4)
-                                && AdjustVertToClipEdge(pVertices2[i], pVertices2[i], corner, static_AE3FA4,
+                        if (doDecalVertsNeedClipping(pVertices2[i], pVertices2[i], corner, static_AE3FA4)
+                                && adjustVertToClipEdge(pVertices2[i], pVertices2[i], corner, static_AE3FA4,
                                         static_AE3FB4))
-                            AddVertex(static_AE33A0, static_AE3FB4);
+                            addVertex(static_AE33A0, static_AE3FB4);
                     } else {
                         v19 = i;
                     }
-                    if (AreVectorsCollinear(pVertices2[i], corner, static_AE3FA4))
-                        AddVertex(static_AE33A0, pVertices2[i]);
+                    if (areVectorsCollinear(pVertices2[i], corner, static_AE3FA4))
+                        addVertex(static_AE33A0, pVertices2[i]);
                 }
 
                 if (static_AE33A0.uNumVertices == 0)
                     return 0;
-                if (DoDecalVertsNeedClipping(pVertices2[j], pVertices2[v19], corner, static_AE3FA4)
-                        && AdjustVertToClipEdge(pVertices2[j], pVertices2[v19], corner, static_AE3FA4,
+                if (doDecalVertsNeedClipping(pVertices2[j], pVertices2[v19], corner, static_AE3FA4)
+                        && adjustVertToClipEdge(pVertices2[j], pVertices2[v19], corner, static_AE3FA4,
                                 static_AE3FB4))
-                    AddVertex(static_AE33A0, static_AE3FB4);
+                    addVertex(static_AE33A0, static_AE3FB4);
 
                 for (int i = 0; i < static_AE33A0.uNumVertices; ++i)
                     pVertices2[i] = withPositionAndUv(pVertices2[i], static_AE33A0.pVertices[i]);
@@ -97,7 +97,7 @@ public final class ClippingFunctions {
      * @param CamFrustumNormal              Plane normal.
      * @param CamDotDistance                Plane distance.
      */
-    public static PlaneClipResult ClipVertsToFrustumPlane(RenderVertexSoft[] pInVertices, int pInNumVertices,
+    public static PlaneClipResult clipVertsToFrustumPlane(RenderVertexSoft[] pInVertices, int pInNumVertices,
             RenderVertexSoft[] pOutVertices, Vec3f CamFrustumNormal, float CamDotDistance) {
         if (pInNumVertices <= 0)
             return new PlaneClipResult(false, 0, false);
@@ -135,7 +135,7 @@ public final class ClippingFunctions {
     }
 
     //----- (00498737) --------------------------------------------------------
-    public static void AddVertex(VertexBuffer pVertexBuffer, RenderVertexSoft pVertex) {
+    public static void addVertex(VertexBuffer pVertexBuffer, RenderVertexSoft pVertex) {
         int i = pVertexBuffer.uNumVertices;
         pVertexBuffer.pVertices[i] = withPositionAndUv(pVertexBuffer.pVertices[i], pVertex);
         ++pVertexBuffer.uNumVertices;
@@ -151,7 +151,7 @@ public final class ClippingFunctions {
      * @return                              Whether {@code a5} should be used.
      */
     //----- (00498774) --------------------------------------------------------
-    public static boolean AdjustVertToClipEdge(RenderVertexSoft a1, RenderVertexSoft a2, RenderVertexSoft a3, Vec3f a4,
+    public static boolean adjustVertToClipEdge(RenderVertexSoft a1, RenderVertexSoft a2, RenderVertexSoft a3, Vec3f a4,
             RenderVertexSoft a5) {
         Vec3f static_AE3378 = a1.vWorldPosition.minus(a3.vWorldPosition);
         Vec3f static_AE3388 = a2.vWorldPosition.minus(a1.vWorldPosition);
@@ -169,7 +169,7 @@ public final class ClippingFunctions {
      * @return                              Whether vector {@code a2 -> a1} is in the same half-space as {@code a3}.
      */
     //----- (0049895A) --------------------------------------------------------
-    public static boolean AreVectorsCollinear(RenderVertexSoft a1, RenderVertexSoft a2, Vec3f a3) {
+    public static boolean areVectorsCollinear(RenderVertexSoft a1, RenderVertexSoft a2, Vec3f a3) {
         Vec3f static_F942A0 = a1.vWorldPosition.minus(a2.vWorldPosition);
 
         float flt_F942B4 = static_F942A0.z() * a3.z() + static_F942A0.y() * a3.y() + static_F942A0.x() * a3.x();
@@ -184,9 +184,9 @@ public final class ClippingFunctions {
      * @return                              Whether one decal vertex is inside the face edge and the other is outside.
      */
     //----- (004989E1) --------------------------------------------------------
-    public static boolean DoDecalVertsNeedClipping(RenderVertexSoft a1, RenderVertexSoft a2, RenderVertexSoft a3,
+    public static boolean doDecalVertsNeedClipping(RenderVertexSoft a1, RenderVertexSoft a2, RenderVertexSoft a3,
             Vec3f a4) {
-        return AreVectorsCollinear(a1, a3, a4) != AreVectorsCollinear(a2, a3, a4);
+        return areVectorsCollinear(a1, a3, a4) != areVectorsCollinear(a2, a3, a4);
     }
 
     /**
@@ -202,7 +202,7 @@ public final class ClippingFunctions {
      * @return                              New decal vertex count.
      */
     //----- (004980B9) --------------------------------------------------------
-    public static int ClipVertsToFace(RenderVertexSoft[] a1, int uNumVertices, float pNormalX, float pNormalY,
+    public static int clipVertsToFace(RenderVertexSoft[] a1, int uNumVertices, float pNormalX, float pNormalY,
             float pNormalZ, RenderVertexSoft[] pOutVertices, int pOutNumVertices) {
         RenderVertexSoft stru_AE4BFC = new RenderVertexSoft();
         VertexBuffer static_sub_4980B9_stru_AE3FE8 = new VertexBuffer();
@@ -229,23 +229,23 @@ public final class ClippingFunctions {
                     return 0;
 
                 for (int j = 0; j < pOutNumVertices; ++j) {
-                    if (j != 0 && DoDecalVertsNeedClipping(pOutVertices[j - 1], pOutVertices[j], a1[i],
+                    if (j != 0 && doDecalVertsNeedClipping(pOutVertices[j - 1], pOutVertices[j], a1[i],
                             static_sub_4980B9_stru_AE4BEC)
-                            && AdjustVertToClipEdge(pOutVertices[j - 1], pOutVertices[j], a1[i],
+                            && adjustVertToClipEdge(pOutVertices[j - 1], pOutVertices[j], a1[i],
                                     static_sub_4980B9_stru_AE4BEC, stru_AE4BFC))
-                        AddVertex(static_sub_4980B9_stru_AE3FE8, stru_AE4BFC);
+                        addVertex(static_sub_4980B9_stru_AE3FE8, stru_AE4BFC);
 
-                    if (AreVectorsCollinear(pOutVertices[j], a1[i], static_sub_4980B9_stru_AE4BEC))
-                        AddVertex(static_sub_4980B9_stru_AE3FE8, pOutVertices[j]);
+                    if (areVectorsCollinear(pOutVertices[j], a1[i], static_sub_4980B9_stru_AE4BEC))
+                        addVertex(static_sub_4980B9_stru_AE3FE8, pOutVertices[j]);
                 }
 
                 if (static_sub_4980B9_stru_AE3FE8.uNumVertices == 0)
                     return 0;
-                if (DoDecalVertsNeedClipping(pOutVertices[pOutNumVertices - 1], pOutVertices[0], a1[i],
+                if (doDecalVertsNeedClipping(pOutVertices[pOutNumVertices - 1], pOutVertices[0], a1[i],
                         static_sub_4980B9_stru_AE4BEC)
-                        && AdjustVertToClipEdge(pOutVertices[pOutNumVertices - 1], pOutVertices[0], a1[i],
+                        && adjustVertToClipEdge(pOutVertices[pOutNumVertices - 1], pOutVertices[0], a1[i],
                                 static_sub_4980B9_stru_AE4BEC, stru_AE4BFC))
-                    AddVertex(static_sub_4980B9_stru_AE3FE8, stru_AE4BFC);
+                    addVertex(static_sub_4980B9_stru_AE3FE8, stru_AE4BFC);
 
                 for (int j = 0; j < static_sub_4980B9_stru_AE3FE8.uNumVertices; ++j)
                     pOutVertices[j] =

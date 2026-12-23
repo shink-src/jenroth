@@ -15,22 +15,22 @@ import java.util.function.Consumer;
  * Writes log lines to the output window of an attached native debugger, like spdlog's {@code msvc_sink}. Windows only.
  */
 final class MsvcDebuggerLogSink implements LogSink {
-    private final BooleanSupplier _debuggerPresent;
-    private final Consumer<String> _output;
+    private final BooleanSupplier debuggerPresent;
+    private final Consumer<String> output;
 
     MsvcDebuggerLogSink() {
         this(Kernel32::isDebuggerPresent, Kernel32::outputDebugString);
     }
 
     MsvcDebuggerLogSink(BooleanSupplier debuggerPresent, Consumer<String> output) {
-        _debuggerPresent = debuggerPresent;
-        _output = output;
+        this.debuggerPresent = debuggerPresent;
+        this.output = output;
     }
 
     @Override
     public void write(LogCategory category, LogLevel level, String message) {
-        if (_debuggerPresent.getAsBoolean())
-            _output.accept(LogLineFormatter.format(category, level, message, false));
+        if (debuggerPresent.getAsBoolean())
+            output.accept(LogLineFormatter.format(category, level, message, false));
     }
 
     static final class Kernel32 {

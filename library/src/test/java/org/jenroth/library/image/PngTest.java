@@ -9,7 +9,7 @@ import org.jenroth.utility.memory.Blob;
 
 class PngTest {
     @Test
-    void DecodeSize() {
+    void decodeSize() {
         // decodeSize() reads the same size from the header that decode() produces.
         for (Sizei size : new Sizei[] {new Sizei(1, 1), new Sizei(3, 2), new Sizei(17, 64)}) {
             Blob data = Png.encode(RgbaImage.solid(new Color(10, 20, 30), size));
@@ -19,7 +19,7 @@ class PngTest {
     }
 
     @Test
-    void RoundTrip() {
+    void roundTrip() {
         // Pixels survive encoding and decoding, including filtered rows and the multi-chunk zlib stream.
         RgbaImage image = RgbaImage.uninitialized(97, 131);
         for (int i = 0; i < image.pixels().length; i++)

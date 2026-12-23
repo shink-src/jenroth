@@ -10,15 +10,15 @@ public enum BillboardFlag implements IntEnum {
     BILLBOARD_GLOWING(128),
     BILLBOARD_STONED(256); // Affected by ACTOR_BUFF_STONED.
 
-    private final int _value;
+    private final int value;
 
     BillboardFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static BillboardFlag of(int value) {

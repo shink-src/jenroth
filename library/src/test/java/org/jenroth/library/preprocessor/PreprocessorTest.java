@@ -25,7 +25,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void NoIncludes() {
+    void noIncludes() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
 
         Blob result = Preprocessor.preprocess(glsl("int x = 1;"), fs);
@@ -34,7 +34,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void SimpleInclude() {
+    void simpleInclude() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
         fs.write("common.glsl", Blob.fromString("float PI = 3.14;"));
 
@@ -45,7 +45,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void DefineAndIfdef() {
+    void defineAndIfdef() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
 
         Blob result = Preprocessor.preprocess(glsl("#define FOO\n#ifdef FOO\nint x = 1;\n#endif"), fs);
@@ -54,7 +54,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void IfdefNotDefined() {
+    void ifdefNotDefined() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
 
         Blob result = Preprocessor.preprocess(glsl("#ifdef FOO\nint x = 1;\n#endif\nint y = 2;"), fs);
@@ -64,7 +64,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void IncludeNotFound() {
+    void includeNotFound() {
         // The error named the including file where the missing one should be, and didn't name the missing one at all.
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
         Blob source = glsl("#include \"missing.glsl\"");
@@ -75,7 +75,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void DirectiveError() {
+    void directiveError() {
         // The error put the file name where the line number should be, and dropped what the error was.
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
         Blob source = glsl("int x = 1;\n#endif\n");
@@ -86,7 +86,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void NestedInclude() {
+    void nestedInclude() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
         fs.write("a.glsl", Blob.fromString("#include \"b.glsl\"\nint a = 1;"));
         fs.write("b.glsl", Blob.fromString("int b = 2;"));
@@ -98,7 +98,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void Preamble() {
+    void preamble() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
         Blob source = glsl("#ifdef GL_ES\nint x = 1;\n#endif");
 
@@ -112,7 +112,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void EndlessExpansion() {
+    void endlessExpansion() {
         // Object-like macros that expand into each other never finish expanding.
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
 
@@ -122,7 +122,7 @@ class PreprocessorTest {
     }
 
     @Test
-    void GlslDirectivesPassThrough() {
+    void glslDirectivesPassThrough() {
         // GLSL-specific directives like #version and #extension should pass through unchanged
         // when registered as passthrough directives.
         MemoryFileSystem fs = new MemoryFileSystem("memfs");

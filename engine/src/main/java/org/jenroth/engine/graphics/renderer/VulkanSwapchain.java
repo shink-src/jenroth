@@ -32,27 +32,27 @@ import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR;
 final class VulkanSwapchain implements AutoCloseable {
     static final int MAX_FRAMES_IN_FLIGHT = 2;
 
-    private final VulkanContext _ctx;
-    private long _swapchain = VK_NULL_HANDLE;
-    private int _format = VK_FORMAT_B8G8R8A8_UNORM;
-    private int _width = 0;
-    private int _height = 0;
-    private long[] _images = new long[0];
-    private long[] _imageViews = new long[0];
-    private int[] _imageLayouts = new int[0];
-    private long _overlayRenderPass = VK_NULL_HANDLE;
-    private long[] _framebuffers = new long[0];
+    private final VulkanContext ctx;
+    private long swapchain = VK_NULL_HANDLE;
+    private int format = VK_FORMAT_B8G8R8A8_UNORM;
+    private int width = 0;
+    private int height = 0;
+    private long[] images = new long[0];
+    private long[] imageViews = new long[0];
+    private int[] imageLayouts = new int[0];
+    private long overlayRenderPass = VK_NULL_HANDLE;
+    private long[] framebuffers = new long[0];
 
-    private final long[] _imageAvailableSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
-    private final long[] _renderFinishedSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
-    private final long[] _inFlightFences = new long[MAX_FRAMES_IN_FLIGHT];
-    private final VkCommandBuffer[] _commandBuffers = new VkCommandBuffer[MAX_FRAMES_IN_FLIGHT];
+    private final long[] imageAvailableSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
+    private final long[] renderFinishedSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
+    private final long[] inFlightFences = new long[MAX_FRAMES_IN_FLIGHT];
+    private final VkCommandBuffer[] commandBuffers = new VkCommandBuffer[MAX_FRAMES_IN_FLIGHT];
 
-    private boolean _vsync;
+    private boolean vsync;
 
     VulkanSwapchain(VulkanContext ctx, int width, int height, boolean vsync) {
-        _ctx = ctx;
-        _vsync = vsync;
+        this.ctx = ctx;
+        this.vsync = vsync;
         createSyncObjects();
         recreate(width, height, vsync);
     }
@@ -60,49 +60,49 @@ final class VulkanSwapchain implements AutoCloseable {
     @Override
     public void close() {
         destroySwapchainResources();
-        if (_overlayRenderPass != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(_ctx.device(), _overlayRenderPass, null);
-            _overlayRenderPass = VK_NULL_HANDLE;
+        if (overlayRenderPass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(ctx.device(), overlayRenderPass, null);
+            overlayRenderPass = VK_NULL_HANDLE;
         }
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-            if (_imageAvailableSemaphores[i] != VK_NULL_HANDLE)
-                vkDestroySemaphore(_ctx.device(), _imageAvailableSemaphores[i], null);
-            if (_renderFinishedSemaphores[i] != VK_NULL_HANDLE)
-                vkDestroySemaphore(_ctx.device(), _renderFinishedSemaphores[i], null);
-            if (_inFlightFences[i] != VK_NULL_HANDLE)
-                vkDestroyFence(_ctx.device(), _inFlightFences[i], null);
+            if (imageAvailableSemaphores[i] != VK_NULL_HANDLE)
+                vkDestroySemaphore(ctx.device(), imageAvailableSemaphores[i], null);
+            if (renderFinishedSemaphores[i] != VK_NULL_HANDLE)
+                vkDestroySemaphore(ctx.device(), renderFinishedSemaphores[i], null);
+            if (inFlightFences[i] != VK_NULL_HANDLE)
+                vkDestroyFence(ctx.device(), inFlightFences[i], null);
         }
     }
 
     void recreate(int requestedWidth, int requestedHeight, boolean vsync) {
-        vkDeviceWaitIdle(_ctx.device());
-        _vsync = vsync;
+        vkDeviceWaitIdle(ctx.device());
+        this.vsync = vsync;
         destroySwapchainResources();
 
         try (MemoryStack stack = stackPush()) {
             VkSurfaceCapabilitiesKHR caps = VkSurfaceCapabilitiesKHR.calloc(stack);
-            vkCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_ctx.physicalDevice(), _ctx.surface(), caps),
+            vkCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(ctx.physicalDevice(), ctx.surface(), caps),
                     "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
 
             VkSurfaceFormatKHR surfaceFormat = chooseSurfaceFormat(stack);
-            _format = surfaceFormat.format();
+            format = surfaceFormat.format();
             int colorSpace = surfaceFormat.colorSpace();
 
             if (caps.currentExtent().width() != 0xFFFFFFFF) {
-                _width = caps.currentExtent().width();
-                _height = caps.currentExtent().height();
+                width = caps.currentExtent().width();
+                height = caps.currentExtent().height();
             } else {
-                _width = Math.clamp(requestedWidth, caps.minImageExtent().width(), caps.maxImageExtent().width());
-                _height = Math.clamp(requestedHeight, caps.minImageExtent().height(), caps.maxImageExtent().height());
+                width = Math.clamp(requestedWidth, caps.minImageExtent().width(), caps.maxImageExtent().width());
+                height = Math.clamp(requestedHeight, caps.minImageExtent().height(), caps.maxImageExtent().height());
             }
-            _width = Math.max(1, _width);
-            _height = Math.max(1, _height);
+            width = Math.max(1, width);
+            height = Math.max(1, height);
 
             int minImages = caps.minImageCount() + 1;
             if (caps.maxImageCount() > 0 && minImages > caps.maxImageCount())
                 minImages = caps.maxImageCount();
 
-            int presentMode = choosePresentMode(stack, _vsync);
+            int presentMode = choosePresentMode(stack, this.vsync);
 
             int imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
             if ((caps.supportedUsageFlags() & VK_IMAGE_USAGE_TRANSFER_DST_BIT) == 0)
@@ -110,9 +110,9 @@ final class VulkanSwapchain implements AutoCloseable {
 
             VkSwapchainCreateInfoKHR createInfo = VkSwapchainCreateInfoKHR.calloc(stack)
                     .sType$Default()
-                    .surface(_ctx.surface())
+                    .surface(ctx.surface())
                     .minImageCount(minImages)
-                    .imageFormat(_format)
+                    .imageFormat(format)
                     .imageColorSpace(colorSpace)
                     .imageArrayLayers(1)
                     .imageUsage(imageUsage)
@@ -121,36 +121,36 @@ final class VulkanSwapchain implements AutoCloseable {
                     .presentMode(presentMode)
                     .clipped(true)
                     .oldSwapchain(VK_NULL_HANDLE);
-            createInfo.imageExtent().set(_width, _height);
+            createInfo.imageExtent().set(width, height);
 
-            if (_ctx.graphicsQueueFamily() != _ctx.presentQueueFamily()) {
+            if (ctx.graphicsQueueFamily() != ctx.presentQueueFamily()) {
                 createInfo.imageSharingMode(VK_SHARING_MODE_CONCURRENT)
-                        .pQueueFamilyIndices(stack.ints(_ctx.graphicsQueueFamily(), _ctx.presentQueueFamily()));
+                        .pQueueFamilyIndices(stack.ints(ctx.graphicsQueueFamily(), ctx.presentQueueFamily()));
             } else {
                 createInfo.imageSharingMode(VK_SHARING_MODE_EXCLUSIVE);
             }
 
             LongBuffer pSwapchain = stack.mallocLong(1);
-            vkCheck(vkCreateSwapchainKHR(_ctx.device(), createInfo, null, pSwapchain), "vkCreateSwapchainKHR");
-            _swapchain = pSwapchain.get(0);
+            vkCheck(vkCreateSwapchainKHR(ctx.device(), createInfo, null, pSwapchain), "vkCreateSwapchainKHR");
+            swapchain = pSwapchain.get(0);
 
             IntBuffer imageCount = stack.mallocInt(1);
-            vkCheck(vkGetSwapchainImagesKHR(_ctx.device(), _swapchain, imageCount, null), "vkGetSwapchainImagesKHR");
+            vkCheck(vkGetSwapchainImagesKHR(ctx.device(), swapchain, imageCount, null), "vkGetSwapchainImagesKHR");
             LongBuffer pImages = stack.mallocLong(imageCount.get(0));
-            vkCheck(vkGetSwapchainImagesKHR(_ctx.device(), _swapchain, imageCount, pImages), "vkGetSwapchainImagesKHR");
+            vkCheck(vkGetSwapchainImagesKHR(ctx.device(), swapchain, imageCount, pImages), "vkGetSwapchainImagesKHR");
 
-            _images = new long[imageCount.get(0)];
-            _imageViews = new long[_images.length];
-            _imageLayouts = new int[_images.length];
-            for (int i = 0; i < _images.length; i++) {
-                _images[i] = pImages.get(i);
-                _imageLayouts[i] = VK_IMAGE_LAYOUT_UNDEFINED;
+            images = new long[imageCount.get(0)];
+            imageViews = new long[images.length];
+            imageLayouts = new int[images.length];
+            for (int i = 0; i < images.length; i++) {
+                images[i] = pImages.get(i);
+                imageLayouts[i] = VK_IMAGE_LAYOUT_UNDEFINED;
 
                 VkImageViewCreateInfo viewInfo = VkImageViewCreateInfo.calloc(stack)
                         .sType$Default()
-                        .image(_images[i])
+                        .image(images[i])
                         .viewType(VK_IMAGE_VIEW_TYPE_2D)
-                        .format(_format);
+                        .format(format);
                 viewInfo.subresourceRange()
                         .aspectMask(VK_IMAGE_ASPECT_COLOR_BIT)
                         .baseMipLevel(0)
@@ -158,88 +158,88 @@ final class VulkanSwapchain implements AutoCloseable {
                         .baseArrayLayer(0)
                         .layerCount(1);
                 LongBuffer pView = stack.mallocLong(1);
-                vkCheck(vkCreateImageView(_ctx.device(), viewInfo, null, pView), "vkCreateImageView");
-                _imageViews[i] = pView.get(0);
+                vkCheck(vkCreateImageView(ctx.device(), viewInfo, null, pView), "vkCreateImageView");
+                imageViews[i] = pView.get(0);
             }
 
-            if (_overlayRenderPass == VK_NULL_HANDLE)
-                _overlayRenderPass = createOverlayRenderPass();
+            if (overlayRenderPass == VK_NULL_HANDLE)
+                overlayRenderPass = createOverlayRenderPass();
             createFramebuffers();
         }
     }
 
     long handle() {
-        return _swapchain;
+        return swapchain;
     }
 
     int format() {
-        return _format;
+        return format;
     }
 
     int width() {
-        return _width;
+        return width;
     }
 
     int height() {
-        return _height;
+        return height;
     }
 
     boolean vsync() {
-        return _vsync;
+        return vsync;
     }
 
     long image(int index) {
-        return _images[index];
+        return images[index];
     }
 
     int imageLayout(int index) {
-        return _imageLayouts[index];
+        return imageLayouts[index];
     }
 
     void setImageLayout(int index, int layout) {
-        _imageLayouts[index] = layout;
+        imageLayouts[index] = layout;
     }
 
     long overlayRenderPass() {
-        return _overlayRenderPass;
+        return overlayRenderPass;
     }
 
     long framebuffer(int index) {
-        return _framebuffers[index];
+        return framebuffers[index];
     }
 
     long imageAvailableSemaphore(int frameIndex) {
-        return _imageAvailableSemaphores[frameIndex];
+        return imageAvailableSemaphores[frameIndex];
     }
 
     long renderFinishedSemaphore(int frameIndex) {
-        return _renderFinishedSemaphores[frameIndex];
+        return renderFinishedSemaphores[frameIndex];
     }
 
     long inFlightFence(int frameIndex) {
-        return _inFlightFences[frameIndex];
+        return inFlightFences[frameIndex];
     }
 
     VkCommandBuffer commandBuffer(int frameIndex) {
-        return _commandBuffers[frameIndex];
+        return commandBuffers[frameIndex];
     }
 
     private void destroySwapchainResources() {
-        for (long fb : _framebuffers)
+        for (long fb : framebuffers)
             if (fb != VK_NULL_HANDLE)
-                vkDestroyFramebuffer(_ctx.device(), fb, null);
-        _framebuffers = new long[0];
+                vkDestroyFramebuffer(ctx.device(), fb, null);
+        framebuffers = new long[0];
 
-        for (long view : _imageViews)
+        for (long view : imageViews)
             if (view != VK_NULL_HANDLE)
-                vkDestroyImageView(_ctx.device(), view, null);
-        _imageViews = new long[0];
-        _images = new long[0];
-        _imageLayouts = new int[0];
+                vkDestroyImageView(ctx.device(), view, null);
+        imageViews = new long[0];
+        images = new long[0];
+        imageLayouts = new int[0];
 
-        if (_swapchain != VK_NULL_HANDLE) {
-            vkDestroySwapchainKHR(_ctx.device(), _swapchain, null);
-            _swapchain = VK_NULL_HANDLE;
+        if (swapchain != VK_NULL_HANDLE) {
+            vkDestroySwapchainKHR(ctx.device(), swapchain, null);
+            swapchain = VK_NULL_HANDLE;
         }
     }
 
@@ -254,19 +254,19 @@ final class VulkanSwapchain implements AutoCloseable {
             VkCommandBufferAllocateInfo cmdAlloc = VkCommandBufferAllocateInfo.calloc(stack)
                     .sType$Default()
                     .level(VK_COMMAND_BUFFER_LEVEL_PRIMARY)
-                    .commandPool(_ctx.commandPool())
+                    .commandPool(ctx.commandPool())
                     .commandBufferCount(MAX_FRAMES_IN_FLIGHT);
             PointerBuffer pCmds = stack.mallocPointer(MAX_FRAMES_IN_FLIGHT);
-            vkCheck(vkAllocateCommandBuffers(_ctx.device(), cmdAlloc, pCmds), "vkAllocateCommandBuffers");
+            vkCheck(vkAllocateCommandBuffers(ctx.device(), cmdAlloc, pCmds), "vkAllocateCommandBuffers");
 
             for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-                vkCheck(vkCreateSemaphore(_ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
-                _imageAvailableSemaphores[i] = pHandle.get(0);
-                vkCheck(vkCreateSemaphore(_ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
-                _renderFinishedSemaphores[i] = pHandle.get(0);
-                vkCheck(vkCreateFence(_ctx.device(), fenceInfo, null, pHandle), "vkCreateFence");
-                _inFlightFences[i] = pHandle.get(0);
-                _commandBuffers[i] = new VkCommandBuffer(pCmds.get(i), _ctx.device());
+                vkCheck(vkCreateSemaphore(ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
+                imageAvailableSemaphores[i] = pHandle.get(0);
+                vkCheck(vkCreateSemaphore(ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
+                renderFinishedSemaphores[i] = pHandle.get(0);
+                vkCheck(vkCreateFence(ctx.device(), fenceInfo, null, pHandle), "vkCreateFence");
+                inFlightFences[i] = pHandle.get(0);
+                commandBuffers[i] = new VkCommandBuffer(pCmds.get(i), ctx.device());
             }
         }
     }
@@ -274,7 +274,7 @@ final class VulkanSwapchain implements AutoCloseable {
     private long createOverlayRenderPass() {
         try (MemoryStack stack = stackPush()) {
             VkAttachmentDescription.Buffer color = VkAttachmentDescription.calloc(1, stack)
-                    .format(_format)
+                    .format(format)
                     .samples(VK_SAMPLE_COUNT_1_BIT)
                     .loadOp(VK_ATTACHMENT_LOAD_OP_LOAD)
                     .storeOp(VK_ATTACHMENT_STORE_OP_STORE)
@@ -307,35 +307,35 @@ final class VulkanSwapchain implements AutoCloseable {
                     .pDependencies(dep);
 
             LongBuffer pPass = stack.mallocLong(1);
-            vkCheck(vkCreateRenderPass(_ctx.device(), info, null, pPass), "vkCreateRenderPass(overlay)");
+            vkCheck(vkCreateRenderPass(ctx.device(), info, null, pPass), "vkCreateRenderPass(overlay)");
             return pPass.get(0);
         }
     }
 
     private void createFramebuffers() {
         try (MemoryStack stack = stackPush()) {
-            _framebuffers = new long[_imageViews.length];
+            framebuffers = new long[imageViews.length];
             LongBuffer pFb = stack.mallocLong(1);
-            for (int i = 0; i < _imageViews.length; i++) {
+            for (int i = 0; i < imageViews.length; i++) {
                 VkFramebufferCreateInfo fbInfo = VkFramebufferCreateInfo.calloc(stack)
                         .sType$Default()
-                        .renderPass(_overlayRenderPass)
-                        .pAttachments(stack.longs(_imageViews[i]))
-                        .width(_width)
-                        .height(_height)
+                        .renderPass(overlayRenderPass)
+                        .pAttachments(stack.longs(imageViews[i]))
+                        .width(width)
+                        .height(height)
                         .layers(1);
-                vkCheck(vkCreateFramebuffer(_ctx.device(), fbInfo, null, pFb), "vkCreateFramebuffer(swapchain)");
-                _framebuffers[i] = pFb.get(0);
+                vkCheck(vkCreateFramebuffer(ctx.device(), fbInfo, null, pFb), "vkCreateFramebuffer(swapchain)");
+                framebuffers[i] = pFb.get(0);
             }
         }
     }
 
     private VkSurfaceFormatKHR chooseSurfaceFormat(MemoryStack stack) {
         IntBuffer count = stack.mallocInt(1);
-        vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(_ctx.physicalDevice(), _ctx.surface(), count, null),
+        vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(ctx.physicalDevice(), ctx.surface(), count, null),
                 "vkGetPhysicalDeviceSurfaceFormatsKHR");
         VkSurfaceFormatKHR.Buffer formats = VkSurfaceFormatKHR.calloc(count.get(0), stack);
-        vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(_ctx.physicalDevice(), _ctx.surface(), count, formats),
+        vkCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(ctx.physicalDevice(), ctx.surface(), count, formats),
                 "vkGetPhysicalDeviceSurfaceFormatsKHR");
 
         for (int i = 0; i < count.get(0); i++) {
@@ -363,10 +363,10 @@ final class VulkanSwapchain implements AutoCloseable {
             return VK_PRESENT_MODE_FIFO_KHR;
 
         IntBuffer count = stack.mallocInt(1);
-        vkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(_ctx.physicalDevice(), _ctx.surface(), count, null),
+        vkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(ctx.physicalDevice(), ctx.surface(), count, null),
                 "vkGetPhysicalDeviceSurfacePresentModesKHR");
         IntBuffer modes = stack.mallocInt(count.get(0));
-        vkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(_ctx.physicalDevice(), _ctx.surface(), count, modes),
+        vkCheck(vkGetPhysicalDeviceSurfacePresentModesKHR(ctx.physicalDevice(), ctx.surface(), count, modes),
                 "vkGetPhysicalDeviceSurfacePresentModesKHR");
 
         boolean immediate = false;

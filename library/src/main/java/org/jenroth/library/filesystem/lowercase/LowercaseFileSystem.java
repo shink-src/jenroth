@@ -61,37 +61,37 @@ public class LowercaseFileSystem extends FileSystem {
 
     private record Walk(NormalPath basePath, FileSystemTrieNode<LowercaseFileData> node, NormalPathView tail) {}
 
-    private final FileSystem _base;
-    private final FileSystemTrie<LowercaseFileData> _trie = new FileSystemTrie<>(); // Leaf nodes are files.
+    private final FileSystem base;
+    private final FileSystemTrie<LowercaseFileData> trie = new FileSystemTrie<>(); // Leaf nodes are files.
 
     public LowercaseFileSystem(FileSystem base) {
         assert base != null;
-        _base = base;
+        this.base = base;
         refresh();
     }
 
     public final void refresh() {
-        _trie.clear();
-        _trie.insertOrAssign(new NormalPathView(), new LowercaseFileData(FileType.FILE_DIRECTORY, ""));
+        trie.clear();
+        trie.insertOrAssign(new NormalPathView(), new LowercaseFileData(FileType.FILE_DIRECTORY, ""));
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
+    protected boolean doExists(NormalPathView path) {
         return walk(path).tail().isEmpty();
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         Walk walk = walk(path);
         if (!walk.tail().isEmpty())
             return FileStat.INVALID;
         if (walk.node().value().conflicting)
             return new FileStat(FileType.FILE_REGULAR, 0); // Conflicts are reported as empty files.
-        return _base.stat(walk.basePath());
+        return base.stat(walk.basePath());
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         Walk walk = walk(path);
         FileSystemTrieNode<LowercaseFileData> node = walk.node();
         if (!walk.tail().isEmpty())
@@ -106,32 +106,32 @@ public class LowercaseFileSystem extends FileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
-        return _base.read(locateForReading(path));
+    protected Blob doRead(NormalPathView path) {
+        return base.read(locateForReading(path));
     }
 
     @Override
-    protected void _write(NormalPathView path, Blob data) {
+    protected void doWrite(NormalPathView path, Blob data) {
         Walk walk = locateForWriting(path);
-        _base.write(walk.basePath(), data);
+        base.write(walk.basePath(), data);
         cacheInsert(walk.node(), walk.tail(), FileType.FILE_REGULAR);
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
-        return _base.openForReading(locateForReading(path));
+    protected InputStream doOpenForReading(NormalPathView path) {
+        return base.openForReading(locateForReading(path));
     }
 
     @Override
-    protected OutputStream _openForWriting(NormalPathView path) {
+    protected OutputStream doOpenForWriting(NormalPathView path) {
         Walk walk = locateForWriting(path);
-        OutputStream result = _base.openForWriting(walk.basePath());
+        OutputStream result = base.openForWriting(walk.basePath());
         cacheInsert(walk.node(), walk.tail(), FileType.FILE_REGULAR);
         return result;
     }
 
     @Override
-    protected boolean _remove(NormalPathView path) {
+    protected boolean doRemove(NormalPathView path) {
         assert !path.isEmpty();
 
         Walk walk = walk(path);
@@ -144,7 +144,7 @@ public class LowercaseFileSystem extends FileSystem {
 
         try {
             // Return value doesn't matter here, from this file system's pov we are deleting an existing entry.
-            _base.remove(walk.basePath());
+            base.remove(walk.basePath());
         } catch (RuntimeException | Error e) {
             // Exception should mean that the file/folder wasn't removed. However, if it's a folder then some of the
             // files might have been removed, so we need to invalidate the caches in this case.
@@ -158,13 +158,13 @@ public class LowercaseFileSystem extends FileSystem {
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
+    protected String doDisplayPath(NormalPathView path) {
         Walk walk = walk(path);
-        return _base.displayPath(walk.basePath().resolve(walk.tail()));
+        return base.displayPath(walk.basePath().resolve(walk.tail()));
     }
 
     private Walk walk(NormalPathView path) {
-        FileSystemTrieNode<LowercaseFileData> node = _trie.root();
+        FileSystemTrieNode<LowercaseFileData> node = trie.root();
 
         NormalPath basePath = new NormalPath();
         for (OePath.Segment segment : path.split()) {
@@ -192,7 +192,7 @@ public class LowercaseFileSystem extends FileSystem {
 
         List<DirectoryEntry> entries = List.of();
         try {
-            entries = _base.ls(basePath);
+            entries = base.ls(basePath);
         } catch (RuntimeException e) {
             // The directory was removed from the base, or replaced with a file, after it got into the cache.
         }
@@ -207,7 +207,7 @@ public class LowercaseFileSystem extends FileSystem {
                 continue;
             }
 
-            _trie.insertOrAssign(node, NormalPathView.fromNormalSegment(lowerEntryName),
+            trie.insertOrAssign(node, NormalPathView.fromNormalSegment(lowerEntryName),
                     new LowercaseFileData(entry.type(), entry.name()));
         }
 
@@ -218,20 +218,20 @@ public class LowercaseFileSystem extends FileSystem {
         assert node.value().type == FileType.FILE_DIRECTORY;
 
         node.value().listed = false;
-        _trie.chop(node);
+        trie.chop(node);
     }
 
     private void cacheRemove(FileSystemTrieNode<LowercaseFileData> node) {
         FileSystemTrieNode<LowercaseFileData> prev = node;
         FileSystemTrieNode<LowercaseFileData> next = node.parent();
 
-        while (next.children().size() == 1 && next != _trie.root()) {
+        while (next.children().size() == 1 && next != trie.root()) {
             prev = next;
             next = next.parent();
         }
 
         if (prev == node) {
-            _trie.erase(node);
+            trie.erase(node);
         } else {
             // We don't know if the underlying FS keeps empty folders or not, so we just invalidate the caches. We might
             // drop more than we really should, but the alternative approach here is to call `_base.exists`, and we need
@@ -251,7 +251,7 @@ public class LowercaseFileSystem extends FileSystem {
         assert node.child(firstSegment) == null;
 
         FileType nodeType = segments.size() == 1 ? type : FileType.FILE_DIRECTORY;
-        _trie.insertOrAssign(node, NormalPathView.fromNormalSegment(firstSegment),
+        trie.insertOrAssign(node, NormalPathView.fromNormalSegment(firstSegment),
                 new LowercaseFileData(nodeType, firstSegment));
     }
 

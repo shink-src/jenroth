@@ -6,15 +6,15 @@ public enum KeybindingsQuery implements IntEnum {
     KEYBINDINGS_ALL(0),
     KEYBINDINGS_CONFIGURABLE(1);
 
-    private final int _value;
+    private final int value;
 
     KeybindingsQuery(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static KeybindingsQuery of(int value) {

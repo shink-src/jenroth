@@ -24,7 +24,7 @@ public final class ObjectData {
     public Color uParticleTrailColor = new Color();
     public short uSpeed = 0;
 
-    public boolean NoSprite() {
+    public boolean noSprite() {
         return uFlags.has(OBJECT_DESC_NO_SPRITE);
     }
 }

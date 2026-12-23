@@ -13,33 +13,33 @@ import org.jenroth.utility.IntEnum;
  * @param <E>                               Enum of the flag bits.
  */
 public final class FlagsSerializer<E extends IntEnum> implements StringSerializer<Flags<E>> {
-    private final String _typeName;
-    private final EnumSerializationTable _table;
+    private final String typeName;
+    private final EnumSerializationTable table;
 
     FlagsSerializer(String typeName, EnumSerializationTable table) {
-        _typeName = typeName;
-        _table = table;
+        this.typeName = typeName;
+        this.table = table;
     }
 
     @Override
     public Optional<String> trySerialize(Flags<E> value) {
-        return _table.trySerializeFlags(value.value());
+        return table.trySerializeFlags(value.value());
     }
 
     @Override
     public String serialize(Flags<E> value) {
         return trySerialize(value).orElseThrow(
-                () -> SerializationExceptions.enumSerializationError(value.value(), _typeName, true));
+                () -> SerializationExceptions.enumSerializationError(value.value(), typeName, true));
     }
 
     @Override
     public Optional<Flags<E>> tryDeserialize(String string) {
-        OptionalLong value = _table.tryDeserializeFlags(string);
+        OptionalLong value = table.tryDeserializeFlags(string);
         return value.isEmpty() ? Optional.empty() : Optional.of(Flags.fromValue((int) value.getAsLong()));
     }
 
     @Override
     public String typeName() {
-        return _typeName;
+        return typeName;
     }
 }

@@ -18,15 +18,15 @@ public enum SpellFlag implements IntEnum {
      * spells.txt has no Stats column at all. */
     SPELL_SHIFT_CLICK_CASTABLE(4);
 
-    private final int _value;
+    private final int value;
 
     SpellFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SpellFlag of(int value) {

@@ -292,11 +292,11 @@ final class ImGuiBindings {
     }
 
     private static final class HistoryCallback extends ImGuiInputTextCallback {
-        private final Lua _lua;
+        private final Lua lua;
         private RuntimeException error; // Exceptions can't pass through the native caller.
 
         HistoryCallback(Lua lua) {
-            _lua = lua;
+            this.lua = lua;
         }
 
         @Override
@@ -308,12 +308,12 @@ final class ImGuiBindings {
             int step = key == ImGuiKey.UpArrow ? -1 : key == ImGuiKey.DownArrow ? 1 : 0;
 
             try {
-                _lua.pushValue(5);
-                _lua.push(data.getEventFlag());
-                _lua.push(step);
-                _lua.pCall(2, 1);
-                String text = checkString(_lua, -1);
-                _lua.pop(1);
+                lua.pushValue(5);
+                lua.push(data.getEventFlag());
+                lua.push(step);
+                lua.pCall(2, 1);
+                String text = checkString(lua, -1);
+                lua.pop(1);
 
                 data.deleteChars(0, data.getBufTextLen());
                 data.insertChars(0, text);

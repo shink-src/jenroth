@@ -1,8 +1,8 @@
 package org.jenroth.engine.spells;
 
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Mm7_data.IsEnchantingInProgress;
-import static org.jenroth.engine.Mm7_data.enchantingActiveCharacter;
+import static org.jenroth.engine.Mm7Data.IsEnchantingInProgress;
+import static org.jenroth.engine.Mm7Data.enchantingActiveCharacter;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.turnengine.TurnEngine.pTurnEngine;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
@@ -27,11 +27,11 @@ import org.jenroth.engine.objects.Mastery;
 import org.jenroth.engine.objects.OeCharacter;
 import org.jenroth.engine.objects.Skill;
 import org.jenroth.engine.turnengine.TurnEngineStep;
-import org.jenroth.gui.ui.TargetedSpellUI_Actor;
-import org.jenroth.gui.ui.TargetedSpellUI_ActorOrCharacter;
-import org.jenroth.gui.ui.TargetedSpellUI_Character;
-import org.jenroth.gui.ui.TargetedSpellUI_Hirelings;
-import org.jenroth.gui.ui.TargetedSpellUI_Telekinesis;
+import org.jenroth.gui.ui.TargetedSpellUIActor;
+import org.jenroth.gui.ui.TargetedSpellUIActorOrCharacter;
+import org.jenroth.gui.ui.TargetedSpellUICharacter;
+import org.jenroth.gui.ui.TargetedSpellUIHirelings;
+import org.jenroth.gui.ui.TargetedSpellUITelekinesis;
 import org.jenroth.gui.ui.UICharacter;
 import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2i;
@@ -180,21 +180,21 @@ public final class CastSpellInfo {
     }
 
     private static void openTargetingWindow(CastSpellInfo info) {
-        Sizei renDims = render.GetRenderDimensions();
+        Sizei renDims = render.getRenderDimensions();
         if (info.flags.has(ON_CAST_TargetedCharacter)) {
-            pGUIWindow_CastTargetedSpell = new TargetedSpellUI_Character(new Vec2i(0, 0), renDims, info);
+            pGUIWindow_CastTargetedSpell = new TargetedSpellUICharacter(new Vec2i(0, 0), renDims, info);
         } else if (info.flags.has(ON_CAST_TargetedActor)) {
-            pGUIWindow_CastTargetedSpell = new TargetedSpellUI_Actor(new Vec2i(0, 0), renDims, info);
+            pGUIWindow_CastTargetedSpell = new TargetedSpellUIActor(new Vec2i(0, 0), renDims, info);
         } else if (info.flags.has(ON_CAST_TargetedTelekinesis)) {
-            pGUIWindow_CastTargetedSpell = new TargetedSpellUI_Telekinesis(new Vec2i(0, 0), renDims, info);
+            pGUIWindow_CastTargetedSpell = new TargetedSpellUITelekinesis(new Vec2i(0, 0), renDims, info);
         } else if (info.flags.has(ON_CAST_TargetedEnchantment)) {
-            pGUIWindow_CastTargetedSpell = UICharacter.GetCastSpellInInventoryWindow(info);
+            pGUIWindow_CastTargetedSpell = UICharacter.getCastSpellInInventoryWindow(info);
             IsEnchantingInProgress = true;
             enchantingActiveCharacter = pParty.activeCharacterIndex();
         } else if (info.flags.has(ON_CAST_TargetedActorOrCharacter)) {
-            pGUIWindow_CastTargetedSpell = new TargetedSpellUI_ActorOrCharacter(new Vec2i(0, 0), renDims, info);
+            pGUIWindow_CastTargetedSpell = new TargetedSpellUIActorOrCharacter(new Vec2i(0, 0), renDims, info);
         } else if (info.flags.has(ON_CAST_TargetedHireling)) {
-            pGUIWindow_CastTargetedSpell = new TargetedSpellUI_Hirelings(new Vec2i(0, 0), renDims, info);
+            pGUIWindow_CastTargetedSpell = new TargetedSpellUIHirelings(new Vec2i(0, 0), renDims, info);
         } else {
             return;
         }
@@ -259,6 +259,6 @@ public final class CastSpellInfo {
         pCastSpell.targetPid = targetPid;
         pCastSpell.targetCharacterIndex = targetCharacterIndex;
 
-        pParty.pCharacters[pCastSpell.casterCharacterIndex].SetRecoveryTime(Duration.fromTicks(300));
+        pParty.pCharacters[pCastSpell.casterCharacterIndex].setRecoveryTime(Duration.fromTicks(300));
     }
 }

@@ -6,10 +6,10 @@ import static org.jenroth.engine.evt.EvtTransition.EVT_TRANSITION_STARTED;
 import static org.jenroth.engine.MapId.MAP_COLONY_ZOD;
 import static org.jenroth.engine.MapId.MAP_INVALID;
 import static org.jenroth.engine.MapStartPoint.MAP_START_POINT_PARTY;
-import static org.jenroth.engine.Mm7_data.bDialogueUI_InitializeActor_NPC_ID;
-import static org.jenroth.engine.Mm7_data.branchless_dialogue_str;
-import static org.jenroth.engine.Mm7_data.current_npc_text;
-import static org.jenroth.engine.Mm7_data.uCurrentHouse_Animation;
+import static org.jenroth.engine.Mm7Data.bDialogueUI_InitializeActor_NPC_ID;
+import static org.jenroth.engine.Mm7Data.branchless_dialogue_str;
+import static org.jenroth.engine.Mm7Data.current_npc_text;
+import static org.jenroth.engine.Mm7Data.uCurrentHouse_Animation;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.QuestBit.QBIT_TALKED_TO_ROLAND;
 import static org.jenroth.engine.data.HouseId.HOUSE_INVALID;
@@ -45,7 +45,7 @@ import static org.jenroth.engine.tables.ItemTable.pItemTable;
 import static org.jenroth.engine.tables.MapTable.pMapTable;
 import static org.jenroth.engine.tables.NPCStats.pNPCStats;
 import static org.jenroth.engine.tables.NPCStats.pNPCTopics;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
+import static org.jenroth.library.logger.Logger.mmError;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 
 import java.util.List;
@@ -84,8 +84,8 @@ import org.jenroth.gui.GUIProgressBar;
 import org.jenroth.gui.GUIWindow;
 import org.jenroth.gui.GuiDeps;
 import org.jenroth.gui.ScreenType;
-import org.jenroth.gui.ui.GUIWindow_BranchlessDialogue;
-import org.jenroth.gui.ui.GUIWindow_IndoorEntryExit;
+import org.jenroth.gui.ui.GUIWindowBranchlessDialogue;
+import org.jenroth.gui.ui.GUIWindowIndoorEntryExit;
 import org.jenroth.gui.ui.UIDialogue;
 import org.jenroth.gui.ui.UIHouses;
 import org.jenroth.library.geometry.Vec3f;
@@ -98,12 +98,12 @@ import org.jenroth.utility.string.Transformations;
 //                     topic result) from the interpretation of an instruction, and drop isValid() for
 //                     EvtProgram.hasEvent().
 public class EvtInterpreter {
-    private EvtContext _context = new EvtContext();
-    private boolean _isValid = false;
-    private List<EvtInstruction> _instructions = List.of();
-    private boolean _canShowTopic = true;
-    private EvtTransition _transition = EVT_TRANSITION_NONE;
-    private EvtTargetCharacter _who = CHOOSE_PARTY;
+    private EvtContext context = new EvtContext();
+    private boolean isValid = false;
+    private List<EvtInstruction> instructions = List.of();
+    private boolean canShowTopic = true;
+    private EvtTransition transition = EVT_TRANSITION_NONE;
+    private EvtTargetCharacter who = CHOOSE_PARTY;
 
     /**
      * Spawns monsters of one of the current map's encounters at {@code pos}, turned to face the party. Spawns nothing
@@ -132,9 +132,9 @@ public class EvtInterpreter {
         spawn.monsterIndex = 1 + encounterIndex + 3 * tier.value();
 
         int oldNumActors = pActors.size();
-        Actor.SpawnEncounter(pMapTable.pInfos.get(engine._currentLoadedMapId), spawn, countOverride);
+        Actor.spawnEncounter(pMapTable.pInfos.get(engine._currentLoadedMapId), spawn, countOverride);
 
-        AIDirection direction = Actor.GetDirectionInfo(pos, pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)));
+        AIDirection direction = Actor.getDirectionInfo(pos, pParty.pos.plus(new Vec3f(0, 0, pParty.eyeLevel)));
         // TODO(captainurist): Monsters that AllocateActor puts into removed slots at the actor limit don't get the yaw
         //                     or the name.
         for (int i = oldNumActors; i < pActors.size(); ++i) {
@@ -175,12 +175,12 @@ public class EvtInterpreter {
      * @param program                       Events of the evt file that {@code context.source()} names.
      */
     public void prepare(EvtContext context, EvtProgram program) {
-        _context = context;
+        this.context = context;
 
         program.dump(context.eventId(), context.source());
 
-        _isValid = program.hasEvent(context.eventId());
-        _instructions = _isValid ? List.copyOf(program.function(context.eventId())) : List.of();
+        isValid = program.hasEvent(context.eventId());
+        instructions = isValid ? List.copyOf(program.function(context.eventId())) : List.of();
     }
 
     /**
@@ -191,17 +191,17 @@ public class EvtInterpreter {
     public EvtTransition execute(int startStep) {
         assert startStep >= 0;
 
-        if (_context.eventId() == 0 || _instructions.isEmpty())
+        if (context.eventId() == 0 || instructions.isEmpty())
             return EVT_TRANSITION_NONE;
 
         int step = startStep;
 
-        _who = !pParty.hasActiveCharacter() ? CHOOSE_RANDOM : CHOOSE_ACTIVE;
+        who = !pParty.hasActiveCharacter() ? CHOOSE_RANDOM : CHOOSE_ACTIVE;
 
         while (step != -1)
             step = executeStep(step);
 
-        return _transition;
+        return transition;
     }
 
     /**
@@ -211,21 +211,21 @@ public class EvtInterpreter {
      * @return                              Whether the topic is listed. A script that never decides lists it.
      */
     public boolean canShowTopic() {
-        if (_context.eventId() == 0)
+        if (context.eventId() == 0)
             return false;
 
         int step = 0;
         while (step != -1)
             step = checkTopicStep(step);
 
-        return _canShowTopic;
+        return canShowTopic;
     }
 
     /**
      * @return                              Whether the event exists, even if it has no instructions.
      */
     public boolean isValid() {
-        return _isValid;
+        return isValid;
     }
 
     /**
@@ -240,7 +240,7 @@ public class EvtInterpreter {
                 assert false; // EvtProgram keeps these out of the instructions of an event.
                 break;
             case EVENT_OpenChest:
-                if (!Chest.open(ir.data.chest_id, _context.objectPid()))
+                if (!Chest.open(ir.data.chest_id, context.objectPid()))
                     return new EvtFlow(EVT_FLOW_STOP);
                 break;
             case EVENT_SetSnow:
@@ -252,20 +252,20 @@ public class EvtInterpreter {
                 break;
             case EVENT_ShowFace:
                 for (OeCharacter character : iterateCharacters(ir.who(), vrng))
-                    character.playEmotion(ir.data.portrait_id(), new Duration());
+                    character.playEmotion(ir.data.portraitId(), new Duration());
                 break;
             case EVENT_ReceiveDamage:
                 for (OeCharacter character : iterateCharacters(ir.who(), grng))
-                    character.receiveDamage(ir.data.damage_descr.damage, ir.data.damage_descr.damage_type());
+                    character.receiveDamage(ir.data.damage_descr.damage, ir.data.damage_descr.damageType());
                 break;
             case EVENT_CharacterAnimation:
                 for (OeCharacter character : iterateCharacters(ir.who(), vrng))
-                    character.playReaction(ir.data.speech_id());
+                    character.playReaction(ir.data.speechId());
                 break;
             case EVENT_Compare:
                 if (!validateVariableValue(ir))
                     break;
-                for (OeCharacter character : iterateCharacters(_who, ir.data.variable_descr.type(), grng))
+                for (OeCharacter character : iterateCharacters(who, ir.data.variable_descr.type(), grng))
                     if (compareEvtVariable(character, ir.data.variable_descr.type(), ir.data.variable_descr.value))
                         return new EvtFlow(EVT_FLOW_JUMP, ir.target_step);
                 break;
@@ -276,10 +276,10 @@ public class EvtInterpreter {
                 //                     from GrayFace's d27.evt that re-applies the empty cage sprite once the quest
                 //                     bit is set. The sprite isn't saved, so after a reload the cage shows Roland
                 //                     until the next click.
-                if (_context.eventId() == 376 && ir.data.variable_descr.type() == VAR_PlayerItemInHands
+                if (context.eventId() == 376 && ir.data.variable_descr.type() == VAR_PlayerItemInHands
                         && pParty._questBits.test(QBIT_TALKED_TO_ROLAND) && isInMap(MAP_COLONY_ZOD))
                     break; // Roland's cage script adds the key on every click, it never checks the quest bit.
-                for (OeCharacter character : iterateCharacters(_who, ir.data.variable_descr.type(), grng))
+                for (OeCharacter character : iterateCharacters(who, ir.data.variable_descr.type(), grng))
                     addEvtVariable(character, ir.data.variable_descr.type(), ir.data.variable_descr.value);
                 break;
             case EVENT_Subtract:
@@ -291,7 +291,7 @@ public class EvtInterpreter {
             case EVENT_Set:
                 if (!validateVariableValue(ir))
                     break;
-                for (OeCharacter character : iterateCharacters(_who, ir.data.variable_descr.type(), grng))
+                for (OeCharacter character : iterateCharacters(who, ir.data.variable_descr.type(), grng))
                     setEvtVariable(character, ir.data.variable_descr.type(), ir.data.variable_descr.value);
                 break;
             case EVENT_RandomGoTo: {
@@ -308,7 +308,7 @@ public class EvtInterpreter {
                 // Trigger, must be skipped but can be encountered in vanilla
                 return new EvtFlow(EVT_FLOW_STOP);
             case EVENT_ForPartyMember:
-                _who = ir.who();
+                who = ir.who();
                 break;
             case EVENT_Jmp:
                 return new EvtFlow(EVT_FLOW_JUMP, ir.target_step);
@@ -347,12 +347,12 @@ public class EvtInterpreter {
                 // the PS2 SLPS_250.31 binary at 0xa33e0 and 0xa3418, the PC MM8.exe is presumed to match.
                 // TODO(captainurist): make the state<->event mapping per-game before feeding MM8 data through here, and
                 //                     spell the MM7 store as -380 while at it.
-                if (_context.objectPid().type() != ObjectType.OBJECT_Decoration) {
-                    MM_ERROR("Skipping step {} of evt event {}, ChangeEvent ran without a decoration", ir.step,
-                            _context.eventId());
+                if (context.objectPid().type() != ObjectType.OBJECT_Decoration) {
+                    mmError("Skipping step {} of evt event {}, ChangeEvent ran without a decoration", ir.step,
+                            context.eventId());
                     break;
                 }
-                LevelDecoration decoration = pLevelDecorations.get(_context.objectPid().id());
+                LevelDecoration decoration = pLevelDecorations.get(context.objectPid().id());
                 if (ir.data.event_id != 0) {
                     Processor.deps.decorVars()[decoration.eventVarId] = (byte) (ir.data.event_id - 124);
                 } else {
@@ -394,23 +394,23 @@ public class EvtInterpreter {
                 }
                 break;
             case EVENT_PressAnyKey:
-                GUIWindow_BranchlessDialogue.startBranchlessDialogue(ir.opcode, continuation(ir.step + 1));
+                GUIWindowBranchlessDialogue.startBranchlessDialogue(ir.opcode, continuation(ir.step + 1));
                 return new EvtFlow(EVT_FLOW_YIELD);
             case EVENT_StatusText:
-                if (_context.source() == EVT_SOURCE_GLOBAL) {
+                if (context.source() == EVT_SOURCE_GLOBAL) {
                     // TODO(captainurist): log an error on an out of range topic id here and in ShowMessage, the
                     //                     pNPCTopics lookups don't check at all.
-                    if (!_context.objectPid().isValid()) // An NPC topic.
+                    if (!context.objectPid().isValid()) // An NPC topic.
                         current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
-                    if (!_context.duringMapLoad())
+                    if (!context.duringMapLoad())
                         Processor.deps.setStatusEvent(pNPCTopics[ir.data.text_id - 1].pText);
-                } else if (!_context.duringMapLoad()) {
+                } else if (!context.duringMapLoad()) {
                     Processor.deps.setStatusEvent(Processor.deps.levelString(ir.data.text_id));
                 }
                 break;
             case EVENT_ShowMessage:
                 branchless_dialogue_str = "";
-                if (_context.source() == EVT_SOURCE_GLOBAL)
+                if (context.source() == EVT_SOURCE_GLOBAL)
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
                 else
                     branchless_dialogue_str = Processor.deps.levelString(ir.data.text_id);
@@ -423,21 +423,21 @@ public class EvtInterpreter {
                 var descr = ir.data.move_map_descr;
                 if (!descr.house_id.equals(HOUSE_INVALID) || descr.exit_pic_id != 0) {
                     // TODO(pskelton): Fix #1890 this should be a data mod
-                    if (pIndoor.filename.equals("d20.blv") && _context.eventId() == 501)
+                    if (pIndoor.filename.equals("d20.blv") && context.eventId() == 501)
                         descr.z = 3088;
 
-                    GUIWindow.pDialogueWindow = new GUIWindow_IndoorEntryExit(descr.house_id, descr.exit_pic_id,
+                    GUIWindow.pDialogueWindow = new GUIWindowIndoorEntryExit(descr.house_id, descr.exit_pic_id,
                             moveToMapDestination(ir, ir.str), ir.str, continuation(ir.step + 1));
                     return new EvtFlow(EVT_FLOW_YIELD);
                 }
 
                 // TODO(pskelton): Fix #2117 this should be a data mod
-                String mapName = pIndoor.filename.equals("d25.blv") && _context.eventId() == 451 && ir.step == 1
+                String mapName = pIndoor.filename.equals("d25.blv") && context.eventId() == 451 && ir.step == 1
                         ? "out06.odm" : ir.str;
 
                 // TODO(pskelton): Fix #2117 this should be a data mod - the RandomGoTo targets fall through into
                 //                 each other, only the first one should run.
-                if (pIndoor.filename.equals("d25.blv") && _context.eventId() == 451
+                if (pIndoor.filename.equals("d25.blv") && context.eventId() == 451
                         && engine._pendingTransition != null)
                     break;
 
@@ -451,7 +451,7 @@ public class EvtInterpreter {
                     break;
                 }
 
-                GUIProgressBar.pGameLoadingUI_ProgressBar.Initialize(_context.source() == EVT_SOURCE_GLOBAL
+                GUIProgressBar.pGameLoadingUI_ProgressBar.initialize(context.source() == EVT_SOURCE_GLOBAL
                         ? GUIProgressBar.Type.TYPE_Fullscreen : GUIProgressBar.Type.TYPE_Box);
                 Engine.startMapTransition(destination);
 
@@ -459,16 +459,16 @@ public class EvtInterpreter {
                 //                     week, and the week passes after the autosave that startMapTransition writes.
                 if (engine._currentLoadedMapId == MapId.MAP_EMERALD_ISLAND
                         && destination.map() == MapId.MAP_HARMONDALE) {
-                    Party.Rest(Duration.fromDays(7));
+                    Party.rest(Duration.fromDays(7));
                     pParty.restAndHeal();
                     pParty.days_played_without_rest = 0;
                 }
 
-                _transition = EVT_TRANSITION_STARTED;
+                transition = EVT_TRANSITION_STARTED;
                 if (GUIWindow.current_screen_type == ScreenType.SCREEN_HOUSE) {
                     if (uGameState == GameState.GAME_STATE_CHANGE_LOCATION) {
                         UIHouses.houseDialogueGoBackToTop();
-                        MPlayer.pMediaPlayer.Unload();
+                        MPlayer.pMediaPlayer.unload();
                         GUIWindow.window_SpeakInHouse = GUIWindow.release(GUIWindow.window_SpeakInHouse);
                         engine._messageQueue.clear();
                         GUIWindow.current_screen_type = ScreenType.SCREEN_GAME;
@@ -479,15 +479,15 @@ public class EvtInterpreter {
                 break;
             }
             case EVENT_CheckSkill: {
-                assert _who != CHOOSE_PARTY; // TODO(Nik-RE-dev): original code for this option is dubious
+                assert who != CHOOSE_PARTY; // TODO(Nik-RE-dev): original code for this option is dubious
                 var check = ir.data.check_skill_descr;
-                for (OeCharacter character : iterateCharacters(_who, grng)) {
-                    CombinedSkillValue val = character.getSkillValue(check.skill_type());
+                for (OeCharacter character : iterateCharacters(who, grng)) {
+                    CombinedSkillValue val = character.getSkillValue(check.skillType());
                     // TODO(captainurist): == for mastery is wrong, a grandmaster should pass a check for master.
                     //                     Vanilla compares masteries exactly too, and shipped scripts only ever check
                     //                     for grandmaster.
                     if (val.level() >= check.skill_level
-                            && (check.skill_mastery() == MASTERY_NONE || val.mastery() == check.skill_mastery()))
+                            && (check.skillMastery() == MASTERY_NONE || val.mastery() == check.skillMastery()))
                         return new EvtFlow(EVT_FLOW_JUMP, ir.target_step);
                 }
                 break;
@@ -499,14 +499,14 @@ public class EvtInterpreter {
             case EVENT_GiveItem: {
                 var give = ir.data.give_item_descr;
                 Item item = new Item();
-                pItemTable.generateItem(give.treasure_level(), give.treasure_type(), item);
-                if (give.item_id() != ItemId.ITEM_NULL)
-                    item.itemId = give.item_id();
+                pItemTable.generateItem(give.treasureLevel(), give.treasureType(), item);
+                if (give.itemId() != ItemId.ITEM_NULL)
+                    item.itemId = give.itemId();
                 pParty.setHoldingItem(item);
                 break;
             }
             case EVENT_ChangeDoorState:
-                IndoorLocation.switchDoorAnimation(ir.data.door_descr.door_id, ir.data.door_descr.door_action());
+                IndoorLocation.switchDoorAnimation(ir.data.door_descr.door_id, ir.data.door_descr.doorAction());
                 break;
             case EVENT_ToggleIndoorLight:
                 pIndoor.toggleLight(ir.data.light_descr.light_id, ir.data.light_descr.is_enable ? 1 : 0);
@@ -537,18 +537,18 @@ public class EvtInterpreter {
             }
             case EVENT_CastSpell: {
                 var cast = ir.data.spell_descr;
-                Spells.eventCastSpell(cast.spell_id(), cast.spell_mastery(), cast.spell_level,
+                Spells.eventCastSpell(cast.spellId(), cast.spellMastery(), cast.spell_level,
                         new Vec3f(cast.fromx, cast.fromy, cast.fromz), new Vec3f(cast.tox, cast.toy, cast.toz));
                 break;
             }
             case EVENT_SpeakNPC:
-                if (!_context.duringMapLoad()) {
+                if (!context.duringMapLoad()) {
                     // TODO(pskeltonm): Fix #2223 stop tutorial message spam - should be data mod
-                    if (engine._currentLoadedMapId == MapId.MAP_EMERALD_ISLAND && _context.eventId() >= 200
-                            && _context.eventId() <= 218) {
-                        if (engine._OE_transientVariables[_context.eventId() - 200] != 0)
+                    if (engine._currentLoadedMapId == MapId.MAP_EMERALD_ISLAND && context.eventId() >= 200
+                            && context.eventId() <= 218) {
+                        if (engine._OE_transientVariables[context.eventId() - 200] != 0)
                             break;
-                        engine._OE_transientVariables[_context.eventId() - 200] = 1;
+                        engine._OE_transientVariables[context.eventId() - 200] = 1;
                     }
 
                     UIDialogue.initializeNPCDialogue(ir.data.npc_descr.npc_id, false);
@@ -592,26 +592,26 @@ public class EvtInterpreter {
         String movieName = Transformations.trimRemoveQuotes(ir.str);
         if (movieName.isEmpty())
             return;
-        if (MPlayer.pMediaPlayer.IsMoviePlaying())
-            MPlayer.pMediaPlayer.Unload();
+        if (MPlayer.pMediaPlayer.isMoviePlaying())
+            MPlayer.pMediaPlayer.unload();
 
         // Restore the screen type after the movie has played in case we are already in a house.
         ScreenType saveScreenType = GUIWindow.current_screen_type;
-        MPlayer.pMediaPlayer.PlayFullscreenMovie(movieName);
+        MPlayer.pMediaPlayer.playFullscreenMovie(movieName);
         GUIWindow.current_screen_type = saveScreenType;
 
         if (movieName.equals("arbiter good")) {
             pParty.alignment = PartyAlignment.PartyAlignment_Good;
-            GUIWindow.SetUserInterface(pParty.alignment);
+            GUIWindow.setUserInterface(pParty.alignment);
         } else if (movieName.equals("arbiter evil")) {
             pParty.alignment = PartyAlignment.PartyAlignment_Evil;
-            GUIWindow.SetUserInterface(pParty.alignment);
+            GUIWindow.setUserInterface(pParty.alignment);
         }
 
         // Is this block needed anymore?
         if (!ir.data.movie_unknown_field || GUIWindow.current_screen_type == ScreenType.SCREEN_BOOKS) {
             if (GUIWindow.current_screen_type == ScreenType.SCREEN_BOOKS)
-                GUIProgressBar.pGameLoadingUI_ProgressBar.Initialize(GUIProgressBar.Type.TYPE_Fullscreen);
+                GUIProgressBar.pGameLoadingUI_ProgressBar.initialize(GUIProgressBar.Type.TYPE_Fullscreen);
 
             if (GUIWindow.current_screen_type == ScreenType.SCREEN_HOUSE)
                 GuiDeps.deps.openAnimatedRoomMovie(uCurrentHouse_Animation);
@@ -625,7 +625,7 @@ public class EvtInterpreter {
     private EvtContinuation continuation(int step) {
         // The loading screen is gone by the time the dialogue closes.
         return new EvtContinuation(
-                new EvtContext(_context.source(), _context.eventId(), _context.objectPid(), false), step);
+                new EvtContext(context.source(), context.eventId(), context.objectPid(), false), step);
     }
 
     /**
@@ -665,7 +665,7 @@ public class EvtInterpreter {
                         return ir.target_step;
                 break;
             case EVENT_SetCanShowDialogItem:
-                _canShowTopic = ir.data.can_show_npc_dialogue;
+                canShowTopic = ir.data.can_show_npc_dialogue;
                 break;
             case EVENT_CanShowTopic_IsActorKilled:
                 // TODO: enconunter and process
@@ -689,7 +689,7 @@ public class EvtInterpreter {
     static MapDestination moveToMapDestination(EvtInstruction ir, String mapName) {
         var descr = ir.data.move_map_descr;
 
-        MapId map = !mapName.startsWith("0") && !mapName.isEmpty() ? pMapTable.GetMapInfo(mapName) : MAP_INVALID;
+        MapId map = !mapName.startsWith("0") && !mapName.isEmpty() ? pMapTable.getMapInfo(mapName) : MAP_INVALID;
         if (descr.x != 0 || descr.y != 0 || descr.z != 0)
             return new MapDestination(map, new PartyPlacement(new Vec3f(descr.x, descr.y, descr.z),
                     descr.yaw != -1 ? descr.yaw & TrigTableLookup.uDoublePiMask : -1, descr.pitch, descr.zspeed));
@@ -751,7 +751,7 @@ public class EvtInterpreter {
                 }
             }
         } else {
-            for (OeCharacter character : iterateCharacters(_who, variable, grng))
+            for (OeCharacter character : iterateCharacters(who, variable, grng))
                 if (!subtractEvtVariable(character, variable, value))
                     result = false;
         }
@@ -778,8 +778,8 @@ public class EvtInterpreter {
         if (isEvtVariableValueValid(ir.opcode, ir.data.variable_descr.type(), ir.data.variable_descr.value))
             return true;
 
-        MM_ERROR("Skipping step {} of evt event {}, value {} is out of range for evt variable {}",
-                ir.step, _context.eventId(), ir.data.variable_descr.value, ir.data.variable_descr.type);
+        mmError("Skipping step {} of evt event {}, value {} is out of range for evt variable {}",
+                ir.step, context.eventId(), ir.data.variable_descr.value, ir.data.variable_descr.type);
         return false;
     }
 
@@ -788,7 +788,7 @@ public class EvtInterpreter {
      * @return                              Instruction at that step, or {@code null} if the event has none.
      */
     private EvtInstruction instructionAt(int step) {
-        for (EvtInstruction ir : _instructions)
+        for (EvtInstruction ir : instructions)
             if (ir.step == step)
                 return ir;
         return null;

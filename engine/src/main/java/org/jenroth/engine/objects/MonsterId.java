@@ -291,15 +291,15 @@ public enum MonsterId implements IntEnum {
     public static final MonsterId MONSTER_FIRST = MONSTER_ANGEL_A;
     public static final MonsterId MONSTER_LAST = MONSTER_UNUSED_RAT_C;
 
-    private final int _value;
+    private final int value;
 
     MonsterId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterId of(int value) {

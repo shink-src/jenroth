@@ -29,7 +29,7 @@ interface MediaPlayerDeps {
     /**
      * @return                              Whether the application is inactive.
      */
-    default boolean MessageLoopWithWait() {
+    default boolean messageLoopWithWait() {
         return EngineGlobals.messageLoopWithWait();
     }
 

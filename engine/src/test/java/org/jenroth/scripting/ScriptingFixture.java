@@ -28,8 +28,8 @@ final class ScriptingFixture implements AutoCloseable {
     final List<String> log = new ArrayList<>();
     final List<PlatformKey> unhandledKeys = new ArrayList<>(); // Key presses that the scripts didn't consume.
     final ScriptingSystem scripting;
-    private final Logger _logger;
-    private boolean _scriptingClosed = false;
+    private final Logger logger;
+    private boolean scriptingClosed = false;
 
     private final class KeyProbe implements PlatformEventFilter {
         @Override
@@ -46,7 +46,7 @@ final class ScriptingFixture implements AutoCloseable {
 
     private ScriptingFixture(FileSystem fileSystem) {
         sink.addLogSink((category, level, message) -> log.add(LogLevel.logLevelName(level) + ": " + message));
-        _logger = new Logger(LogLevel.LOG_TRACE, sink);
+        logger = new Logger(LogLevel.LOG_TRACE, sink);
         application.installComponent(new KeyProbe()); // Installed first, so it runs after the scripting handler.
         scripting = new ScriptingSystem("scripts", "init.lua", application, sink, fileSystem);
     }
@@ -96,14 +96,14 @@ final class ScriptingFixture implements AutoCloseable {
 
     void closeScripting() {
         scripting.close();
-        _scriptingClosed = true;
+        scriptingClosed = true;
     }
 
     @Override
     public void close() {
-        if (!_scriptingClosed)
+        if (!scriptingClosed)
             scripting.close();
         application.close();
-        _logger.close();
+        logger.close();
     }
 }

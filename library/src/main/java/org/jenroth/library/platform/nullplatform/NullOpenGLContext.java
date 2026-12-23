@@ -3,29 +3,29 @@ package org.jenroth.library.platform.nullplatform;
 import org.jenroth.library.platform.PlatformOpenGLContext;
 
 public class NullOpenGLContext implements PlatformOpenGLContext {
-    private final NullPlatformSharedState _state;
+    private final NullPlatformSharedState state;
 
     NullOpenGLContext(NullPlatformSharedState state) {
         assert state != null;
 
-        _state = state;
+        this.state = state;
         bind();
     }
 
     @Override
     public void close() {
-        _state.contextByThread.values().removeIf(context -> context == this);
+        state.contextByThread.values().removeIf(context -> context == this);
     }
 
     @Override
     public boolean bind() {
-        _state.contextByThread.put(Thread.currentThread(), this);
+        state.contextByThread.put(Thread.currentThread(), this);
         return true;
     }
 
     @Override
     public boolean unbind() {
-        return _state.contextByThread.remove(Thread.currentThread(), this);
+        return state.contextByThread.remove(Thread.currentThread(), this);
     }
 
     @Override

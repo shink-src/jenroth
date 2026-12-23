@@ -14,7 +14,7 @@ public class StringInputStream implements IInputStream {
     }
 
     @Override
-    public String ReadLine() {
+    public String readLine() {
         int pos = mSourceStr.indexOf('\n', mPos);
         int end = pos == -1 ? mSourceStr.length() : pos + 1;
 
@@ -25,7 +25,7 @@ public class StringInputStream implements IInputStream {
     }
 
     @Override
-    public boolean HasNextLine() {
+    public boolean hasNextLine() {
         return mPos < mSourceStr.length();
     }
 }

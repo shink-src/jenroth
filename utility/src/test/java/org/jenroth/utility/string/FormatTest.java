@@ -10,7 +10,7 @@ class FormatTest {
     // Expected values are what fmt prints for the same format strings and arguments.
 
     @Test
-    void ReplacementFields() {
+    void replacementFields() {
         assertEquals("1 of 2", Format.format("{} of {}", 1, 2));
         assertEquals("b a", Format.format("{1} {0}", "a", "b"));
         assertEquals("{x}", Format.format("{{{}}}", "x"));
@@ -19,7 +19,7 @@ class FormatTest {
     }
 
     @Test
-    void MalformedFormatStrings() {
+    void malformedFormatStrings() {
         assertThrows(IllegalArgumentException.class, () -> Format.format("{}"));
         assertThrows(IllegalArgumentException.class, () -> Format.format("{", 1));
         assertThrows(IllegalArgumentException.class, () -> Format.format("}", 1));
@@ -27,7 +27,7 @@ class FormatTest {
     }
 
     @Test
-    void Integers() {
+    void integers() {
         assertEquals("05", Format.format("{:02}", 5));
         assertEquals("0A", Format.format("{:02X}", 10));
         assertEquals("-0005", Format.format("{:05}", -5));
@@ -41,7 +41,7 @@ class FormatTest {
     }
 
     @Test
-    void Strings() {
+    void strings() {
         assertEquals("    a", Format.format("{:>5}", "a"));
         assertEquals("  a  ", Format.format("{:^5}", "a"));
         assertEquals("a----", Format.format("{:-<5}", "a"));
@@ -53,7 +53,7 @@ class FormatTest {
     }
 
     @Test
-    void ShortestFloats() {
+    void shortestFloats() {
         assertEquals("1", Format.format("{}", 1.0f));
         assertEquals("0.1", Format.format("{}", 0.1f));
         assertEquals("100", Format.format("{}", 100.0));
@@ -66,7 +66,7 @@ class FormatTest {
     }
 
     @Test
-    void FloatsWithPrecision() {
+    void floatsWithPrecision() {
         assertEquals("1.00", Format.format("{:.2f}", 1.005));
         assertEquals("1.500000", Format.format("{:f}", 1.5f));
         assertEquals(" 1.5000", Format.format("{: .4f}", 1.5));
@@ -78,7 +78,7 @@ class FormatTest {
     }
 
     @Test
-    void NonFiniteFloats() {
+    void nonFiniteFloats() {
         assertEquals("inf       ", Format.format("{:10}", Float.POSITIVE_INFINITY));
         assertEquals("       inf", Format.format("{:010}", Float.POSITIVE_INFINITY));
         assertEquals("  -inf", Format.format("{:>6}", Double.NEGATIVE_INFINITY));
@@ -87,13 +87,13 @@ class FormatTest {
     }
 
     @Test
-    void CustomFormatter() {
+    void customFormatter() {
         Format.Custom custom = spec -> "<" + spec + ">";
         assertEquals("<> <:x>", Format.format("{} {::x}", custom, custom));
     }
 
     @Test
-    void Sprintf() {
+    void sprintf() {
         assertEquals("5 items, 100%", Format.sprintf("%d items, %lu%%", 5, 100L));
         assertEquals("ab   |   ab", Format.sprintf("%-5s|%5s", "ab", "ab"));
         assertEquals("-0005", Format.sprintf("%05d", -5));
@@ -109,7 +109,7 @@ class FormatTest {
     }
 
     @Test
-    void SprintfErrors() {
+    void sprintfErrors() {
         assertThrows(IllegalArgumentException.class, () -> Format.sprintf("%d"));
         assertThrows(IllegalArgumentException.class, () -> Format.sprintf("100%", 1));
         assertThrows(IllegalArgumentException.class, () -> Format.sprintf("%q", 1));

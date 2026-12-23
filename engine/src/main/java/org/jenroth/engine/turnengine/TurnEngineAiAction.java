@@ -9,15 +9,15 @@ public enum TurnEngineAiAction implements IntEnum {
     TE_AI_MELEE_ATTACK(3),
     TE_AI_FLEE(4);
 
-    private final int _value;
+    private final int value;
 
     TurnEngineAiAction(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static TurnEngineAiAction of(int value) {

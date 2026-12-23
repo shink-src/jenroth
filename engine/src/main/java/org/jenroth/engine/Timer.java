@@ -14,11 +14,11 @@ public class Timer {
      */
     public static Timer gameTimer;
 
-    private boolean _paused = false;
-    private boolean _turnBased = false;
-    private Duration _lastFrameTime = new Duration(); // "Realtime" tick count, as Duration, at the last frame.
-    private Duration _dt = new Duration(); // dt since last frame.
-    private Duration _time = new Duration(); // Total time elapsed.
+    private boolean paused = false;
+    private boolean turnBased = false;
+    private Duration lastFrameTime = new Duration(); // "Realtime" tick count, as Duration, at the last frame.
+    private Duration dt = new Duration(); // dt since last frame.
+    private Duration time = new Duration(); // Total time elapsed.
 
     //----- (004263B7) --------------------------------------------------------
     public void tick() {
@@ -26,56 +26,56 @@ public class Timer {
 
         // TODO(captainurist): This is needed because we roll back time in tests. We're dancing around with 32 ticks to
         //                     maintain trace compatibility. Think how to do this better.
-        if (newTime.compareTo(_lastFrameTime) < 0)
-            _lastFrameTime = Duration.fromTicks(Math.max(0, newTime.ticks() - 32));
+        if (newTime.compareTo(lastFrameTime) < 0)
+            lastFrameTime = Duration.fromTicks(Math.max(0, newTime.ticks() - 32));
 
-        _dt = newTime.minus(_lastFrameTime);
-        _lastFrameTime = newTime;
+        dt = newTime.minus(lastFrameTime);
+        lastFrameTime = newTime;
 
-        if (!_paused && !_turnBased)
-            _time = _time.plus(_dt);
+        if (!paused && !turnBased)
+            time = time.plus(dt);
     }
 
     public boolean isPaused() {
-        return _paused;
+        return paused;
     }
 
     public void setPaused(boolean paused) {
-        if (_paused == paused)
+        if (this.paused == paused)
             return;
 
-        _paused = paused;
+        this.paused = paused;
 
-        if (!_paused)
-            _lastFrameTime = platformTime();
+        if (!this.paused)
+            lastFrameTime = platformTime();
     }
 
     // TODO(captainurist): isTurnBased is just a synonym for 'really-totally-paused'. Doesn't belong here, move out.
 
     public boolean isTurnBased() {
-        return _turnBased;
+        return turnBased;
     }
 
     public void setTurnBased(boolean turnBased) {
-        if (_turnBased == turnBased)
+        if (this.turnBased == turnBased)
             return;
 
-        _turnBased = turnBased;
+        this.turnBased = turnBased;
 
-        if (!_turnBased)
-            _lastFrameTime = platformTime();
+        if (!this.turnBased)
+            lastFrameTime = platformTime();
     }
 
     public Duration dt() {
-        return _dt;
+        return dt;
     }
 
     public Duration time() {
-        return _time;
+        return time;
     }
 
     public Duration lastFrameTime() {
-        return _lastFrameTime;
+        return lastFrameTime;
     }
 
     /**
@@ -88,16 +88,16 @@ public class Timer {
      * @param time                          Total time elapsed.
      */
     public void restore(boolean paused, boolean turnBased, Duration lastFrameTime, Duration dt, Duration time) {
-        _paused = paused;
-        _turnBased = turnBased;
-        _lastFrameTime = lastFrameTime;
-        _dt = dt;
-        _time = time;
+        this.paused = paused;
+        this.turnBased = turnBased;
+        this.lastFrameTime = lastFrameTime;
+        this.dt = dt;
+        this.time = time;
     }
 
     public Timer copy() {
         Timer result = new Timer();
-        result.restore(_paused, _turnBased, _lastFrameTime, _dt, _time);
+        result.restore(paused, turnBased, lastFrameTime, dt, time);
         return result;
     }
 

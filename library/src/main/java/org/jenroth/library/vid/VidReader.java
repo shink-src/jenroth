@@ -17,8 +17,8 @@ import org.jenroth.utility.system.OePath;
  * Reader for {@code Might&Magic} VID files.
  */
 public final class VidReader implements AutoCloseable {
-    private Blob _vid = new Blob();
-    private Map<String, VidRegion> _files = new HashMap<>();
+    private Blob vid = new Blob();
+    private Map<String, VidRegion> files = new HashMap<>();
 
     private record VidRegion(int offset, int size) {}
 
@@ -50,7 +50,7 @@ public final class VidReader implements AutoCloseable {
         BinaryReader reader = BinaryReader.of(blob);
 
         List<VidEntry> entries = new ArrayList<>();
-        for (VidEntry_MM6 entry : reader.vector(VidEntry_MM6::read))
+        for (VidEntryMm6 entry : reader.vector(VidEntryMm6::read))
             entries.add(VidSnapshots.reconstruct(entry));
         entries.sort(Comparator.comparingLong(VidEntry::offset));
 
@@ -79,19 +79,19 @@ public final class VidReader implements AutoCloseable {
         }
 
         // All good, this is a valid VID, can update `this`.
-        _vid = blob;
-        _files = files;
+        vid = blob;
+        this.files = files;
     }
 
     @Override
     public void close() {
         // Double-closing is OK.
-        _vid = new Blob();
-        _files = new HashMap<>();
+        vid = new Blob();
+        files = new HashMap<>();
     }
 
     public boolean isOpen() {
-        return !_vid.isEmpty();
+        return !vid.isEmpty();
     }
 
     /**
@@ -101,7 +101,7 @@ public final class VidReader implements AutoCloseable {
     public boolean exists(String filename) {
         assert isOpen();
 
-        return _files.containsKey(Ascii.toLower(filename));
+        return files.containsKey(Ascii.toLower(filename));
     }
 
     /**
@@ -112,12 +112,12 @@ public final class VidReader implements AutoCloseable {
     public Blob read(String filename) {
         assert isOpen();
 
-        VidRegion region = _files.get(Ascii.toLower(filename));
+        VidRegion region = files.get(Ascii.toLower(filename));
         if (region == null)
-            throw new OeException("Entry '{}' doesn't exist in VID file '{}'", filename, _vid.displayPath());
+            throw new OeException("Entry '{}' doesn't exist in VID file '{}'", filename, vid.displayPath());
 
-        return _vid.subBlob(region.offset(), region.size())
-                .withDisplayPath(Format.format("{}/{}", _vid.displayPath(), filename));
+        return vid.subBlob(region.offset(), region.size())
+                .withDisplayPath(Format.format("{}/{}", vid.displayPath(), filename));
     }
 
     /**
@@ -126,7 +126,7 @@ public final class VidReader implements AutoCloseable {
     public List<String> ls() {
         assert isOpen();
 
-        List<String> result = new ArrayList<>(_files.keySet());
+        List<String> result = new ArrayList<>(files.keySet());
         result.sort(null);
         return result;
     }

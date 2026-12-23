@@ -9,11 +9,11 @@ public final class Lod {
     private Lod() {}
 
     public static boolean detect(Blob data) {
-        if (data.size() < LodHeader_MM6.SIZE + LodEntry_MM6.SIZE) // Header + directory entry.
+        if (data.size() < LodHeaderMm6.SIZE + LodEntryMm6.SIZE) // Header + directory entry.
             return false;
 
         LodHeader header = new LodHeader();
-        LodSnapshots.reconstruct(LodHeader_MM6.read(BinaryReader.of(data)), header);
+        LodSnapshots.reconstruct(LodHeaderMm6.read(BinaryReader.of(data)), header);
 
         if (!header.signature.equals("LOD"))
             return false;

@@ -28,12 +28,12 @@ public class OnButtonClick extends GUIWindow {
     }
 
     @Override
-    public void Update() {
+    public void update() {
         if (_playSound)
             pAudioPlayer.playUISound(SoundId.SOUND_StartMainChoice02);
-        render.DrawQuad2D(_button.vTextures.get(0), frameRect.topLeft());
+        render.drawQuad2D(_button.vTextures.get(0), frameRect.topLeft());
         if (!sHint.isEmpty())
-            _button.DrawLabel(sHint, assets.pFontCreate, colorTable.White);
+            _button.drawLabel(sHint, assets.pFontCreate, colorTable.White);
         close();
     }
 }

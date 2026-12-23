@@ -13,7 +13,7 @@ import org.jenroth.utility.streams.BlobOutputStream;
 
 class LodWriterTest {
     @Test
-    void TestWrite() {
+    void testWrite() {
         LodInfo info = new LodInfo();
         info.version = LodVersion.LOD_VERSION_MM7;
         info.description = "Some LOD";
@@ -48,7 +48,7 @@ class LodWriterTest {
     }
 
     @Test
-    void Mm8LongNames() {
+    void mm8LongNames() {
         // MM8 LOD entry names should keep all their characters, not just the first 16. EnglishD.lod has 23 groups of
         // names that match in their first 16 characters.
         LodInfo info = new LodInfo();

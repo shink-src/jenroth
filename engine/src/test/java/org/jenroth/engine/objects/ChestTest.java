@@ -67,11 +67,11 @@ class ChestTest {
         chest.inventory.stash(new Item(ITEM_CRUDE_LONGSWORD));
         chest.inventory.stash(new Item(ITEM_CRUDE_LONGSWORD));
 
-        Chest.PlaceItems(0);
+        Chest.placeItems(0);
 
         List<InventoryEntry> entries = entries(chest);
         assertEquals(3, entries.size());
-        assertTrue(chest.Initialized());
+        assertTrue(chest.initialized());
 
         int stashed = 0;
         List<Vec2i> positions = new ArrayList<>();
@@ -92,15 +92,15 @@ class ChestTest {
     @Test
     void toggleFlagIgnoresChestsOutOfRange() {
         Chest.toggleFlag(19, ChestFlag.CHEST_TRAPPED, true);
-        assertTrue(Chest.vChests.get(19).Trapped());
+        assertTrue(Chest.vChests.get(19).trapped());
 
         Chest.toggleFlag(19, ChestFlag.CHEST_TRAPPED, false);
-        assertFalse(Chest.vChests.get(19).Trapped());
+        assertFalse(Chest.vChests.get(19).trapped());
 
         Chest.toggleFlag(20, ChestFlag.CHEST_TRAPPED, true);
         Chest.toggleFlag(-1, ChestFlag.CHEST_TRAPPED, true);
         for (Chest chest : Chest.vChests)
-            assertFalse(chest.Trapped());
+            assertFalse(chest.trapped());
     }
 
     @Test
@@ -112,7 +112,7 @@ class ChestTest {
         chest.inventory.stash(new Item(ItemId.of(-1)));
         EngineRandom.grng.seed(29); // Rolls two gold piles.
 
-        Chest.GenerateItemsInChest();
+        Chest.generateItemsInChest();
 
         List<InventoryEntry> entries = entries(chest);
         assertEquals(2, entries.size());

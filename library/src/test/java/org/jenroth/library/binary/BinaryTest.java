@@ -18,7 +18,7 @@ import org.jenroth.utility.streams.BlobOutputStream;
 
 class BinaryTest {
     @Test
-    void GarbageSizeThrowsInsteadOfBadAlloc() {
+    void garbageSizeThrowsInsteadOfBadAlloc() {
         // Craft a stream with a garbage uint32_t size prefix that claims more elements than the stream contains.
         // This should throw a descriptive serialization error, not run out of memory.
         Blob[] blob = new Blob[1];
@@ -35,7 +35,7 @@ class BinaryTest {
     }
 
     @Test
-    void RoundTrip() {
+    void roundTrip() {
         Blob blob = BlobSerialization.serialize(writer -> {
             writer.u8(200);
             writer.i16(-2);
@@ -69,7 +69,7 @@ class BinaryTest {
     }
 
     @Test
-    void LeftoverData() {
+    void leftoverData() {
         Blob blob = BlobSerialization.serialize(writer -> writer.i64(1));
         OeException e = assertThrows(OeException.class,
                 () -> BlobSerialization.deserialize(blob, BinaryReader::i32));

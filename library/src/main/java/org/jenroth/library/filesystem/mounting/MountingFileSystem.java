@@ -41,14 +41,14 @@ public class MountingFileSystem extends FileSystem {
 
     private record Location(FileSystem mount, NormalPathView tail) {}
 
-    private final String _displayName;
-    private final FileSystemTrie<FileSystem> _trie = new FileSystemTrie<>();
+    private final String displayName;
+    private final FileSystemTrie<FileSystem> trie = new FileSystemTrie<>();
 
     /**
      * @param displayName                   Shown by {@code displayPath} before {@code ://}.
      */
     public MountingFileSystem(String displayName) {
-        _displayName = displayName;
+        this.displayName = displayName;
     }
 
     /**
@@ -76,27 +76,27 @@ public class MountingFileSystem extends FileSystem {
     }
 
     public void clearMounts() {
-        _trie.clear();
+        trie.clear();
     }
 
     private void mount(NormalPath path, FileSystem fileSystem) {
         assert path.isAccessible();
-        _trie.insertOrAssign(path, fileSystem);
+        trie.insertOrAssign(path, fileSystem);
     }
 
     private boolean unmount(NormalPath path) {
         if (!path.isAccessible())
             return false; // mount asserts that its path is accessible, so nothing was mounted at this one.
 
-        FileSystemTrieNode<FileSystem> node = _trie.find(path);
+        FileSystemTrieNode<FileSystem> node = trie.find(path);
         if (node == null || !node.hasValue())
             return false; // Should be a real mount point, unmount("") is not equivalent to clearMounts().
 
-        return _trie.erase(node);
+        return trie.erase(node);
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
+    protected boolean doExists(NormalPathView path) {
         assert !path.isEmpty();
 
         WalkResult walk = walk(path);
@@ -104,7 +104,7 @@ public class MountingFileSystem extends FileSystem {
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         assert !path.isEmpty();
 
         WalkResult walk = walk(path);
@@ -114,7 +114,7 @@ public class MountingFileSystem extends FileSystem {
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         WalkResult walk = walk(path);
         FileSystemTrieNode<FileSystem> node = walk.node();
         FileSystem mount = walk.mount();
@@ -165,31 +165,31 @@ public class MountingFileSystem extends FileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         Location location = walkForReading(path);
         return location.mount().read(location.tail());
     }
 
     @Override
-    protected void _write(NormalPathView path, Blob data) {
+    protected void doWrite(NormalPathView path, Blob data) {
         Location location = walkForWriting(path);
         location.mount().write(location.tail(), data);
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         Location location = walkForReading(path);
         return location.mount().openForReading(location.tail());
     }
 
     @Override
-    protected OutputStream _openForWriting(NormalPathView path) {
+    protected OutputStream doOpenForWriting(NormalPathView path) {
         Location location = walkForWriting(path);
         return location.mount().openForWriting(location.tail());
     }
 
     @Override
-    protected boolean _remove(NormalPathView path) {
+    protected boolean doRemove(NormalPathView path) {
         WalkResult walk = walk(path);
         if (walk.node() != null)
             throw FileSystemException.raise(this, FileSystemError.FS_REMOVE_FAILED_PATH_NOT_WRITEABLE, path);
@@ -199,13 +199,13 @@ public class MountingFileSystem extends FileSystem {
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
+    protected String doDisplayPath(NormalPathView path) {
         // TODO(captainurist): this is not symmetric with that's done in read / openForReading / openForWriting.
-        return _displayName + "://" + path.displayString();
+        return displayName + "://" + path.displayString();
     }
 
     private WalkResult walk(NormalPathView path) {
-        FileSystemTrieNode<FileSystem> node = _trie.root();
+        FileSystemTrieNode<FileSystem> node = trie.root();
         FileSystem mount = node.hasValue() ? node.value() : null;
 
         OePath.Segment mountSegment = null;

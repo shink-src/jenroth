@@ -71,7 +71,7 @@ public final class EngineTraceStateAccessor {
         config.graphics.AlwaysCustomCursor.setValue(true); // We want to see the mouse pointer.
         config.debug.NoVideo.setValue(config.debug.TraceNoVideo.value());
         config.debug.NoPartyActorCollisions.setValue(config.debug.TraceNoPartyActorCollisions.value());
-        pAudioPlayer.UpdateVolumeFromConfig();
+        pAudioPlayer.updateVolumeFromConfig();
     }
 
     public static EventTraceGameState makeGameState() {
@@ -83,13 +83,13 @@ public final class EngineTraceStateAccessor {
             result.characters.add(traceCharacter);
             traceCharacter.hp = character.health;
             traceCharacter.mp = character.mana;
-            traceCharacter.might = character.GetActualMight();
-            traceCharacter.intelligence = character.GetActualIntelligence();
-            traceCharacter.personality = character.GetActualPersonality();
-            traceCharacter.endurance = character.GetActualEndurance();
-            traceCharacter.accuracy = character.GetActualAccuracy();
-            traceCharacter.speed = character.GetActualSpeed();
-            traceCharacter.luck = character.GetActualLuck();
+            traceCharacter.might = character.getActualMight();
+            traceCharacter.intelligence = character.getActualIntelligence();
+            traceCharacter.personality = character.getActualPersonality();
+            traceCharacter.endurance = character.getActualEndurance();
+            traceCharacter.accuracy = character.getActualAccuracy();
+            traceCharacter.speed = character.getActualSpeed();
+            traceCharacter.luck = character.getActualLuck();
 
             for (InventoryEntry entry : character.inventory.equipment())
                 traceCharacter.equipment.add(toDebugString(entry.get()));
@@ -108,27 +108,27 @@ public final class EngineTraceStateAccessor {
     static String toDebugString(Item item) {
         String result;
         if (item.isWand()) {
-            result = String.format("%s [%d/%d]", item.GetIdentifiedName(), item.numCharges, item.maxCharges);
+            result = String.format("%s [%d/%d]", item.getIdentifiedName(), item.numCharges, item.maxCharges);
         } else if (item.isPotion() && item.itemId != ItemId.ITEM_POTION_BOTTLE) {
-            String name = item.GetIdentifiedName();
+            String name = item.getIdentifiedName();
             if (name.endsWith("Potion")) {
                 result = String.format("%s [%d]", name, item.potionPower);
             } else {
                 result = String.format("%s Potion [%d]", name, item.potionPower);
             }
         } else if (item.isSpellScroll()) {
-            result = "Scroll of " + item.GetIdentifiedName();
+            result = "Scroll of " + item.getIdentifiedName();
         } else if (item.standardEnchantment != null) {
-            result = String.format("%s [+%d]", item.GetIdentifiedName(), item.standardEnchantmentStrength);
+            result = String.format("%s [+%d]", item.getIdentifiedName(), item.standardEnchantmentStrength);
         } else if (item.itemId == ItemId.ITEM_QUEST_LICH_JAR_FULL) {
-            result = String.format("%s [%d]", item.GetIdentifiedName(), item.lichJarCharacterIndex);
+            result = String.format("%s [%d]", item.getIdentifiedName(), item.lichJarCharacterIndex);
         } else {
-            result = item.GetIdentifiedName();
+            result = item.getIdentifiedName();
         }
 
-        if (!item.IsIdentified())
+        if (!item.isIdentified())
             result += " [UNID]";
-        if (item.IsBroken())
+        if (item.isBroken())
             result += " [BROKEN]";
 
         // TODO(captainurist): drop this call once we have everything in UTF-8.

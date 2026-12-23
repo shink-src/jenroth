@@ -7,14 +7,14 @@ import java.util.function.UnaryOperator;
 public class AnyConfigEntry {
     private record Listener(Object ctx, Runnable listener) {}
 
-    private final ConfigSection _section;
-    private final String _name;
-    private final String _description;
-    private final AnyHandler _handler;
-    private final Object _defaultValue;
-    private Object _value;
-    private final UnaryOperator<Object> _validator;
-    private final List<Listener> _listeners = new ArrayList<>();
+    private final ConfigSection section;
+    private final String name;
+    private final String description;
+    private final AnyHandler handler;
+    private final Object defaultValue;
+    private Object value;
+    private final UnaryOperator<Object> validator;
+    private final List<Listener> listeners = new ArrayList<>();
 
     /**
      * @param section                       Section to register the entry in.
@@ -32,27 +32,27 @@ public class AnyConfigEntry {
         assert !name.isEmpty();
         assert handler.type().isInstance(defaultValue);
 
-        _section = section;
-        _name = name;
-        _description = description;
-        _handler = handler;
-        _value = defaultValue;
-        _defaultValue = defaultValue;
-        _validator = validator;
+        this.section = section;
+        this.name = name;
+        this.description = description;
+        this.handler = handler;
+        value = defaultValue;
+        this.defaultValue = defaultValue;
+        this.validator = validator;
 
         section.registerEntry(this);
     }
 
     public Class<?> type() {
-        return _handler.type();
+        return handler.type();
     }
 
     public Object defaultValue() {
-        return _defaultValue;
+        return defaultValue;
     }
 
     public Object value() {
-        return _value;
+        return value;
     }
 
     /**
@@ -61,57 +61,57 @@ public class AnyConfigEntry {
      * @param value                         New value, an instance of {@link #type}.
      */
     public void setAnyValue(Object value) {
-        assert _handler.type().isInstance(value);
+        assert handler.type().isInstance(value);
 
-        if (_validator != null)
-            value = _validator.apply(value);
+        if (validator != null)
+            value = validator.apply(value);
 
-        if (_handler.equals(value, _value))
+        if (handler.equals(value, this.value))
             return;
 
-        _value = value;
+        this.value = value;
 
-        for (Listener listener : _listeners)
+        for (Listener listener : listeners)
             listener.listener.run();
     }
 
     public void reset() {
-        _value = _defaultValue;
+        value = defaultValue;
     }
 
     public String defaultString() {
-        return _handler.serialize(_defaultValue);
+        return handler.serialize(defaultValue);
     }
 
     public String string() {
-        return _handler.serialize(_value);
+        return handler.serialize(value);
     }
 
     public void setString(String value) {
-        setAnyValue(_handler.deserialize(value));
+        setAnyValue(handler.deserialize(value));
     }
 
     public ConfigSection section() {
-        return _section;
+        return section;
     }
 
     public String name() {
-        return _name;
+        return name;
     }
 
     public String description() {
-        return _description;
+        return description;
     }
 
     public void addListener(Object ctx, Runnable listener) {
-        _listeners.add(new Listener(ctx, listener));
+        listeners.add(new Listener(ctx, listener));
     }
 
     public void removeListeners(Object ctx) {
-        _listeners.removeIf(listener -> listener.ctx == ctx);
+        listeners.removeIf(listener -> listener.ctx == ctx);
     }
 
     protected UnaryOperator<Object> validator() {
-        return _validator;
+        return validator;
     }
 }

@@ -43,17 +43,17 @@ public class UIPopupTest {
                 UIPopup.messagebox_border_left, UIPopup.messagebox_border_right};
         Renderer.render = new RecordingRenderer() {
             @Override
-            public void DrawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
+            public void drawQuad2D(GraphicsImage texture, Recti srcRect, Recti dstRect, Color color) {
                 drawn.add(new Quad(texture, new Vec2i(dstRect.x(), dstRect.y())));
             }
 
             @Override
-            public void SetUIClipRect(Recti rect) {
+            public void setUIClipRect(Recti rect) {
                 clips.add(rect);
             }
 
             @Override
-            public void ResetUIClipRect() {}
+            public void resetUIClipRect() {}
         };
     }
 
@@ -73,7 +73,7 @@ public class UIPopupTest {
     }
 
     private static GraphicsImage image(int width, int height) {
-        return GraphicsImage.Create(RgbaImage.solid(colorTable.White, width, height));
+        return GraphicsImage.create(RgbaImage.solid(colorTable.White, width, height));
     }
 
     private List<Vec2i> positionsOf(GraphicsImage texture) {
@@ -92,7 +92,7 @@ public class UIPopupTest {
         UIPopup.messagebox_border_left = image(5, 30);
         UIPopup.messagebox_border_right = image(5, 30);
 
-        UIPopup.DrawPopupWindow(10, 20, 150, 60);
+        UIPopup.drawPopupWindow(10, 20, 150, 60);
 
         assertEquals(List.of(
                 new Vec2i(10, 20), new Vec2i(110, 20), new Vec2i(210, 20),

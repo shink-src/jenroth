@@ -55,20 +55,20 @@ class ItemTest {
                 "of Carnage";
 
         Item item = identified(ITEM_CRUDE_LONGSWORD);
-        assertEquals("Longsword", item.GetDisplayName());
+        assertEquals("Longsword", item.getDisplayName());
 
         item.standardEnchantment = Attribute.ATTRIBUTE_MIGHT;
-        assertEquals("Longsword of Might", item.GetDisplayName());
+        assertEquals("Longsword of Might", item.getDisplayName());
 
         item.standardEnchantment = null;
         item.specialEnchantment = ItemEnchantment.ITEM_ENCHANTMENT_OF_CARNAGE;
-        assertEquals("Longsword of Carnage", item.GetDisplayName());
+        assertEquals("Longsword of Carnage", item.getDisplayName());
 
         item.specialEnchantment = ItemEnchantment.ITEM_ENCHANTMENT_VAMPIRIC;
-        assertEquals("Vampiric Longsword", item.GetDisplayName());
+        assertEquals("Vampiric Longsword", item.getDisplayName());
 
         item.flags = Flags.none();
-        assertEquals("Sword", item.GetDisplayName());
+        assertEquals("Sword", item.getDisplayName());
     }
 
     @Test
@@ -79,21 +79,21 @@ class ItemTest {
         carnage.valueAdd = 7;
 
         Item item = identified(ITEM_CRUDE_LONGSWORD);
-        assertEquals(50, item.GetValue());
+        assertEquals(50, item.getValue());
 
         item.specialEnchantment = ItemEnchantment.ITEM_ENCHANTMENT_OF_CARNAGE;
-        assertEquals(157, item.GetValue());
+        assertEquals(157, item.getValue());
 
         item.standardEnchantment = Attribute.ATTRIBUTE_MIGHT;
         item.standardEnchantmentStrength = 4;
-        assertEquals(450, item.GetValue());
+        assertEquals(450, item.getValue());
 
         item.flags = Flags.of(ItemFlag.ITEM_TEMP_BONUS);
-        assertEquals(50, item.GetValue());
+        assertEquals(50, item.getValue());
 
         item.flags = Flags.none();
         sword.rarity = ItemRarity.RARITY_ARTIFACT;
-        assertEquals(50, item.GetValue());
+        assertEquals(50, item.getValue());
     }
 
     @Test

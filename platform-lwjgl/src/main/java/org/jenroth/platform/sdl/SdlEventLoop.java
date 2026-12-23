@@ -37,37 +37,37 @@ import org.jenroth.library.platform.PlatformWindowEvent;
 import org.jenroth.utility.Flags;
 
 public final class SdlEventLoop implements PlatformEventLoop {
-    private final SdlPlatformSharedState _state;
-    private boolean _quitRequested = false;
-    private boolean _closed = false;
+    private final SdlPlatformSharedState state;
+    private boolean quitRequested = false;
+    private boolean closed = false;
 
     SdlEventLoop(SdlPlatformSharedState state) {
         assert state != null;
 
-        _state = state;
-        _state.registerEventLoop();
+        this.state = state;
+        this.state.registerEventLoop();
     }
 
     @Override
     public void close() {
-        if (_closed)
+        if (closed)
             return;
 
-        _closed = true;
-        _state.unregisterEventLoop();
+        closed = true;
+        state.unregisterEventLoop();
     }
 
     @Override
     public void exec(PlatformEventHandler eventHandler) {
         assert eventHandler != null;
 
-        _quitRequested = false;
+        quitRequested = false;
 
         try (SDL_Event event = SDL_Event.calloc()) {
             while (SDL_WaitEvent(event)) {
                 dispatchEvent(eventHandler, event);
 
-                if (_quitRequested)
+                if (quitRequested)
                     break;
             }
         }
@@ -75,7 +75,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
 
     @Override
     public void quit() {
-        _quitRequested = true;
+        quitRequested = true;
     }
 
     @Override
@@ -91,7 +91,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
     @Override
     public void waitForMessages() {
         if (!SDL_WaitEvent(null))
-            _state.logSdlError("SDL_WaitEvent");
+            state.logSdlError("SDL_WaitEvent");
     }
 
     private void dispatchEvent(PlatformEventHandler eventHandler, SDL_Event event) {
@@ -139,13 +139,13 @@ public final class SdlEventLoop implements PlatformEventLoop {
 
         // Saving the ids and not the windows is intentional as literally anything could happen inside the event
         // handlers.
-        for (int id : _state.allWindowIds()) {
-            if (!_state.hasWindow(id))
+        for (int id : state.allWindowIds()) {
+            if (!state.hasWindow(id))
                 continue;
 
             PlatformWindowEvent e = new PlatformWindowEvent();
             e.type = PlatformEventType.EVENT_WINDOW_CLOSE_REQUEST;
-            e.window = _state.window(id);
+            e.window = state.window(id);
             dispatchEvent(eventHandler, e);
         }
     }
@@ -155,7 +155,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
             return; // This happens.
 
         PlatformKeyEvent e = new PlatformKeyEvent();
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         e.type = event.type() == SDL_EVENT_KEY_UP
                 ? PlatformEventType.EVENT_KEY_RELEASE
                 : PlatformEventType.EVENT_KEY_PRESS;
@@ -176,7 +176,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
 
         PlatformMouseEvent e = new PlatformMouseEvent();
         e.type = PlatformEventType.EVENT_MOUSE_MOVE;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         e.button = PlatformMouseButton.BUTTON_NONE;
         e.buttons = SdlEnumTranslation.translateSdlMouseButtons(event.state());
         e.isDoubleClick = false;
@@ -194,7 +194,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
         e.type = event.type() == SDL_EVENT_MOUSE_BUTTON_UP
                 ? PlatformEventType.EVENT_MOUSE_BUTTON_RELEASE
                 : PlatformEventType.EVENT_MOUSE_BUTTON_PRESS;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         e.button = SdlEnumTranslation.translateSdlMouseButton(event.button() & 0xFF);
         e.buttons = SdlEnumTranslation.translateSdlMouseButtons(SDL_GetMouseState(null, null));
         e.pos = new Vec2i((int) event.x(), (int) event.y());
@@ -219,7 +219,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
 
         PlatformWheelEvent e = new PlatformWheelEvent();
         e.type = PlatformEventType.EVENT_MOUSE_WHEEL;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         // SDL inverts y for us when the direction is SDL_MOUSEWHEEL_FLIPPED, so there's no need to check for it.
         e.angleDelta = new Vec2i((int) event.x(), (int) event.y());
         dispatchEvent(eventHandler, e);
@@ -247,7 +247,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
                 return;
             }
         }
-        PlatformWindow window = _state.window(event.windowID());
+        PlatformWindow window = state.window(event.windowID());
         Sizei size = window.size();
         e.window = window;
         e.pos = new Vec2i((int) (event.x() * size.w()), (int) (event.y() * size.h()));
@@ -282,14 +282,14 @@ public final class SdlEventLoop implements PlatformEventLoop {
 
         PlatformWindowEvent e = new PlatformWindowEvent();
         e.type = type;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         dispatchEvent(eventHandler, e);
     }
 
     private void dispatchWindowMoveEvent(PlatformEventHandler eventHandler, SDL_WindowEvent event) {
         PlatformMoveEvent e = new PlatformMoveEvent();
         e.type = PlatformEventType.EVENT_WINDOW_MOVE;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         e.pos = new Vec2i(event.data1(), event.data2());
         dispatchEvent(eventHandler, e);
     }
@@ -297,7 +297,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
     private void dispatchWindowResizeEvent(PlatformEventHandler eventHandler, SDL_WindowEvent event) {
         PlatformResizeEvent e = new PlatformResizeEvent();
         e.type = PlatformEventType.EVENT_WINDOW_RESIZE;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         e.size = new Sizei(event.data1(), event.data2());
         dispatchEvent(eventHandler, e);
     }
@@ -305,7 +305,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
     private void dispatchGamepadConnectedEvent(PlatformEventHandler eventHandler, SDL_GamepadDeviceEvent event) {
         PlatformGamepadEvent e = new PlatformGamepadEvent();
         e.type = PlatformEventType.EVENT_GAMEPAD_CONNECTED;
-        e.gamepad = _state.initializeGamepad(event.which());
+        e.gamepad = state.initializeGamepad(event.which());
         if (e.gamepad == null)
             return;
 
@@ -315,20 +315,20 @@ public final class SdlEventLoop implements PlatformEventLoop {
     private void dispatchGamepadDisconnectedEvent(PlatformEventHandler eventHandler, SDL_GamepadDeviceEvent event) {
         PlatformGamepadEvent e = new PlatformGamepadEvent();
         e.type = PlatformEventType.EVENT_GAMEPAD_DISCONNECTED;
-        e.gamepad = _state.gamepad(event.which());
+        e.gamepad = state.gamepad(event.which());
         if (e.gamepad == null)
             return;
 
         try {
             dispatchEvent(eventHandler, e);
         } finally {
-            _state.deinitializeGamepad(event.which());
+            state.deinitializeGamepad(event.which());
         }
     }
 
     private void dispatchGamepadButtonEvent(PlatformEventHandler eventHandler, SDL_GamepadButtonEvent event) {
         PlatformGamepadKeyEvent e = new PlatformGamepadKeyEvent();
-        e.gamepad = _state.gamepad(event.which());
+        e.gamepad = state.gamepad(event.which());
         e.type = event.type() == SDL_EVENT_GAMEPAD_BUTTON_UP
                 ? PlatformEventType.EVENT_GAMEPAD_KEY_RELEASE
                 : PlatformEventType.EVENT_GAMEPAD_KEY_PRESS;
@@ -342,7 +342,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
 
     private void dispatchGamepadAxisEvent(PlatformEventHandler eventHandler, SDL_GamepadAxisEvent event) {
         PlatformGamepadAxisEvent e = new PlatformGamepadAxisEvent();
-        e.gamepad = _state.gamepad(event.which());
+        e.gamepad = state.gamepad(event.which());
         e.type = PlatformEventType.EVENT_GAMEPAD_AXIS;
         e.axis = SdlEnumTranslation.translateSdlGamepadAxis(event.axis());
         e.value = Math.clamp(event.value() / 31767.0f, -1.0f, 1.0f);
@@ -356,7 +356,7 @@ public final class SdlEventLoop implements PlatformEventLoop {
     private void dispatchTextInputEvent(PlatformEventHandler eventHandler, SDL_TextInputEvent event) {
         PlatformTextInputEvent e = new PlatformTextInputEvent();
         e.type = PlatformEventType.EVENT_TEXT_INPUT;
-        e.window = _state.window(event.windowID());
+        e.window = state.window(event.windowID());
         String text = event.textString();
         e.text = text != null ? text : "";
 

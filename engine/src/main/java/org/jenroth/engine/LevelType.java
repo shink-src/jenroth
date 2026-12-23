@@ -7,15 +7,15 @@ public enum LevelType implements IntEnum {
     LEVEL_INDOOR(1),
     LEVEL_OUTDOOR(2);
 
-    private final int _value;
+    private final int value;
 
     LevelType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static LevelType of(int value) {

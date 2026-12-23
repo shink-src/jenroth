@@ -31,12 +31,12 @@ import org.jenroth.library.geometry.Vec3f;
 import org.jenroth.utility.Flags;
 
 class PartyPlacementTest {
-    private Party _savedParty;
+    private Party savedParty;
 
     @BeforeEach
     void buildOneFloorLevel() {
         Engine.engine = new Engine(new GameConfig());
-        _savedParty = Party.pParty;
+        savedParty = Party.pParty;
         Party.pParty = new Party();
         LocationFunctions.uCurrentlyLoadedLevelType = LevelType.LEVEL_INDOOR;
         LocationFunctions.FloorChecksEps = new GameConfig().debug.FloorChecksEps;
@@ -71,7 +71,7 @@ class PartyPlacementTest {
         IndoorLocation.pIndoor = null;
         LocationFunctions.FloorChecksEps = null;
         LocationFunctions.uCurrentlyLoadedLevelType = LevelType.LEVEL_NULL;
-        Party.pParty = _savedParty;
+        Party.pParty = savedParty;
         Engine.engine = null;
     }
 

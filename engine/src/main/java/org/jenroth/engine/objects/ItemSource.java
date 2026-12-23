@@ -8,15 +8,15 @@ public enum ItemSource implements IntEnum {
     ITEM_SOURCE_CHEST(2),
     ITEM_SOURCE_SCRIPT(3);
 
-    private final int _value;
+    private final int value;
 
     ItemSource(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ItemSource of(int value) {

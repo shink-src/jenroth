@@ -16,15 +16,15 @@ public enum ObjectDescFlag implements IntEnum {
     OBJECT_DESC_TRAIL_FIRE(512),
     OBJECT_DESC_TRAIL_LINE(1024);
 
-    private final int _value;
+    private final int value;
 
     ObjectDescFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ObjectDescFlag of(int value) {

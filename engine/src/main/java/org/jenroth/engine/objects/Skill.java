@@ -49,15 +49,15 @@ public enum Skill implements IntEnum {
     public static final Skill SKILL_FIRST = SKILL_STAFF;
     public static final Skill SKILL_LAST = SKILL_MISC;
 
-    private final int _value;
+    private final int value;
 
     Skill(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static Skill of(int value) {

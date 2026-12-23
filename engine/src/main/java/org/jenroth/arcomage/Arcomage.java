@@ -2,7 +2,6 @@ package org.jenroth.arcomage;
 
 import static org.jenroth.arcomage.ArcomageCards.pCards;
 import static org.jenroth.arcomage.ArcomageGame.playSound;
-import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.GoldReceivePolicy.GOLD_RECEIVE_SHARE;
 import static org.jenroth.engine.Localization.localization;
 import static org.jenroth.engine.LstrId.LSTR_DISCARD_A_CARD;
@@ -22,10 +21,10 @@ import static org.jenroth.library.color.ColorTable.colorTable;
 import java.util.Arrays;
 import java.util.function.Supplier;
 
-import org.jenroth.arcomage.ArcomageGame.ArcomageGame_InputMSG;
+import org.jenroth.arcomage.ArcomageGame.ArcomageGameInputMsg;
 import org.jenroth.arcomage.ArcomageGame.ArcomageMessageType;
-import org.jenroth.arcomage.explosion_effect_struct.effect_params_struct;
-import org.jenroth.arcomage.explosion_effect_struct.spark_point_struct;
+import org.jenroth.arcomage.ExplosionEffectStruct.EffectParamsStruct;
+import org.jenroth.arcomage.ExplosionEffectStruct.SparkPointStruct;
 import org.jenroth.engine.data.HouseId;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.geometry.Recti;
@@ -67,20 +66,20 @@ public final class Arcomage {
         final int[] cards_IDs = new int[DECK_SIZE];
     }
 
-    static final class am_effects_struct {
+    static final class AmEffectsStruct {
         boolean have_effect = false;
         boolean effect_sign = false;
-        final effect_params_struct eff_params = new effect_params_struct();
-        explosion_effect_struct explosion_eff = null;
-        final spark_point_struct[] effect_sparks = new spark_point_struct[150];
+        final EffectParamsStruct eff_params = new EffectParamsStruct();
+        ExplosionEffectStruct explosion_eff = null;
+        final SparkPointStruct[] effect_sparks = new SparkPointStruct[150];
 
-        am_effects_struct() {
+        AmEffectsStruct() {
             for (int i = 0; i < effect_sparks.length; i++)
-                effect_sparks[i] = new spark_point_struct();
+                effect_sparks[i] = new SparkPointStruct();
         }
     }
 
-    static final class am_ai_cardpowerstruct {
+    static final class AmAiCardPowerStruct {
         int slot_index;
         int card_power;
     }
@@ -154,13 +153,13 @@ public final class Arcomage {
 
     static final ArcomagePlayer[] am_Players = {new ArcomagePlayer(), new ArcomagePlayer()};
     static final AcromageCardOnTable[] shown_cards = filled(new AcromageCardOnTable[10], AcromageCardOnTable::new);
-    static final am_effects_struct[] am_effects_array = filled(new am_effects_struct[10], am_effects_struct::new);
+    static final AmEffectsStruct[] am_effects_array = filled(new AmEffectsStruct[10], AmEffectsStruct::new);
 
     static final ArcomageDeck playDeck = new ArcomageDeck();
     static final ArcomageDeck deckMaster = new ArcomageDeck();
 
-    static final am_ai_cardpowerstruct[] cards_power =
-            filled(new am_ai_cardpowerstruct[10], am_ai_cardpowerstruct::new);
+    static final AmAiCardPowerStruct[] cards_power =
+            filled(new AmAiCardPowerStruct[10], AmAiCardPowerStruct::new);
 
     static boolean Player_Gets_First_Turn = true; // Who starts the game.
     // Shifts the cards round at the bottom of the screen so they aren't all level.
@@ -230,12 +229,12 @@ public final class Arcomage {
      * @param effect_value                  Positive for green sparks, otherwise red. Its size sets the spark count.
      * @return                              0 on success, 2 if there's no free slot.
      */
-    static int new_explosion_effect(Vec2i startXY, int effect_value) {
+    static int newExplosionEffect(Vec2i startXY, int effect_value) {
         // find first empty effect slot
         int arr_slot;
         for (arr_slot = 0; arr_slot < am_effects_array.length; arr_slot++) {
             if (am_effects_array[arr_slot].have_effect) {
-                if (am_effects_array[arr_slot].explosion_eff.IsEffectActive() == 0) {
+                if (am_effects_array[arr_slot].explosion_eff.isEffectActive() == 0) {
                     am_effects_array[arr_slot].have_effect = false;
                     break;
                 }
@@ -247,7 +246,7 @@ public final class Arcomage {
         }
 
         // set slot active and effect colour
-        am_effects_struct effect = am_effects_array[arr_slot];
+        AmEffectsStruct effect = am_effects_array[arr_slot];
         effect.have_effect = true;
         if (effect_value <= 0) {
             effect.effect_sign = false;
@@ -270,8 +269,8 @@ public final class Arcomage {
         effect.eff_params.sparks_array = effect.effect_sparks;
 
         // fill explosion struct
-        explosion_effect_struct explos = effect.explosion_eff;
-        if (explos.StartFill(effect.eff_params) == 2)
+        ExplosionEffectStruct explos = effect.explosion_eff;
+        if (explos.startFill(effect.eff_params) == 2)
             return 2;
         if (!explos.params_filled)
             return 3;
@@ -294,11 +293,11 @@ public final class Arcomage {
         return 0;
     }
 
-    static void DrawSparks() {
-        Recti screen = new Recti(new Vec2i(), render.GetRenderDimensions());
+    static void drawSparks() {
+        Recti screen = new Recti(new Vec2i(), render.getRenderDimensions());
 
-        for (am_effects_struct effect : am_effects_array) {
-            if (effect.have_effect && effect.explosion_eff.IsEffectActive() == 2) {
+        for (AmEffectsStruct effect : am_effects_array) {
+            if (effect.have_effect && effect.explosion_eff.isEffectActive() == 2) {
                 // set the pixel color
                 Color rgb_pixel_color = colorTable.Green;
                 if (!effect.effect_sign)
@@ -306,10 +305,10 @@ public final class Arcomage {
 
                 // draw sparks
                 for (int j = 0; j < effect.effect_sparks.length; ++j) {
-                    spark_point_struct spark = effect.effect_sparks[j];
+                    SparkPointStruct spark = effect.effect_sparks[j];
                     if (spark.spark_remaining_life > 0 && screen.contains(spark.spark_position)) {
                         int size = j % 2 != 0 ? 1 : 2;
-                        render.FillRect(new Recti(spark.spark_position.x(), spark.spark_position.y(), size, size),
+                        render.fillRect(new Recti(spark.spark_position.x(), spark.spark_position.y(), size, size),
                                 rgb_pixel_color);
                     }
                 }
@@ -324,7 +323,7 @@ public final class Arcomage {
      * @param mastery                       0 favours own walls and tower, 1 favours resource production.
      * @return                              How good the card is for the AI, higher is better.
      */
-    static int CalculateCardPower(ArcomagePlayer player, ArcomagePlayer enemy, ArcomageCard pCard, int mastery) {
+    static int calculateCardPower(ArcomagePlayer player, ArcomagePlayer enemy, ArcomageCard pCard, int mastery) {
         final int P_TOWER_M10 = 0;
         final int P_WALL_M10 = 1;
         final int E_TOWER = 2;
@@ -533,10 +532,10 @@ public final class Arcomage {
      *
      * @return                              Whether a card was played or discarded.
      */
-    static boolean OpponentsAITurn(int player_num) {
+    static boolean opponentsAITurn(int player_num) {
         assert player_num != 0;
 
-        int ai_player_cards_count = GetPlayerHandCardCount(player_num);
+        int ai_player_cards_count = getPlayerHandCardCount(player_num);
         if (ai_player_cards_count == 0)
             return true;
 
@@ -547,14 +546,14 @@ public final class Arcomage {
             if (!need_to_discard_card) {
                 for (int i = 0; i < 10; ++i) {
                     random_card_slot = grng.randomInSegment(0, ai_player_cards_count - 1);
-                    if (CanCardBePlayed(player_num, random_card_slot))
-                        return PlayCard(player_num, random_card_slot);
+                    if (canCardBePlayed(player_num, random_card_slot))
+                        return playCard(player_num, random_card_slot);
                 }
             }
 
             // if that fails discard card at random
             random_card_slot = grng.randomInSegment(0, ai_player_cards_count - 1);
-            return DiscardCard(player_num, random_card_slot);
+            return discardCard(player_num, random_card_slot);
         } else if (opponent_mastery == 1 || opponent_mastery == 2) {
             // apply some cunning
             ArcomagePlayer player = am_Players[player_num];
@@ -574,14 +573,14 @@ public final class Arcomage {
             // calculate how effective each card would be
             for (int i = 0; i < ai_player_cards_count; ++i) {
                 ArcomageCard calc_card = pCards[am_Players[player_num].cards_at_hand[cards_power[i].slot_index]];
-                cards_power[i].card_power = CalculateCardPower(player, enemy, calc_card, opponent_mastery - 1);
+                cards_power[i].card_power = calculateCardPower(player, enemy, calc_card, opponent_mastery - 1);
             }
 
             // bubble sort the card powers in order
             for (int j = ai_player_cards_count - 1; j >= 0; --j) {
                 for (int m = 0; m < j; ++m) {
                     if (cards_power[m].card_power < cards_power[m + 1].card_power) {
-                        am_ai_cardpowerstruct temp = cards_power[m];
+                        AmAiCardPowerStruct temp = cards_power[m];
                         cards_power[m] = cards_power[m + 1];
                         cards_power[m + 1] = temp;
                     }
@@ -598,18 +597,18 @@ public final class Arcomage {
             if (!need_to_discard_card) {
                 // try and play most powerful card
                 for (int i = 0; i < ai_player_cards_count - 1; ++i)
-                    if (CanCardBePlayed(player_num, cards_power[i].slot_index) && cards_power[i].card_power != 0)
-                        return PlayCard(player_num, cards_power[i].slot_index);
+                    if (canCardBePlayed(player_num, cards_power[i].slot_index) && cards_power[i].card_power != 0)
+                        return playCard(player_num, cards_power[i].slot_index);
             }
 
             // fall back - have to discard
-            return DiscardCard(player_num, discard_slot);
+            return discardCard(player_num, discard_slot);
         }
         return true;
     }
 
-    static void SetStartGameData() {
-        SetStartConditions();
+    static void setStartGameData() {
+        setStartConditions();
 
         current_player_num = Player_Gets_First_Turn ? 0 : 1;
         am_Players[1].pPlayerName = pArcomageGame._player2Name;
@@ -643,10 +642,10 @@ public final class Arcomage {
                 default -> ++card_id_counter;
             }
         }
-        FillPlayerDeck();
+        fillPlayerDeck();
     }
 
-    static void FillPlayerDeck() {
+    static void fillPlayerDeck() {
         boolean[] card_taken_flags = new boolean[DECK_SIZE];
 
         playSound(20);
@@ -680,17 +679,17 @@ public final class Arcomage {
         deck_walk_index = 0;
     }
 
-    static void InitalHandsFill() {
+    static void initalHandsFill() {
         for (int i = 0; i < minimum_cards_at_hand; ++i)
-            GetNextCardFromDeck(Player_Gets_First_Turn ? 1 : 0);
+            getNextCardFromDeck(Player_Gets_First_Turn ? 1 : 0);
     }
 
-    static void GetNextCardFromDeck(int player_num) {
+    static void getNextCardFromDeck(int player_num) {
         int deck_index = deck_walk_index;
         int new_card_id;
         while (true) {
             if (deck_index >= DECK_SIZE) {
-                FillPlayerDeck();
+                fillPlayerDeck();
                 deck_index = deck_walk_index = 0;
             }
             if (!playDeck.cardsInUse[deck_index]) {
@@ -704,7 +703,7 @@ public final class Arcomage {
         }
 
         playSound(21);
-        int card_slot_indx = GetEmptyCardSlotIndex(player_num);
+        int card_slot_indx = getEmptyCardSlotIndex(player_num);
         if (card_slot_indx != -1) {
             drawn_card_slot_index = card_slot_indx;
             am_Players[player_num].cards_at_hand[card_slot_indx] = new_card_id;
@@ -716,7 +715,7 @@ public final class Arcomage {
         }
     }
 
-    static int GetEmptyCardSlotIndex(int player_num) {
+    static int getEmptyCardSlotIndex(int player_num) {
         // find first empty card slot
         for (int i = 0; i < 10; ++i)
             if (am_Players[player_num].cards_at_hand[i] == -1)
@@ -724,14 +723,14 @@ public final class Arcomage {
         return -1;
     }
 
-    static void IncreaseResourcesInTurn(int player_num) {
+    static void increaseResourcesInTurn(int player_num) {
         // increase player resources
         am_Players[player_num].resource_bricks += quarry_bonus + am_Players[player_num].quarry_level;
         am_Players[player_num].resource_gems += magic_bonus + am_Players[player_num].magic_level;
         am_Players[player_num].resource_beasts += zoo_bonus + am_Players[player_num].zoo_level;
     }
 
-    static void TurnChange() {
+    static void turnChange() {
         if (!pArcomageGame._forceExit) {
             if (am_Players[0].IsHisTurn != 1 || am_Players[1].IsHisTurn != 1) {
                 ++current_player_num;
@@ -745,7 +744,7 @@ public final class Arcomage {
         }
     }
 
-    static boolean IsGameOver() {
+    static boolean isGameOver() {
         // check if victory conditions have been met
         boolean result = false;
         for (int i = 0; i < 2; ++i) {
@@ -767,8 +766,8 @@ public final class Arcomage {
      *
      * @return                              Whether the player gets another action.
      */
-    static boolean PlayerTurn(int player_num) {
-        ArcomageGame_InputMSG get_message = new ArcomageGame_InputMSG();
+    static boolean playerTurn(int player_num) {
+        ArcomageGameInputMsg get_message = new ArcomageGameInputMsg();
 
         // reset player turn
         opponents_turn = false;
@@ -785,13 +784,13 @@ public final class Arcomage {
         // timing and loop
         boolean break_loop = false;
         do {
-            if (deps.FPSLimit() > 0)
+            if (deps.fpsLimit() > 0)
                 deps.frameLimiterTick(pArcomageGame._targetFPS);
 
             // get input message
             if (pArcomageGame._forceExit)
                 break_loop = true;
-            ArcomageGame.MsgLoop(0, get_message);
+            ArcomageGame.msgLoop(0, get_message);
             switch (get_message.am_input_type) {
                 case ARCO_MSG_ESCAPE -> {
                     if (pArcomageGame._checkExit) {
@@ -805,7 +804,7 @@ public final class Arcomage {
                     }
                 }
                 case ARCO_MSG_LEFT -> {
-                    int maxIndex = GetPlayerHandCardCount(0) - 1;
+                    int maxIndex = getPlayerHandCardCount(0) - 1;
                     if (current_card_slot_index <= 0) {
                         current_card_slot_index = maxIndex;
                     } else {
@@ -813,7 +812,7 @@ public final class Arcomage {
                     }
                 }
                 case ARCO_MSG_RIGHT -> {
-                    int maxIndex = GetPlayerHandCardCount(0) - 1;
+                    int maxIndex = getPlayerHandCardCount(0) - 1;
                     if (current_card_slot_index == -1 || current_card_slot_index >= maxIndex) {
                         current_card_slot_index = 0;
                     } else {
@@ -828,7 +827,7 @@ public final class Arcomage {
                     && !drawn_card_anim_start) {
                 if (hide_card_anim_start)
                     hide_card_anim_runnning = true;
-                OpponentsAITurn(current_player_num);
+                opponentsAITurn(current_player_num);
                 playdiscard_anim_start = true;
             }
 
@@ -844,8 +843,8 @@ public final class Arcomage {
                         drawn_card_anim_start = false;
                         drawn_card_anim_cnt = 10;
                         break_loop = false;
-                        if (GetPlayerHandCardCount(current_player_num) <= minimum_cards_at_hand)
-                            GetNextCardFromDeck(current_player_num);
+                        if (getPlayerHandCardCount(current_player_num) <= minimum_cards_at_hand)
+                            getNextCardFromDeck(current_player_num);
                     }
                 }
 
@@ -869,19 +868,19 @@ public final class Arcomage {
                     // any mouse - try and discard
                     if ((get_message.am_input_type == ArcomageMessageType.ARCO_MSG_PLAYCARD
                             || get_message.am_input_type == ArcomageMessageType.ARCO_MSG_DISCARD)
-                            && DiscardCard(player_num, current_card_slot_index)) {
+                            && discardCard(player_num, current_card_slot_index)) {
                         if (hide_card_anim_start)
                             hide_card_anim_runnning = true;
                         if (num_cards_to_discard > 0) {
                             --num_cards_to_discard;
-                            need_to_discard_card = GetPlayerHandCardCount(player_num) > minimum_cards_at_hand;
+                            need_to_discard_card = getPlayerHandCardCount(player_num) > minimum_cards_at_hand;
                         }
                         playdiscard_anim_start = true;
                     }
                 } else {
                     if (get_message.am_input_type == ArcomageMessageType.ARCO_MSG_PLAYCARD) {
                         // try and play card
-                        if (PlayCard(player_num, current_card_slot_index)) {
+                        if (playCard(player_num, current_card_slot_index)) {
                             playdiscard_anim_start = true;
                             if (hide_card_anim_start)
                                 hide_card_anim_runnning = true;
@@ -889,7 +888,7 @@ public final class Arcomage {
                     }
                     if (get_message.am_input_type == ArcomageMessageType.ARCO_MSG_DISCARD) {
                         // try and discard card
-                        if (DiscardCard(player_num, current_card_slot_index)) {
+                        if (discardCard(player_num, current_card_slot_index)) {
                             playdiscard_anim_start = true;
                             if (hide_card_anim_start)
                                 hide_card_anim_runnning = true;
@@ -899,185 +898,185 @@ public final class Arcomage {
             }
 
             // if the hover rectangle has moved redraw
-            if (Card_Hover_Index != DrawCardsRectangles(player_num))
-                Card_Hover_Index = DrawCardsRectangles(player_num);
+            if (Card_Hover_Index != drawCardsRectangles(player_num))
+                Card_Hover_Index = drawCardsRectangles(player_num);
 
             // always redraw
-            DrawGameUI(animation_stage);
+            drawGameUI(animation_stage);
         } while (!break_loop);
 
         return num_actions_left > 0;
     }
 
-    static void DrawGameUI(int animation_stage) {
-        render.BeginScene2D();
+    static void drawGameUI(int animation_stage) {
+        render.beginScene2D();
         // draw background
-        render.DrawQuad2D(pArcomageGame.pGameBackground, new Vec2i(0, 0));
+        render.drawQuad2D(pArcomageGame.pGameBackground, new Vec2i(0, 0));
 
         // draw gui items
-        DrawRectanglesForText();
-        DrawCards();
-        DrawPlayersTowers();
-        DrawPlayersWall();
-        DrawPlayersText();
+        drawRectanglesForText();
+        drawCards();
+        drawPlayersTowers();
+        drawPlayersWall();
+        drawPlayersText();
 
-        DrawCardAnimation(animation_stage);
+        drawCardAnimation(animation_stage);
 
         if (current_player_num == 0)
-            current_card_slot_index = DrawCardsRectangles(current_player_num);
+            current_card_slot_index = drawCardsRectangles(current_player_num);
 
         // update explosion effects
-        for (am_effects_struct effect : am_effects_array)
+        for (AmEffectsStruct effect : am_effects_array)
             if (effect.have_effect)
-                effect.explosion_eff.UpdateEffect();
-        DrawSparks();
+                effect.explosion_eff.updateEffect();
+        drawSparks();
 
         // draw texts
         if (pArcomageGame._checkExit)
-            am_DrawText("Are you sure you want to resign?\n    Press ESC again to confirm", new Vec2i(200, 200));
+            amDrawText("Are you sure you want to resign?\n    Press ESC again to confirm", new Vec2i(200, 200));
         if (pArcomageGame._gameOver)
-            am_DrawText("Game Over!", new Vec2i(270, 200));
+            amDrawText("Game Over!", new Vec2i(270, 200));
 
-        render.Present();
+        render.present();
     }
 
-    private static void DrawSprite(Recti srcRect, Vec2i position) {
-        render.DrawQuad2D(pArcomageGame.pSprites, srcRect, position, colorTable.White);
+    private static void drawSprite(Recti srcRect, Vec2i position) {
+        render.drawQuad2D(pArcomageGame.pSprites, srcRect, position, colorTable.White);
     }
 
-    private static void DrawSprite(Recti srcRect, Vec2i position, Color colourMask) {
-        render.DrawQuad2D(pArcomageGame.pSprites, srcRect, position, colourMask);
+    private static void drawSprite(Recti srcRect, Vec2i position, Color colourMask) {
+        render.drawQuad2D(pArcomageGame.pSprites, srcRect, position, colourMask);
     }
 
-    static void DrawRectanglesForText() {
+    static void drawRectanglesForText() {
         // resources rectangles
         Recti pSrcRect = new Recti(765, 0, 78, 216);
-        DrawSprite(pSrcRect, new Vec2i(8, 56));
-        DrawSprite(pSrcRect, new Vec2i(555, 56));
+        drawSprite(pSrcRect, new Vec2i(8, 56));
+        drawSprite(pSrcRect, new Vec2i(555, 56));
 
         // players name rectangle
         pSrcRect = new Recti(283, 166, 78, 24);
-        DrawSprite(pSrcRect, new Vec2i(8, 13));
-        DrawSprite(pSrcRect, new Vec2i(555, 13));
+        drawSprite(pSrcRect, new Vec2i(8, 13));
+        drawSprite(pSrcRect, new Vec2i(555, 13));
 
         // tower height rectangle
         pSrcRect = new Recti(234, 166, 49, 24);
-        DrawSprite(pSrcRect, new Vec2i(100, 296));
-        DrawSprite(pSrcRect, new Vec2i(492, 296));
+        drawSprite(pSrcRect, new Vec2i(100, 296));
+        drawSprite(pSrcRect, new Vec2i(492, 296));
 
         // wall height rectangle
         pSrcRect = new Recti(192, 166, 42, 24);
-        DrawSprite(pSrcRect, new Vec2i(168, 296));
-        DrawSprite(pSrcRect, new Vec2i(430, 296));
+        drawSprite(pSrcRect, new Vec2i(168, 296));
+        drawSprite(pSrcRect, new Vec2i(430, 296));
     }
 
-    private static void DrawCenteredText(String text, int center, int y) {
-        am_DrawText(text, new Vec2i(center - deps.GetLineWidth(text) / 2, y));
+    private static void drawCenteredText(String text, int center, int y) {
+        amDrawText(text, new Vec2i(center - deps.getLineWidth(text) / 2, y));
     }
 
-    static void DrawPlayersText() {
+    static void drawPlayersText() {
         if (need_to_discard_card)
-            DrawCenteredText(localization.str(LSTR_DISCARD_A_CARD), 320, 306);
+            drawCenteredText(localization.str(LSTR_DISCARD_A_CARD), 320, 306);
 
         // player names
         String text_buff = am_Players[0].pPlayerName;
         if (current_player_num == 0)
             text_buff += "***";
-        DrawCenteredText(text_buff, 47, 21);
+        drawCenteredText(text_buff, 47, 21);
 
         text_buff = am_Players[1].pPlayerName;
         if (current_player_num == 1)
             text_buff += "***";
-        DrawCenteredText(text_buff, 595, 21);
+        drawCenteredText(text_buff, 595, 21);
 
         // tower heights
-        DrawCenteredText(Integer.toString(am_Players[0].tower_height), 123, 305);
-        DrawCenteredText(Integer.toString(am_Players[1].tower_height), 515, 305);
+        drawCenteredText(Integer.toString(am_Players[0].tower_height), 123, 305);
+        drawCenteredText(Integer.toString(am_Players[1].tower_height), 515, 305);
 
         // wall heights
-        DrawCenteredText(Integer.toString(am_Players[0].wall_height), 188, 305);
-        DrawCenteredText(Integer.toString(am_Players[1].wall_height), 451, 305);
+        drawCenteredText(Integer.toString(am_Players[0].wall_height), 188, 305);
+        drawCenteredText(Integer.toString(am_Players[1].wall_height), 451, 305);
 
         // quarry levels
         int res_value = am_Players[0].quarry_level;
         if (use_start_bonus)
             res_value = am_Players[0].quarry_level + quarry_bonus;
-        DrawPlayerLevels(Integer.toString(res_value), new Vec2i(14, 92));
+        drawPlayerLevels(Integer.toString(res_value), new Vec2i(14, 92));
 
         res_value = am_Players[1].quarry_level;
         if (use_start_bonus)
             res_value = am_Players[1].quarry_level + quarry_bonus;
-        DrawPlayerLevels(Integer.toString(res_value), new Vec2i(561, 92));
+        drawPlayerLevels(Integer.toString(res_value), new Vec2i(561, 92));
 
         // magic levels
         res_value = am_Players[0].magic_level;
         if (use_start_bonus)
             res_value = am_Players[0].magic_level + magic_bonus;
-        DrawPlayerLevels(Integer.toString(res_value), new Vec2i(14, 164));
+        drawPlayerLevels(Integer.toString(res_value), new Vec2i(14, 164));
 
         res_value = am_Players[1].magic_level;
         if (use_start_bonus)
             res_value = am_Players[1].magic_level + magic_bonus;
-        DrawPlayerLevels(Integer.toString(res_value), new Vec2i(561, 164));
+        drawPlayerLevels(Integer.toString(res_value), new Vec2i(561, 164));
 
         // zoo levels
         res_value = am_Players[0].zoo_level;
         if (use_start_bonus)
             res_value = am_Players[0].zoo_level + zoo_bonus;
-        DrawPlayerLevels(Integer.toString(res_value), new Vec2i(14, 236));
+        drawPlayerLevels(Integer.toString(res_value), new Vec2i(14, 236));
 
         res_value = am_Players[1].zoo_level;
         if (use_start_bonus)
             res_value = am_Players[1].zoo_level + zoo_bonus;
-        DrawPlayerLevels(Integer.toString(res_value), new Vec2i(561, 236));
+        drawPlayerLevels(Integer.toString(res_value), new Vec2i(561, 236));
 
         // bricks
-        DrawBricksCount(Integer.toString(am_Players[0].resource_bricks), new Vec2i(10, 114));
-        DrawBricksCount(Integer.toString(am_Players[1].resource_bricks), new Vec2i(557, 114));
+        drawBricksCount(Integer.toString(am_Players[0].resource_bricks), new Vec2i(10, 114));
+        drawBricksCount(Integer.toString(am_Players[1].resource_bricks), new Vec2i(557, 114));
 
         // gems
-        DrawGemsCount(Integer.toString(am_Players[0].resource_gems), new Vec2i(10, 186));
-        DrawGemsCount(Integer.toString(am_Players[1].resource_gems), new Vec2i(557, 186));
+        drawGemsCount(Integer.toString(am_Players[0].resource_gems), new Vec2i(10, 186));
+        drawGemsCount(Integer.toString(am_Players[1].resource_gems), new Vec2i(557, 186));
 
         // beasts
-        DrawBeastsCount(Integer.toString(am_Players[0].resource_beasts), new Vec2i(10, 258));
-        DrawBeastsCount(Integer.toString(am_Players[1].resource_beasts), new Vec2i(557, 258));
+        drawBeastsCount(Integer.toString(am_Players[0].resource_beasts), new Vec2i(10, 258));
+        drawBeastsCount(Integer.toString(am_Players[1].resource_beasts), new Vec2i(557, 258));
     }
 
-    static void DrawPlayerLevels(String str, Vec2i pXY) {
+    static void drawPlayerLevels(String str, Vec2i pXY) {
         int x = pXY.x();
         for (char c : str.toCharArray()) {
             // calc position in sprite layout
             int v7 = 22 * c;
             // TODO(captainurist): this was drawn with blendMode = 1 in original binary, did it have special meaning?
-            DrawSprite(new Recti(v7 - 864, 190, 22, 17), new Vec2i(x, pXY.y()));
+            drawSprite(new Recti(v7 - 864, 190, 22, 17), new Vec2i(x, pXY.y()));
             x += 22;
         }
     }
 
-    private static void DrawResourceCount(String str, Vec2i pXY, int sprite_y) {
+    private static void drawResourceCount(String str, Vec2i pXY, int sprite_y) {
         int x = pXY.x();
         for (char c : str.toCharArray()) {
             // calc position in sprite layout
             int v7 = 13 * c;
-            DrawSprite(new Recti(v7 - 370, sprite_y, 13, 10), new Vec2i(x, pXY.y()));
+            drawSprite(new Recti(v7 - 370, sprite_y, 13, 10), new Vec2i(x, pXY.y()));
             x += 13;
         }
     }
 
-    static void DrawBricksCount(String str, Vec2i pXY) {
-        DrawResourceCount(str, pXY, 128);
+    static void drawBricksCount(String str, Vec2i pXY) {
+        drawResourceCount(str, pXY, 128);
     }
 
-    static void DrawGemsCount(String str, Vec2i pXY) {
-        DrawResourceCount(str, pXY, 138);
+    static void drawGemsCount(String str, Vec2i pXY) {
+        drawResourceCount(str, pXY, 138);
     }
 
-    static void DrawBeastsCount(String str, Vec2i pXY) {
-        DrawResourceCount(str, pXY, 148);
+    static void drawBeastsCount(String str, Vec2i pXY) {
+        drawResourceCount(str, pXY, 148);
     }
 
-    static void DrawPlayersTowers() {
+    static void drawPlayersTowers() {
         // draw player 0 tower
         int tower_height = am_Players[0].tower_height;
         // check limits
@@ -1086,10 +1085,10 @@ public final class Arcomage {
         // calc height ratio
         int tower_top = 200 * tower_height / max_tower_height;
         if (tower_height > 0)
-            DrawSprite(new Recti(892, 0, 45, tower_top), new Vec2i(102, 297 - tower_top)); // tower body
+            drawSprite(new Recti(892, 0, 45, tower_top), new Vec2i(102, 297 - tower_top)); // tower body
 
         // draw player 0 top
-        DrawSprite(new Recti(384, 0, 68, 94), new Vec2i(91, 203 - tower_top));
+        drawSprite(new Recti(384, 0, 68, 94), new Vec2i(91, 203 - tower_top));
 
         // draw player 1 tower
         tower_height = am_Players[1].tower_height;
@@ -1099,13 +1098,13 @@ public final class Arcomage {
         // calc tower height ratio
         tower_top = 200 * tower_height / max_tower_height;
         if (tower_height > 0)
-            DrawSprite(new Recti(892, 0, 45, tower_top), new Vec2i(494, 297 - tower_top));
+            drawSprite(new Recti(892, 0, 45, tower_top), new Vec2i(494, 297 - tower_top));
 
         // draw tower 1 top
-        DrawSprite(new Recti(384, 94, 68, 94), new Vec2i(483, 203 - tower_top));
+        drawSprite(new Recti(384, 94, 68, 94), new Vec2i(483, 203 - tower_top));
     }
 
-    static void DrawPlayersWall() {
+    static void drawPlayersWall() {
         // draw player 0 wall
         int player_0_h = am_Players[0].wall_height;
         // fix limit
@@ -1116,7 +1115,7 @@ public final class Arcomage {
         if (player_0_h > 0) {
             // calc ratio of wall to draw
             int player_0_pixh = 200 * player_0_h / 100;
-            DrawSprite(new Recti(843, 0, 24, player_0_pixh), new Vec2i(177, 297 - player_0_pixh));
+            drawSprite(new Recti(843, 0, 24, player_0_pixh), new Vec2i(177, 297 - player_0_pixh));
         }
 
         // draw player 1 wall
@@ -1125,16 +1124,16 @@ public final class Arcomage {
             player_1_h = 100;
         if (player_1_h > 0) {
             int player_1_pixh = 200 * player_1_h / 100;
-            DrawSprite(new Recti(843, 0, 24, player_1_pixh), new Vec2i(439, 297 - player_1_pixh));
+            drawSprite(new Recti(843, 0, 24, player_1_pixh), new Vec2i(439, 297 - player_1_pixh));
         }
     }
 
     private static final Recti CARD_BACK = new Recti(192, 0, 96, 128);
 
-    static void DrawCards() {
+    static void drawCards() {
         // draw player hand
-        int card_count = GetPlayerHandCardCount(current_player_num);
-        int card_spacing = (render.GetRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+        int card_count = getPlayerHandCardCount(current_player_num);
+        int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
         int x = card_spacing;
 
         for (int card_slot = 0; card_slot < card_count; ++card_slot) {
@@ -1149,14 +1148,14 @@ public final class Arcomage {
             } else if (card_slot != drawn_card_slot_index) {
                 // draw back of card for opponents turn
                 if (am_Players[current_player_num].IsHisTurn == 0 && !See_Opponents_Cards) {
-                    DrawSprite(CARD_BACK, position); // backs of the opponent's cards
+                    drawSprite(CARD_BACK, position); // backs of the opponent's cards
                 } else {
-                    Recti src = ArcomageGame.GetCardRect(am_Players[current_player_num].cards_at_hand[card_slot]);
-                    if (!CanCardBePlayed(current_player_num, card_slot)) {
+                    Recti src = ArcomageGame.getCardRect(am_Players[current_player_num].cards_at_hand[card_slot]);
+                    if (!canCardBePlayed(current_player_num, card_slot)) {
                         // inactive cards are drawn greyed out
-                        DrawSprite(src, position, colorTable.Gray);
+                        drawSprite(src, position, colorTable.Gray);
                     } else {
-                        DrawSprite(src, position); // active cards
+                        drawSprite(src, position); // active cards
                     }
                 }
             }
@@ -1172,11 +1171,11 @@ public final class Arcomage {
                 // cards stationary
                 if (card.uCardId != -1) {
                     // draw card - greyed out
-                    DrawSprite(ArcomageGame.GetCardRect(card.uCardId), card.hide_anim_pos, colorTable.Gray);
+                    drawSprite(ArcomageGame.getCardRect(card.uCardId), card.hide_anim_pos, colorTable.Gray);
                 }
                 if (card.discarded != 0) {
                     // draw discarded text
-                    DrawSprite(new Recti(843, 200, 73, 16), card.hide_anim_pos.plus(new Vec2i(12, 40)));
+                    drawSprite(new Recti(843, 200, 73, 16), card.hide_anim_pos.plus(new Vec2i(12, 40)));
                 }
             } else if (hide_card_anim_count <= 0) {
                 // animation finished
@@ -1196,7 +1195,7 @@ public final class Arcomage {
                 if (card.uCardId != -1) {
                     // update position and draw
                     card.hide_anim_pos = card.hide_anim_pos.plus(card.hide_anim_spd);
-                    DrawSprite(ArcomageGame.GetCardRect(card.uCardId), card.hide_anim_pos, colorTable.Gray);
+                    drawSprite(ArcomageGame.getCardRect(card.uCardId), card.hide_anim_pos, colorTable.Gray);
                 }
             }
         }
@@ -1206,10 +1205,10 @@ public final class Arcomage {
             --hide_card_anim_count;
 
         // blank deck card
-        DrawSprite(CARD_BACK, new Vec2i(120, 18), colorTable.Gray);
+        drawSprite(CARD_BACK, new Vec2i(120, 18), colorTable.Gray);
     }
 
-    static void DrawCardAnimation(int animation_stage) {
+    static void drawCardAnimation(int animation_stage) {
         // draws any card currently in animation stage
         // draw - discard - play
 
@@ -1218,8 +1217,8 @@ public final class Arcomage {
             if (drawn_card_anim_cnt >= 9) {
                 // animation start so calcualte posiotn and speeds
                 anim_card_pos_drawncard = new Vec2i(120, 18);
-                int card_count = GetPlayerHandCardCount(current_player_num);
-                int card_spacing = (render.GetRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+                int card_count = getPlayerHandCardCount(current_player_num);
+                int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
 
                 int targetx = drawn_card_slot_index * (card_spacing + 96) + card_spacing;
                 int targety = 327;
@@ -1236,11 +1235,11 @@ public final class Arcomage {
                 anim_card_pos_drawncard = anim_card_pos_drawncard.plus(anim_card_spd_drawncard);
 
                 // draw the blank card at animation position
-                DrawSprite(CARD_BACK, anim_card_pos_drawncard);
+                drawSprite(CARD_BACK, anim_card_pos_drawncard);
             } else {
                 // animation is running - update position and draw
                 anim_card_pos_drawncard = anim_card_pos_drawncard.plus(anim_card_spd_drawncard);
-                DrawSprite(CARD_BACK, anim_card_pos_drawncard);
+                drawSprite(CARD_BACK, anim_card_pos_drawncard);
 
                 // reset if animation is finished
                 if (drawn_card_anim_cnt == 0)
@@ -1266,7 +1265,7 @@ public final class Arcomage {
                     }
 
                     // update positiona and draw
-                    DrawSprite(ArcomageGame.GetCardRect(discarded_card_id), shown_cards[card_slot].table_pos,
+                    drawSprite(ArcomageGame.getCardRect(discarded_card_id), shown_cards[card_slot].table_pos,
                             colorTable.Gray);
 
                     // reset discard anim
@@ -1275,7 +1274,7 @@ public final class Arcomage {
             } else {
                 // update pos and draw
                 anim_card_pos_playdiscard = anim_card_pos_playdiscard.plus(anim_card_spd_playdiscard);
-                DrawSprite(ArcomageGame.GetCardRect(discarded_card_id), anim_card_pos_playdiscard, colorTable.Gray);
+                drawSprite(ArcomageGame.getCardRect(discarded_card_id), anim_card_pos_playdiscard, colorTable.Gray);
             }
         }
         // end discard card anim
@@ -1286,17 +1285,17 @@ public final class Arcomage {
             if (animation_stage > 15) {
                 // update positiona and draw
                 anim_card_pos_playdiscard = anim_card_pos_playdiscard.plus(anim_card_spd_playdiscard);
-                DrawSprite(ArcomageGame.GetCardRect(played_card_id), anim_card_pos_playdiscard);
+                drawSprite(ArcomageGame.getCardRect(played_card_id), anim_card_pos_playdiscard);
                 return;
             }
 
             // 15 -> 6 hold and play card
             if (animation_stage > 5) {
                 if (animation_stage == 15) // Card arrived at center, execute effects.
-                    ApplyCardToPlayer(current_player_num, played_card_id);
+                    applyCardToPlayer(current_player_num, played_card_id);
 
                 // draw in centre
-                DrawSprite(ArcomageGame.GetCardRect(played_card_id), new Vec2i(272, 173));
+                drawSprite(ArcomageGame.getCardRect(played_card_id), new Vec2i(272, 173));
                 return;
             }
 
@@ -1312,7 +1311,7 @@ public final class Arcomage {
                         (shown_cards[v17].table_pos.y() - 173) / 5);
 
                 // draw card in position
-                DrawSprite(ArcomageGame.GetCardRect(played_card_id), new Vec2i(272, 173));
+                drawSprite(ArcomageGame.getCardRect(played_card_id), new Vec2i(272, 173));
                 return;
             }
 
@@ -1320,7 +1319,7 @@ public final class Arcomage {
             if (animation_stage > 0) {
                 // update position and draw
                 anim_card_pos_playdiscard = anim_card_pos_playdiscard.plus(anim_card_spd_playdiscard);
-                DrawSprite(ArcomageGame.GetCardRect(played_card_id), anim_card_pos_playdiscard, colorTable.Gray);
+                drawSprite(ArcomageGame.getCardRect(played_card_id), anim_card_pos_playdiscard, colorTable.Gray);
                 return;
             }
 
@@ -1336,7 +1335,7 @@ public final class Arcomage {
                 }
 
                 // update position and draw
-                DrawSprite(ArcomageGame.GetCardRect(played_card_id), shown_cards[v19].table_pos, colorTable.Gray);
+                drawSprite(ArcomageGame.getCardRect(played_card_id), shown_cards[v19].table_pos, colorTable.Gray);
 
                 // reset anim
                 played_card_id = -1;
@@ -1345,7 +1344,7 @@ public final class Arcomage {
         // end play card anim
     }
 
-    static int GetPlayerHandCardCount(int player_num) {
+    static int getPlayerHandCardCount(int player_num) {
         int card_count = 0;
         for (int i = 0; i < 10; ++i)
             if (am_Players[player_num].cards_at_hand[i] != -1)
@@ -1359,12 +1358,12 @@ public final class Arcomage {
      *
      * @return                              Slot of the hovered card. With the mouse in control it's -1 if there's none.
      */
-    static int DrawCardsRectangles(int player_num) {
+    static int drawCardsRectangles(int player_num) {
         // only do for the human player
         if (am_Players[player_num].IsHisTurn != 0) {
             // calc spacings and first card position
-            int card_count = GetPlayerHandCardCount(player_num);
-            int card_spacing = (render.GetRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+            int card_count = getPlayerHandCardCount(player_num);
+            int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
             int x = card_spacing;
             int card_offset = card_spacing + 96;
 
@@ -1381,14 +1380,14 @@ public final class Arcomage {
                     // see if mouse is hovering
                     if (mouseControl && pRect.contains(pArcomageGame._mousePos)
                             || !mouseControl && current_card_slot_index == hand_index) {
-                        Color color = CanCardBePlayed(player_num, hand_index) ? colorTable.White : colorTable.Red;
+                        Color color = canCardBePlayed(player_num, hand_index) ? colorTable.White : colorTable.Red;
 
                         // draw outline and return
-                        DrawRect(pRect, color, false);
+                        drawRect(pRect, color, false);
                         return hand_index;
                     }
 
-                    DrawRect(pRect, colorTable.Black, false);
+                    drawRect(pRect, colorTable.Black, false);
 
                     // shift offsets along a card width
                     x += card_offset;
@@ -1405,7 +1404,7 @@ public final class Arcomage {
     /**
      * @return                              Whether the card could be discarded and was.
      */
-    static boolean DiscardCard(int player_num, int card_slot_index) {
+    static boolean discardCard(int player_num, int card_slot_index) {
         // check for valid card slot
         if (card_slot_index <= -1)
             return false;
@@ -1415,7 +1414,7 @@ public final class Arcomage {
             return false;
 
         // calc animation position and move speed
-        anim_card_pos_playdiscard = HandCardPosition(player_num, card_slot_index);
+        anim_card_pos_playdiscard = handCardPosition(player_num, card_slot_index);
 
         // find first free table slot
         int table_slot = 0;
@@ -1441,17 +1440,17 @@ public final class Arcomage {
     /**
      * @return                              Whether the player could pay for the card and played it.
      */
-    static boolean PlayCard(int player_num, int card_slot_num) {
+    static boolean playCard(int player_num, int card_slot_num) {
         // check for valid card slot
         if (card_slot_num <= -1)
             return false;
 
         // can the card be played
-        if (!CanCardBePlayed(player_num, card_slot_num))
+        if (!canCardBePlayed(player_num, card_slot_num))
             return false;
 
         // calc animation position and move speed
-        anim_card_pos_playdiscard = HandCardPosition(player_num, card_slot_num);
+        anim_card_pos_playdiscard = handCardPosition(player_num, card_slot_num);
         anim_card_spd_playdiscard = new Vec2i((272 - anim_card_pos_playdiscard.x()) / 5, -30); // -150 / 5
 
         // play sound and take resource cost
@@ -1468,14 +1467,14 @@ public final class Arcomage {
         return true;
     }
 
-    private static Vec2i HandCardPosition(int player_num, int card_slot) {
-        int card_count = GetPlayerHandCardCount(current_player_num);
-        int card_spacing = (render.GetRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+    private static Vec2i handCardPosition(int player_num, int card_slot) {
+        int card_count = getPlayerHandCardCount(current_player_num);
+        int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
         Vec2i shift = am_Players[player_num].card_shift[card_slot];
         return new Vec2i(shift.x() + card_slot * (card_spacing + 96) + card_spacing, shift.y() + 327);
     }
 
-    static boolean CanCardBePlayed(int player_num, int hand_card_indx) {
+    static boolean canCardBePlayed(int player_num, int hand_card_indx) {
         boolean result = true;
         ArcomagePlayer pPlayer = am_Players[player_num];
         ArcomageCard test_card = pCards[pPlayer.cards_at_hand[hand_card_indx]];
@@ -1501,7 +1500,7 @@ public final class Arcomage {
      * Adds {@code VAL} to a player's stat, or raises it to the enemy's when {@code VAL} is 99. The change is stored
      * into {@code RES}.
      */
-    private static void APPLY_TO_PLAYER(ArcomagePlayer player, ArcomagePlayer enemy, Stat field, int VAL,
+    private static void applyToPlayer(ArcomagePlayer player, ArcomagePlayer enemy, Stat field, int VAL,
                                         int[] RES) {
         if (VAL == 0)
             return;
@@ -1516,11 +1515,11 @@ public final class Arcomage {
         }
     }
 
-    private static void APPLY_TO_ENEMY(ArcomagePlayer player, ArcomagePlayer enemy, Stat field, int VAL, int[] RES) {
-        APPLY_TO_PLAYER(enemy, player, field, VAL, RES);
+    private static void applyToEnemy(ArcomagePlayer player, ArcomagePlayer enemy, Stat field, int VAL, int[] RES) {
+        applyToPlayer(enemy, player, field, VAL, RES);
     }
 
-    private static void APPLY_TO_BOTH(ArcomagePlayer player, ArcomagePlayer enemy, Stat field, int VAL, int[] RES_P,
+    private static void applyToBoth(ArcomagePlayer player, ArcomagePlayer enemy, Stat field, int VAL, int[] RES_P,
                                       int[] RES_E) {
         if (VAL == 0)
             return;
@@ -1542,7 +1541,7 @@ public final class Arcomage {
         }
     }
 
-    static void ApplyCardToPlayer(int player_num, int uCardID) {
+    static void applyCardToPlayer(int player_num, int uCardID) {
         ArcomagePlayer player = am_Players[player_num];
         int enemy_num = (player_num + 1) % 2;
         ArcomagePlayer enemy = am_Players[enemy_num];
@@ -1583,98 +1582,98 @@ public final class Arcomage {
             num_actions_left = pCard.draw_extra_card_count + (pCard.field_30 == 1 ? 1 : 0);
             num_cards_to_discard = pCard.draw_extra_card_count;
             for (int i = 0; i < pCard.draw_extra_card_count; i++)
-                GetNextCardFromDeck(player_num);
+                getNextCardFromDeck(player_num);
 
-            need_to_discard_card = GetPlayerHandCardCount(player_num) > minimum_cards_at_hand;
+            need_to_discard_card = getPlayerHandCardCount(player_num) > minimum_cards_at_hand;
 
-            APPLY_TO_PLAYER(player, enemy, Stat.QUARRY_LEVEL, pCard.to_player_quarry_lvl, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.MAGIC_LEVEL, pCard.to_player_magic_lvl, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.ZOO_LEVEL, pCard.to_player_zoo_lvl, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.BRICKS, pCard.to_player_bricks, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.GEMS, pCard.to_player_gems, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.BEASTS, pCard.to_player_beasts, res_p);
+            applyToPlayer(player, enemy, Stat.QUARRY_LEVEL, pCard.to_player_quarry_lvl, res_p);
+            applyToPlayer(player, enemy, Stat.MAGIC_LEVEL, pCard.to_player_magic_lvl, res_p);
+            applyToPlayer(player, enemy, Stat.ZOO_LEVEL, pCard.to_player_zoo_lvl, res_p);
+            applyToPlayer(player, enemy, Stat.BRICKS, pCard.to_player_bricks, res_p);
+            applyToPlayer(player, enemy, Stat.GEMS, pCard.to_player_gems, res_p);
+            applyToPlayer(player, enemy, Stat.BEASTS, pCard.to_player_beasts, res_p);
             if (pCard.to_player_buildings != 0) {
-                dmg_p = ApplyDamageToBuildings(player_num, pCard.to_player_buildings);
+                dmg_p = applyDamageToBuildings(player_num, pCard.to_player_buildings);
                 buildings_p = pCard.to_player_buildings - dmg_p;
             }
-            APPLY_TO_PLAYER(player, enemy, Stat.WALL_HEIGHT, pCard.to_player_wall, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.TOWER_HEIGHT, pCard.to_player_tower, res_p);
+            applyToPlayer(player, enemy, Stat.WALL_HEIGHT, pCard.to_player_wall, res_p);
+            applyToPlayer(player, enemy, Stat.TOWER_HEIGHT, pCard.to_player_tower, res_p);
 
-            APPLY_TO_ENEMY(player, enemy, Stat.QUARRY_LEVEL, pCard.to_enemy_quarry_lvl, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.MAGIC_LEVEL, pCard.to_enemy_magic_lvl, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.ZOO_LEVEL, pCard.to_enemy_zoo_lvl, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.BRICKS, pCard.to_enemy_bricks, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.GEMS, pCard.to_enemy_gems, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.BEASTS, pCard.to_enemy_beasts, res_e);
+            applyToEnemy(player, enemy, Stat.QUARRY_LEVEL, pCard.to_enemy_quarry_lvl, res_e);
+            applyToEnemy(player, enemy, Stat.MAGIC_LEVEL, pCard.to_enemy_magic_lvl, res_e);
+            applyToEnemy(player, enemy, Stat.ZOO_LEVEL, pCard.to_enemy_zoo_lvl, res_e);
+            applyToEnemy(player, enemy, Stat.BRICKS, pCard.to_enemy_bricks, res_e);
+            applyToEnemy(player, enemy, Stat.GEMS, pCard.to_enemy_gems, res_e);
+            applyToEnemy(player, enemy, Stat.BEASTS, pCard.to_enemy_beasts, res_e);
             if (pCard.to_enemy_buildings != 0) {
-                dmg_e = ApplyDamageToBuildings(enemy_num, pCard.to_enemy_buildings);
+                dmg_e = applyDamageToBuildings(enemy_num, pCard.to_enemy_buildings);
                 buildings_e = pCard.to_enemy_buildings - dmg_e;
             }
-            APPLY_TO_ENEMY(player, enemy, Stat.WALL_HEIGHT, pCard.to_enemy_wall, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.TOWER_HEIGHT, pCard.to_enemy_tower, res_e);
+            applyToEnemy(player, enemy, Stat.WALL_HEIGHT, pCard.to_enemy_wall, res_e);
+            applyToEnemy(player, enemy, Stat.TOWER_HEIGHT, pCard.to_enemy_tower, res_e);
 
-            APPLY_TO_BOTH(player, enemy, Stat.QUARRY_LEVEL, pCard.to_pl_enm_quarry_lvl, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.MAGIC_LEVEL, pCard.to_pl_enm_magic_lvl, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.ZOO_LEVEL, pCard.to_pl_enm_zoo_lvl, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.BRICKS, pCard.to_pl_enm_bricks, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.GEMS, pCard.to_pl_enm_gems, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.BEASTS, pCard.to_pl_enm_beasts, res_p, res_e);
+            applyToBoth(player, enemy, Stat.QUARRY_LEVEL, pCard.to_pl_enm_quarry_lvl, res_p, res_e);
+            applyToBoth(player, enemy, Stat.MAGIC_LEVEL, pCard.to_pl_enm_magic_lvl, res_p, res_e);
+            applyToBoth(player, enemy, Stat.ZOO_LEVEL, pCard.to_pl_enm_zoo_lvl, res_p, res_e);
+            applyToBoth(player, enemy, Stat.BRICKS, pCard.to_pl_enm_bricks, res_p, res_e);
+            applyToBoth(player, enemy, Stat.GEMS, pCard.to_pl_enm_gems, res_p, res_e);
+            applyToBoth(player, enemy, Stat.BEASTS, pCard.to_pl_enm_beasts, res_p, res_e);
             if (pCard.to_pl_enm_buildings != 0) {
-                dmg_p = ApplyDamageToBuildings(player_num, pCard.to_pl_enm_buildings);
-                dmg_e = ApplyDamageToBuildings(enemy_num, pCard.to_pl_enm_buildings);
+                dmg_p = applyDamageToBuildings(player_num, pCard.to_pl_enm_buildings);
+                dmg_e = applyDamageToBuildings(enemy_num, pCard.to_pl_enm_buildings);
                 buildings_p = pCard.to_pl_enm_buildings - dmg_p;
                 buildings_e = pCard.to_pl_enm_buildings - dmg_e;
             }
-            APPLY_TO_BOTH(player, enemy, Stat.WALL_HEIGHT, pCard.to_pl_enm_wall, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.TOWER_HEIGHT, pCard.to_pl_enm_tower, res_p, res_e);
+            applyToBoth(player, enemy, Stat.WALL_HEIGHT, pCard.to_pl_enm_wall, res_p, res_e);
+            applyToBoth(player, enemy, Stat.TOWER_HEIGHT, pCard.to_pl_enm_tower, res_p, res_e);
         } else {
             num_actions_left = pCard.can_draw_extra_card2 + (pCard.field_4D == 1 ? 1 : 0);
             num_cards_to_discard = pCard.can_draw_extra_card2;
             for (int i = 0; i < pCard.can_draw_extra_card2; i++)
-                GetNextCardFromDeck(player_num);
+                getNextCardFromDeck(player_num);
 
-            need_to_discard_card = GetPlayerHandCardCount(player_num) > minimum_cards_at_hand;
+            need_to_discard_card = getPlayerHandCardCount(player_num) > minimum_cards_at_hand;
 
-            APPLY_TO_PLAYER(player, enemy, Stat.QUARRY_LEVEL, pCard.to_player_quarry_lvl2, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.MAGIC_LEVEL, pCard.to_player_magic_lvl2, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.ZOO_LEVEL, pCard.to_player_zoo_lvl2, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.BRICKS, pCard.to_player_bricks2, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.GEMS, pCard.to_player_gems2, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.BEASTS, pCard.to_player_beasts2, res_p);
+            applyToPlayer(player, enemy, Stat.QUARRY_LEVEL, pCard.to_player_quarry_lvl2, res_p);
+            applyToPlayer(player, enemy, Stat.MAGIC_LEVEL, pCard.to_player_magic_lvl2, res_p);
+            applyToPlayer(player, enemy, Stat.ZOO_LEVEL, pCard.to_player_zoo_lvl2, res_p);
+            applyToPlayer(player, enemy, Stat.BRICKS, pCard.to_player_bricks2, res_p);
+            applyToPlayer(player, enemy, Stat.GEMS, pCard.to_player_gems2, res_p);
+            applyToPlayer(player, enemy, Stat.BEASTS, pCard.to_player_beasts2, res_p);
             if (pCard.to_player_buildings2 != 0) {
-                dmg_p = ApplyDamageToBuildings(player_num, pCard.to_player_buildings2);
+                dmg_p = applyDamageToBuildings(player_num, pCard.to_player_buildings2);
                 buildings_p = pCard.to_player_buildings2 - dmg_p;
             }
-            APPLY_TO_PLAYER(player, enemy, Stat.WALL_HEIGHT, pCard.to_player_wall2, res_p);
-            APPLY_TO_PLAYER(player, enemy, Stat.TOWER_HEIGHT, pCard.to_player_tower2, res_p);
+            applyToPlayer(player, enemy, Stat.WALL_HEIGHT, pCard.to_player_wall2, res_p);
+            applyToPlayer(player, enemy, Stat.TOWER_HEIGHT, pCard.to_player_tower2, res_p);
 
-            APPLY_TO_ENEMY(player, enemy, Stat.QUARRY_LEVEL, pCard.to_enemy_quarry_lvl2, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.MAGIC_LEVEL, pCard.to_enemy_magic_lvl2, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.ZOO_LEVEL, pCard.to_enemy_zoo_lvl2, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.BRICKS, pCard.to_enemy_bricks2, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.GEMS, pCard.to_enemy_gems2, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.BEASTS, pCard.to_enemy_beasts2, res_e);
+            applyToEnemy(player, enemy, Stat.QUARRY_LEVEL, pCard.to_enemy_quarry_lvl2, res_e);
+            applyToEnemy(player, enemy, Stat.MAGIC_LEVEL, pCard.to_enemy_magic_lvl2, res_e);
+            applyToEnemy(player, enemy, Stat.ZOO_LEVEL, pCard.to_enemy_zoo_lvl2, res_e);
+            applyToEnemy(player, enemy, Stat.BRICKS, pCard.to_enemy_bricks2, res_e);
+            applyToEnemy(player, enemy, Stat.GEMS, pCard.to_enemy_gems2, res_e);
+            applyToEnemy(player, enemy, Stat.BEASTS, pCard.to_enemy_beasts2, res_e);
             if (pCard.to_enemy_buildings2 != 0) {
-                dmg_e = ApplyDamageToBuildings(enemy_num, pCard.to_enemy_buildings2);
+                dmg_e = applyDamageToBuildings(enemy_num, pCard.to_enemy_buildings2);
                 buildings_e = pCard.to_enemy_buildings2 - dmg_e;
             }
-            APPLY_TO_ENEMY(player, enemy, Stat.WALL_HEIGHT, pCard.to_enemy_wall2, res_e);
-            APPLY_TO_ENEMY(player, enemy, Stat.TOWER_HEIGHT, pCard.to_enemy_tower2, res_e);
+            applyToEnemy(player, enemy, Stat.WALL_HEIGHT, pCard.to_enemy_wall2, res_e);
+            applyToEnemy(player, enemy, Stat.TOWER_HEIGHT, pCard.to_enemy_tower2, res_e);
 
-            APPLY_TO_BOTH(player, enemy, Stat.QUARRY_LEVEL, pCard.to_pl_enm_quarry_lvl2, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.MAGIC_LEVEL, pCard.to_pl_enm_magic_lvl2, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.ZOO_LEVEL, pCard.to_pl_enm_zoo_lvl2, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.BRICKS, pCard.to_pl_enm_bricks2, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.GEMS, pCard.to_pl_enm_gems2, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.BEASTS, pCard.to_pl_enm_beasts2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.QUARRY_LEVEL, pCard.to_pl_enm_quarry_lvl2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.MAGIC_LEVEL, pCard.to_pl_enm_magic_lvl2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.ZOO_LEVEL, pCard.to_pl_enm_zoo_lvl2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.BRICKS, pCard.to_pl_enm_bricks2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.GEMS, pCard.to_pl_enm_gems2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.BEASTS, pCard.to_pl_enm_beasts2, res_p, res_e);
             if (pCard.to_pl_enm_buildings2 != 0) {
-                dmg_p = ApplyDamageToBuildings(player_num, pCard.to_pl_enm_buildings2);
-                dmg_e = ApplyDamageToBuildings(enemy_num, pCard.to_pl_enm_buildings2);
+                dmg_p = applyDamageToBuildings(player_num, pCard.to_pl_enm_buildings2);
+                dmg_e = applyDamageToBuildings(enemy_num, pCard.to_pl_enm_buildings2);
                 buildings_p = pCard.to_pl_enm_buildings2 - dmg_p;
                 buildings_e = pCard.to_pl_enm_buildings2 - dmg_e;
             }
-            APPLY_TO_BOTH(player, enemy, Stat.WALL_HEIGHT, pCard.to_pl_enm_wall2, res_p, res_e);
-            APPLY_TO_BOTH(player, enemy, Stat.TOWER_HEIGHT, pCard.to_pl_enm_tower2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.WALL_HEIGHT, pCard.to_pl_enm_wall2, res_p, res_e);
+            applyToBoth(player, enemy, Stat.TOWER_HEIGHT, pCard.to_pl_enm_tower2, res_p, res_e);
         }
 
         int quarry_p = res_p[Stat.QUARRY_LEVEL.ordinal()];
@@ -1721,7 +1720,7 @@ public final class Arcomage {
         Vec2i[] explos_coords = player_num != 0 ? EXPLOSION_COORDS_PLAYER_1 : EXPLOSION_COORDS_PLAYER_0;
         for (int i = 0; i < values.length; i++)
             if (values[i] != 0)
-                new_explosion_effect(explos_coords[i], values[i]);
+                newExplosionEffect(explos_coords[i], values[i]);
     }
 
     private static final Vec2i[] EXPLOSION_COORDS_PLAYER_1 = {
@@ -1742,7 +1741,7 @@ public final class Arcomage {
      * @param damage                        Negative change to the wall, the part the wall can't take goes to the tower.
      * @return                              Change that the wall took.
      */
-    static int ApplyDamageToBuildings(int player_num, int damage) {
+    static int applyDamageToBuildings(int player_num, int damage) {
         int wall = am_Players[player_num].wall_height;
         int result;
 
@@ -1762,7 +1761,7 @@ public final class Arcomage {
         return result;
     }
 
-    private static int MostPlentifulResource(ArcomagePlayer player) {
+    private static int mostPlentifulResource(ArcomagePlayer player) {
         int result = player.resource_bricks; // bricks are the most plentiful
         if (player.resource_gems > player.resource_bricks && player.resource_gems > player.resource_beasts) {
             result = player.resource_gems;
@@ -1775,7 +1774,7 @@ public final class Arcomage {
     /**
      * Decides who won and how, and records the result for the party.
      */
-    static void GameResultsApply() {
+    static void gameResultsApply() {
         int winner = -1;
         int victory_type = -1;
 
@@ -1822,8 +1821,8 @@ public final class Arcomage {
         }
 
         // Check if the resource goal was reached.
-        int pl_resource = MostPlentifulResource(am_Players[0]);
-        int en_resource = MostPlentifulResource(am_Players[1]);
+        int pl_resource = mostPlentifulResource(am_Players[0]);
+        int en_resource = mostPlentifulResource(am_Players[1]);
 
         // Compare the players' resources.
         if (winner == -1 && victory_type == -1) { // no winner on towers
@@ -1889,7 +1888,7 @@ public final class Arcomage {
         }
     }
 
-    static void SetStartConditions() {
+    static void setStartConditions() {
         ArcomageStartConditions st_cond = start_conditions.get(deps.speakingHouse());
 
         // set start conditions
@@ -1914,20 +1913,20 @@ public final class Arcomage {
         zoo_bonus = 1;
     }
 
-    static void am_DrawText(String str, Vec2i pXY) {
-        deps.DrawText(new Vec2i(pXY.x(), pXY.y() - (deps.GetHeight() - 3) / 2 + 3), colorTable.White, str);
+    static void amDrawText(String str, Vec2i pXY) {
+        deps.drawText(new Vec2i(pXY.x(), pXY.y() - (deps.getHeight() - 3) / 2 + 3), colorTable.White, str);
     }
 
-    static void DrawRect(Recti pRect, Color uColor, boolean bSolidFill) {
+    static void drawRect(Recti pRect, Color uColor, boolean bSolidFill) {
         if (bSolidFill) {
-            render.FillRect(pRect, uColor);
+            render.fillRect(pRect, uColor);
         } else {
-            render.BeginLines2D();
-            render.RasterLine2D(pRect.topLeft(), pRect.topRight(), uColor);
-            render.RasterLine2D(pRect.topRight(), pRect.bottomRight(), uColor);
-            render.RasterLine2D(pRect.bottomRight(), pRect.bottomLeft(), uColor);
-            render.RasterLine2D(pRect.bottomLeft(), pRect.topLeft(), uColor);
-            render.EndLines2D();
+            render.beginLines2D();
+            render.rasterLine2D(pRect.topLeft(), pRect.topRight(), uColor);
+            render.rasterLine2D(pRect.topRight(), pRect.bottomRight(), uColor);
+            render.rasterLine2D(pRect.bottomRight(), pRect.bottomLeft(), uColor);
+            render.rasterLine2D(pRect.bottomLeft(), pRect.topLeft(), uColor);
+            render.endLines2D();
         }
     }
 }

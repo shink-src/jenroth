@@ -3,7 +3,7 @@ package org.jenroth.scripting;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.library.platform.PlatformKey.KEY_LEFT;
 import static org.jenroth.library.platform.PlatformKey.KEY_RIGHT;
 
@@ -87,7 +87,7 @@ class ScriptingSystemTest {
                     end)
                     """);
 
-            MM_WARNING("careful");
+            mmWarning("careful");
 
             assertEquals("warning: careful", fixture.eval("table.concat(received, ', ')"));
             assertEquals(List.of("warning: careful"), fixture.log);
@@ -143,7 +143,7 @@ class ScriptingSystemTest {
             fixture.closeScripting();
 
             fixture.pressKey(KEY_LEFT);
-            MM_WARNING("careful");
+            mmWarning("careful");
 
             assertEquals(List.of(KEY_LEFT), fixture.unhandledKeys);
             assertEquals(List.of("warning: careful"), fixture.log);

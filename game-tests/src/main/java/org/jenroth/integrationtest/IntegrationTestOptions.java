@@ -13,12 +13,12 @@ public final class IntegrationTestOptions {
         IntegrationTestOptions result = new IntegrationTestOptions();
 
         CliApp app = new CliApp();
-        app.add_option("--data-path", OePath.class, path -> result.dataPath = path,
+        app.addOption("--data-path", OePath.class, path -> result.dataPath = path,
                 "Path to game data dir, passed on to the game.")
-                .check(CliValidator.ExistingDirectory).option_text("PATH");
-        app.add_option("--binary-path", OePath.class, path -> result.binaryPath = path,
-                "Jar of the game to run instead of the one on the class path.").option_text("PATH");
-        app.set_help_flag("-h,--help", "Print help and exit.");
+                .check(CliValidator.ExistingDirectory).optionText("PATH");
+        app.addOption("--binary-path", OePath.class, path -> result.binaryPath = path,
+                "Jar of the game to run instead of the one on the class path.").optionText("PATH");
+        app.setHelpFlag("-h,--help", "Print help and exit.");
 
         result.helpPrinted = app.parse(args);
 

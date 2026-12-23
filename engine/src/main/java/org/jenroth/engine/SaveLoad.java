@@ -15,9 +15,9 @@ import org.jenroth.engine.objects.SpriteObject;
 import org.jenroth.engine.resources.EngineFileSystem;
 import org.jenroth.engine.resources.LOD;
 import org.jenroth.engine.snapshots.CompositeSnapshots;
-import org.jenroth.engine.snapshots.IndoorDelta_MM7;
-import org.jenroth.engine.snapshots.OutdoorDelta_MM7;
-import org.jenroth.engine.snapshots.SaveGame_MM7;
+import org.jenroth.engine.snapshots.IndoorDeltaMm7;
+import org.jenroth.engine.snapshots.OutdoorDeltaMm7;
+import org.jenroth.engine.snapshots.SaveGameMm7;
 import org.jenroth.engine.tables.MapTable;
 import org.jenroth.engine.tables.NPCStats;
 import org.jenroth.gui.ScreenType;
@@ -57,7 +57,7 @@ public final class SaveLoad {
         String path = "saves/" + fileName;
         if (!EngineFileSystem.ufs.exists(path)) {
             deps.playUISound(SoundId.SOUND_error);
-            Logger.MM_WARNING("loadGame: '{}' doesn't exist", fileName);
+            Logger.mmWarning("loadGame: '{}' doesn't exist", fileName);
             return;
         }
         deps.setLastLoadedSaveFileName(fileName);
@@ -72,7 +72,7 @@ public final class SaveLoad {
 
         // The map deltas stay around as views into this blob, the copy keeps them from pinning a mapped file.
         SaveGame state = new SaveGame();
-        CompositeSnapshots.reconstruct(SaveGame_MM7.deserialize(Blob.copy(EngineFileSystem.ufs.read(path))), state);
+        CompositeSnapshots.reconstruct(SaveGameMm7.deserialize(Blob.copy(EngineFileSystem.ufs.read(path))), state);
 
         // Move loaded state to global variables.
         Party.pParty = state.party;
@@ -93,7 +93,7 @@ public final class SaveLoad {
         // Vanilla MM7's evil temples and Reanimate could make a Lich a zombie. Only the temples swapped in a zombie
         // face, 23 or 24, and they kept the Lich face in uPrevFace.
         for (OeCharacter character : Party.pParty.pCharacters) {
-            if (character.classType == CharacterClass.CLASS_LICH && character.IsZombie()) {
+            if (character.classType == CharacterClass.CLASS_LICH && character.isZombie()) {
                 character.conditions.reset(Condition.CONDITION_ZOMBIE);
                 if (character.uCurrentFace == 23 || character.uCurrentFace == 24) {
                     character.uCurrentFace = character.uPrevFace;
@@ -107,14 +107,14 @@ public final class SaveLoad {
 
         deps.setCurrentScreenType(ScreenType.SCREEN_GAME);
 
-        deps.SetUserInterface(Party.pParty.alignment);
+        deps.setUserInterface(Party.pParty.alignment);
 
         if (!LOD.pGames_LOD.exists(state.header.locationName))
-            Logger.MM_ERROR("Unable to find: {}!", state.header.locationName);
+            Logger.mmError("Unable to find: {}!", state.header.locationName);
 
         // TODO(captainurist): the start point is a placeholder, the save carries the party's position and the loaders
         //                     skip placement when loading. MapDestination has no way to say that.
-        deps.setPendingTransition(new MapDestination(MapTable.pMapTable.GetMapInfo(state.header.locationName),
+        deps.setPendingTransition(new MapDestination(MapTable.pMapTable.getMapInfo(state.header.locationName),
                 MapStartPoint.MAP_START_POINT_PARTY));
 
         deps.addEngineFlags(Flags.of(EngineFlag.ENGINE_LOADING_SAVEGAME, EngineFlag.ENGINE_SKIP_NEXT_WORLD_UPDATE));
@@ -130,7 +130,7 @@ public final class SaveLoad {
         SaveGame state = new SaveGame();
         state.header.name = title;
         state.header.locationName = currentMapName;
-        state.header.playingTime = Party.pParty.GetPlayingTime();
+        state.header.playingTime = Party.pParty.getPlayingTime();
         state.party = Party.pParty;
         state.eventTimer = Timer.gameTimer;
         state.overlays = deps.activeOverlayList();
@@ -148,20 +148,20 @@ public final class SaveLoad {
             state.mapDeltas.putAll(pMapDeltas);
 
             if (LocationFunctions.uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-                pIndoor.lastVisitTime = Party.pParty.GetPlayingTime();
+                pIndoor.lastVisitTime = Party.pParty.getPlayingTime();
             } else {
-                pOutdoor.lastVisitTime = Party.pParty.GetPlayingTime();
+                pOutdoor.lastVisitTime = Party.pParty.getPlayingTime();
             }
-            SpriteObject.CompactLayingItemsList();
+            SpriteObject.compactLayingItemsList();
 
             Blob uncompressed;
             if (LocationFunctions.uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
-                IndoorDelta_MM7 delta = new IndoorDelta_MM7();
+                IndoorDeltaMm7 delta = new IndoorDeltaMm7();
                 CompositeSnapshots.snapshot(pIndoor, delta, deps.persistentVariables());
                 uncompressed = BlobSerialization.serialize(delta);
             } else {
                 assert LocationFunctions.uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR;
-                OutdoorDelta_MM7 delta = new OutdoorDelta_MM7();
+                OutdoorDeltaMm7 delta = new OutdoorDeltaMm7();
                 CompositeSnapshots.snapshot(pOutdoor, delta, deps.persistentVariables());
                 uncompressed = BlobSerialization.serialize(delta);
             }
@@ -174,7 +174,7 @@ public final class SaveLoad {
         // Capture thumbnail.
         state.thumbnail = Pcx.encode(deps.makeViewportScreenshot(150, 112));
 
-        SaveGame_MM7 snapshot = new SaveGame_MM7();
+        SaveGameMm7 snapshot = new SaveGameMm7();
         CompositeSnapshots.snapshot(state, snapshot);
 
         // Update pMapDeltas global with new state.
@@ -205,7 +205,7 @@ public final class SaveLoad {
             EngineFileSystem.ufs.write(path, save.data());
         } catch (RuntimeException e) {
             if (isAutoSave) {
-                Logger.MM_WARNING("saveGame: failed to write autosave: {}", e.getMessage());
+                Logger.mmWarning("saveGame: failed to write autosave: {}", e.getMessage());
                 return new SaveGameHeader();
             }
             throw e;
@@ -238,7 +238,7 @@ public final class SaveLoad {
 
         saveGame(false, false, "saves/" + fileName, title);
 
-        deps.GUI_UpdateWindows();
+        deps.guiUpdateWindows();
         deps.closeCurrentMenu();
         deps.setCurrentScreenType(ScreenType.SCREEN_GAME);
 
@@ -276,7 +276,7 @@ public final class SaveLoad {
             deps.setGameStateLoading();
             deps.playUISound(SoundId.SOUND_StartMainChoice02);
         } else {
-            Logger.MM_ERROR("QuickLoadGame:: No quick save could be found!");
+            Logger.mmError("QuickLoadGame:: No quick save could be found!");
             deps.playUISound(SoundId.SOUND_error);
         }
     }

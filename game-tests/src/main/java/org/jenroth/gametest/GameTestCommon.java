@@ -47,23 +47,23 @@ public final class GameTestCommon {
         pParty.pos = new Vec3f(12552, 2000, 1);
 
         // Wizard's eye is handy for debugging.
-        Time tomorrow = pParty.GetPlayingTime().plus(Duration.fromDays(1));
-        pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_WIZARD_EYE).Apply(tomorrow, Mastery.MASTERY_GRANDMASTER, 30, 0, 0);
+        Time tomorrow = pParty.getPlayingTime().plus(Duration.fromDays(1));
+        pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_WIZARD_EYE).apply(tomorrow, Mastery.MASTERY_GRANDMASTER, 30, 0, 0);
 
         // Apply class & race to the configured chars, portrait & voice follow the race.
         for (int i = 0; i < presets.size(); i++) {
             OeCharacter c = pParty.pCharacters[i];
-            c.ChangeClass(presets.get(i).classType());
+            c.changeClass(presets.get(i).classType());
             c.uCurrentFace = faceForRace(presets.get(i).race());
             c.uPrevFace = c.uCurrentFace;
             c.uVoiceID = c.uCurrentFace;
             c.uPrevVoiceID = c.uCurrentFace;
-            c.uSex = c.GetSexByVoice();
+            c.uSex = c.getSexByVoice();
         }
 
         // Kill off characters past the configured set.
         for (int i = presets.size(); i < pParty.pCharacters.length; i++)
-            pParty.pCharacters[i].SetCondDeadWithBlockCheck(0);
+            pParty.pCharacters[i].setCondDeadWithBlockCheck(0);
 
         // Chonk each configured character so they survive incoming attacks.
         for (int i = 0; i < presets.size(); i++) {
@@ -71,7 +71,7 @@ public final class GameTestCommon {
             c.sLevelModifier = 5000;
             c._stats.set(Attribute.ATTRIBUTE_ENDURANCE, 500);
             c.setSkillValue(Skill.SKILL_BODYBUILDING, new CombinedSkillValue(63, Mastery.MASTERY_GRANDMASTER));
-            c.health = c.GetMaxHealth();
+            c.health = c.getMaxHealth();
             c._stats.set(Attribute.ATTRIBUTE_LUCK, 0); // We don't want luck rolls that decrease damage dealt.
         }
     }

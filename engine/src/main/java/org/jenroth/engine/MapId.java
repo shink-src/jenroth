@@ -91,15 +91,15 @@ public enum MapId implements IntEnum {
     public static final MapId MAP_FIRST = MAP_EMERALD_ISLAND;
     public static final MapId MAP_LAST = MAP_ARENA;
 
-    private final int _value;
+    private final int value;
 
     MapId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MapId of(int value) {

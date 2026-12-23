@@ -14,14 +14,14 @@ import org.jenroth.utility.OeException;
  * (deserialization will throw if they don't).
  */
 public final class ConfigPatch {
-    private final List<ConfigPatchEntry> _entries;
+    private final List<ConfigPatchEntry> entries;
 
     public ConfigPatch() {
         this(List.of());
     }
 
     private ConfigPatch(List<ConfigPatchEntry> entries) {
-        _entries = List.copyOf(entries);
+        this.entries = List.copyOf(entries);
     }
 
     public static ConfigPatch fromConfig(Config config) {
@@ -42,7 +42,7 @@ public final class ConfigPatch {
     }
 
     public List<ConfigPatchEntry> entries() {
-        return _entries;
+        return entries;
     }
 
     /**
@@ -53,7 +53,7 @@ public final class ConfigPatch {
      *                                      errors.
      */
     public void apply(Config config) {
-        for (ConfigPatchEntry line : _entries) {
+        for (ConfigPatchEntry line : entries) {
             ConfigSection section = config.section(line.section());
             if (section == null)
                 throw new OeException("Config section '{}' doesn't exist", line.section());

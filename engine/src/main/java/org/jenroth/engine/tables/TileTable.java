@@ -23,8 +23,8 @@ public final class TileTable {
     private record TilesetVariant(Tileset tileset, TileVariant variant) {
     }
 
-    private final List<TileData> _tiles = new ArrayList<>(); // Tile by id.
-    private final Map<TilesetVariant, Integer> _idByTilesetVariant = new HashMap<>();
+    private final List<TileData> tiles = new ArrayList<>(); // Tile by id.
+    private final Map<TilesetVariant, Integer> idByTilesetVariant = new HashMap<>();
 
     /**
      * @param tileset                       Tileset to use.
@@ -59,11 +59,11 @@ public final class TileTable {
      * @offset 0x00487F84
      */
     public int tileId(Tileset tileset, TileVariant variant) {
-        return _idByTilesetVariant.getOrDefault(new TilesetVariant(tileset, variant), 0);
+        return idByTilesetVariant.getOrDefault(new TilesetVariant(tileset, variant), 0);
     }
 
     public TileData tile(int id) {
-        return _tiles.get(id);
+        return tiles.get(id);
     }
 
     /**
@@ -71,24 +71,24 @@ public final class TileTable {
      *                                      variant, the first one is what {@link #tileId} returns.
      */
     public void setTiles(List<TileData> tiles) {
-        _tiles.clear();
-        _idByTilesetVariant.clear();
+        this.tiles.clear();
+        idByTilesetVariant.clear();
 
         for (TileData tileData : tiles) {
             boolean isValid = tileData.tileset != Tileset.TILESET_INVALID
                     && tileData.variant != TileVariant.TILE_VARIANT_INVALID && !tileData.textureName.isEmpty();
             if (isValid)
-                _idByTilesetVariant.putIfAbsent(new TilesetVariant(tileData.tileset, tileData.variant),
-                        _tiles.size()); // MM7 data contains duplicates.
-            _tiles.add(tileData);
+                idByTilesetVariant.putIfAbsent(new TilesetVariant(tileData.tileset, tileData.variant),
+                        this.tiles.size()); // MM7 data contains duplicates.
+            this.tiles.add(tileData);
         }
     }
 
     public void addTile(TileData tileData) {
         TilesetVariant key = new TilesetVariant(tileData.tileset, tileData.variant);
-        assert !_idByTilesetVariant.containsKey(key);
+        assert !idByTilesetVariant.containsKey(key);
 
-        _idByTilesetVariant.put(key, _tiles.size());
-        _tiles.add(tileData);
+        idByTilesetVariant.put(key, tiles.size());
+        tiles.add(tileData);
     }
 }

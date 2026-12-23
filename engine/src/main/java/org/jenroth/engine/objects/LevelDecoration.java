@@ -1,7 +1,7 @@
 package org.jenroth.engine.objects;
 
 import static org.jenroth.engine.Engine.engine;
-import static org.jenroth.engine.Party.TestPartyQuestBit;
+import static org.jenroth.engine.Party.testPartyQuestBit;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.QuestBit.*;
 import static org.jenroth.engine.data.DecorationId.*;
@@ -33,7 +33,7 @@ public class LevelDecoration {
     public LevelDecoration() {}
 
     //----- (00450929) --------------------------------------------------------
-    public int GetGlobalEvent() {
+    public int getGlobalEvent() {
         return switch (uDecorationDescID) {
             case DECORATION_TRASH_HEAP_4 -> 16; // dec01 "Trash Pile"
             case DECORATION_CAMPFIRE_5 -> 32; // dec02 "Campfire"
@@ -67,7 +67,7 @@ public class LevelDecoration {
     }
 
     //----- (0047A825) --------------------------------------------------------
-    public boolean IsObeliskChestActive() {
+    public boolean isObeliskChestActive() {
         QuestBit[] aObeliskQuests = {
             QBIT_OBELISK_IN_HARMONDALE_FOUND,
             QBIT_OBELISK_IN_ERATHIA_FOUND,
@@ -86,8 +86,8 @@ public class LevelDecoration {
         };
 
         if (pParty.uCurrentHour == 0
-                && !TestPartyQuestBit(QBIT_OBELISK_TREASURE_FOUND)
-                && Arrays.stream(aObeliskQuests).allMatch(Party::TestPartyQuestBit)) {
+                && !testPartyQuestBit(QBIT_OBELISK_TREASURE_FOUND)
+                && Arrays.stream(aObeliskQuests).allMatch(Party::testPartyQuestBit)) {
             uFlags = uFlags.without(LevelDecorationFlag.LEVEL_DECORATION_INVISIBLE);
             return true;
         }
@@ -97,7 +97,7 @@ public class LevelDecoration {
     }
 
     //----- (0044C2F4) --------------------------------------------------------
-    public boolean IsInteractive() {
+    public boolean isInteractive() {
         switch (uDecorationDescID) {
             case DECORATION_TRASH_HEAP_4, // trash pile
                  DECORATION_CAMPFIRE_5, // campfire
@@ -125,7 +125,7 @@ public class LevelDecoration {
         return false;
     }
 
-    public static void RespawnGlobalDecorations() {
+    public static void respawnGlobalDecorations() {
         Arrays.fill(engine._persistentVariables.decorVars, (byte) 0);
 
         int decorEventIdx = 0;
@@ -133,13 +133,13 @@ public class LevelDecoration {
             LevelDecoration decor = pLevelDecorations.get(i);
 
             if (decor.uEventID == 0) {
-                if (decor.IsInteractive()) {
+                if (decor.isInteractive()) {
                     // Each such decoration gets one byte of decorVars to remember its event in, and only 124 of the 125
                     // bytes are ever handed out. Indoor and Outdoor walk the same decorations and repeat this bound.
                     // TODO(captainurist): find out what the last byte is held back for, then name this bound.
                     if (decorEventIdx < 124) {
                         decor.eventVarId = (short) decorEventIdx;
-                        engine._persistentVariables.decorVars[decorEventIdx++] = (byte) decor.GetGlobalEvent();
+                        engine._persistentVariables.decorVars[decorEventIdx++] = (byte) decor.getGlobalEvent();
                     }
                 }
             }

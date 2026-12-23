@@ -6,8 +6,8 @@ import static org.jenroth.engine.tables.PortraitFrameTable.pPortraitFrameTable;
 import org.jenroth.core.time.Duration;
 
 public class TalkAnimation {
-    private PortraitId _currentPortrait = PortraitId.PORTRAIT_INVALID;
-    private Duration _currentTime = new Duration();
+    private PortraitId currentPortrait = PortraitId.PORTRAIT_INVALID;
+    private Duration currentTime = new Duration();
 
     private static PortraitId randomTalkPortrait() {
         return vrng.randomSample(PortraitId.PORTRAIT_TALK, PortraitId.PORTRAIT_MOUTH_OPEN_WIDE,
@@ -15,31 +15,31 @@ public class TalkAnimation {
     }
 
     public void init() {
-        _currentPortrait = randomTalkPortrait();
-        _currentTime = new Duration();
+        currentPortrait = randomTalkPortrait();
+        currentTime = new Duration();
     }
 
     public void update(Duration dt) {
-        _currentTime = _currentTime.plus(dt);
+        currentTime = currentTime.plus(dt);
 
         while (true) {
-            Duration currentDuration = pPortraitFrameTable.animationDuration(_currentPortrait);
-            if (_currentTime.compareTo(currentDuration) < 0)
+            Duration currentDuration = pPortraitFrameTable.animationDuration(currentPortrait);
+            if (currentTime.compareTo(currentDuration) < 0)
                 break;
 
-            _currentTime = _currentTime.minus(currentDuration);
-            _currentPortrait = randomTalkPortrait();
+            currentTime = currentTime.minus(currentDuration);
+            currentPortrait = randomTalkPortrait();
         }
     }
 
     public int currentFrameIndex() {
-        return pPortraitFrameTable.animationFrameIndex(pPortraitFrameTable.animationId(_currentPortrait), _currentTime);
+        return pPortraitFrameTable.animationFrameIndex(pPortraitFrameTable.animationId(currentPortrait), currentTime);
     }
 
     public TalkAnimation copy() {
         TalkAnimation result = new TalkAnimation();
-        result._currentPortrait = _currentPortrait;
-        result._currentTime = _currentTime;
+        result.currentPortrait = currentPortrait;
+        result.currentTime = currentTime;
         return result;
     }
 }

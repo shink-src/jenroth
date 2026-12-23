@@ -25,19 +25,19 @@ public class Decal {
     public Decal() {
         for (int i = 0; i < pVertices.length; i++)
             pVertices[i] = new RenderVertexSoft();
-        Decal_base_ctor();
+        decalBaseCtor();
         decal_flags = Flags.of(DecalFlagsNone);
     }
 
     //----- (0040E4C2) --------------------------------------------------------
-    public void Decal_base_ctor() {
+    public void decalBaseCtor() {
         uNumVertices = -1;
         for (int i = 0; i < 64; ++i)
             pVertices[i].flt_2C = 0.0f;
     }
 
     //----- (0043B570) --------------------------------------------------------
-    public float Fade_by_time() {
+    public float fadeByTime() {
         // splats dont fade
         if (!decal_flags.has(DecalFlagsFade))
             return 1.0f;

@@ -1,6 +1,6 @@
 package org.jenroth.library.snd;
 
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,8 +24,8 @@ import org.jenroth.utility.system.OePath;
  * library.
  */
 public final class SndReader implements AutoCloseable {
-    private Blob _snd = new Blob();
-    private Map<String, SndEntry> _files = new HashMap<>();
+    private Blob snd = new Blob();
+    private Map<String, SndEntry> files = new HashMap<>();
 
     public SndReader() {}
 
@@ -54,10 +54,10 @@ public final class SndReader implements AutoCloseable {
     public void open(Blob blob) {
         BinaryReader reader = BinaryReader.of(blob);
 
-        List<SndEntry_MM6> snapshots = reader.vector(SndEntry_MM6::read);
+        List<SndEntryMm6> snapshots = reader.vector(SndEntryMm6::read);
 
         Map<String, SndEntry> files = new HashMap<>();
-        for (SndEntry_MM6 snapshot : snapshots) {
+        for (SndEntryMm6 snapshot : snapshots) {
             SndEntry entry = new SndEntry();
             SndSnapshots.reconstruct(snapshot, entry);
 
@@ -76,20 +76,20 @@ public final class SndReader implements AutoCloseable {
         }
 
         // All good, this is a valid SND, can update `this`.
-        _snd = blob;
-        _files = files;
+        snd = blob;
+        this.files = files;
     }
 
     /** Closes this SND reader and frees all associated resources. */
     @Override
     public void close() {
         // Double-closing is OK.
-        _snd = new Blob();
-        _files = new HashMap<>();
+        snd = new Blob();
+        files = new HashMap<>();
     }
 
     public boolean isOpen() {
-        return !_snd.isEmpty();
+        return !snd.isEmpty();
     }
 
     /**
@@ -99,7 +99,7 @@ public final class SndReader implements AutoCloseable {
     public boolean exists(String filename) {
         assert isOpen();
 
-        return _files.containsKey(Ascii.toLower(filename));
+        return files.containsKey(Ascii.toLower(filename));
     }
 
     /**
@@ -110,26 +110,26 @@ public final class SndReader implements AutoCloseable {
     public Blob read(String filename) {
         assert isOpen();
 
-        SndEntry entry = _files.get(Ascii.toLower(filename));
+        SndEntry entry = files.get(Ascii.toLower(filename));
         if (entry == null)
-            throw new OeException("Entry '{}' doesn't exist in SND file '{}'", filename, _snd.displayPath());
+            throw new OeException("Entry '{}' doesn't exist in SND file '{}'", filename, snd.displayPath());
 
-        Blob result = _snd.subBlob(entry.offset, entry.size);
-        String path = Format.format("{}/{}", _snd.displayPath(), filename);
+        Blob result = snd.subBlob(entry.offset, entry.size);
+        String path = Format.format("{}/{}", snd.displayPath(), filename);
         if (entry.decompressedSize != 0 && entry.decompressedSize != entry.size) {
             Zlib.Uncompressed uncompressed =
                     Zlib.uncompressWithErrors(result.withDisplayPath(path), entry.decompressedSize);
             result = uncompressed.data();
             if (uncompressed.errors().has(ZlibError.ZLIB_STREAM_ERROR)) {
                 if (result.isEmpty()) {
-                    MM_WARNING("Sound '{}' is corrupt and none of it could be unpacked, skipping it", path);
+                    mmWarning("Sound '{}' is corrupt and none of it could be unpacked, skipping it", path);
                     return new Blob();
                 } else {
-                    MM_WARNING("Sound '{}' is corrupt, only {} of its {} bytes could be unpacked",
+                    mmWarning("Sound '{}' is corrupt, only {} of its {} bytes could be unpacked",
                             path, result.size(), entry.decompressedSize);
                 }
             } else if (uncompressed.errors().has(ZlibError.ZLIB_CHECKSUM_ERROR)) {
-                MM_WARNING("Sound '{}' has a checksum that doesn't match its data, using the data anyway", path);
+                mmWarning("Sound '{}' has a checksum that doesn't match its data, using the data anyway", path);
             }
         }
         return result.withDisplayPath(path);
@@ -141,7 +141,7 @@ public final class SndReader implements AutoCloseable {
     public List<String> ls() {
         assert isOpen();
 
-        List<String> result = new ArrayList<>(_files.keySet());
+        List<String> result = new ArrayList<>(files.keySet());
         result.sort(null);
         return result;
     }

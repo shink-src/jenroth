@@ -25,7 +25,7 @@ class InputStreamTest {
         }
 
         @Override
-        protected long _underflow(byte[] data, int offset, long size) {
+        protected long underflow(byte[] data, int offset, long size) {
             throw new OeException("refill failed");
         }
     }
@@ -48,7 +48,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadAll() {
+    void readAll() {
         String largeString = "a".repeat(10000);
         MemoryInputStream input = memory(largeString);
 
@@ -57,7 +57,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadAllToString() {
+    void readAllToString() {
         MemoryInputStream input = memory("hello world");
         byte[] result = input.readAll();
         assertEquals(11, result.length);
@@ -65,14 +65,14 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadAllEmpty() {
+    void readAllEmpty() {
         MemoryInputStream input = memory("");
         byte[] result = input.readAll();
         assertEquals(0, result.length);
     }
 
     @Test
-    void ReadAllClearsOnThrow() {
+    void readAllClearsOnThrow() {
         // readAll should throw, whether the refill fails before or after reaching the size.
         for (int reportedSize : new int[] {100, 3}) {
             ThrowingInputStream input = new ThrowingInputStream("hello", reportedSize);
@@ -81,21 +81,21 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadOrFailThrowsOnShortRead() {
+    void readOrFailThrowsOnShortRead() {
         MemoryInputStream input = memory("hi");
         byte[] buf = new byte[10];
         assertThrowsMessage(() -> input.readOrFail(buf, 0, 10), "10");
     }
 
     @Test
-    void ReadOrFailErrorIncludesDisplayPath() {
+    void readOrFailErrorIncludesDisplayPath() {
         MemoryInputStream input = new MemoryInputStream(bytes("hi"), "test_stream.bin");
         byte[] buf = new byte[10];
         assertThrowsMessage(() -> input.readOrFail(buf, 0, 10), "test_stream.bin");
     }
 
     @Test
-    void ReadOrFailSucceeds() {
+    void readOrFailSucceeds() {
         MemoryInputStream input = memory("hello");
         byte[] buf = new byte[5];
         assertDoesNotThrow(() -> input.readOrFail(buf, 0, 5));
@@ -103,19 +103,19 @@ class InputStreamTest {
     }
 
     @Test
-    void SkipOrFailThrowsOnShortSkip() {
+    void skipOrFailThrowsOnShortSkip() {
         MemoryInputStream input = memory("hi");
         assertThrowsMessage(() -> input.skipOrFail(10), "10");
     }
 
     @Test
-    void SkipOrFailErrorIncludesDisplayPath() {
+    void skipOrFailErrorIncludesDisplayPath() {
         MemoryInputStream input = new MemoryInputStream(bytes("hi"), "test_stream.bin");
         assertThrowsMessage(() -> input.skipOrFail(10), "test_stream.bin");
     }
 
     @Test
-    void SkipOrFailSucceeds() {
+    void skipOrFailSucceeds() {
         MemoryInputStream input = memory("hello");
         assertDoesNotThrow(() -> input.skipOrFail(5));
         byte[] buf = new byte[1];
@@ -123,21 +123,21 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadZeroBytes() {
+    void readZeroBytes() {
         MemoryInputStream input = memory("hello");
         assertEquals(0, input.read(new byte[0], 0, 0));
         assertEquals("hello", input.readAllString()); // Nothing consumed.
     }
 
     @Test
-    void SkipZeroBytes() {
+    void skipZeroBytes() {
         MemoryInputStream input = memory("hello");
         assertEquals(0, input.skip(0));
         assertEquals("hello", input.readAllString()); // Nothing consumed.
     }
 
     @Test
-    void CloseIdempotent() {
+    void closeIdempotent() {
         MemoryInputStream input = memory("hello");
         input.close();
         assertFalse(input.isOpen());
@@ -146,7 +146,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         MemoryInputStream input = memory("hello");
         assertEquals("hello", input.readAllString());
         input.close();
@@ -157,7 +157,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadUntilDelimiterNotFound() {
+    void readUntilDelimiterNotFound() {
         MemoryInputStream input = memory("hello");
         byte[] result = input.readUntil((byte) 0);
         assertEquals("hello", str(result));
@@ -165,7 +165,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadUntilConsumesDelimiter() {
+    void readUntilConsumesDelimiter() {
         MemoryInputStream input = memory("hello\0world");
         String first = str(input.readUntil((byte) 0));
         String second = input.readAllString();
@@ -174,7 +174,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadUntilEmptyBeforeDelimiter() {
+    void readUntilEmptyBeforeDelimiter() {
         MemoryInputStream input = memory("\0hello");
         byte[] result = input.readUntil((byte) 0);
         assertEquals("", str(result));
@@ -182,7 +182,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadUntilClearsString() {
+    void readUntilClearsString() {
         MemoryInputStream input = memory("world\0!");
         ByteArrayOutputStream result = new ByteArrayOutputStream();
         result.writeBytes(bytes("hello "));
@@ -192,7 +192,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadUntilNewlineDelimiter() {
+    void readUntilNewlineDelimiter() {
         MemoryInputStream input = memory("line1\nline2\nline3");
         assertEquals("line1", str(input.readUntil((byte) '\n')));
         assertEquals("line2", str(input.readUntil((byte) '\n')));
@@ -200,39 +200,39 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadUntilEmpty() {
+    void readUntilEmpty() {
         MemoryInputStream input = memory("");
         byte[] result = input.readUntil((byte) 0);
         assertEquals("", str(result));
     }
 
     @Test
-    void SizeKnownForMemoryStream() {
+    void sizeKnownForMemoryStream() {
         MemoryInputStream input = memory("hello");
         assertEquals(5, input.size());
     }
 
     @Test
-    void SizeUnknownByDefault() {
+    void sizeUnknownByDefault() {
         MemoryInputStream input = memory("");
         assertEquals(0, input.size());
     }
 
     @Test
-    void PositionStartsAtZero() {
+    void positionStartsAtZero() {
         MemoryInputStream input = memory("hello world");
         assertEquals(0, input.position());
     }
 
     @Test
-    void PositionAdvancesOnSkip() {
+    void positionAdvancesOnSkip() {
         MemoryInputStream input = memory("hello world");
         input.skip(3);
         assertEquals(3, input.position());
     }
 
     @Test
-    void PositionAtEnd() {
+    void positionAtEnd() {
         MemoryInputStream input = memory("hello");
         assertEquals("hello", input.readAllString());
         assertEquals(5, input.position());
@@ -240,7 +240,7 @@ class InputStreamTest {
     }
 
     @Test
-    void PositionAfterPartialRead() {
+    void positionAfterPartialRead() {
         MemoryInputStream input = memory("hello world");
         byte[] buf = new byte[5];
         input.readOrFail(buf, 0, 5);
@@ -250,7 +250,7 @@ class InputStreamTest {
     }
 
     @Test
-    void PositionResetsOnReopen() {
+    void positionResetsOnReopen() {
         MemoryInputStream input = memory("hello");
         input.skip(3);
         assertEquals(3, input.position());
@@ -261,27 +261,27 @@ class InputStreamTest {
     }
 
     @Test
-    void UnsizedReadAll() {
+    void unsizedReadAll() {
         UnsizedInputStream input = new UnsizedInputStream(bytes("hello world"));
         assertEquals("hello world", input.readAllString());
     }
 
     @Test
-    void UnsizedReadAllLarge() {
+    void unsizedReadAllLarge() {
         String data = "x".repeat(10000);
         UnsizedInputStream input = new UnsizedInputStream(bytes(data), 128);
         assertEquals(data, input.readAllString());
     }
 
     @Test
-    void UnsizedReadAllEmpty() {
+    void unsizedReadAllEmpty() {
         UnsizedInputStream input = new UnsizedInputStream(bytes(""));
         byte[] result = input.readAll();
         assertEquals(0, result.length);
     }
 
     @Test
-    void UnsizedReadInPlace() {
+    void unsizedReadInPlace() {
         // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with reads.
         String data = alphabetTestData(1000);
         UnsizedInputStream input = new UnsizedInputStream(bytes(data), 128);
@@ -289,7 +289,7 @@ class InputStreamTest {
     }
 
     @Test
-    void ReadInPlace() {
+    void readInPlace() {
         // readInPlace on a memory stream should hand out all of the remaining data, and nothing at the end of it.
         MemoryInputStream input = memory("hello");
         String[] seen = {null};

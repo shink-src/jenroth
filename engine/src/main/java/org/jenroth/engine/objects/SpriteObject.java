@@ -11,9 +11,10 @@ import org.jenroth.engine.data.ObjectData;
 import org.jenroth.engine.data.ObjectDescFlag;
 import org.jenroth.engine.evt.EvtContext;
 import org.jenroth.engine.graphics.BLVFace;
+import org.jenroth.engine.graphics.Collisions;
 import org.jenroth.engine.graphics.IndoorLocation;
 import org.jenroth.engine.graphics.OutdoorLocation;
-import org.jenroth.engine.graphics.Particle_sw;
+import org.jenroth.engine.graphics.ParticleSw;
 import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.spells.SpellId;
 import org.jenroth.library.color.Color;
@@ -23,7 +24,7 @@ import org.jenroth.library.geometry.Vec3i;
 import org.jenroth.utility.Flags;
 
 import static org.jenroth.engine.AttackList.pushAoeAttack;
-import static org.jenroth.engine.Engine.GetGravityStrength;
+import static org.jenroth.engine.Engine.getGravityStrength;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.LevelType.LEVEL_INDOOR;
 import static org.jenroth.engine.LevelType.LEVEL_OUTDOOR;
@@ -38,10 +39,10 @@ import static org.jenroth.engine.evt.EvtSource.EVT_SOURCE_MAP;
 import static org.jenroth.engine.evt.Processor.runEvent;
 import static org.jenroth.engine.graphics.Collisions.*;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_TriggerByObject;
-import static org.jenroth.engine.graphics.IndoorLocation.GetIndoorFloorZ;
+import static org.jenroth.engine.graphics.IndoorLocation.getIndoorFloorZ;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
 import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLevelType;
-import static org.jenroth.engine.graphics.OutdoorLocation.ODM_GetFloorLevel;
+import static org.jenroth.engine.graphics.OutdoorLocation.odmGetFloorLevel;
 import static org.jenroth.engine.graphics.OutdoorLocation.pOutdoor;
 import static org.jenroth.engine.graphics.OutdoorTerrain.worldToGrid;
 import static org.jenroth.engine.graphics.ParticleEngine.trail_particle_generator;
@@ -74,9 +75,9 @@ import static org.jenroth.engine.tables.MapTable.pMapTable;
 import static org.jenroth.engine.tables.MonsterTable.pMonsterTable;
 import static org.jenroth.engine.tables.ObjectTable.pObjectTable;
 import static org.jenroth.engine.turnengine.TurnEngine.pTurnEngine;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
+import static org.jenroth.library.logger.Logger.mmError;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
-import static org.jenroth.utility.math.TrigTableLookup.TrigLUT;
+import org.jenroth.utility.math.TrigTableLookup;
 
 public class SpriteObject {
     public static ArrayList<SpriteObject> pSpriteObjects = new ArrayList<>();
@@ -151,7 +152,7 @@ public class SpriteObject {
      * @param which_char                    1-based character whose portrait the sprite starts at, or 0.
      * @return                              Index of the new sprite object, or -1 if {@code uObjectDescID} is 0.
      */
-    public int Create(int yaw, int pitch, int speed, int which_char) {
+    public int create(int yaw, int pitch, int speed, int which_char) {
         // check for valid sprite object
         if (uObjectDescID == 0)
             return -1;
@@ -184,10 +185,10 @@ public class SpriteObject {
         // move sprite so it looks like it originates from char portrait
         switch (which_char) {
             case 0 -> {} // do nothing
-            case 1 -> vPosition = vPosition.plus(Vec3f.fromPolar(24, uFacing + TrigLUT.uIntegerHalfPi, 0));
-            case 2 -> vPosition = vPosition.plus(Vec3f.fromPolar(8, uFacing + TrigLUT.uIntegerHalfPi, 0));
-            case 3 -> vPosition = vPosition.plus(Vec3f.fromPolar(8, uFacing - TrigLUT.uIntegerHalfPi, 0));
-            case 4 -> vPosition = vPosition.plus(Vec3f.fromPolar(24, uFacing - TrigLUT.uIntegerHalfPi, 0));
+            case 1 -> vPosition = vPosition.plus(Vec3f.fromPolar(24, uFacing + TrigTableLookup.uIntegerHalfPi, 0));
+            case 2 -> vPosition = vPosition.plus(Vec3f.fromPolar(8, uFacing + TrigTableLookup.uIntegerHalfPi, 0));
+            case 3 -> vPosition = vPosition.plus(Vec3f.fromPolar(8, uFacing - TrigTableLookup.uIntegerHalfPi, 0));
+            case 4 -> vPosition = vPosition.plus(Vec3f.fromPolar(24, uFacing - TrigTableLookup.uIntegerHalfPi, 0));
             default -> {
                 assert false;
                 return 0;
@@ -220,13 +221,13 @@ public class SpriteObject {
         int effectDistance = engine.config.gameplay.ShrinkRayAoeDistance.value();
 
         for (Actor actor : pActors) {
-            if (actor.CanBeDamaged()) {
+            if (actor.canBeDamaged()) {
                 float distanceSq = actor.pos.minus(vPosition).plus(new Vec3f(0, 0, actor.height / 2)).lengthSqr();
                 float checkDistanceSq = (effectDistance + actor.radius) * (effectDistance + actor.radius);
 
                 if (distanceSq <= checkDistanceSq) {
-                    if (actor.DoesDmgTypeDoDamage(DAMAGE_DARK)) {
-                        actor.buffs.get(ACTOR_BUFF_SHRINK).Apply(pParty.GetPlayingTime().plus(duration), spell_skill,
+                    if (actor.doesDmgTypeDoDamage(DAMAGE_DARK)) {
+                        actor.buffs.get(ACTOR_BUFF_SHRINK).apply(pParty.getPlayingTime().plus(duration), spell_skill,
                                 shrinkPower, 0, -1);
                         actor.attributes = actor.attributes.with(ACTOR_AGGRESSOR);
                         isApplied = true;
@@ -257,8 +258,8 @@ public class SpriteObject {
                 }
             }
             for (OeCharacter player : pParty.pCharacters) {
-                int perceptionCheckValue = player.GetPerception() + 20;
-                if (player.CanAct() && grng.random(perceptionCheckValue) > 20) {
+                int perceptionCheckValue = player.getPerception() + 20;
+                if (player.canAct() && grng.random(perceptionCheckValue) > 20) {
                     player.playReaction(SPEECH_AVOID_DAMAGE);
                 } else {
                     player.receiveDamage(trapDamage, pDamageType);
@@ -267,24 +268,24 @@ public class SpriteObject {
         }
     }
 
-    public Duration GetLifetime() {
+    public Duration getLifetime() {
         return pObjectTable.pObjects.get(uObjectDescID).uLifetime;
     }
 
     public SpriteFrame spriteFrame() {
         ObjectData objectData = pObjectTable.pObjects.get(uObjectDescID);
-        return pSpriteFrameTable.GetFrame(objectData.uSpriteID, timeSinceCreated);
+        return pSpriteFrameTable.getFrame(objectData.uSpriteID, timeSinceCreated);
     }
 
-    public boolean IsUnpickable() {
+    public boolean isUnpickable() {
         return pObjectTable.pObjects.get(uObjectDescID).uFlags.has(OBJECT_DESC_UNPICKABLE);
     }
 
-    public boolean HasSprite() {
-        return !pObjectTable.pObjects.get(uObjectDescID).NoSprite();
+    public boolean hasSprite() {
+        return !pObjectTable.pObjects.get(uObjectDescID).noSprite();
     }
 
-    public Color GetParticleTrailColor() {
+    public Color getParticleTrailColor() {
         return pObjectTable.pObjects.get(uObjectDescID).uParticleTrailColor;
     }
 
@@ -299,7 +300,7 @@ public class SpriteObject {
             return;
         }
 
-        Particle_sw particle = new Particle_sw();
+        ParticleSw particle = new ParticleSw();
         particle.x = pos.x();
         particle.y = pos.y();
         particle.z = pos.z();
@@ -310,7 +311,7 @@ public class SpriteObject {
             particle.timeToLive = Duration.fromTicks(64);
             particle.texture = null;
             particle.particle_size = 1.0f;
-            spell_fx_renderer.particle_engine.AddParticle(particle);
+            spell_fx_renderer.particle_engine.addParticle(particle);
         } else if (flags.has(OBJECT_DESC_TRAIL_PARTICLE)) {
             particle.type = Flags.of(ParticleType_Bitmap, ParticleType_Ascending);
             // TODO(captainurist): TBH this makes no sense, investigate
@@ -319,7 +320,7 @@ public class SpriteObject {
             particle.timeToLive = Duration.randomRealtimeSeconds(vrng, 1, 2);
             particle.texture = spell_fx_renderer.effpar03;
             particle.particle_size = 1.0f;
-            spell_fx_renderer.particle_engine.AddParticle(particle);
+            spell_fx_renderer.particle_engine.addParticle(particle);
         }
     }
 
@@ -368,23 +369,23 @@ public class SpriteObject {
         // Break early if we're out of bounds.
         if (isOutOfBounds(pSpriteObject.vPosition)) {
             if (pSpriteObject.containing_item.itemId != ITEM_NULL)
-                MM_ERROR("Deleting item '{}' at ({}, {}, {}) - out of bounds",
-                        pSpriteObject.containing_item.GetDisplayName(), pSpriteObject.vPosition.x(),
+                mmError("Deleting item '{}' at ({}, {}, {}) - out of bounds",
+                        pSpriteObject.containing_item.getDisplayName(), pSpriteObject.vPosition.x(),
                         pSpriteObject.vPosition.y(), pSpriteObject.vPosition.z());
-            Remove(uLayingItemID);
+            remove(uLayingItemID);
             return;
         }
 
-        IndoorLocation.IndoorFloorZ floor = GetIndoorFloorZ(pSpriteObject.vPosition, pSpriteObject.uSectorID);
+        IndoorLocation.IndoorFloorZ floor = getIndoorFloorZ(pSpriteObject.vPosition, pSpriteObject.uSectorID);
         pSpriteObject.uSectorID = floor.sectorId();
         int uFaceID = floor.faceId();
         float floor_lvl = floor.z();
         if (floor_lvl <= -30000) {
             if (pSpriteObject.containing_item.itemId != ITEM_NULL)
-                MM_ERROR("Deleting item '{}' at ({}, {}, {}) - no floor found",
-                        pSpriteObject.containing_item.GetDisplayName(), pSpriteObject.vPosition.x(),
+                mmError("Deleting item '{}' at ({}, {}, {}) - no floor found",
+                        pSpriteObject.containing_item.getDisplayName(), pSpriteObject.vPosition.x(),
                         pSpriteObject.vPosition.y(), pSpriteObject.vPosition.z());
-            Remove(uLayingItemID);
+            remove(uLayingItemID);
             return;
         }
 
@@ -393,7 +394,7 @@ public class SpriteObject {
         boolean flying = noGravity || floor_lvl <= pSpriteObject.vPosition.z() - 3;
         if (flying && !noGravity)
             pSpriteObject.vVelocity = pSpriteObject.vVelocity.withZ(
-                    pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * GetGravityStrength());
+                    pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * getGravityStrength());
 
         while (true) {
             // TODO(pskelton): move to Collisions
@@ -409,7 +410,7 @@ public class SpriteObject {
                 pSpriteObject.vVelocity = pSpriteObject.vVelocity.withZ(0);
             } else if (floorFace.facePlane.normal().z() < 0.68664550781f) { // was 45000 fixpoint
                 pSpriteObject.vVelocity = pSpriteObject.vVelocity.withZ(
-                        pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * GetGravityStrength());
+                        pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * getGravityStrength());
             }
             pSpriteObject.vVelocity = pSpriteObject.vVelocity.times(0.89263916f); // was 58500 fp
             if (pSpriteObject.vVelocity.xy().lengthSqr() < 400) {
@@ -439,16 +440,16 @@ public class SpriteObject {
             collision_state.position_lo = collision_state.position_hi;
             collision_state.velocity = pSpriteObject.vVelocity;
             collision_state.uSectorID = pSpriteObject.uSectorID;
-            if (collision_state.PrepareAndCheckIfStationary())
+            if (collision_state.prepareAndCheckIfStationary())
                 return false;
 
             // TODO(Nik-RE-dev): check purpose of inner loop
             for (int loop2 = 0; loop2 < 100; ++loop2) {
-                CollideIndoorWithGeometry(false);
-                CollideIndoorWithDecorations();
+                collideIndoorWithGeometry(false);
+                collideIndoorWithDecorations();
 
                 if (pSpriteObject.spell_caster_pid.type() != OBJECT_Character)
-                    CollideWithParty(true);
+                    collideWithParty(true);
 
                 for (int actloop = 0; actloop < pActors.size(); ++actloop) {
                     // dont collide against self monster type
@@ -463,10 +464,10 @@ public class SpriteObject {
                     MonsterId monsterId = pActors.get(actloop).monsterId;
                     if (monsterId != MONSTER_INVALID) // not always filled in from scripted monsters
                         radius = pMonsterTable.monsters.get(monsterId).toHitRadius;
-                    CollideWithActor(actloop, radius);
+                    Collisions.collideWithActor(actloop, radius);
                 }
 
-                if (CollideIndoorWithPortals())
+                if (collideIndoorWithPortals())
                     break;
             }
 
@@ -537,15 +538,15 @@ public class SpriteObject {
         // Break early if we're out of bounds.
         if (isOutOfBounds(pSpriteObject.vPosition)) {
             if (pSpriteObject.containing_item.itemId != ITEM_NULL)
-                MM_ERROR("Deleting item '{}' at ({}, {}, {}) - out of bounds",
-                        pSpriteObject.containing_item.GetDisplayName(), pSpriteObject.vPosition.x(),
+                mmError("Deleting item '{}' at ({}, {}, {}) - out of bounds",
+                        pSpriteObject.containing_item.getDisplayName(), pSpriteObject.vPosition.x(),
                         pSpriteObject.vPosition.y(), pSpriteObject.vPosition.z());
-            Remove(uLayingItemID);
+            remove(uLayingItemID);
             return;
         }
 
         boolean isHighSlope = pOutdoor.pTerrain.isSlopeTooHighByPos(pSpriteObject.vPosition);
-        OutdoorLocation.ODMFloorLevel floor = ODM_GetFloorLevel(pSpriteObject.vPosition);
+        OutdoorLocation.ODMFloorLevel floor = odmGetFloorLevel(pSpriteObject.vPosition);
         int floorFaceId = floor.faceId();
         boolean onWater = floor.onWater();
         float level = floor.z();
@@ -555,18 +556,18 @@ public class SpriteObject {
             if (floorFaceId != -1)
                 splashZ = (int) (level + 30);
             createSplashObject(new Vec3f(pSpriteObject.vPosition.x(), pSpriteObject.vPosition.y(), splashZ));
-            Remove(uLayingItemID);
+            remove(uLayingItemID);
         }
 
         if (!object.uFlags.has(OBJECT_DESC_NO_GRAVITY)) {
             if (isAboveGround) {
                 pSpriteObject.vVelocity = pSpriteObject.vVelocity.withZ(
-                        pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * GetGravityStrength());
+                        pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * getGravityStrength());
             } else if (isHighSlope) {
                 Vec3f normf = pOutdoor.pTerrain.normalByPos(pSpriteObject.vPosition);
                 pSpriteObject.vPosition = pSpriteObject.vPosition.withZ(level + 1);
                 pSpriteObject.vVelocity = pSpriteObject.vVelocity.withZ(
-                        pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * GetGravityStrength());
+                        pSpriteObject.vVelocity.z() - gameTimer.dt().ticks() * getGravityStrength());
 
                 float dotp = Math.abs(normf.dot(pSpriteObject.vVelocity));
                 pSpriteObject.vVelocity = pSpriteObject.vVelocity.plus(normf.times(dotp));
@@ -615,31 +616,31 @@ public class SpriteObject {
             collision_state.position_lo = pSpriteObject.vPosition.plus(new Vec3f(0, 0, collision_state.radius_lo));
             collision_state.position_hi = collision_state.position_lo;
             collision_state.velocity = pSpriteObject.vVelocity;
-            if (collision_state.PrepareAndCheckIfStationary())
+            if (collision_state.prepareAndCheckIfStationary())
                 return;
 
-            CollideOutdoorWithModels(false);
-            CollideOutdoorWithDecorations(worldToGrid(pSpriteObject.vPosition));
+            collideOutdoorWithModels(false);
+            collideOutdoorWithDecorations(worldToGrid(pSpriteObject.vPosition));
             ObjectType casterType = pSpriteObject.spell_caster_pid.type();
             if (casterType != OBJECT_Character)
-                CollideWithParty(false);
+                collideWithParty(false);
             if (casterType == OBJECT_Actor) {
                 int actorId = pSpriteObject.spell_caster_pid.id();
                 // TODO: why pActors.size() - 1? Should just check for .size()
                 if (actorId >= 0 && actorId < pActors.size() - 1) {
                     for (int j = 0; j < pActors.size(); ++j)
-                        if (pActors.get(actorId).GetActorsRelation(pActors.get(j)) != HOSTILITY_FRIENDLY)
-                            CollideWithActor(j, 0);
+                        if (pActors.get(actorId).getActorsRelation(pActors.get(j)) != HOSTILITY_FRIENDLY)
+                            Collisions.collideWithActor(j, 0);
                 }
             } else {
                 // TODO(captainurist): projectiles can fly right through small actors - an ice bolt aimed at a peasant
                 //                     ~250 units away missed it and hit a titan further along the flight path.
                 for (int j = 0; j < pActors.size(); ++j)
-                    CollideWithActor(j, 0);
+                    Collisions.collideWithActor(j, 0);
             }
             int collisionZ = (int) (collision_state.new_position_lo.z() - collision_state.radius_lo);
             Vec3f collisionPos = collision_state.new_position_lo.minus(new Vec3f(0, 0, collision_state.radius_lo));
-            OutdoorLocation.ODMFloorLevel collisionFloor = ODM_GetFloorLevel(collisionPos);
+            OutdoorLocation.ODMFloorLevel collisionFloor = odmGetFloorLevel(collisionPos);
             float collisionLevel = collisionFloor.z();
             // TOOD(Nik-RE-dev): why initail "onWater" is used?
             if (onWater && collisionZ < collisionLevel + 60) {
@@ -647,7 +648,7 @@ public class SpriteObject {
                 if (collisionFloor.faceId() != -1)
                     splashZ = (int) (collisionLevel + 30);
                 createSplashObject(new Vec3f(pSpriteObject.vPosition.x(), pSpriteObject.vPosition.y(), splashZ));
-                Remove(uLayingItemID);
+                remove(uLayingItemID);
                 return;
             }
             if (collision_state.adjusted_move_distance >= collision_state.move_distance) {
@@ -692,7 +693,7 @@ public class SpriteObject {
         }
     }
 
-    public static void Remove(int uLayingItemID) {
+    public static void remove(int uLayingItemID) {
         SpriteObject object = pSpriteObjects.get(uLayingItemID);
         object.uObjectDescID = 0;
         if (pParty.bTurnBasedModeOn) {
@@ -737,11 +738,11 @@ public class SpriteObject {
         SpriteObject pSpellObject = new SpriteObject();
 
         pSpellObject.spriteId = spriteType;
-        pSpellObject.uObjectDescID = pObjectTable.ObjectIDByItemID(spriteType);
+        pSpellObject.uObjectDescID = pObjectTable.objectIDByItemID(spriteType);
         pSpellObject.vPosition = pos;
         pSpellObject.uAttributes = attributes;
-        pSpellObject.uSectorID = pIndoor.GetSector(pos);
-        pSpellObject.containing_item.Reset();
+        pSpellObject.uSectorID = pIndoor.getSector(pos);
+        pSpellObject.containing_item.reset();
         if (item != null)
             pSpellObject.containing_item.assign(item);
 
@@ -753,14 +754,14 @@ public class SpriteObject {
         if (randomRotate) {
             for (int i = 0; i < count; i++) {
                 // Not sure if using grng is right here, but would rather err on the side of safety.
-                pSpellObject.uFacing = grng.random(TrigLUT.uIntegerDoublePi);
-                int pitch = TrigLUT.uIntegerQuarterPi + grng.random(TrigLUT.uIntegerQuarterPi);
-                pSpellObject.Create(pSpellObject.uFacing, pitch, speed, 0);
+                pSpellObject.uFacing = grng.random(TrigTableLookup.uIntegerDoublePi);
+                int pitch = TrigTableLookup.uIntegerQuarterPi + grng.random(TrigTableLookup.uIntegerQuarterPi);
+                pSpellObject.create(pSpellObject.uFacing, pitch, speed, 0);
             }
         } else {
             pSpellObject.uFacing = 0;
             for (int i = 0; i < count; i++)
-                pSpellObject.Create(pSpellObject.uFacing, TrigLUT.uIntegerHalfPi, speed, 0);
+                pSpellObject.create(pSpellObject.uFacing, TrigTableLookup.uIntegerHalfPi, speed, 0);
         }
         return true;
     }
@@ -768,24 +769,24 @@ public class SpriteObject {
     /** Splash on water. */
     public static void createSplashObject(Vec3f pos) {
         SpriteObject sprite = new SpriteObject();
-        sprite.containing_item.Reset();
+        sprite.containing_item.reset();
         sprite.spriteId = SpriteId.SPRITE_WATER_SPLASH;
-        sprite.uObjectDescID = pObjectTable.ObjectIDByItemID(sprite.spriteId);
+        sprite.uObjectDescID = pObjectTable.objectIDByItemID(sprite.spriteId);
         sprite.vPosition = pos;
-        sprite.uSectorID = pIndoor.GetSector(pos);
-        int objID = sprite.Create(0, 0, 0, 0);
+        sprite.uSectorID = pIndoor.getSector(pos);
+        int objID = sprite.create(0, 0, 0, 0);
         if (objID != -1)
             pAudioPlayer.playSound(SOUND_splash, SOUND_MODE_PID, new Pid(OBJECT_Sprite, objID));
     }
 
-    public static void InitializeSpriteObjects() {
+    public static void initializeSpriteObjects() {
         for (int i = 0; i < pSpriteObjects.size(); ++i) {
             SpriteObject item = pSpriteObjects.get(i);
             // Vanilla also removed SPRITE_DROPPED_BY_PLAYER sprites here. In MM6, MM7 and MM8 an item left on the
             // ground was gone once the party left the map and came back, while a save load on the same map kept it.
             // OE keeps such items.
-            if (item.uObjectDescID != 0 && item.IsUnpickable())
-                Remove(i);
+            if (item.uObjectDescID != 0 && item.isUnpickable())
+                remove(i);
         }
     }
 
@@ -798,12 +799,12 @@ public class SpriteObject {
             if (object.uObjectDescID == 0)
                 continue;
             object.containing_item.postGenerate(ITEM_SOURCE_MAP);
-            if (object.uAttributes.has(SPRITE_DROPPED_BY_PLAYER) || object.IsUnpickable())
+            if (object.uAttributes.has(SPRITE_DROPPED_BY_PLAYER) || object.isUnpickable())
                 continue;
             if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-                object.vPosition = object.vPosition.withZ(ODM_GetFloorLevel(object.vPosition).z());
+                object.vPosition = object.vPosition.withZ(odmGetFloorLevel(object.vPosition).z());
             } else {
-                IndoorLocation.IndoorFloorZ floor = GetIndoorFloorZ(object.vPosition, object.uSectorID);
+                IndoorLocation.IndoorFloorZ floor = getIndoorFloorZ(object.vPosition, object.uSectorID);
                 object.uSectorID = floor.sectorId();
                 if (floor.z() > -29000) {
                     // Spawns outside walkable space keep their z, physics deletes and logs them.
@@ -813,7 +814,7 @@ public class SpriteObject {
         }
     }
 
-    public static void CompactLayingItemsList() {
+    public static void compactLayingItemsList() {
         int new_obj_pos = 0;
 
         for (int i = 0; i < pSpriteObjects.size(); ++i) {
@@ -829,7 +830,7 @@ public class SpriteObject {
         pSpriteObjects.subList(new_obj_pos, pSpriteObjects.size()).clear();
     }
 
-    public static void UpdateObjects() {
+    public static void updateObjects() {
         for (int i = 0; i < pSpriteObjects.size(); ++i) {
             SpriteObject sprite = pSpriteObjects.get(i);
             if (sprite.uAttributes.has(SPRITE_SKIP_A_FRAME)) {
@@ -855,7 +856,7 @@ public class SpriteObject {
                     if (sprite.timeSinceCreated.compareTo(lifetime) < 0)
                         continue;
                 }
-                Remove(i);
+                remove(i);
                 continue;
             }
             if (sprite.uObjectDescID != 0) {
@@ -863,7 +864,7 @@ public class SpriteObject {
                 sprite.timeSinceCreated = sprite.timeSinceCreated.plus(gameTimer.dt());
                 if (object.uFlags.has(OBJECT_DESC_TEMPORARY)) {
                     if (sprite.timeSinceCreated.compareTo(new Duration()) < 0) {
-                        Remove(i);
+                        remove(i);
                         continue;
                     }
                     lifetime = object.uLifetime;
@@ -881,12 +882,12 @@ public class SpriteObject {
                     if (pParty.pos.minus(sprite.vPosition).length() <= 5120)
                         continue;
                     // Temporary object in turn based mode that gets too far from party
-                    Remove(i);
+                    remove(i);
                     continue;
                 }
                 // Lifetime expired
                 if (!object.uFlags.has(OBJECT_DESC_INTERACTABLE)) {
-                    Remove(i);
+                    remove(i);
                     continue;
                 }
                 processSpellImpact(i, new Pid(OBJECT_Sprite, i));
@@ -897,9 +898,9 @@ public class SpriteObject {
     /** Turns {@code object} into a motionless {@code sprite}, removing it if that sprite has no object description. */
     private static void stopAsSprite(int uLayingItemID, SpriteObject object, SpriteId sprite) {
         object.spriteId = sprite;
-        object.uObjectDescID = pObjectTable.ObjectIDByItemID(sprite);
+        object.uObjectDescID = pObjectTable.objectIDByItemID(sprite);
         if (object.uObjectDescID == 0)
-            Remove(uLayingItemID);
+            remove(uLayingItemID);
         object.spellSpriteStop();
     }
 
@@ -918,7 +919,7 @@ public class SpriteObject {
 
     private static void generateImpactParticles(SpriteObject object, ObjectData objectData) {
         if (objectData.uFlags.has(OBJECT_DESC_TRAIL_PARTICLE))
-            trail_particle_generator.GenerateTrailParticles((int) object.vPosition.x(), (int) object.vPosition.y(),
+            trail_particle_generator.generateTrailParticles((int) object.vPosition.x(), (int) object.vPosition.y(),
                     (int) object.vPosition.z(), objectData.uParticleTrailColor);
     }
 
@@ -932,7 +933,7 @@ public class SpriteObject {
 
         if (pid.type() == OBJECT_Actor) {
             if (object.spell_caster_pid.type() == OBJECT_Actor
-                    && pActors.get(object.spell_caster_pid.id()).GetActorsRelation(pActors.get(pid.id()))
+                    && pActors.get(object.spell_caster_pid.id()).getActorsRelation(pActors.get(pid.id()))
                             == HOSTILITY_FRIENDLY)
                 return true;
         } else {
@@ -993,7 +994,7 @@ public class SpriteObject {
                         && object.containing_item.specialEnchantment != ITEM_ENCHANTMENT_OF_CARNAGE) {
                     object.spellSpriteStop();
                     applySpellSpriteDamage(uLayingItemID, pid);
-                    Remove(uLayingItemID);
+                    remove(uLayingItemID);
                     playImpactSound(object.uSpellID, uLayingItemID);
                     return false;
                 }
@@ -1035,18 +1036,18 @@ public class SpriteObject {
 
             case SpriteId.Values.SPRITE_SPELL_WATER_ICE_BLAST: {
                 object.spriteId = SpriteId.SPRITE_SPELL_WATER_ICE_BLAST_FALLOUT;
-                object.uObjectDescID = pObjectTable.ObjectIDByItemID(object.spriteId);
+                object.uObjectDescID = pObjectTable.objectIDByItemID(object.spriteId);
                 if (object.uObjectDescID == 0)
-                    Remove(uLayingItemID);
+                    remove(uLayingItemID);
                 object.vVelocity = new Vec3f();
                 int iceParticles = object.spell_skill == MASTERY_GRANDMASTER ? 9 : 7;
-                int yaw = object.uFacing - TrigLUT.uIntegerDoublePi;
+                int yaw = object.uFacing - TrigTableLookup.uIntegerDoublePi;
                 SpriteObject temp = object.copy();
                 for (int i = 0; i < iceParticles; i++) {
-                    yaw += TrigLUT.uIntegerQuarterPi;
-                    temp.Create(yaw, 0, 1000, 0);
+                    yaw += TrigTableLookup.uIntegerQuarterPi;
+                    temp.create(yaw, 0, 1000, 0);
                 }
-                Remove(uLayingItemID);
+                remove(uLayingItemID);
                 playImpactSound(temp.uSpellID, uLayingItemID);
                 return false;
             }
@@ -1069,19 +1070,19 @@ public class SpriteObject {
 
             case SpriteId.Values.SPRITE_SPELL_EARTH_DEATH_BLOSSOM: {
                 object.spriteId = SpriteId.SPRITE_SPELL_EARTH_DEATH_BLOSSOM_FALLOUT;
-                object.uObjectDescID = pObjectTable.ObjectIDByItemID(object.spriteId);
+                object.uObjectDescID = pObjectTable.objectIDByItemID(object.spriteId);
                 if (object.uObjectDescID == 0)
-                    Remove(uLayingItemID);
+                    remove(uLayingItemID);
                 object.vVelocity = new Vec3f();
-                int yaw = object.uFacing - TrigLUT.uIntegerDoublePi;
+                int yaw = object.uFacing - TrigTableLookup.uIntegerDoublePi;
                 SpriteObject temp = object.copy();
                 for (int i = 0; i < 8; i++) {
                     int yawRandomDelta = grng.randomInSegment(-128, 128);
                     int randomSpeed = grng.randomInSegment(5, 500);
-                    yaw += TrigLUT.uIntegerQuarterPi;
-                    temp.Create(yaw + yawRandomDelta, 0, randomSpeed, 0);
+                    yaw += TrigTableLookup.uIntegerQuarterPi;
+                    temp.create(yaw + yawRandomDelta, 0, randomSpeed, 0);
                 }
-                Remove(uLayingItemID);
+                remove(uLayingItemID);
                 playImpactSound(temp.uSpellID, uLayingItemID);
                 return false;
             }
@@ -1112,7 +1113,12 @@ public class SpriteObject {
             case SpriteId.Values.SPRITE_SPELL_AIR_STARBURST:
                 if (pid.type() == OBJECT_Actor)
                     return true;
-                // fallthrough
+                stopAsSprite(uLayingItemID, object, impactSprite(object.spriteId));
+                pushImpactAttack(uLayingItemID, object.spellCasterAbility);
+                generateImpactParticles(object, objectData);
+                playImpactSound(object.uSpellID, uLayingItemID);
+                return false;
+
             case SpriteId.Values.SPRITE_SPELL_FIRE_FIREBALL:
             case SpriteId.Values.SPRITE_SPELL_DARK_DRAGON_BREATH: {
                 stopAsSprite(uLayingItemID, object, impactSprite(object.spriteId));
@@ -1134,7 +1140,7 @@ public class SpriteObject {
                 && object.spell_skill == MASTERY_GRANDMASTER;
         if (pid.type() != OBJECT_Actor) {
             if (!isShrinkingRayAoe) {
-                Remove(uLayingItemID);
+                remove(uLayingItemID);
                 return false;
             }
             isDamaged = object.applyShrinkRayAoe();
@@ -1142,7 +1148,7 @@ public class SpriteObject {
                 stopAsSprite(uLayingItemID, object, impactSprite(object.spriteId));
                 playImpactSound(object.uSpellID, uLayingItemID);
             } else {
-                Remove(uLayingItemID);
+                remove(uLayingItemID);
             }
             return false;
         }
@@ -1181,13 +1187,13 @@ public class SpriteObject {
         }
 
         if (!isShrinkingRayAoe) {
-            if (actor.DoesDmgTypeDoDamage(dmgType)) {
+            if (actor.doesDmgTypeDoDamage(dmgType)) {
                 isDamaged = true;
                 if (object.spriteId.equals(SpriteId.SPRITE_SPELL_LIGHT_PARALYZE)) {
                     actor.aiState = AIState.Standing;
-                    actor.UpdateAnimation();
+                    actor.updateAnimation();
                 }
-                actor.buffs.get(buffIdx).Apply(pParty.GetPlayingTime().plus(duration), skillMastery, shrinkPower, 0,
+                actor.buffs.get(buffIdx).apply(pParty.getPlayingTime().plus(duration), skillMastery, shrinkPower, 0,
                         -1);
             }
         } else {
@@ -1200,7 +1206,7 @@ public class SpriteObject {
             stopAsSprite(uLayingItemID, object, impactSprite(object.spriteId));
             playImpactSound(object.uSpellID, uLayingItemID);
         } else {
-            Remove(uLayingItemID);
+            remove(uLayingItemID);
         }
         return false;
     }
@@ -1212,13 +1218,13 @@ public class SpriteObject {
         SpriteObject object = pSpriteObjects.get(uLayingItemID);
         Pid spritePid = new Pid(OBJECT_Sprite, uLayingItemID);
         if (pid.type() == OBJECT_Character) {
-            OeCharacter.DamageCharacterFromMonster(spritePid, object.spellCasterAbility, -1);
+            OeCharacter.damageCharacterFromMonster(spritePid, object.spellCasterAbility, -1);
         } else if (pid.type() == OBJECT_Actor) {
             Vec3f velF = object.vVelocity.normalized();
             switch (object.spell_caster_pid.type()) {
-                case OBJECT_Actor -> Actor.ActorDamageFromMonster(spritePid, pid.id(), velF, object.spellCasterAbility);
-                case OBJECT_Character -> Actor.DamageMonsterFromParty(spritePid, pid.id(), velF);
-                case OBJECT_Sprite -> Actor.ItemDamageFromActor(spritePid, pid.id(), velF);
+                case OBJECT_Actor -> Actor.actorDamageFromMonster(spritePid, pid.id(), velF, object.spellCasterAbility);
+                case OBJECT_Character -> Actor.damageMonsterFromParty(spritePid, pid.id(), velF);
+                case OBJECT_Sprite -> Actor.itemDamageFromActor(spritePid, pid.id(), velF);
                 default -> {}
             }
         }

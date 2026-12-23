@@ -31,7 +31,7 @@ import org.jenroth.utility.system.OePath;
  * files or folders that are observable through {@code ls} in bash won't be observable through this filesystem.
  */
 public class NativeFileSystem extends FileSystem {
-    private final OePath _root;
+    private final OePath root;
 
     /**
      * @param root                          Directory to view. A relative one resolves against the current directory
@@ -39,7 +39,7 @@ public class NativeFileSystem extends FileSystem {
      * @throws OeException                  If {@code root} is empty.
      */
     public NativeFileSystem(OePath root) {
-        _root = Fs.absolute(root);
+        this.root = Fs.absolute(root);
     }
 
     public NativeFileSystem(String root) {
@@ -47,19 +47,19 @@ public class NativeFileSystem extends FileSystem {
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
+    protected boolean doExists(NormalPathView path) {
         assert !path.isEmpty();
         return Fs.exists(makeBasePath(path));
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         assert !path.isEmpty();
         return Fs.stat(makeBasePath(path));
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         OePath basePath = makeBasePath(path);
 
         try {
@@ -78,13 +78,13 @@ public class NativeFileSystem extends FileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         assert !path.isEmpty();
         return Blob.fromFile(makeBasePath(path));
     }
 
     @Override
-    protected void _write(NormalPathView path, Blob data) {
+    protected void doWrite(NormalPathView path, Blob data) {
         assert !path.isEmpty();
         OePath basePath = makeBasePath(path);
         Fs.mkdirs(basePath.parent());
@@ -94,13 +94,13 @@ public class NativeFileSystem extends FileSystem {
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         assert !path.isEmpty();
         return new FileInputStream(makeBasePath(path));
     }
 
     @Override
-    protected OutputStream _openForWriting(NormalPathView path) {
+    protected OutputStream doOpenForWriting(NormalPathView path) {
         assert !path.isEmpty();
         OePath basePath = makeBasePath(path);
         Fs.mkdirs(basePath.parent());
@@ -108,17 +108,17 @@ public class NativeFileSystem extends FileSystem {
     }
 
     @Override
-    protected boolean _remove(NormalPathView path) {
+    protected boolean doRemove(NormalPathView path) {
         assert !path.isEmpty();
         return Fs.remove(makeBasePath(path));
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
+    protected String doDisplayPath(NormalPathView path) {
         return makeBasePath(path).displayString();
     }
 
     private OePath makeBasePath(NormalPathView path) {
-        return path.isEmpty() ? _root : _root.resolve(path.path());
+        return path.isEmpty() ? root : root.resolve(path.path());
     }
 }

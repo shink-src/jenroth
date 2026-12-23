@@ -81,15 +81,15 @@ public enum ItemEnchantment implements IntEnum {
     public static final ItemEnchantment ITEM_ENCHANTMENT_FIRST_VALID = ITEM_ENCHANTMENT_OF_PROTECTION;
     public static final ItemEnchantment ITEM_ENCHANTMENT_LAST_VALID = ITEM_ENCHANTMENT_OF_FEATHER_FALLING;
 
-    private final int _value;
+    private final int value;
 
     ItemEnchantment(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ItemEnchantment of(int value) {

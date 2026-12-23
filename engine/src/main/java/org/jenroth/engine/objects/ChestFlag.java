@@ -17,15 +17,15 @@ public enum ChestFlag implements IntEnum {
                 .add(CHEST_OPENED, "Identified") // TODO(captainurist): the two names disagree, find out which one is right.
                 .register();
 
-    private final int _value;
+    private final int value;
 
     ChestFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ChestFlag of(int value) {

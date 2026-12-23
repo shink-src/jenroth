@@ -7,15 +7,15 @@ public enum EngineTracePlaybackFlag implements IntEnum {
     TRACE_PLAYBACK_SKIP_TIME_CHECKS(2),
     TRACE_PLAYBACK_SKIP_STATE_CHECKS(4);
 
-    private final int _value;
+    private final int value;
 
     EngineTracePlaybackFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static EngineTracePlaybackFlag of(int value) {

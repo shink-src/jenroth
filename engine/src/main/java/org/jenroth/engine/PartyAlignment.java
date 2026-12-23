@@ -17,15 +17,15 @@ public enum PartyAlignment implements IntEnum {
                 .add(PartyAlignment_Evil, "evil")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     PartyAlignment(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static PartyAlignment of(int value) {

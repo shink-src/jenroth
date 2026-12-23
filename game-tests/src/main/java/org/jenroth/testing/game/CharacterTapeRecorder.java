@@ -18,19 +18,19 @@ import org.jenroth.engine.spells.SpellId;
  * Makes tapes of character state, either of one character, or of all of them with a value per character.
  */
 public final class CharacterTapeRecorder {
-    private final TestController _controller;
+    private final TestController controller;
 
     public CharacterTapeRecorder(TestController controller) {
         assert controller != null;
-        _controller = controller;
+        this.controller = controller;
     }
 
     public <T> TestTape<T> custom(int characterIndex, Function<OeCharacter, ? extends T> callback) {
-        return _controller.recordTape(() -> callback.apply(pParty.pCharacters[characterIndex]));
+        return controller.recordTape(() -> callback.apply(pParty.pCharacters[characterIndex]));
     }
 
     public <T> TestTape<AccessibleVector<T>> custom(Function<OeCharacter, ? extends T> callback) {
-        return _controller.recordTape(() -> {
+        return controller.recordTape(() -> {
             AccessibleVector<T> result = new AccessibleVector<>();
             for (OeCharacter character : pParty.pCharacters)
                 result.add(callback.apply(character));
@@ -87,19 +87,19 @@ public final class CharacterTapeRecorder {
     }
 
     public TestTape<Integer> ac(int characterIndex) {
-        return custom(characterIndex, OeCharacter::GetActualAC);
+        return custom(characterIndex, OeCharacter::getActualAC);
     }
 
     public TestTape<AccessibleVector<Integer>> acs() {
-        return custom(OeCharacter::GetActualAC);
+        return custom(OeCharacter::getActualAC);
     }
 
     public TestTape<Integer> level(int characterIndex) {
-        return custom(characterIndex, OeCharacter::GetActualLevel);
+        return custom(characterIndex, OeCharacter::getActualLevel);
     }
 
     public TestTape<AccessibleVector<Integer>> levels() {
-        return custom(OeCharacter::GetActualLevel);
+        return custom(OeCharacter::getActualLevel);
     }
 
     public TestTape<Integer> skillLevel(int characterIndex, Skill skill) {
@@ -111,19 +111,19 @@ public final class CharacterTapeRecorder {
     }
 
     public TestTape<Boolean> hasSkill(int characterIndex, Skill skill) {
-        return custom(characterIndex, c -> c.HasSkill(skill));
+        return custom(characterIndex, c -> c.hasSkill(skill));
     }
 
     public TestTape<AccessibleVector<Boolean>> haveSkills(Skill skill) {
-        return custom(c -> c.HasSkill(skill));
+        return custom(c -> c.hasSkill(skill));
     }
 
     public TestTape<Condition> condition(int characterIndex) {
-        return custom(characterIndex, OeCharacter::GetMajorConditionIdx);
+        return custom(characterIndex, OeCharacter::getMajorConditionIdx);
     }
 
     public TestTape<AccessibleVector<Condition>> conditions() {
-        return custom(OeCharacter::GetMajorConditionIdx);
+        return custom(OeCharacter::getMajorConditionIdx);
     }
 
     public TestTape<Boolean> hasCondition(int characterIndex, Condition condition) {
@@ -135,27 +135,27 @@ public final class CharacterTapeRecorder {
     }
 
     public TestTape<Integer> resistance(int characterIndex, Attribute resistance) {
-        return custom(characterIndex, c -> c.GetActualResistance(resistance));
+        return custom(characterIndex, c -> c.getActualResistance(resistance));
     }
 
     public TestTape<AccessibleVector<Integer>> resistances(Attribute resistance) {
-        return custom(c -> c.GetActualResistance(resistance));
+        return custom(c -> c.getActualResistance(resistance));
     }
 
     public TestTape<Integer> stat(int characterIndex, Attribute stat) {
-        return custom(characterIndex, c -> c.GetActualStat(stat));
+        return custom(characterIndex, c -> c.getActualStat(stat));
     }
 
     public TestTape<AccessibleVector<Integer>> stats(Attribute stat) {
-        return custom(c -> c.GetActualStat(stat));
+        return custom(c -> c.getActualStat(stat));
     }
 
     public TestTape<Boolean> hasBuff(int characterIndex, CharacterBuff buff) {
-        return custom(characterIndex, c -> c.pCharacterBuffs.get(buff).Active());
+        return custom(characterIndex, c -> c.pCharacterBuffs.get(buff).active());
     }
 
     public TestTape<AccessibleVector<Boolean>> haveBuffs(CharacterBuff buff) {
-        return custom(c -> c.pCharacterBuffs.get(buff).Active());
+        return custom(c -> c.pCharacterBuffs.get(buff).active());
     }
 
     public TestTape<Boolean> hasBeacon(int characterIndex, int slot) {

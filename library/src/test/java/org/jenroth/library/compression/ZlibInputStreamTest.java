@@ -20,17 +20,17 @@ import org.jenroth.utility.streams.UnsizedInputStream;
 
 class ZlibInputStreamTest {
     private static class FailOnceInputStream extends UnsizedInputStream {
-        private int _calls = 0;
+        private int calls = 0;
 
         FailOnceInputStream(byte[] data, int chunkSize) {
             super(data, chunkSize);
         }
 
         @Override
-        protected long _underflow(byte[] data, int offset, long size) {
-            if (++_calls == 2)
+        protected long underflow(byte[] data, int offset, long size) {
+            if (++calls == 2)
                 throw new OeException("Cannot read");
-            return super._underflow(data, offset, size);
+            return super.underflow(data, offset, size);
         }
     }
 
@@ -43,7 +43,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void Read() {
+    void read() {
         // Reads of any size should give back the original data, whatever the buffer size.
         byte[] data = zlibTestData();
         Blob compressed = Zlib.compress(Blob.view(data));
@@ -62,7 +62,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void ReadFromSmallSourceBuffer() {
+    void readFromSmallSourceBuffer() {
         // Reading should give back the original data when the source hands out the compressed data a few bytes at a
         // time.
         byte[] data = zlibTestData();
@@ -73,7 +73,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void ReadInPlace() {
+    void readInPlace() {
         // readInPlace mixed with plain reads should give back the original data, whatever the buffer size.
         byte[] data = zlibTestData();
         Blob compressed = Zlib.compress(Blob.view(data));
@@ -85,7 +85,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void SkipAndReadUntil() {
+    void skipAndReadUntil() {
         // Skips and reads up to a delimiter should land where they would in the original data, whatever the buffer
         // size.
         byte[] data = zlibTestData();
@@ -106,7 +106,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void SkipPastEnd() {
+    void skipPastEnd() {
         // A skip past the end of the stream should skip what's left and stop there, whatever the buffer size.
         byte[] data = zlibTestData();
         Blob compressed = Zlib.compress(Blob.view(data));
@@ -122,7 +122,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void Empty() {
+    void empty() {
         // An empty zlib stream should read as empty.
         BlobInputStream source = new BlobInputStream(Zlib.compress(new Blob()));
         ZlibInputStream in = new ZlibInputStream(source);
@@ -130,7 +130,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void TrailingData() {
+    void trailingData() {
         // Data after the end of the zlib stream should stay unread in the source.
         Blob compressed = Zlib.compress(Blob.fromString("hello"));
         BlobInputStream source = new BlobInputStream(Blob.concat(compressed, Blob.fromString("garbage")));
@@ -140,7 +140,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void Broken() {
+    void broken() {
         // A broken header, a broken checksum or a stream cut short should make reading to the end throw.
         byte[] compressed = Zlib.compress(Blob.view(zlibTestData())).toByteArray();
         byte[] brokenHeader = compressed.clone();
@@ -157,7 +157,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void SourceThrows() {
+    void sourceThrows() {
         // A read that the source fails partway should throw, and so should every read after it.
         byte[] compressed = compress("hello");
         int refillSize = (compressed.length + 1) / 2; // Two refills for the whole stream, and the second one throws.
@@ -169,7 +169,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void BrokenStaysBroken() {
+    void brokenStaysBroken() {
         // After a read finds the zlib stream broken, reads should keep throwing, and closing should not throw again.
         byte[] compressed = compress("hello");
         compressed[0] ^= (byte) 0xFF;
@@ -181,7 +181,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void CloseChecksChecksum() {
+    void closeChecksChecksum() {
         // Closing after reading all the data should check the checksum, close the stream and leave the source after the
         // zlib stream.
         byte[] compressed = compress("hello");
@@ -205,7 +205,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void CloseWithDataLeft() {
+    void closeWithDataLeft() {
         // Closing with data left unread should not check the checksum, also when the stream's buffer holds the rest.
         byte[] compressed = compress("hello");
         compressed[compressed.length - 1] ^= (byte) 0xFF; // The last 4 bytes are the adler32.
@@ -221,7 +221,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void CloseWithDataBeforeCut() {
+    void closeWithDataBeforeCut() {
         // Closing with data left should not throw when the source is cut after that data.
         byte[] compressed = compress("hello");
         BlobInputStream source = new BlobInputStream(Blob.view(compressed, 0, 5)); // Holds the codes for "he".
@@ -233,7 +233,7 @@ class ZlibInputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         // A stream reopened after reading to the end should read the new source from its start.
         BlobInputStream first = new BlobInputStream(Zlib.compress(Blob.fromString("first")));
         BlobInputStream second = new BlobInputStream(Zlib.compress(Blob.fromString("second")));

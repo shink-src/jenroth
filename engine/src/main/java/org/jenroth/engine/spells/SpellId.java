@@ -127,15 +127,15 @@ public enum SpellId implements IntEnum {
     public static final SpellId SPELL_FIRST_WITH_SPRITE = SPELL_FIRE_TORCH_LIGHT;
     public static final SpellId SPELL_LAST_WITH_SPRITE = SPELL_BLASTER_PROJECTILE;
 
-    private final int _value;
+    private final int value;
 
     SpellId(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static SpellId of(int value) {

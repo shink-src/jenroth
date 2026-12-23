@@ -27,6 +27,6 @@ public class NullEventLoop implements PlatformEventLoop {
     @Override
     public void waitForMessages() {
         // Null platform doesn't receive messages. In theory, we should deadlock here, but this makes no sense tbh.
-        Logger.MM_ERROR("Calls to NullEventLoop::waitForMessages should never happen. Null platform never waits.");
+        Logger.mmError("Calls to NullEventLoop::waitForMessages should never happen. Null platform never waits.");
     }
 }

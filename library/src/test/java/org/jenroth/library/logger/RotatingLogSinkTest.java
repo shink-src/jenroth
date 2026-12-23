@@ -12,7 +12,7 @@ import org.jenroth.utility.system.DirectoryEntry;
 class RotatingLogSinkTest {
     @Test
     @SuppressWarnings("try") // Opening the sink is what's under test.
-    void NonExistingDir() {
+    void nonExistingDir() {
         MemoryFileSystem fs = new MemoryFileSystem("memfs");
         try (RotatingLogSink sink = new RotatingLogSink("some_dir/rotating_log.txt", fs, 16)) { // Should create a dir.
             List<DirectoryEntry> list = fs.ls("some_dir");

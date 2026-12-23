@@ -29,18 +29,18 @@ import org.jenroth.engine.objects.SpriteObject;
 import org.jenroth.gui.DialogueId;
 import org.jenroth.gui.ScreenType;
 import org.jenroth.gui.UIMessageType;
-import org.jenroth.gui.ui.GUIWindow_Dialogue;
+import org.jenroth.gui.ui.GUIWindowDialogue;
 import org.jenroth.library.config.ConfigEntry;
 
 /**
  * Makes tapes of party, map and GUI state.
  */
 public final class CommonTapeRecorder {
-    private final TestController _controller;
+    private final TestController controller;
 
     public CommonTapeRecorder(TestController controller) {
         assert controller != null;
-        _controller = controller;
+        this.controller = controller;
     }
 
     /**
@@ -51,7 +51,7 @@ public final class CommonTapeRecorder {
      * @return                              Tape of the values.
      */
     public <T> TestTape<T> custom(Supplier<? extends T> callback) {
-        return _controller.recordTape(callback);
+        return controller.recordTape(callback);
     }
 
     public TestTape<Long> totalExperience() {
@@ -111,8 +111,8 @@ public final class CommonTapeRecorder {
     public TestTape<Integer> totalHirelings() {
         return custom(() -> {
             FlatHirelings hirelings = new FlatHirelings();
-            hirelings.Prepare();
-            return hirelings.Size();
+            hirelings.prepare();
+            return hirelings.size();
         });
     }
 
@@ -121,15 +121,15 @@ public final class CommonTapeRecorder {
     }
 
     public TestTape<Integer> gold() {
-        return custom(() -> pParty.GetGold());
+        return custom(() -> pParty.getGold());
     }
 
     public TestTape<Integer> food() {
-        return custom(() -> pParty.GetFood());
+        return custom(() -> pParty.getFood());
     }
 
     public TestTape<Integer> reputation() {
-        return custom(() -> pParty.GetPartyReputation());
+        return custom(() -> pParty.getPartyReputation());
     }
 
     public TestTape<Integer> deaths() {
@@ -150,7 +150,7 @@ public final class CommonTapeRecorder {
 
     public TestTape<DialogueId> dialogueType() {
         return custom(() -> {
-            if (pDialogueWindow instanceof GUIWindow_Dialogue dialogue) {
+            if (pDialogueWindow instanceof GUIWindowDialogue dialogue) {
                 return dialogue.displayedDialogueType();
             } else if (window_SpeakInHouse != null) {
                 return window_SpeakInHouse.currentDialogue();
@@ -161,7 +161,7 @@ public final class CommonTapeRecorder {
     }
 
     public TestTape<Time> time() {
-        return custom(() -> pParty.GetPlayingTime());
+        return custom(() -> pParty.getPlayingTime());
     }
 
     public TestTape<Boolean> turnBasedMode() {
@@ -228,43 +228,43 @@ public final class CommonTapeRecorder {
     }
 
     public TestTape<AccessibleVector<SoundId>> sounds() {
-        return _controller.recordFunctionTape(EngineCall.CALL_PLAY_SOUND);
+        return controller.recordFunctionTape(EngineCall.CALL_PLAY_SOUND);
     }
 
     public TestTape<AccessibleVector<String>> movies() {
-        return _controller.recordFunctionTape(EngineCall.CALL_PLAY_MOVIE);
+        return controller.recordFunctionTape(EngineCall.CALL_PLAY_MOVIE);
     }
 
     public TestTape<AccessibleVector<String>> hudTextures() {
-        return _controller.recordFunctionTape(EngineCall.CALL_DRAW_2D_TEXTURE);
+        return controller.recordFunctionTape(EngineCall.CALL_DRAW_2D_TEXTURE);
     }
 
     /**
      * @return                              Tape of the hints of the pop up message boxes.
      */
     public TestTape<AccessibleVector<String>> messageBoxes() {
-        return _controller.recordFunctionTape(EngineCall.CALL_DRAW_MESSAGE_BOX);
+        return controller.recordFunctionTape(EngineCall.CALL_DRAW_MESSAGE_BOX);
     }
 
     /**
      * @return                              Tape of all the text drawn by {@code GUIWindow.DrawText}.
      */
     public TestTape<AccessibleVector<String>> allGUIWindowsText() {
-        return _controller.recordFunctionTape(EngineCall.CALL_GUIWINDOW_DRAWTEXT);
+        return controller.recordFunctionTape(EngineCall.CALL_GUIWINDOW_DRAWTEXT);
     }
 
     /**
      * @return                              Tape of the special attack attempts on the party.
      */
     public TestTape<AccessibleVector<MonsterSpecialAttack>> specialAttacks() {
-        return _controller.recordFunctionTape(EngineCall.CALL_SPECIAL_ATTACK);
+        return controller.recordFunctionTape(EngineCall.CALL_SPECIAL_ATTACK);
     }
 
     /**
      * @return                              Tape of the UI messages processed by the engine.
      */
     public TestTape<AccessibleVector<UIMessageType>> uiMessages() {
-        return _controller.recordFunctionTape(EngineCall.CALL_PROCESS_UIMSG);
+        return controller.recordFunctionTape(EngineCall.CALL_PROCESS_UIMSG);
     }
 
     private static DoorState doorStateById(int doorId) {

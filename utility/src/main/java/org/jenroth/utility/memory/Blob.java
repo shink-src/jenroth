@@ -26,16 +26,16 @@ public final class Blob {
     private static final long MAP_THRESHOLD = 16 * 1024 * 1024; // Smaller files aren't memory mapped.
     private static final MemorySegment EMPTY = MemorySegment.ofArray(new byte[0]);
 
-    private final MemorySegment _data;
-    private final String _displayPath;
+    private final MemorySegment data;
+    private final String displayPath;
 
     public Blob() {
         this(EMPTY, "");
     }
 
     private Blob(MemorySegment data, String displayPath) {
-        _data = data.asReadOnly();
-        _displayPath = displayPath;
+        this.data = data.asReadOnly();
+        this.displayPath = displayPath;
     }
 
     /**
@@ -49,7 +49,7 @@ public final class Blob {
         assert offset >= 0 && size >= 0;
         if (offset >= size() || size == 0)
             return new Blob();
-        return new Blob(_data.asSlice(offset, Math.min(size, size() - offset)), "");
+        return new Blob(data.asSlice(offset, Math.min(size, size() - offset)), "");
     }
 
     public Blob subBlob(long offset) {
@@ -95,7 +95,7 @@ public final class Blob {
     }
 
     public static Blob copy(Blob other) {
-        return new Blob(MemorySegment.ofArray(other.toByteArray()), other._displayPath);
+        return new Blob(MemorySegment.ofArray(other.toByteArray()), other.displayPath);
     }
 
     /** Non-owning view, the caller must not modify the array afterwards. */
@@ -144,36 +144,36 @@ public final class Blob {
     }
 
     public static Blob share(Blob other) {
-        return new Blob(other._data, other._displayPath);
+        return new Blob(other.data, other.displayPath);
     }
 
     public int size() {
-        return Math.toIntExact(_data.byteSize());
+        return Math.toIntExact(data.byteSize());
     }
 
     public boolean isEmpty() {
-        return _data.byteSize() == 0;
+        return data.byteSize() == 0;
     }
 
     public byte get(int index) {
-        return _data.get(ValueLayout.JAVA_BYTE, index);
+        return data.get(ValueLayout.JAVA_BYTE, index);
     }
 
     public void get(int offset, byte[] dst, int dstOffset, int length) {
-        MemorySegment.copy(_data, ValueLayout.JAVA_BYTE, offset, dst, dstOffset, length);
+        MemorySegment.copy(data, ValueLayout.JAVA_BYTE, offset, dst, dstOffset, length);
     }
 
     public byte[] toByteArray() {
-        return _data.toArray(ValueLayout.JAVA_BYTE);
+        return data.toArray(ValueLayout.JAVA_BYTE);
     }
 
     /** Read-only little-endian view of the data. */
     public ByteBuffer asByteBuffer() {
-        return _data.asByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
+        return data.asByteBuffer().order(ByteOrder.LITTLE_ENDIAN);
     }
 
     public MemorySegment asSegment() {
-        return _data;
+        return data;
     }
 
     /** The data decoded as UTF-8. */
@@ -182,15 +182,15 @@ public final class Blob {
     }
 
     public String displayPath() {
-        return _displayPath;
+        return displayPath;
     }
 
     public Blob withDisplayPath(String displayPath) {
-        return new Blob(_data, displayPath);
+        return new Blob(data, displayPath);
     }
 
     @Override
     public String toString() {
-        return "Blob(" + size() + " bytes, '" + _displayPath + "')";
+        return "Blob(" + size() + " bytes, '" + displayPath + "')";
     }
 }

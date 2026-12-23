@@ -113,12 +113,12 @@ public class GameWindowHandlerTest {
         }
 
         @Override
-        public boolean GUI_HandleHotkey(PlatformKey key) {
+        public boolean guiHandleHotkey(PlatformKey key) {
             return false;
         }
 
         @Override
-        public void back_to_game() {
+        public void backToGame() {
             calls.add("back");
         }
 
@@ -146,11 +146,11 @@ public class GameWindowHandlerTest {
         public void pickMouseForInfo(Vec2i position) {}
     }
 
-    private final FakeDeps _deps = new FakeDeps();
-    private final MemoryFileSystem _ufs = new MemoryFileSystem("ufs");
-    private PlatformApplication _application;
-    private GameWindowHandler _handler;
-    private GameConfig _config;
+    private final FakeDeps deps = new FakeDeps();
+    private final MemoryFileSystem ufs = new MemoryFileSystem("ufs");
+    private PlatformApplication application;
+    private GameWindowHandler handler;
+    private GameConfig config;
 
     @BeforeEach
     public void setUp() {
@@ -158,23 +158,23 @@ public class GameWindowHandlerTest {
         options.displayGeometries = new ArrayList<>(
                 List.of(new Recti(0, 0, 1920, 1080), new Recti(1920, 100, 1280, 720)));
         NullPlatform platform = new NullPlatform(options);
-        _application = new PlatformApplication(platform);
-        _application.installComponent(new EngineControlComponent());
-        _handler = _application.installComponent(new GameWindowHandler(_deps));
+        application = new PlatformApplication(platform);
+        application.installComponent(new EngineControlComponent());
+        handler = application.installComponent(new GameWindowHandler(deps));
 
         Engine.engine = new Engine(new GameConfig());
-        _config = Engine.engine.config;
-        KeyboardActionMapping.keyboardActionMapping = new KeyboardActionMapping(_config);
+        config = Engine.engine.config;
+        KeyboardActionMapping.keyboardActionMapping = new KeyboardActionMapping(config);
         EngineGlobals.platform = platform;
-        EngineGlobals.window = _application.window();
-        EngineFileSystem.ufs = _ufs;
+        EngineGlobals.window = application.window();
+        EngineFileSystem.ufs = ufs;
         Timer.gameTimer = new Timer();
         AudioPlayer.pAudioPlayer = new AudioPlayer();
     }
 
     @AfterEach
     public void tearDown() {
-        _application.close();
+        application.close();
         Timer.animTimer.setPaused(false);
         Engine.engine = null;
         KeyboardActionMapping.keyboardActionMapping = null;
@@ -188,45 +188,45 @@ public class GameWindowHandlerTest {
 
     @Test
     public void configPositionIsRelativeToConfigDisplay() {
-        _config.window.Display.setValue(1);
-        _config.window.PositionX.setValue(100);
-        _config.window.PositionY.setValue(50);
-        _config.window.Width.setValue(800);
-        _config.window.Height.setValue(600);
+        config.window.Display.setValue(1);
+        config.window.PositionX.setValue(100);
+        config.window.PositionY.setValue(50);
+        config.window.Width.setValue(800);
+        config.window.Height.setValue(600);
 
-        assertEquals(new Vec2i(2020, 150), _handler.GetWindowConfigPosition(_config).position());
+        assertEquals(new Vec2i(2020, 150), handler.getWindowConfigPosition(config).position());
 
-        _config.window.PositionX.setValue(5000); // Off the display, so the window is centered.
-        assertEquals(new Vec2i(2160, 160), _handler.GetWindowConfigPosition(_config).position());
+        config.window.PositionX.setValue(5000); // Off the display, so the window is centered.
+        assertEquals(new Vec2i(2160, 160), handler.getWindowConfigPosition(config).position());
 
-        _config.window.Mode.setValue(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS);
-        assertEquals(new Vec2i(1920, 100), _handler.GetWindowConfigPosition(_config).position());
+        config.window.Mode.setValue(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS);
+        assertEquals(new Vec2i(1920, 100), handler.getWindowConfigPosition(config).position());
 
-        _config.window.Display.setValue(7);
-        assertEquals(new Vec2i(0, 0), _handler.GetWindowConfigPosition(_config).position());
+        config.window.Display.setValue(7);
+        assertEquals(new Vec2i(0, 0), handler.getWindowConfigPosition(config).position());
     }
 
     @Test
     public void windowRoundTripsThroughConfig() {
-        _config.window.Display.setValue(1);
-        _config.window.PositionX.setValue(100);
-        _config.window.PositionY.setValue(50);
-        _config.window.Width.setValue(800);
-        _config.window.Height.setValue(600);
-        _handler.UpdateWindowFromConfig(_config);
+        config.window.Display.setValue(1);
+        config.window.PositionX.setValue(100);
+        config.window.PositionY.setValue(50);
+        config.window.Width.setValue(800);
+        config.window.Height.setValue(600);
+        handler.updateWindowFromConfig(config);
 
-        assertEquals(new Vec2i(2020, 150), _application.window().position());
-        assertEquals(new Sizei(800, 600), _application.window().size());
+        assertEquals(new Vec2i(2020, 150), application.window().position());
+        assertEquals(new Sizei(800, 600), application.window().size());
 
-        _config.window.Display.setValue(0);
-        _config.window.PositionX.setValue(0);
-        _config.window.Width.setValue(1);
-        _handler.UpdateConfigFromWindow(_config);
+        config.window.Display.setValue(0);
+        config.window.PositionX.setValue(0);
+        config.window.Width.setValue(1);
+        handler.updateConfigFromWindow(config);
 
-        assertEquals(1, _config.window.Display.value());
-        assertEquals(100, _config.window.PositionX.value());
-        assertEquals(50, _config.window.PositionY.value());
-        assertEquals(800, _config.window.Width.value());
+        assertEquals(1, config.window.Display.value());
+        assertEquals(100, config.window.PositionX.value());
+        assertEquals(50, config.window.PositionY.value());
+        assertEquals(800, config.window.Width.value());
     }
 
     @Test
@@ -235,19 +235,19 @@ public class GameWindowHandlerTest {
         assertEquals(PlatformKey.KEY_F11, key);
 
         press(key, Flags.none(), false);
-        assertEquals(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS, _application.window().windowMode());
-        assertEquals(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS, _config.window.Mode.value());
-        assertEquals(1280, _config.window.Width.value());
-        assertEquals(960, _config.window.Height.value());
+        assertEquals(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS, application.window().windowMode());
+        assertEquals(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS, config.window.Mode.value());
+        assertEquals(1280, config.window.Width.value());
+        assertEquals(960, config.window.Height.value());
 
         press(key, Flags.none(), false);
-        assertEquals(PlatformWindowMode.WINDOW_MODE_WINDOWED, _application.window().windowMode());
-        assertEquals(PlatformWindowMode.WINDOW_MODE_WINDOWED, _config.window.Mode.value());
-        assertEquals(new Sizei(1280, 960), _application.window().size());
+        assertEquals(PlatformWindowMode.WINDOW_MODE_WINDOWED, application.window().windowMode());
+        assertEquals(PlatformWindowMode.WINDOW_MODE_WINDOWED, config.window.Mode.value());
+        assertEquals(new Sizei(1280, 960), application.window().size());
 
-        _application.window().setWindowMode(PlatformWindowMode.WINDOW_MODE_BORDERLESS);
+        application.window().setWindowMode(PlatformWindowMode.WINDOW_MODE_BORDERLESS);
         press(key, Flags.none(), false);
-        assertEquals(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS, _application.window().windowMode());
+        assertEquals(PlatformWindowMode.WINDOW_MODE_FULLSCREEN_BORDERLESS, application.window().windowMode());
     }
 
     @Test
@@ -261,27 +261,27 @@ public class GameWindowHandlerTest {
                 "text KEY_A -", "text KEY_A A", "text KEY_CHAR A",
                 "text KEY_DIGIT_7 -", "text KEY_DIGIT_7 7", "text KEY_CHAR 7",
                 "text KEY_NUMPAD_3 -", "text KEY_NUMPAD_3 3", "text KEY_CHAR 3",
-                "text KEY_NUMPAD_3 -"), _deps.calls);
+                "text KEY_NUMPAD_3 -"), deps.calls);
     }
 
     @Test
     public void gameKeysPostMessages() {
         press(keyboardActionMapping.keyFor(InputAction.INPUT_ACTION_ESCAPE), Flags.none(), false);
         press(keyboardActionMapping.keyFor(InputAction.INPUT_ACTION_QUICK_SAVE), Flags.none(), false);
-        _deps.screen = ScreenType.SCREEN_VIDEO;
+        deps.screen = ScreenType.SCREEN_VIDEO;
         press(keyboardActionMapping.keyFor(InputAction.INPUT_ACTION_QUICK_SAVE), Flags.none(), false);
         press(keyboardActionMapping.keyFor(InputAction.INPUT_ACTION_ESCAPE), Flags.none(), true);
 
-        _deps.calls.removeIf(call -> call.startsWith("text "));
-        assertEquals(List.of(UIMessageType.UIMSG_Escape + " 1", UIMessageType.UIMSG_QuickSave + " 1"), _deps.calls);
+        deps.calls.removeIf(call -> call.startsWith("text "));
+        assertEquals(List.of(UIMessageType.UIMSG_Escape + " 1", UIMessageType.UIMSG_QuickSave + " 1"), deps.calls);
     }
 
     @Test
     public void screenshotKeyWritesNumberedPng() {
         press(keyboardActionMapping.keyFor(InputAction.INPUT_ACTION_TAKE_SCREENSHOT), Flags.none(), false);
 
-        assertEquals(1, _config.settings.ScreenshotNumber.value());
-        assertTrue(_ufs.exists("screenshots/screenshot_00001.png"));
+        assertEquals(1, config.settings.ScreenshotNumber.value());
+        assertTrue(ufs.exists("screenshots/screenshot_00001.png"));
     }
 
     @Test
@@ -300,23 +300,23 @@ public class GameWindowHandlerTest {
 
     @Test
     public void rightClickEntersPopupModeAwayFromEdges() {
-        _deps.menu = MenuType.MENU_CREATEPARTY;
+        deps.menu = MenuType.MENU_CREATEPARTY;
 
         mouse(PlatformEventType.EVENT_MOUSE_BUTTON_PRESS, PlatformMouseButton.BUTTON_RIGHT, new Vec2i(0, 100));
-        assertEquals(List.of("back"), _deps.calls);
+        assertEquals(List.of("back"), deps.calls);
         assertFalse(Timer.gameTimer.isPaused());
 
         mouse(PlatformEventType.EVENT_MOUSE_BUTTON_PRESS, PlatformMouseButton.BUTTON_RIGHT, new Vec2i(100, 100));
         assertTrue(Timer.gameTimer.isPaused());
-        assertTrue(_deps.holdingRightButton);
+        assertTrue(deps.holdingRightButton);
 
         mouse(PlatformEventType.EVENT_MOUSE_BUTTON_RELEASE, PlatformMouseButton.BUTTON_LEFT, new Vec2i(100, 100));
-        assertEquals(List.of("back"), _deps.calls); // Releasing the left button keeps the popup open.
+        assertEquals(List.of("back"), deps.calls); // Releasing the left button keeps the popup open.
     }
 
     @Test
     public void closeRequestQueuesExitOnce() {
-        EngineControlComponent control = _application.component(EngineControlComponent.class);
+        EngineControlComponent control = application.component(EngineControlComponent.class);
         EngineGlobals.engineFlags = Flags.of(EngineFlag.ENGINE_APP_INACTIVE);
 
         send(new PlatformWindowEvent(), PlatformEventType.EVENT_WINDOW_CLOSE_REQUEST);
@@ -337,7 +337,7 @@ public class GameWindowHandlerTest {
             send(event, PlatformEventType.EVENT_GAMEPAD_AXIS);
         }
 
-        assertEquals(List.of("text KEY_GAMEPAD_LEFTSTICK_LEFT -"), _deps.calls);
+        assertEquals(List.of("text KEY_GAMEPAD_LEFTSTICK_LEFT -"), deps.calls);
     }
 
     private void press(PlatformKey key, Flags<PlatformModifier> mods, boolean isAutoRepeat) {
@@ -358,6 +358,6 @@ public class GameWindowHandlerTest {
 
     private void send(PlatformEvent event, PlatformEventType type) {
         event.type = type;
-        _handler.event(event);
+        handler.event(event);
     }
 }

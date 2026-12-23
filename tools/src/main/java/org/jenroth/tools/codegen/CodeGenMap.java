@@ -14,35 +14,35 @@ import org.jenroth.utility.IntEnum;
  * Names and comments of the constants of a generated enum, with duplicate names disambiguated by numeric suffixes.
  */
 public final class CodeGenMap {
-    private final Map<Integer, String> _nameByValue = new TreeMap<>();
-    private final Map<Integer, String> _commentByValue = new HashMap<>();
-    private final Map<String, Integer> _valueByName = new HashMap<>();
-    private final Map<String, Integer> _countByName = new HashMap<>();
+    private final Map<Integer, String> nameByValue = new TreeMap<>();
+    private final Map<Integer, String> commentByValue = new HashMap<>();
+    private final Map<String, Integer> valueByName = new HashMap<>();
+    private final Map<String, Integer> countByName = new HashMap<>();
 
     public void insert(IntEnum enumValue, String name, String comment) {
         insert(enumValue.value(), name, comment);
     }
 
     public void insert(int value, String name, String comment) {
-        assert !_nameByValue.containsKey(value);
+        assert !nameByValue.containsKey(value);
 
         if (name.isEmpty()) {
             insert(value, Integer.toString(value), comment);
             return;
         }
 
-        _commentByValue.put(value, comment);
+        commentByValue.put(value, comment);
 
-        if (_valueByName.containsKey(name)) {
-            int count = _countByName.merge(name, 1, Integer::sum);
+        if (valueByName.containsKey(name)) {
+            int count = countByName.merge(name, 1, Integer::sum);
             if (count == 2)
-                _nameByValue.put(_valueByName.get(name), name + "_1");
+                nameByValue.put(valueByName.get(name), name + "_1");
 
-            _nameByValue.put(value, name + "_" + count);
+            nameByValue.put(value, name + "_" + count);
         } else {
-            _nameByValue.put(value, name);
-            _valueByName.put(name, value);
-            _countByName.put(name, 1);
+            nameByValue.put(value, name);
+            valueByName.put(name, value);
+            countByName.put(name, 1);
         }
     }
 
@@ -68,8 +68,8 @@ public final class CodeGenMap {
 
     private void dump(PrintStream out, BiFunction<String, Integer, String> formatter) {
         List<String[]> linesAndComments = new ArrayList<>();
-        _nameByValue.forEach((value, name) -> {
-            String comment = _commentByValue.get(value);
+        nameByValue.forEach((value, name) -> {
+            String comment = commentByValue.get(value);
             if (!comment.isEmpty())
                 comment = "// " + comment;
 

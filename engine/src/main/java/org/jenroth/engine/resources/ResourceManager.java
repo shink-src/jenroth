@@ -31,14 +31,14 @@ import org.jenroth.utility.string.Format;
  * This class provides access to everything in {@code /data} folder.
  */
 public final class ResourceManager {
-    private final LodReader _eventsLodReader = new LodReader();
-    private final LodReader _iconsLodReader = new LodReader();
-    private final LodReader _bitmapsLodReader = new LodReader();
-    private final LodReader _spritesLodReader = new LodReader();
-    private ResourceMaskTable _masks = new ResourceMaskTable();
-    private float _saturation = 1.0f;
-    private float _lightness = 1.0f;
-    private final TileGenerator _tileGenerator = new TileGenerator(this);
+    private final LodReader eventsLodReader = new LodReader();
+    private final LodReader iconsLodReader = new LodReader();
+    private final LodReader bitmapsLodReader = new LodReader();
+    private final LodReader spritesLodReader = new LodReader();
+    private ResourceMaskTable masks = new ResourceMaskTable();
+    private float saturation = 1.0f;
+    private float lightness = 1.0f;
+    private final TileGenerator tileGenerator = new TileGenerator(this);
 
     public void open() {
         open(1.0f, 1.0f);
@@ -51,13 +51,13 @@ public final class ResourceManager {
      * @param lightness                     Lightness multiplier for the bitmaps and palettes this class returns.
      */
     public void open(float saturation, float lightness) {
-        _saturation = saturation;
-        _lightness = lightness;
-        _eventsLodReader.open(dfs.read("data/events.lod"));
-        _iconsLodReader.open(dfs.read("data/icons.lod"));
-        _bitmapsLodReader.open(dfs.read("data/bitmaps.lod"));
-        _spritesLodReader.open(dfs.read("data/sprites.lod"));
-        _masks = Json.fromJson(Json.parse(dfs.read("data/resource_mask_table.json")), ResourceMaskTable.class);
+        this.saturation = saturation;
+        this.lightness = lightness;
+        eventsLodReader.open(dfs.read("data/events.lod"));
+        iconsLodReader.open(dfs.read("data/icons.lod"));
+        bitmapsLodReader.open(dfs.read("data/bitmaps.lod"));
+        spritesLodReader.open(dfs.read("data/sprites.lod"));
+        masks = Json.fromJson(Json.parse(dfs.read("data/resource_mask_table.json")), ResourceMaskTable.class);
         // TODO(captainurist):
         //  on exception:
         //      Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY));
@@ -65,7 +65,7 @@ public final class ResourceManager {
     }
 
     public Blob eventsData(String filename) {
-        return LodFormats.decodeMaybeCompressed(_eventsLodReader.read(filename));
+        return LodFormats.decodeMaybeCompressed(eventsLodReader.read(filename));
     }
 
     /**
@@ -87,14 +87,14 @@ public final class ResourceManager {
      */
     public RgbaImage icon(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_iconsLodReader.exists(name)) {
-            logMissing(_iconsLodReader, name);
+        if (!iconsLodReader.exists(name)) {
+            logMissing(iconsLodReader, name);
             return new RgbaImage();
         }
 
-        ResourceMask mask = _masks.icons.getOrDefault(name, new ResourceMask());
+        ResourceMask mask = masks.icons.getOrDefault(name, new ResourceMask());
         if (name.endsWith(".pcx")) {
-            RgbaImage result = Pcx.decode(LodFormats.decodeMaybeCompressed(_iconsLodReader.read(name)));
+            RgbaImage result = Pcx.decode(LodFormats.decodeMaybeCompressed(iconsLodReader.read(name)));
             if (mask.mode() == MaskMode.MASK_COLOR) {
                 int[] pixels = result.pixels();
                 for (int i = 0; i < pixels.length; i++)
@@ -104,7 +104,7 @@ public final class ResourceManager {
             return result;
         }
 
-        LodImage image = LodFormats.decodeImage(_iconsLodReader.read(name));
+        LodImage image = LodFormats.decodeImage(iconsLodReader.read(name));
         return ImageFunctions.makeRgbaImage(image.image, maskedPalette(image, mask));
     }
 
@@ -115,14 +115,14 @@ public final class ResourceManager {
      */
     public Sizei iconSize(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_iconsLodReader.exists(name)) {
-            logMissing(_iconsLodReader, name);
+        if (!iconsLodReader.exists(name)) {
+            logMissing(iconsLodReader, name);
             return new Sizei();
         }
 
         if (name.endsWith(".pcx"))
-            return Pcx.decodeSize(LodFormats.decodeMaybeCompressed(_iconsLodReader.read(name)));
-        return LodFormats.decodeImageSize(_iconsLodReader.read(name));
+            return Pcx.decodeSize(LodFormats.decodeMaybeCompressed(iconsLodReader.read(name)));
+        return LodFormats.decodeImageSize(iconsLodReader.read(name));
     }
 
     /**
@@ -135,7 +135,7 @@ public final class ResourceManager {
             return new RgbaImage();
 
         String name = Ascii.toLower(filename);
-        Palette palette = maskedPalette(image, _masks.bitmaps.getOrDefault(name, new ResourceMask()));
+        Palette palette = maskedPalette(image, masks.bitmaps.getOrDefault(name, new ResourceMask()));
         desaturate(palette);
         boolean isOpaque = true;
         for (Color color : palette.colors)
@@ -166,11 +166,11 @@ public final class ResourceManager {
      */
     public Sizei bitmapSize(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_bitmapsLodReader.exists(name)) {
-            logMissing(_bitmapsLodReader, name);
+        if (!bitmapsLodReader.exists(name)) {
+            logMissing(bitmapsLodReader, name);
             return new Sizei();
         }
-        return LodFormats.decodeImageSize(_bitmapsLodReader.read(name));
+        return LodFormats.decodeImageSize(bitmapsLodReader.read(name));
     }
 
     /**
@@ -179,7 +179,7 @@ public final class ResourceManager {
      * @return                              The desaturated tile.
      */
     public RgbaImage generated(String filename) {
-        _tileGenerator.ensureTile(filename);
+        tileGenerator.ensureTile(filename);
         RgbaImage result = Png.decode(ufs.read(filename));
         int[] pixels = result.pixels();
         if (needsDesaturation())
@@ -192,7 +192,7 @@ public final class ResourceManager {
      * @return                              Size of the generated transition tiles, known without generating them.
      */
     public Sizei generatedSize() {
-        return _tileGenerator.tileSize();
+        return tileGenerator.tileSize();
     }
 
     // TODO(captainurist): maybe return the generated tile data and let the caller add it to the table?
@@ -203,7 +203,7 @@ public final class ResourceManager {
      * @param table                         Tile table to add the generated tiles to.
      */
     public void addGeneratedTiles(TileTable table) {
-        _tileGenerator.fillTable(table);
+        tileGenerator.fillTable(table);
     }
 
     /**
@@ -213,11 +213,11 @@ public final class ResourceManager {
      */
     public LodImage rawIcon(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_iconsLodReader.exists(name)) {
-            logMissing(_iconsLodReader, name);
+        if (!iconsLodReader.exists(name)) {
+            logMissing(iconsLodReader, name);
             return new LodImage();
         }
-        return LodFormats.decodeImage(_iconsLodReader.read(name));
+        return LodFormats.decodeImage(iconsLodReader.read(name));
     }
 
     /**
@@ -227,11 +227,11 @@ public final class ResourceManager {
      */
     public LodImage rawBitmap(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_bitmapsLodReader.exists(name)) {
-            logMissing(_bitmapsLodReader, name);
+        if (!bitmapsLodReader.exists(name)) {
+            logMissing(bitmapsLodReader, name);
             return new LodImage();
         }
-        return LodFormats.decodeImage(_bitmapsLodReader.read(name));
+        return LodFormats.decodeImage(bitmapsLodReader.read(name));
     }
 
     /**
@@ -240,7 +240,7 @@ public final class ResourceManager {
      * @throws RuntimeException             If there is no such font.
      */
     public LodFont font(String filename) {
-        return LodFormats.decodeFont(LodFormats.decodeMaybeCompressed(_iconsLodReader.read(filename)));
+        return LodFormats.decodeFont(LodFormats.decodeMaybeCompressed(iconsLodReader.read(filename)));
     }
 
     /**
@@ -252,10 +252,10 @@ public final class ResourceManager {
      */
     public Palette palette(int paletteId) {
         String name = Format.format("pal{:03}", paletteId);
-        if (!_bitmapsLodReader.exists(name))
+        if (!bitmapsLodReader.exists(name))
             return Palette.grayscale();
 
-        Palette result = LodFormats.decodePalette(_bitmapsLodReader.read(name));
+        Palette result = LodFormats.decodePalette(bitmapsLodReader.read(name));
         desaturate(result);
         return result;
     }
@@ -267,12 +267,12 @@ public final class ResourceManager {
      */
     public RgbaImage sprite(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_spritesLodReader.exists(name)) {
-            logMissing(_spritesLodReader, name);
+        if (!spritesLodReader.exists(name)) {
+            logMissing(spritesLodReader, name);
             return new RgbaImage();
         }
 
-        LodSprite sprite = LodFormats.decodeSprite(_spritesLodReader.read(name));
+        LodSprite sprite = LodFormats.decodeSprite(spritesLodReader.read(name));
         RgbaImage result = RgbaImage.uninitialized(sprite.image.width(), sprite.image.height());
         byte[] srcPixels = sprite.image.pixels();
         int[] dstPixels = result.pixels();
@@ -290,23 +290,23 @@ public final class ResourceManager {
      */
     public Sizei spriteSize(String filename) {
         String name = Ascii.toLower(filename);
-        if (!_spritesLodReader.exists(name)) {
-            logMissing(_spritesLodReader, name);
+        if (!spritesLodReader.exists(name)) {
+            logMissing(spritesLodReader, name);
             return new Sizei();
         }
-        return LodFormats.decodeSpriteSize(_spritesLodReader.read(name));
+        return LodFormats.decodeSpriteSize(spritesLodReader.read(name));
     }
 
     private static void logMissing(LodReader reader, String name) {
-        Logger.MM_ERROR("Trying to load non-existent LOD entry '{}'.", reader.displayPath(name));
+        Logger.mmError("Trying to load non-existent LOD entry '{}'.", reader.displayPath(name));
     }
 
     private boolean needsDesaturation() {
-        return !fuzzyEquals(_saturation, 1.0f) || !fuzzyEquals(_lightness, 1.0f);
+        return !fuzzyEquals(saturation, 1.0f) || !fuzzyEquals(lightness, 1.0f);
     }
 
     private Color desaturate(Color color) {
-        return color.toHsvColorf().adjusted(0, _saturation, _lightness).toColor();
+        return color.toHsvColorf().adjusted(0, saturation, lightness).toColor();
     }
 
     private void desaturate(Palette palette) {

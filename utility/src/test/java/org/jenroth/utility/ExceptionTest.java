@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class ExceptionTest {
     @Test
-    void ThrowFromErrno() {
+    void throwFromErrno() {
         // An access error should give the path, then permission denied.
         OeException e = OeException.fromIoException(new AccessDeniedException("file.txt"), "file.txt");
         assertTrue(e.getMessage().contains("file.txt: Permission denied"), e.getMessage());

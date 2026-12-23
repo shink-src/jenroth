@@ -29,7 +29,7 @@ class EmbeddedFileSystemTest {
     }
 
     @Test
-    void StatExists() {
+    void statExists() {
         EmbeddedFileSystem fs = testrc();
 
         assertTrue(fs.exists("Tests"));
@@ -43,7 +43,7 @@ class EmbeddedFileSystemTest {
     }
 
     @Test
-    void Ls() {
+    void ls() {
         EmbeddedFileSystem fs = testrc();
 
         assertEquals(List.of(new DirectoryEntry("Tests", FileType.FILE_DIRECTORY)), fs.ls(""));
@@ -54,7 +54,7 @@ class EmbeddedFileSystemTest {
     }
 
     @Test
-    void Read() {
+    void read() {
         EmbeddedFileSystem fs = testrc();
 
         String needle = "123456789012345678901234567890";
@@ -73,7 +73,7 @@ class EmbeddedFileSystemTest {
     }
 
     @Test
-    void DisplayPath() {
+    void displayPath() {
         EmbeddedFileSystem fs = testrc();
 
         Blob data = fs.read(TEST_FILE);

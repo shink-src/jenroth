@@ -40,23 +40,23 @@ import org.jenroth.library.platform.proxy.ProxyWindow;
  * event loop. The platform stays open.
  */
 public class PlatformApplication implements AutoCloseable {
-    private final Platform _platform;
-    private final PlatformEventLoop _eventLoop;
-    private final PlatformWindow _window;
-    private PlatformOpenGLContext _openGLContext;
-    private final FilteringEventHandler _eventHandler = new FilteringEventHandler();
-    private final ProxyPlatform _rootPlatform = new RootPlatform();
-    private final ProxyEventLoop _rootEventLoop = ProxyEventLoop.of(null);
-    private final ProxyWindow _rootWindow = new RootWindow();
-    private final ProxyOpenGLContext _rootOpenGLContext = ProxyOpenGLContext.of(null);
-    private final PlatformComponentStorage _components = new PlatformComponentStorage();
+    private final Platform platform;
+    private final PlatformEventLoop eventLoop;
+    private final PlatformWindow window;
+    private PlatformOpenGLContext openGLContext;
+    private final FilteringEventHandler eventHandler = new FilteringEventHandler();
+    private final ProxyPlatform rootPlatform = new RootPlatform();
+    private final ProxyEventLoop rootEventLoop = ProxyEventLoop.of(null);
+    private final ProxyWindow rootWindow = new RootWindow();
+    private final ProxyOpenGLContext rootOpenGLContext = ProxyOpenGLContext.of(null);
+    private final PlatformComponentStorage components = new PlatformComponentStorage();
 
     private static final class RootPlatform implements ProxyPlatform {
-        private final ProxyBase<Platform> _proxy = new ProxyBase<>();
+        private final ProxyBase<Platform> proxy = new ProxyBase<>();
 
         @Override
         public ProxyBase<Platform> platformProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
@@ -79,11 +79,11 @@ public class PlatformApplication implements AutoCloseable {
     }
 
     private static final class RootWindow implements ProxyWindow {
-        private final ProxyBase<PlatformWindow> _proxy = new ProxyBase<>();
+        private final ProxyBase<PlatformWindow> proxy = new ProxyBase<>();
 
         @Override
         public ProxyBase<PlatformWindow> windowProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
@@ -100,57 +100,57 @@ public class PlatformApplication implements AutoCloseable {
     public PlatformApplication(Platform platform, boolean vulkan) {
         assert platform != null;
 
-        _platform = platform;
-        _eventLoop = _platform.createEventLoop();
-        _window = vulkan ? _platform.createVulkanWindow() : _platform.createWindow();
+        this.platform = platform;
+        eventLoop = this.platform.createEventLoop();
+        window = vulkan ? this.platform.createVulkanWindow() : this.platform.createWindow();
 
-        _rootPlatform.platformProxy().setBase(_platform);
-        _rootEventLoop.eventLoopProxy().setBase(_eventLoop);
-        _rootWindow.windowProxy().setBase(_window);
+        rootPlatform.platformProxy().setBase(this.platform);
+        rootEventLoop.eventLoopProxy().setBase(eventLoop);
+        rootWindow.windowProxy().setBase(window);
     }
 
     @Override
     public void close() {
-        _components.clear();
-        if (_openGLContext != null)
-            _openGLContext.close();
-        if (_window != null)
-            _window.close();
-        if (_eventLoop != null)
-            _eventLoop.close();
+        components.clear();
+        if (openGLContext != null)
+            openGLContext.close();
+        if (window != null)
+            window.close();
+        if (eventLoop != null)
+            eventLoop.close();
     }
 
     public void initializeOpenGLContext(PlatformOpenGLOptions options) {
-        initializeOpenGLContext(_window.createOpenGLContext(options));
+        initializeOpenGLContext(window.createOpenGLContext(options));
     }
 
     public void initializeOpenGLContext(PlatformOpenGLContext context) {
-        assert _openGLContext == null;
+        assert openGLContext == null;
         assert context != null;
 
-        _openGLContext = context;
-        initProxyLeaf(_rootOpenGLContext.openGLContextProxy(), _openGLContext,
+        openGLContext = context;
+        initProxyLeaf(rootOpenGLContext.openGLContextProxy(), openGLContext,
                 c -> ((ProxyOpenGLContext) c).openGLContextProxy());
     }
 
     public Platform platform() {
-        return _rootPlatform;
+        return rootPlatform;
     }
 
     public PlatformEventLoop eventLoop() {
-        return _rootEventLoop;
+        return rootEventLoop;
     }
 
     public PlatformWindow window() {
-        return _rootWindow;
+        return rootWindow;
     }
 
     public PlatformOpenGLContext openGLContext() {
-        return _rootOpenGLContext;
+        return rootOpenGLContext;
     }
 
     public PlatformEventHandler eventHandler() {
-        return _eventHandler;
+        return eventHandler;
     }
 
     /**
@@ -171,7 +171,7 @@ public class PlatformApplication implements AutoCloseable {
      */
     public <T> T installComponent(Class<T> type, T component) {
         PlatformIntrospection.visit(component, new Installer());
-        return _components.insert(type, component, () -> PlatformIntrospection.visit(component, new Remover()));
+        return components.insert(type, component, () -> PlatformIntrospection.visit(component, new Remover()));
     }
 
     /**
@@ -179,15 +179,15 @@ public class PlatformApplication implements AutoCloseable {
      * @return                              The removed component, which the caller now owns.
      */
     public <T> T removeComponent(Class<T> type) {
-        return _components.remove(type);
+        return components.remove(type);
     }
 
     public PlatformComponentStorage components() {
-        return _components;
+        return components;
     }
 
     public <T> T component(Class<T> type) {
-        return _components.require(type);
+        return components.require(type);
     }
 
     public void processMessages() {
@@ -201,35 +201,35 @@ public class PlatformApplication implements AutoCloseable {
     private final class Installer implements PlatformIntrospection.Visitor {
         @Override
         public void visit(ProxyPlatform platform) {
-            installTypedProxy(_rootPlatform.platformProxy(), platform, platform.platformProxy());
+            installTypedProxy(rootPlatform.platformProxy(), platform, platform.platformProxy());
         }
 
         @Override
         public void visit(ProxyEventLoop eventLoop) {
-            installTypedProxy(_rootEventLoop.eventLoopProxy(), eventLoop, eventLoop.eventLoopProxy());
+            installTypedProxy(rootEventLoop.eventLoopProxy(), eventLoop, eventLoop.eventLoopProxy());
         }
 
         @Override
         public void visit(ProxyWindow window) {
-            installTypedProxy(_rootWindow.windowProxy(), window, window.windowProxy());
+            installTypedProxy(rootWindow.windowProxy(), window, window.windowProxy());
         }
 
         @Override
         public void visit(ProxyOpenGLContext openGLContext) {
-            installTypedProxy(_rootOpenGLContext.openGLContextProxy(), openGLContext,
+            installTypedProxy(rootOpenGLContext.openGLContextProxy(), openGLContext,
                     openGLContext.openGLContextProxy());
         }
 
         @Override
         public void visit(PlatformEventFilter eventFilter) {
-            _eventHandler.installEventFilter(eventFilter);
+            eventHandler.installEventFilter(eventFilter);
         }
 
         @Override
         public void visit(PlatformApplicationAware aware) {
             assert aware.application() == null;
             aware.platformInstallation()._application = PlatformApplication.this;
-            aware.platformInstallation()._componentStorage = _components;
+            aware.platformInstallation()._componentStorage = components;
             aware.installNotify();
         }
     }
@@ -237,30 +237,30 @@ public class PlatformApplication implements AutoCloseable {
     private final class Remover implements PlatformIntrospection.Visitor {
         @Override
         public void visit(ProxyPlatform platform) {
-            removeTypedProxy(_rootPlatform.platformProxy(), platform, _platform,
+            removeTypedProxy(rootPlatform.platformProxy(), platform, PlatformApplication.this.platform,
                     p -> ((ProxyPlatform) p).platformProxy());
         }
 
         @Override
         public void visit(ProxyEventLoop eventLoop) {
-            removeTypedProxy(_rootEventLoop.eventLoopProxy(), eventLoop, _eventLoop,
+            removeTypedProxy(rootEventLoop.eventLoopProxy(), eventLoop, PlatformApplication.this.eventLoop,
                     l -> ((ProxyEventLoop) l).eventLoopProxy());
         }
 
         @Override
         public void visit(ProxyWindow window) {
-            removeTypedProxy(_rootWindow.windowProxy(), window, _window, w -> ((ProxyWindow) w).windowProxy());
+            removeTypedProxy(rootWindow.windowProxy(), window, PlatformApplication.this.window, w -> ((ProxyWindow) w).windowProxy());
         }
 
         @Override
         public void visit(ProxyOpenGLContext openGLContext) {
-            removeTypedProxy(_rootOpenGLContext.openGLContextProxy(), openGLContext, _openGLContext,
+            removeTypedProxy(rootOpenGLContext.openGLContextProxy(), openGLContext, PlatformApplication.this.openGLContext,
                     c -> ((ProxyOpenGLContext) c).openGLContextProxy());
         }
 
         @Override
         public void visit(PlatformEventFilter eventFilter) {
-            _eventHandler.removeEventFilter(eventFilter);
+            eventHandler.removeEventFilter(eventFilter);
         }
 
         @Override

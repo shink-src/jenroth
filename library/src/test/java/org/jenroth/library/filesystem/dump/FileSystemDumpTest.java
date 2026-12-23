@@ -28,13 +28,13 @@ class FileSystemDumpTest {
     }
 
     @Test
-    void DumpEmpty() {
+    void dumpEmpty() {
         NullFileSystem fs = new NullFileSystem();
         assertEquals(List.of(dir("")), FileSystemDump.dumpFileSystem(fs));
     }
 
     @Test
-    void DumpLimitAndContents() {
+    void dumpLimitAndContents() {
         MemoryFileSystem fs = new MemoryFileSystem("");
         fs.write("1/2/3", Blob.fromString("123"));
         fs.write("0.0", Blob.fromString("123"));

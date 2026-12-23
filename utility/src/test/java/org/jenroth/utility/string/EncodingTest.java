@@ -36,18 +36,18 @@ class EncodingTest {
     }
 
     @Test
-    void Utf16InvalidUtf8() {
+    void utf16InvalidUtf8() {
         assertEquals("\ufffd(", Encoding.utf8ToUtf16(bytes(0xc3, 0x28)));
     }
 
     @Test
-    void Utf16Invalid() {
+    void utf16Invalid() {
         // \uDC00 is an unpaired surrogate, and UTF-8 can't represent it.
         assertArrayEquals(bytes(0xef, 0xbf, 0xbd, '('), Encoding.utf16ToUtf8("\udc00("));
     }
 
     @Test
-    void Wtf8RoundTripExhaustive() {
+    void wtf8RoundTripExhaustive() {
         // Every char round-trips.
         StringBuilder str = new StringBuilder(0x10000);
         for (int i = 0; i <= 0xFFFF; i++)
@@ -57,7 +57,7 @@ class EncodingTest {
     }
 
     @Test
-    void Wtf8TrailingLeadSurrogate() {
+    void wtf8TrailingLeadSurrogate() {
         // Nothing follows a lead surrogate at the end of the input, and the decoder used to call that an incomplete
         // sequence instead of encoding it.
         assertArrayEquals(bytes(0xed, 0xa0, 0x80), Encoding.wtf16ToWtf8("\ud800"));
@@ -65,7 +65,7 @@ class EncodingTest {
     }
 
     @Test
-    void Wtf8RoundTripSurrogatePairs() {
+    void wtf8RoundTripSurrogatePairs() {
         // lead/lead, lead/trail, trail/lead and trail/trail - only the 2nd is a valid pair, and all round-trip.
         for (int i = 0xD800; i <= 0xDFFF; i++) {
             for (int j : new int[] {0xD800, 0xDBFF, 0xDC00, 0xDFFF}) {
@@ -79,7 +79,7 @@ class EncodingTest {
     }
 
     @Test
-    void Wtf8AgreesWithUtf8() {
+    void wtf8AgreesWithUtf8() {
         // Valid UTF-8 is also valid WTF-8, encoded exactly the same way, in both directions.
         assertArrayEquals(Encoding.utf16ToUtf8("lol"), Encoding.wtf16ToWtf8("lol"));
         assertArrayEquals(Encoding.utf16ToUtf8("\u043b"), Encoding.wtf16ToWtf8("\u043b"));
@@ -100,13 +100,13 @@ class EncodingTest {
     }
 
     @Test
-    void Utf16Empty() {
+    void utf16Empty() {
         assertEquals("", Encoding.utf8ToUtf16(bytes()));
         assertArrayEquals(bytes(), Encoding.utf16ToUtf8(""));
     }
 
     @Test
-    void Utf16Substring() {
+    void utf16Substring() {
         // Test that transcoding a substring (part of a longer string) works correctly.
         String substring = "Hello, World!".substring(0, 5); // "Hello"
         assertEquals("Hello", Encoding.utf8ToUtf16(Encoding.utf16ToUtf8(substring)));
@@ -114,7 +114,7 @@ class EncodingTest {
     }
 
     @Test
-    void Ascii() {
+    void ascii() {
         String ascii = "Hello, World!";
         byte[] asciiBytes = Encoding.utf16ToUtf8(ascii);
         assertEquals(ascii, Encoding.encodedToUtf8(asciiBytes, ENCODING_ASCII));
@@ -129,7 +129,7 @@ class EncodingTest {
     }
 
     @Test
-    void Utf8Roundtrip() {
+    void utf8Roundtrip() {
         String utf8 = "Hello, \u00e4\u00f6\u00fc!";
         byte[] utf8Bytes = bytes('H', 'e', 'l', 'l', 'o', ',', ' ', 0xc3, 0xa4, 0xc3, 0xb6, 0xc3, 0xbc, '!');
         assertEquals(utf8, Encoding.encodedToUtf8(utf8Bytes, ENCODING_UTF8));
@@ -140,7 +140,7 @@ class EncodingTest {
     }
 
     @Test
-    void Utf16BE() {
+    void utf16BE() {
         checkBothWays(ENCODING_UTF16_BE, "Hi", 0x00, 0x48, 0x00, 0x69);
 
         // Unpaired high surrogate (0xD800) should produce replacement character
@@ -151,7 +151,7 @@ class EncodingTest {
     }
 
     @Test
-    void Utf16LE() {
+    void utf16LE() {
         checkBothWays(ENCODING_UTF16_LE, "Hi", 0x48, 0x00, 0x69, 0x00);
 
         // Unpaired high surrogate (0xD800) should produce replacement character
@@ -162,7 +162,7 @@ class EncodingTest {
     }
 
     @Test
-    void Utf32BE() {
+    void utf32BE() {
         checkBothWays(ENCODING_UTF32_BE, "A", 0x00, 0x00, 0x00, 0x41);
 
         // Surrogate code point (0xD800) followed by valid 'A' (0x41)
@@ -173,7 +173,7 @@ class EncodingTest {
     }
 
     @Test
-    void Utf32LE() {
+    void utf32LE() {
         checkBothWays(ENCODING_UTF32_LE, "A", 0x41, 0x00, 0x00, 0x00);
 
         // Surrogate code point (0xD800) followed by valid 'A' (0x41)
@@ -184,7 +184,7 @@ class EncodingTest {
     }
 
     @Test
-    void Iso8859_1() {
+    void iso88591() {
         checkBothWays(ENCODING_ISO_8859_1, "\u00e4\u00f6\u00fc", 0xe4, 0xf6, 0xfc);
 
         // Characters outside ISO-8859-1 (U+0100+) should be replaced with '?'
@@ -193,84 +193,84 @@ class EncodingTest {
     }
 
     @Test
-    void Iso8859_2() {
+    void iso88592() {
         checkBothWays(ENCODING_ISO_8859_2, "\u0105", 0xb1);
         checkUnmappable(ENCODING_ISO_8859_2, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_2, "\u4e2d");
     }
 
     @Test
-    void Iso8859_3() {
+    void iso88593() {
         checkBothWays(ENCODING_ISO_8859_3, "\u0125", 0xb6);
         checkUnmappable(ENCODING_ISO_8859_3, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_3, "\u4e2d");
     }
 
     @Test
-    void Iso8859_4() {
+    void iso88594() {
         checkBothWays(ENCODING_ISO_8859_4, "\u0157", 0xb3);
         checkUnmappable(ENCODING_ISO_8859_4, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_4, "\u4e2d");
     }
 
     @Test
-    void Iso8859_5() {
+    void iso88595() {
         checkBothWays(ENCODING_ISO_8859_5, "\u0430", 0xd0);
         checkUnmappable(ENCODING_ISO_8859_5, "\u0105");
         checkUnmappable(ENCODING_ISO_8859_5, "\u4e2d");
     }
 
     @Test
-    void Iso8859_6() {
+    void iso88596() {
         checkBothWays(ENCODING_ISO_8859_6, "\u0621", 0xc1);
         checkUnmappable(ENCODING_ISO_8859_6, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_6, "\u4e2d");
     }
 
     @Test
-    void Iso8859_7() {
+    void iso88597() {
         checkBothWays(ENCODING_ISO_8859_7, "\u03b1", 0xe1);
         checkUnmappable(ENCODING_ISO_8859_7, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_7, "\u4e2d");
     }
 
     @Test
-    void Iso8859_8() {
+    void iso88598() {
         checkBothWays(ENCODING_ISO_8859_8, "\u05d0", 0xe0);
         checkUnmappable(ENCODING_ISO_8859_8, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_8, "\u4e2d");
     }
 
     @Test
-    void Iso8859_10() {
+    void iso885910() {
         checkBothWays(ENCODING_ISO_8859_10, "\u014b", 0xbf);
         checkUnmappable(ENCODING_ISO_8859_10, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_10, "\u4e2d");
     }
 
     @Test
-    void Iso8859_13() {
+    void iso885913() {
         checkBothWays(ENCODING_ISO_8859_13, "\u0161", 0xf0);
         checkUnmappable(ENCODING_ISO_8859_13, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_13, "\u4e2d");
     }
 
     @Test
-    void Iso8859_15() {
+    void iso885915() {
         checkBothWays(ENCODING_ISO_8859_15, "\u20ac", 0xa4);
         checkUnmappable(ENCODING_ISO_8859_15, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_15, "\u4e2d");
     }
 
     @Test
-    void Iso8859_16() {
+    void iso885916() {
         checkBothWays(ENCODING_ISO_8859_16, "\u20ac", 0xa4);
         checkUnmappable(ENCODING_ISO_8859_16, "\u0430");
         checkUnmappable(ENCODING_ISO_8859_16, "\u4e2d");
     }
 
     @Test
-    void Windows1251() {
+    void windows1251() {
         checkBothWays(ENCODING_WINDOWS_1251, "\u0430\u0431\u0432", 0xe0, 0xe1, 0xe2);
         checkUnmappable(ENCODING_WINDOWS_1251, "\u03b1");
         checkUnmappable(ENCODING_WINDOWS_1251, "\u4e2d");
@@ -281,14 +281,14 @@ class EncodingTest {
     }
 
     @Test
-    void Windows1252() {
+    void windows1252() {
         checkBothWays(ENCODING_WINDOWS_1252, "\u20ac", 0x80);
         checkUnmappable(ENCODING_WINDOWS_1252, "\u0430");
         checkUnmappable(ENCODING_WINDOWS_1252, "\u4e2d");
     }
 
     @Test
-    void Windows1253() {
+    void windows1253() {
         checkBothWays(ENCODING_WINDOWS_1253, "\u03b1", 0xe1);
         checkUnmappable(ENCODING_WINDOWS_1253, "\u0430");
         checkUnmappable(ENCODING_WINDOWS_1253, "\u4e2d");
@@ -302,7 +302,7 @@ class EncodingTest {
     }
 
     @Test
-    void Windows1255() {
+    void windows1255() {
         checkBothWays(ENCODING_WINDOWS_1255, "\u05d0", 0xe0);
         checkUnmappable(ENCODING_WINDOWS_1255, "\u0430");
         checkUnmappable(ENCODING_WINDOWS_1255, "\u4e2d");
@@ -318,14 +318,14 @@ class EncodingTest {
     }
 
     @Test
-    void Windows1256() {
+    void windows1256() {
         checkBothWays(ENCODING_WINDOWS_1256, "\u0621", 0xc1);
         checkUnmappable(ENCODING_WINDOWS_1256, "\u0430");
         checkUnmappable(ENCODING_WINDOWS_1256, "\u4e2d");
     }
 
     @Test
-    void Windows1257() {
+    void windows1257() {
         checkBothWays(ENCODING_WINDOWS_1257, "\u0105", 0xe0);
         checkUnmappable(ENCODING_WINDOWS_1257, "\u0430");
         checkUnmappable(ENCODING_WINDOWS_1257, "\u4e2d");
@@ -338,7 +338,7 @@ class EncodingTest {
     }
 
     @Test
-    void Windows1258() {
+    void windows1258() {
         checkBothWays(ENCODING_WINDOWS_1258, "\u00c0", 0xc0);
         checkUnmappable(ENCODING_WINDOWS_1258, "\u0430");
         checkUnmappable(ENCODING_WINDOWS_1258, "\u4e2d");
@@ -348,7 +348,7 @@ class EncodingTest {
     }
 
     @Test
-    void Ibm865() {
+    void ibm865() {
         checkBothWays(ENCODING_IBM865, "\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00e6\u00c6",
                 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x91, 0x92);
         checkUnmappable(ENCODING_IBM865, "\u0430");
@@ -356,14 +356,14 @@ class EncodingTest {
     }
 
     @Test
-    void Ibm866() {
+    void ibm866() {
         checkBothWays(ENCODING_IBM866, "\u0430\u0431\u0432", 0xa0, 0xa1, 0xa2);
         checkUnmappable(ENCODING_IBM866, "\u03b1");
         checkUnmappable(ENCODING_IBM866, "\u4e2d");
     }
 
     @Test
-    void Big5() {
+    void big5() {
         checkBothWays(ENCODING_BIG5, "\u4e2d", 0xa4, 0xa4);
         checkUnmappable(ENCODING_BIG5, "\u0627");
 
@@ -372,7 +372,7 @@ class EncodingTest {
     }
 
     @Test
-    void EucKr() {
+    void eucKr() {
         checkBothWays(ENCODING_EUC_KR, "\uac00", 0xb0, 0xa1);
         checkUnmappable(ENCODING_EUC_KR, "\u0627");
 
@@ -381,7 +381,7 @@ class EncodingTest {
     }
 
     @Test
-    void Gb18030() {
+    void gb18030() {
         checkBothWays(ENCODING_GB18030, "\u4e2d", 0xd6, 0xd0);
 
         // GB18030 can encode all Unicode characters (unlike other CJK encodings)
@@ -402,7 +402,7 @@ class EncodingTest {
     }
 
     @Test
-    void ShiftJis() {
+    void shiftJis() {
         checkBothWays(ENCODING_SHIFT_JIS, "\u3042", 0x82, 0xa0);
         checkUnmappable(ENCODING_SHIFT_JIS, "\u0627");
 
@@ -411,14 +411,14 @@ class EncodingTest {
     }
 
     @Test
-    void Koi8r() {
+    void koi8r() {
         checkBothWays(ENCODING_KOI8_R, "\u0430\u0431\u0432", 0xc1, 0xc2, 0xd7);
         checkUnmappable(ENCODING_KOI8_R, "\u03b1");
         checkUnmappable(ENCODING_KOI8_R, "\u4e2d");
     }
 
     @Test
-    void EmptyEncodedStrings() {
+    void emptyEncodedStrings() {
         // Test empty strings for all supported encodings.
         for (TextEncoding encoding : Segment.of(ENCODING_FIRST, ENCODING_LAST)) {
             assertEquals("", Encoding.encodedToUtf8(bytes(), encoding), "encoding: " + encoding);
@@ -427,7 +427,7 @@ class EncodingTest {
     }
 
     @Test
-    void AsciiSubset() {
+    void asciiSubset() {
         // ASCII subset (0x00-0x7F) should be preserved in all single-byte and CJK encodings.
         // UTF-16/UTF-32 excluded as they use different byte representations.
         String ascii = "Hello123";
@@ -441,7 +441,7 @@ class EncodingTest {
     }
 
     @Test
-    void StackSize() throws InterruptedException {
+    void stackSize() throws InterruptedException {
         AtomicReference<String> result = new AtomicReference<>();
         Thread thread = new Thread(() -> result.set(Encoding.encodedToUtf8(bytes('1', '2', '3'), ENCODING_ASCII)));
         thread.start();
@@ -450,7 +450,7 @@ class EncodingTest {
     }
 
     @Test
-    void Iso8859UnmappedByteTerminates() {
+    void iso8859UnmappedByteTerminates() {
         // ISO-8859-3 (Latin-3) has undefined byte positions, e.g. 0xA5. Decoding such a byte must terminate with a
         // replacement character, not loop forever.
         checkDecode(ENCODING_ISO_8859_3, "\ufffd", 0xa5);
@@ -461,7 +461,7 @@ class EncodingTest {
     }
 
     @Test
-    void Utf8InvalidLeadByteTerminates() {
+    void utf8InvalidLeadByteTerminates() {
         // 0xF5-0xFF are byte values that only ever start out-of-range or malformed UTF-8 sequences. Decoding one must
         // terminate with a replacement character.
         checkDecode(ENCODING_UTF8, "\ufffd", 0xf5);
@@ -473,7 +473,7 @@ class EncodingTest {
     }
 
     @Test
-    void SingleByteEncodingsDecodeEveryByte() {
+    void singleByteEncodingsDecodeEveryByte() {
         // Decoding a single byte must yield exactly one code point - the character, or U+FFFD if the byte is unmapped -
         // and give the same result through both decode entry points.
         TextEncoding[] singleByteEncodings = {

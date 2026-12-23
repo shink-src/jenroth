@@ -41,8 +41,8 @@ import org.jenroth.engine.objects.SpeechId;
 import org.jenroth.engine.objects.SpriteObject;
 import org.jenroth.engine.resources.LOD;
 import org.jenroth.engine.snapshots.CompositeSnapshots;
-import org.jenroth.engine.snapshots.IndoorDelta_MM7;
-import org.jenroth.engine.snapshots.IndoorLocation_MM7;
+import org.jenroth.engine.snapshots.IndoorDeltaMm7;
+import org.jenroth.engine.snapshots.IndoorLocationMm7;
 import org.jenroth.engine.spells.SpellId;
 import org.jenroth.engine.turnengine.TurnEngineStep;
 import org.jenroth.library.binary.BinaryReadable;
@@ -66,14 +66,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import static org.jenroth.engine.Engine.GetGravityStrength;
+import static org.jenroth.engine.Engine.getGravityStrength;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.EngineGlobals.engineFlags;
-import static org.jenroth.engine.Mm7_data._4E94D0_light_type;
-import static org.jenroth.engine.Mm7_data.debug_turn_based_monster_movespeed_mul;
-import static org.jenroth.engine.Mm7_data.fBackwardWalkSpeedMultiplier;
-import static org.jenroth.engine.Mm7_data.fTurnSpeedMultiplier;
-import static org.jenroth.engine.Mm7_data.fWalkSpeedMultiplier;
+import static org.jenroth.engine.Mm7Data._4E94D0_light_type;
+import static org.jenroth.engine.Mm7Data.debug_turn_based_monster_movespeed_mul;
+import static org.jenroth.engine.Mm7Data.fBackwardWalkSpeedMultiplier;
+import static org.jenroth.engine.Mm7Data.fTurnSpeedMultiplier;
+import static org.jenroth.engine.Mm7Data.fWalkSpeedMultiplier;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Party.pPartyActionQueue;
 import static org.jenroth.engine.Timer.animTimer;
@@ -84,8 +84,8 @@ import static org.jenroth.engine.evt.EvtSource.EVT_SOURCE_MAP;
 import static org.jenroth.engine.graphics.BLVRenderParams.pBLVRenderParams;
 import static org.jenroth.engine.graphics.BspRenderer.pBspRenderer;
 import static org.jenroth.engine.graphics.Camera3D.pCamera3D;
-import static org.jenroth.engine.graphics.Collisions.ProcessActorCollisionsBLV;
-import static org.jenroth.engine.graphics.Collisions.ProcessPartyCollisionsBLV;
+import static org.jenroth.engine.graphics.Collisions.processActorCollisionsBLV;
+import static org.jenroth.engine.graphics.Collisions.processPartyCollisionsBLV;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_ETHEREAL;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_INDOOR_CARPET;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_INDOOR_SKY;
@@ -97,13 +97,13 @@ import static org.jenroth.engine.graphics.FaceAttribute.FACE_TexAlignLeft;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_TexAlignRight;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_TexMoveByDoor;
 import static org.jenroth.engine.graphics.FaceAttribute.FACE_XY_PLANE;
-import static org.jenroth.engine.graphics.Lighting._43F55F_get_billboard_light_level;
+import static org.jenroth.engine.graphics.Lighting.getBillboardLightLevel;
 import static org.jenroth.engine.graphics.Lighting.pMobileLightsStack;
 import static org.jenroth.engine.graphics.Lighting.pStationaryLightsStack;
-import static org.jenroth.engine.graphics.LocationFunctions.GetAlertStatus;
+import static org.jenroth.engine.graphics.LocationFunctions.getAlertStatus;
 import static org.jenroth.engine.graphics.LocationFunctions.floorChecksEps;
 import static org.jenroth.engine.graphics.LocationFunctions.uCurrentlyLoadedLevelType;
-import static org.jenroth.engine.graphics.OutdoorLocation.ODM_GetFloorLevel;
+import static org.jenroth.engine.graphics.OutdoorLocation.odmGetFloorLevel;
 import static org.jenroth.engine.graphics.OutdoorLocation.pOutdoor;
 import static org.jenroth.engine.graphics.ParticleEngine.trail_particle_generator;
 import static org.jenroth.engine.graphics.SpriteEnumFunctions.billboardFlagsForSprite;
@@ -125,9 +125,9 @@ import static org.jenroth.engine.tables.MapTable.pMapTable;
 import static org.jenroth.engine.tables.ObjectTable.pObjectTable;
 import static org.jenroth.engine.turnengine.TurnEngine.pTurnEngine;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_ERROR;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmError;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
 import static org.jenroth.media.audio.AudioPlayer.pAudioPlayer;
 import static org.jenroth.utility.math.TrigTableLookup.TrigLUT;
 
@@ -182,7 +182,7 @@ public class IndoorLocation {
      * @return                              Sector id at (X,Y,Z), or zero if (X,Y,Z) is outside the level bounds.
      */
     //----- (0049AC17) --------------------------------------------------------
-    public int GetSector(float sX, float sY, float sZ) {
+    public int getSector(float sX, float sY, float sZ) {
         if (uCurrentlyLoadedLevelType != LevelType.LEVEL_INDOOR)
             return 0;
 
@@ -225,7 +225,7 @@ public class IndoorLocation {
                         continue;
 
                     // add found faces into store
-                    if (pFace.Contains(new Vec3f(sX, sY, 0), MapEnums.MODEL_INDOOR, floorChecksEps(),
+                    if (pFace.contains(new Vec3f(sX, sY, 0), MapEnums.MODEL_INDOOR, floorChecksEps(),
                             Flags.of(FACE_XY_PLANE)))
                         foundFaces.add(faceId);
                 }
@@ -243,10 +243,10 @@ public class IndoorLocation {
         // No face found - outside of level
         if (foundFaces.isEmpty()) {
             if (backupboundingsector == 0) {
-                MM_WARNING("GetSector fail: {}, {}, {}", sX, sY, sZ);
+                mmWarning("GetSector fail: {}, {}, {}", sX, sY, sZ);
                 return 0;
             } else {
-                MM_WARNING("GetSector fail: {}, {}, {}  Returning backup sector bounding!", sX, sY, sZ);
+                mmWarning("GetSector fail: {}, {}, {}  Returning backup sector bounding!", sX, sY, sZ);
                 return backupboundingsector;
             }
         }
@@ -289,12 +289,12 @@ public class IndoorLocation {
         return pSectorID;
     }
 
-    public int GetSector(Vec3f pos) {
-        return GetSector(pos.x(), pos.y(), pos.z());
+    public int getSector(Vec3f pos) {
+        return getSector(pos.x(), pos.y(), pos.z());
     }
 
     //----- (00498B15) --------------------------------------------------------
-    public void Release() {
+    public void release() {
         doorsData = new short[0];
         sectorData = new int[0];
         sectorLightData = new int[0];
@@ -307,7 +307,7 @@ public class IndoorLocation {
         lights.clear();
         mapOutlines.clear();
 
-        render.ReleaseBSP();
+        render.releaseBSP();
 
         bLoaded = 0;
     }
@@ -316,9 +316,9 @@ public class IndoorLocation {
      * @return                              Whether the location was respawned.
      */
     //----- (00498E0A) --------------------------------------------------------
-    public boolean Load(String filename, int num_days_played, int respawn_interval_days) {
-        decal_builder.Reset(false);
-        engine.particle_engine.ResetParticles();
+    public boolean load(String filename, int num_days_played, int respawn_interval_days) {
+        decal_builder.reset(false);
+        engine.particle_engine.resetParticles();
 
         assert bLoaded == 0 : "BLV is already loaded!";
 
@@ -326,17 +326,17 @@ public class IndoorLocation {
 
         this.filename = filename;
 
-        Release();
+        release();
 
         bLoaded = 1;
 
-        IndoorLocation_MM7 location = loadGeometry(blv_filename);
+        IndoorLocationMm7 location = loadGeometry(blv_filename);
 
         // TODO(captainurist): this should be a data patch.
-        if (pMapTable.GetMapInfo(filename) == MapId.MAP_TEMPLE_OF_BAA && faces.size() > 406) {
+        if (pMapTable.getMapInfo(filename) == MapId.MAP_TEMPLE_OF_BAA && faces.size() > 406) {
             // The wall beside a doorway, "T1S2B" in the 1.0 games.lod. The Millennium Edition's games.lod retextures it
             // to match the rest of the room.
-            faces.get(406).SetTexture("T6s1bs");
+            faces.get(406).setTexture("T6s1bs");
         }
 
         String dlv_filename = filename.substring(0, filename.length() - 4) + ".dlv";
@@ -347,7 +347,7 @@ public class IndoorLocation {
         // The tunnel under the prison bed opens at the bottom of a steep chute, and the party can't get low enough there
         // to fit under the wall above the opening. These are the wall strips around the opening and the tunnel ceiling
         // just inside. This comes after the delta because the .dlv and saves carry face attributes.
-        if (pMapTable.GetMapInfo(filename) == MapId.MAP_CASTLE_HARMONDALE && faces.size() > 4606) {
+        if (pMapTable.getMapInfo(filename) == MapId.MAP_CASTLE_HARMONDALE && faces.size() > 4606) {
             for (int faceId : new int[] {385, 386, 387, 388, 405, 4602, 4606}) {
                 BLVFace face = faces.get(faceId);
                 face.attributes = face.attributes.with(FACE_ETHEREAL);
@@ -362,9 +362,9 @@ public class IndoorLocation {
         return respawn.respawnTimed() || respawn.respawnInitial();
     }
 
-    private IndoorLocation_MM7 loadGeometry(String blvFilename) {
-        IndoorLocation_MM7 location = BlobSerialization.deserialize(
-                LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(blvFilename)), IndoorLocation_MM7::read);
+    private IndoorLocationMm7 loadGeometry(String blvFilename) {
+        IndoorLocationMm7 location = BlobSerialization.deserialize(
+                LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(blvFilename)), IndoorLocationMm7::read);
         CompositeSnapshots.reconstruct(location, this);
         return location;
     }
@@ -372,12 +372,12 @@ public class IndoorLocation {
     private record DeltaRespawn(boolean respawnInitial, boolean respawnTimed) {}
 
     // Applies the saved delta of the level, or the one from games.lod if the level is to be respawned.
-    private DeltaRespawn loadDelta(IndoorLocation_MM7 location, String dlvFilename, int numDaysPlayed,
+    private DeltaRespawn loadDelta(IndoorLocationMm7 location, String dlvFilename, int numDaysPlayed,
             int respawnIntervalDays) {
         boolean respawnInitial = false; // Perform initial location respawn?
         boolean respawnTimed = false; // Perform timed location respawn?
-        BinaryReadable<IndoorDelta_MM7> deltaType = reader -> IndoorDelta_MM7.read(reader, location);
-        IndoorDelta_MM7 delta = new IndoorDelta_MM7();
+        BinaryReadable<IndoorDeltaMm7> deltaType = reader -> IndoorDeltaMm7.read(reader, location);
+        IndoorDeltaMm7 delta = new IndoorDeltaMm7();
         Blob blob = LodFormats.decodeMaybeCompressed(
                 Objects.requireNonNull(SaveLoad.pMapDeltas.get(dlvFilename), dlvFilename));
         if (!blob.isEmpty()) {
@@ -398,10 +398,10 @@ public class IndoorLocation {
                     respawnIntervalDays = 0x1BAF800;
 
                 if (!respawnInitial && numDaysPlayed - delta.header.info.lastRespawnDay >= respawnIntervalDays &&
-                        pMapTable.GetMapInfo(filename) != MapId.MAP_CASTLE_HARMONDALE)
+                        pMapTable.getMapInfo(filename) != MapId.MAP_CASTLE_HARMONDALE)
                     respawnTimed = true;
             } catch (OeException e) {
-                MM_ERROR("Failed to load '{}', respawning location: {}", dlvFilename, e.getMessage());
+                mmError("Failed to load '{}', respawning location: {}", dlvFilename, e.getMessage());
                 respawnInitial = true;
             }
         }
@@ -412,7 +412,7 @@ public class IndoorLocation {
             delta = BlobSerialization.deserialize(
                     LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(dlvFilename)), deltaType);
         } else if (respawnTimed) {
-            IndoorDelta_MM7 saved = delta;
+            IndoorDeltaMm7 saved = delta;
             delta = BlobSerialization.deserialize(
                     LodFormats.decodeMaybeCompressed(LOD.pGames_LOD.read(dlvFilename)), deltaType);
             delta.header = saved.header;
@@ -424,13 +424,13 @@ public class IndoorLocation {
     }
 
     //----- (00441BD4) --------------------------------------------------------
-    public void Draw() {
-        PrepareDrawLists_BLV();
+    public void draw() {
+        prepareDrawListsBlv();
         if (pBLVRenderParams.uPartySectorID != 0)
-            DrawIndoorFaces();
-        render.TransformBillboards();
-        engine.DrawParticles();
-        trail_particle_generator.UpdateParticles();
+            drawIndoorFaces();
+        render.transformBillboards();
+        engine.drawParticles();
+        trail_particle_generator.updateParticles();
     }
 
     /**
@@ -449,12 +449,12 @@ public class IndoorLocation {
     }
 
     //----- (00440B44) --------------------------------------------------------
-    public void DrawIndoorFaces() {
-        render.DrawIndoorFaces();
+    public void drawIndoorFaces() {
+        render.drawIndoorFaces();
     }
 
     //----- (0043FA33) --------------------------------------------------------
-    public void PrepareDecorationsRenderList_BLV(int uDecorationID, int uSectorID) {
+    public void prepareDecorationsRenderListBlv(int uDecorationID, int uSectorID) {
         LevelDecoration levelDecoration = pLevelDecorations.get(uDecorationID);
         if (levelDecoration.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_INVISIBLE))
             return;
@@ -477,22 +477,22 @@ public class IndoorLocation {
         if (pParty.bTurnBasedModeOn)
             v37 = animTimer.time();
         int v10 = (int) Math.abs(levelDecoration.vPosition.x() + levelDecoration.vPosition.y());
-        SpriteFrame v11 = pSpriteFrameTable.GetFrame(decoration.uSpriteID, v37.plus(Duration.fromTicks(v10)));
+        SpriteFrame v11 = pSpriteFrameTable.getFrame(decoration.uSpriteID, v37.plus(Duration.fromTicks(v10)));
 
         // error catching
         assert !v11.spriteName.equals("null");
 
         Flags<BillboardFlag> v30 = billboardFlagsForSprite(v11.flags, v9);
 
-        render.AddBillboardIfVisible(v11.sprites[v9], v11.paletteId, levelDecoration.vPosition,
+        render.addBillboardIfVisible(v11.sprites[v9], v11.paletteId, levelDecoration.vPosition,
                 new Vec2f(v11.scale, v11.scale), v30, new Pid(ObjectType.OBJECT_Decoration, uDecorationID), uSectorID);
     }
 
     //----- (0046BDF1) --------------------------------------------------------
-    public static void BLV_UpdateUserInputAndOther() {
-        BLV_ProcessPartyActions();
-        BLV_UpdateActors();
-        BLV_UpdateDoors();
+    public static void blvUpdateUserInputAndOther() {
+        blvProcessPartyActions();
+        blvUpdateActors();
+        blvUpdateDoors();
     }
 
     /**
@@ -505,7 +505,7 @@ public class IndoorLocation {
      *                                      returned.
      */
     //----- (0046CEC3) --------------------------------------------------------
-    public static BLVFloorLevel BLV_GetFloorLevel(Vec3f pos, int uSectorID) {
+    public static BLVFloorLevel blvGetFloorLevel(Vec3f pos, int uSectorID) {
         // stores faces and floor z levels
         int FacesFound = 0;
         float[] blv_floor_z = new float[5];
@@ -520,10 +520,10 @@ public class IndoorLocation {
 
             int floorId = pSector.floorIds.get(i);
             BLVFace pFloor = pIndoor.faces.get(floorId);
-            if (pFloor.Ethereal())
+            if (pFloor.ethereal())
                 continue;
 
-            if (!pFloor.Contains(pos, MapEnums.MODEL_INDOOR, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
+            if (!pFloor.contains(pos, MapEnums.MODEL_INDOOR, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
                 continue;
 
             // TODO: Does POLYGON_Ceiling really belong here?
@@ -556,7 +556,7 @@ public class IndoorLocation {
                 if (portal.polygonType != PolygonType.POLYGON_Floor)
                     continue;
 
-                if (!portal.Contains(pos, MapEnums.MODEL_INDOOR, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
+                if (!portal.contains(pos, MapEnums.MODEL_INDOOR, floorChecksEps(), Flags.of(FACE_XY_PLANE)))
                     continue;
 
                 blv_floor_z[FacesFound] = -29000; // moving vertically through portal
@@ -571,7 +571,7 @@ public class IndoorLocation {
 
         // no face found - probably wrong sector supplied
         if (FacesFound == 0) {
-            MM_TRACE("Floorlvl fail: {} {} {}", pos.x(), pos.y(), pos.z());
+            mmTrace("Floorlvl fail: {} {} {}", pos.x(), pos.y(), pos.z());
             return new BLVFloorLevel(-30000, -1);
         }
 
@@ -593,7 +593,7 @@ public class IndoorLocation {
     /**
      * Initialises all door geometry into starting position on load.
      */
-    public static void BLV_InitialiseDoors() {
+    public static void blvInitialiseDoors() {
         for (BLVDoor door : pIndoor.doors) {
             int distance = 0;
             if (door.state == DoorState.DOOR_OPEN) {
@@ -617,7 +617,7 @@ public class IndoorLocation {
                 assert false : "Invalid door state when initalising doors - please provide a save game";
             }
 
-            BLV_UpdateDoorGeometry(door, distance);
+            blvUpdateDoorGeometry(door, distance);
         }
     }
 
@@ -626,7 +626,7 @@ public class IndoorLocation {
      *
      * @offset 0x46F228
      */
-    public static void BLV_UpdateDoors() {
+    public static void blvUpdateDoors() {
         SoundId eDoorSoundID = SoundId.SOUND_wood_door0101;
         if (engine._currentLoadedMapId != MapId.MAP_INVALID)
             eDoorSoundID = doorSoundId(engine._currentLoadedMapId);
@@ -671,7 +671,7 @@ public class IndoorLocation {
                 }
             }
 
-            BLV_UpdateDoorGeometry(door, closeDistance);
+            blvUpdateDoorGeometry(door, closeDistance);
         }
     }
 
@@ -706,7 +706,7 @@ public class IndoorLocation {
      * @param door                          Door to update.
      * @param distance                      Distance the door is displaced. 0 is open, door.moveLength when closed.
      */
-    public static void BLV_UpdateDoorGeometry(BLVDoor door, int distance) {
+    public static void blvUpdateDoorGeometry(BLVDoor door, int distance) {
         // adjust verts to how open the door is
         for (int j = 0; j < door.numVertices; ++j)
             pIndoor.vertices.set(door.pVertexIDs.get(j), door.direction.times(distance).plus(door.offsets.get(j)));
@@ -740,13 +740,13 @@ public class IndoorLocation {
             if (face.attributes.has(FACE_TexAlignLeft)) {
                 face.textureDeltaU = (short) (face.textureDeltaU - minU);
             } else if (face.attributes.has(FACE_TexAlignRight)) {
-                face.textureDeltaU = (short) (face.textureDeltaU - (maxU + face.GetTexture().width()));
+                face.textureDeltaU = (short) (face.textureDeltaU - (maxU + face.getTexture().width()));
             }
 
             if (face.attributes.has(FACE_TexAlignDown)) {
                 face.textureDeltaV = (short) (face.textureDeltaV - minV);
             } else if (face.attributes.has(FACE_TexAlignBottom)) {
-                face.textureDeltaV = (short) (face.textureDeltaV - (maxV + face.GetTexture().height()));
+                face.textureDeltaV = (short) (face.textureDeltaV - (maxV + face.getTexture().height()));
             }
 
             if (face.attributes.has(FACE_TexMoveByDoor)) {
@@ -759,7 +759,7 @@ public class IndoorLocation {
     }
 
     //----- (0046F90C) --------------------------------------------------------
-    public static void BLV_UpdateActors() {
+    public static void blvUpdateActors() {
         if (engine.config.debug.NoActors.value())
             return;
 
@@ -768,7 +768,7 @@ public class IndoorLocation {
                     actor.aiState == AIState.Materializing || actor.moveSpeed == 0)
                 continue;
 
-            IndoorFloorZ floor = GetIndoorFloorZ(actor.pos.plus(new Vec3f(0, 0, actor.radius)), actor.sectorId);
+            IndoorFloorZ floor = getIndoorFloorZ(actor.pos.plus(new Vec3f(0, 0, actor.radius)), actor.sectorId);
             float floorZ = floor.z();
             int uFaceID = floor.faceId();
             actor.sectorId = floor.sectorId();
@@ -780,7 +780,7 @@ public class IndoorLocation {
             }
 
             boolean isFlying = actor.monsterInfo.flying;
-            if (!actor.CanAct())
+            if (!actor.canAct())
                 isFlying = false;
 
             boolean isAboveGround = actor.pos.z() > floorZ + 1;
@@ -793,7 +793,7 @@ public class IndoorLocation {
                             if (engine.config.graphics.BloodSplats.value()) {
                                 float splatRadius =
                                         actor.radius * engine.config.graphics.BloodSplatsMultiplier.value();
-                                engine.decal_builder.AddBloodsplat(
+                                engine.decal_builder.addBloodsplat(
                                         new Vec3f(actor.pos.x(), actor.pos.y(), floorZ + 30), colorTable.Red,
                                         splatRadius);
                             }
@@ -806,7 +806,7 @@ public class IndoorLocation {
             if (actor.currentActionAnimation == ActorAnimation.ANIM_Walking) { // actor is moving
                 int moveSpeed = actor.moveSpeed;
 
-                if (actor.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).Active()) {
+                if (actor.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).active()) {
                     int power = actor.buffs.get(ActorBuff.ACTOR_BUFF_SLOWED).power;
                     if (power != 0) {
                         moveSpeed = actor.moveSpeed / power;
@@ -842,7 +842,7 @@ public class IndoorLocation {
             // TODO(pskelton): why 8? doesnt match party
             if (!isFlying)
                 actor.velocity = actor.velocity.withZ(
-                        actor.velocity.z() + -8 * gameTimer.dt().ticks() * GetGravityStrength());
+                        actor.velocity.z() + -8 * gameTimer.dt().ticks() * getGravityStrength());
 
             if (actor.velocity.xy().lengthSqr() < 400) {
                 actor.velocity = new Vec3f(0, 0, actor.velocity.z());
@@ -854,11 +854,11 @@ public class IndoorLocation {
             Vec3f savedSpeed = actor.velocity;
 
             actor.velocity = actor.velocity.withZ(0);
-            ProcessActorCollisionsBLV(actor, isAboveGround, isFlying);
+            processActorCollisionsBLV(actor, isAboveGround, isFlying);
 
             if (actor.pos.z() <= oldPos.z()) {
                 actor.velocity = new Vec3f(0, 0, savedSpeed.z());
-                ProcessActorCollisionsBLV(actor, isAboveGround, isFlying);
+                processActorCollisionsBLV(actor, isAboveGround, isFlying);
             }
 
             // update actor direction based on movement - better navigation if hit obstacle
@@ -867,12 +867,12 @@ public class IndoorLocation {
                 actor.yawAngle = TrigLUT.atan2((int) travel.x(), (int) travel.y());
 
             // Update actor sector after movement
-            actor.sectorId = pIndoor.GetSector(actor.pos);
+            actor.sectorId = pIndoor.getSector(actor.pos);
         }
     }
 
     //----- (00472866) --------------------------------------------------------
-    public static void BLV_ProcessPartyActions() { // could this be combined with odm process actions?
+    public static void blvProcessPartyActions() { // could this be combined with odm process actions?
         int faceEvent = 0;
         Pid faceEventPid = new Pid();
 
@@ -882,14 +882,14 @@ public class IndoorLocation {
         boolean on_water = false;
         boolean bFeatherFall;
 
-        IndoorFloorZ floor = GetIndoorFloorZ(pParty.pos.plus(new Vec3f(0, 0, pParty.radius)),
+        IndoorFloorZ floor = getIndoorFloorZ(pParty.pos.plus(new Vec3f(0, 0, pParty.radius)),
                 pBLVRenderParams.uPartySectorID);
         pBLVRenderParams.uPartySectorID = floor.sectorId();
 
         pParty.bFlying = 0; // disable flight indoors
 
         if (floor.z() == -30000 || floor.faceId() == -1) {
-            floor = GetApproximateIndoorFloorZ(pParty.pos.plus(new Vec3f(0, 0, pParty.radius)));
+            floor = getApproximateIndoorFloorZ(pParty.pos.plus(new Vec3f(0, 0, pParty.radius)));
             pBLVRenderParams.uPartySectorID = floor.sectorId();
             if (floor.z() == -30000 || floor.faceId() == -1) {
                 assert false : "level built with errors";
@@ -900,7 +900,7 @@ public class IndoorLocation {
         int faceId = floor.faceId();
 
         int fall_start;
-        if (pParty.FeatherFallActive() || pParty.wearsItem(ItemId.ITEM_ARTIFACT_LADYS_ESCORT) ||
+        if (pParty.featherFallActive() || pParty.wearsItem(ItemId.ITEM_ARTIFACT_LADYS_ESCORT) ||
                 pParty.uFlags.has(PartyFlag.PARTY_FLAG_LANDING) || pParty.uFlags.has(PartyFlag.PARTY_FLAG_JUMPING)) {
             fall_start = (int) floorZ;
             bFeatherFall = true;
@@ -951,7 +951,7 @@ public class IndoorLocation {
 
         while (pPartyActionQueue.uNumActions != 0) {
             int turnSpeed = engine.config.settings.TurnSpeed.value();
-            switch (pPartyActionQueue.Next()) {
+            switch (pPartyActionQueue.next()) {
                 case PARTY_TurnLeft -> {
                     int turn = turnSpeed > 0 ? turnSpeed : (int) (rotation * fTurnSpeedMultiplier);
                     pParty._viewYaw = TrigTableLookup.uDoublePiMask & (pParty._viewYaw + turn);
@@ -1025,14 +1025,14 @@ public class IndoorLocation {
         }
 
         pParty.velocity = pParty.velocity.withZ(
-                pParty.velocity.z() + -2.0f * gameTimer.dt().ticks() * GetGravityStrength());
+                pParty.velocity.z() + -2.0f * gameTimer.dt().ticks() * getGravityStrength());
 
         if (isAboveGround) {
             if (pParty.velocity.z() < -500 && !bFeatherFall && pParty.pos.z() - floorZ > 1000) {
                 for (OeCharacter character : pParty.pCharacters) {
                     if (!character.wearsEnchantedItem(ItemEnchantment.ITEM_ENCHANTMENT_OF_FEATHER_FALLING) &&
                             !character.wearsItem(ItemId.ITEM_ARTIFACT_HERMES_SANDALS) &&
-                            character.CanAct()) { // was 8
+                            character.canAct()) { // was 8
                         character.playReaction(SpeechId.SPEECH_FALLING);
                     }
                 }
@@ -1055,12 +1055,12 @@ public class IndoorLocation {
         // Only the face event found above runs, the ones the collisions report are dropped.
         // horizontal
         pParty.velocity = pParty.velocity.withZ(0);
-        faceId = ProcessPartyCollisionsBLV(pBLVRenderParams.uPartySectorID, min_party_move_delta_sqr, faceId, 0)
+        faceId = processPartyCollisionsBLV(pBLVRenderParams.uPartySectorID, min_party_move_delta_sqr, faceId, 0)
                 .faceId();
         // vertical -  only when horizonal motion hasnt caused height gain
         if (pParty.pos.z() <= oldPos.z()) {
             pParty.velocity = new Vec3f(0, 0, savedspeed.z());
-            faceId = ProcessPartyCollisionsBLV(pBLVRenderParams.uPartySectorID, min_party_move_delta_sqr, faceId, 0)
+            faceId = processPartyCollisionsBLV(pBLVRenderParams.uPartySectorID, min_party_move_delta_sqr, faceId, 0)
                     .faceId();
         }
 
@@ -1155,7 +1155,7 @@ public class IndoorLocation {
             }
         }
         if (door == null) {
-            MM_ERROR("Unable to find Door ID: {}!", uDoorID);
+            mmError("Unable to find Door ID: {}!", uDoorID);
             return;
         }
 
@@ -1203,7 +1203,7 @@ public class IndoorLocation {
     }
 
     //----- (004088E9) --------------------------------------------------------
-    public static int CalcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
+    public static int calcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
         // calculates distance from point x3y3 to line x1y1->x2y2
 
         int result = new Vec2i(x2 - x1, y2 - y1).length();
@@ -1216,71 +1216,71 @@ public class IndoorLocation {
     }
 
     //----- (0043F39E) --------------------------------------------------------
-    public static void PrepareDrawLists_BLV() {
-        pBLVRenderParams.Reset();
+    public static void prepareDrawListsBlv() {
+        pBLVRenderParams.reset();
         uNumBillboardsToDraw = 0;
 
         pMobileLightsStack.uNumLightsActive = 0;
-        engine.StackPartyTorchLight();
+        engine.stackPartyTorchLight();
 
-        pBspRenderer.Render();
+        pBspRenderer.render();
 
-        pOutdoor.DrawSpriteObjects();
-        pOutdoor.PrepareActorsDrawList();
+        pOutdoor.drawSpriteObjects();
+        pOutdoor.prepareActorsDrawList();
 
         for (int i = 0; i < pBspRenderer.uNumVisibleNotEmptySectors; ++i) {
             int sectorId = pBspRenderer.pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[i];
             BLVSector sector = pIndoor.sectors.get(sectorId);
 
             for (int j = 0; j < sector.decorationIds.limit(); j++)
-                pIndoor.PrepareDecorationsRenderList_BLV(sector.decorationIds.get(j), sectorId);
+                pIndoor.prepareDecorationsRenderListBlv(sector.decorationIds.get(j), sectorId);
         }
 
-        FindBillboardsLightLevels_BLV();
+        findBillboardsLightLevelsBlv();
     }
 
     /**
      * @offset 0x460A78
      */
     public static void loadAndPrepareBLV(MapId mapid, boolean bLoading) {
-        pGameLoadingUI_ProgressBar.Reset(8);
+        pGameLoadingUI_ProgressBar.reset(8);
         uCurrentlyLoadedLevelType = LevelType.LEVEL_INDOOR;
         pBLVRenderParams.uPartySectorID = 0;
         pBLVRenderParams.uPartyEyeSectorID = 0;
-        pBspRenderer.Clear();
+        pBspRenderer.clear();
 
-        engine.SetUnderwater(MapEnumFunctions.isMapUnderwater(mapid));
+        engine.setUnderwater(MapEnumFunctions.isMapUnderwater(mapid));
 
         pParty._delayedReactionTimer = new Duration();
 
         MapData mapData = pMapTable.pInfos.get(mapid);
         String mapFilename = mapData.fileName;
         int respawn_interval = (int) mapData.respawnIntervalDays;
-        boolean alertStatus = GetAlertStatus();
+        boolean alertStatus = getAlertStatus();
 
         pStationaryLightsStack.uNumLightsActive = 0;
-        boolean indoor_was_respawned = pIndoor.Load(mapFilename,
-                (int) (pParty.GetPlayingTime().toDays() + 1), respawn_interval);
+        boolean indoor_was_respawned = pIndoor.load(mapFilename,
+                pParty.getPlayingTime().toDays() + 1, respawn_interval);
         if (!engineFlags.has(EngineFlag.ENGINE_LOADING_SAVEGAME)) {
-            Actor.InitializeActors();
-            SpriteObject.InitializeSpriteObjects();
+            Actor.initializeActors();
+            SpriteObject.initializeSpriteObjects();
         }
         engineFlags = engineFlags.without(EngineFlag.ENGINE_LOADING_SAVEGAME);
 
         if (indoor_was_respawned) {
             for (SpawnPoint spawn : pIndoor.pSpawnPoints) {
                 if (spawn.type == ObjectType.OBJECT_Actor) {
-                    Actor.SpawnEncounter(mapData, spawn);
+                    Actor.spawnEncounter(mapData, spawn);
                 } else {
-                    SpawnRandomTreasure(mapData, spawn);
+                    spawnRandomTreasure(mapData, spawn);
                 }
             }
-            LevelDecoration.RespawnGlobalDecorations();
+            LevelDecoration.respawnGlobalDecorations();
         }
 
-        BLV_InitialiseDoors();
+        blvInitialiseDoors();
 
-        pGameLoadingUI_ProgressBar.Progress();
+        pGameLoadingUI_ProgressBar.progress();
         decorationsWithSound.clear();
 
         int interactiveDecorationsNum = 0;
@@ -1301,15 +1301,15 @@ public class IndoorLocation {
                         //                     move. A few decorations that add a light are in no sector's
                         //                     `decorationIds`, like one torch each in MM7's d09, d19 and d32, and need
                         //                     a fallback.
-                        int lightSectorId = pIndoor.GetSector(lightPos);
-                        pStationaryLightsStack.AddLight(lightPos, lightSectorId, decoration.uLightRadius, color,
+                        int lightSectorId = pIndoor.getSector(lightPos);
+                        pStationaryLightsStack.addLight(lightPos, lightSectorId, decoration.uLightRadius, color,
                                 (byte) _4E94D0_light_type);
                     }
                 }
             }
 
             if (levelDecoration.uEventID == 0) {
-                if (levelDecoration.IsInteractive()) {
+                if (levelDecoration.isInteractive()) {
                     if (interactiveDecorationsNum < 124) {
                         levelDecoration.eventVarId = (short) interactiveDecorationsNum;
                         if (engine._persistentVariables.decorVars[interactiveDecorationsNum] == 0)
@@ -1321,7 +1321,7 @@ public class IndoorLocation {
             }
         }
 
-        pGameLoadingUI_ProgressBar.Progress();
+        pGameLoadingUI_ProgressBar.progress();
 
         SpriteObject.arrangeSpriteObjects();
 
@@ -1337,13 +1337,13 @@ public class IndoorLocation {
             }
 
             if (!v28) {
-                actor.PrepareSprites(0);
+                actor.prepareSprites(0);
                 actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_FRIENDLY;
                 if (actor.monsterInfo.field_3E != 11 &&
                         actor.monsterInfo.field_3E != 19 &&
                         (actor.hp == 0 || actor.monsterInfo.hp == 0)) {
                     actor.monsterInfo.field_3E = 5;
-                    actor.UpdateAnimation();
+                    actor.updateAnimation();
                 }
             } else {
                 actor.monsterInfo.field_3E = 19;
@@ -1351,7 +1351,7 @@ public class IndoorLocation {
             }
         }
 
-        pGameLoadingUI_ProgressBar.Progress();
+        pGameLoadingUI_ProgressBar.progress();
 
         // Party to start position
         if (!bLoading) {
@@ -1361,10 +1361,10 @@ public class IndoorLocation {
             pParty.velocity = new Vec3f();
             pParty.uFallStartZ = 0;
             engine._pendingTransition.resolvePlacement().ifPresent(PartyPlacement::placeParty);
-            pBLVRenderParams.Reset();
+            pBLVRenderParams.reset();
         }
-        viewparams._443365();
-        AudioPlayer.PlayLevelMusic();
+        viewparams.fn443365();
+        AudioPlayer.playLevelMusic();
 
         // Active character speaks.
         if (!bLoading && indoor_was_respawned) {
@@ -1384,7 +1384,7 @@ public class IndoorLocation {
      * @return                              Whether a spot for the monsters was found.
      * @offset 0x45063B
      */
-    public static boolean SpawnEncounterMonsters(MapData mapData, int encounterIndex) {
+    public static boolean spawnEncounterMonsters(MapData mapData, int encounterIndex) {
         boolean failed_point = false;
         float angle_from_party;
         int dist_from_party;
@@ -1411,7 +1411,7 @@ public class IndoorLocation {
                         pParty.pos.z());
 
                 enc_spawn_point.position = enc_spawn_point.position.withZ(
-                        ODM_GetFloorLevel(enc_spawn_point.position).z());
+                        odmGetFloorLevel(enc_spawn_point.position).z());
 
                 for (BSPModel model : pOutdoor.pBModels) {
                     int dist_y = (int) (enc_spawn_point.position.y() - model.boundingCenter.y());
@@ -1440,9 +1440,9 @@ public class IndoorLocation {
                         pParty.pos.y() + (float) Math.sin(angle_from_party) * dist_from_party,
                         pParty.pos.z());
 
-                int mon_sectorID = pIndoor.GetSector(enc_spawn_point.position);
+                int mon_sectorID = pIndoor.getSector(enc_spawn_point.position);
                 if (mon_sectorID == party_sectorID) {
-                    int indoor_floor_level = (int) BLV_GetFloorLevel(enc_spawn_point.position, mon_sectorID).z();
+                    int indoor_floor_level = (int) blvGetFloorLevel(enc_spawn_point.position, mon_sectorID).z();
                     enc_spawn_point.position = enc_spawn_point.position.withZ(indoor_floor_level);
                     if (indoor_floor_level != -30000 && Math.abs(indoor_floor_level - pParty.pos.z()) <= 1024)
                         break; // Spawn point is okay.
@@ -1454,23 +1454,23 @@ public class IndoorLocation {
         if (failed_point)
             return false;
 
-        Actor.SpawnEncounter(mapData, enc_spawn_point, -1, Flags.of(ActorAttribute.ACTOR_AGGRESSOR));
+        Actor.spawnEncounter(mapData, enc_spawn_point, -1, Flags.of(ActorAttribute.ACTOR_AGGRESSOR));
         return true;
     }
 
     // TODO(captainurist): Rename to dropTreasureAt.
     //----- (00450521) --------------------------------------------------------
-    public static int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, int facing) {
+    public static int dropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, int facing) {
         SpriteObject a1 = new SpriteObject();
         pItemTable.generateItem(trs_level, trs_type, a1.containing_item);
         a1.spriteId = pItemTable.items.get(a1.containing_item.itemId).spriteId;
-        a1.uObjectDescID = pObjectTable.ObjectIDByItemID(a1.spriteId);
+        a1.uObjectDescID = pObjectTable.objectIDByItemID(a1.spriteId);
         a1.vPosition = pos;
         a1.uFacing = facing & 0xFFFF;
         a1.uAttributes = Flags.none();
-        a1.uSectorID = pIndoor.GetSector(a1.vPosition);
+        a1.uSectorID = pIndoor.getSector(a1.vPosition);
         a1.timeSinceCreated = new Duration();
-        return a1.Create(0, 0, 0, 0);
+        return a1.create(0, 0, 0, 0);
     }
 
     // TODO(captainurist): Rename to spawnTreasureAt.
@@ -1481,15 +1481,15 @@ public class IndoorLocation {
      * @param spawn                         Item spawn point.
      * @offset 0x44FFD8
      */
-    public static void SpawnRandomTreasure(MapData mapData, SpawnPoint spawn) {
+    public static void spawnRandomTreasure(MapData mapData, SpawnPoint spawn) {
         assert spawn.type == ObjectType.OBJECT_Sprite;
 
         SpriteObject spawnedObject = new SpriteObject();
-        spawnedObject.containing_item.Reset();
+        spawnedObject.containing_item.reset();
 
         int typeRandom = grng.random(100);
         ItemTreasureLevel levelRandom = grng.randomSample(
-                Item.RemapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
+                Item.remapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
         if (levelRandom != ItemTreasureLevel.ITEM_TREASURE_LEVEL_7) {
             // TODO(pskelton): configurable thresholds for treasure
             // [0, 20) -- nothing
@@ -1500,7 +1500,7 @@ public class IndoorLocation {
                 return;
 
             if (typeRandom >= 60) {
-                DropTreasureAt(levelRandom, grng.randomSample(allSpawnableRandomItemTypes()), spawn.position, 0);
+                dropTreasureAt(levelRandom, grng.randomSample(allSpawnableRandomItemTypes()), spawn.position, 0);
                 return;
             }
 
@@ -1508,16 +1508,16 @@ public class IndoorLocation {
             // spawn point that remaps below 7 asserts here, where vanilla spawns an object with no item.
             spawnedObject.containing_item.generateGold(spawn.treasureLevel);
             spawnedObject.spriteId = pItemTable.items.get(spawnedObject.containing_item.itemId).spriteId;
-            spawnedObject.uObjectDescID = pObjectTable.ObjectIDByItemID(spawnedObject.spriteId);
+            spawnedObject.uObjectDescID = pObjectTable.objectIDByItemID(spawnedObject.spriteId);
         } else {
-            if (!spawnedObject.containing_item.GenerateArtifact())
+            if (!spawnedObject.containing_item.generateArtifact())
                 return;
 
             spawnedObject.spriteId = pItemTable.items.get(spawnedObject.containing_item.itemId).spriteId;
-            spawnedObject.uObjectDescID = pObjectTable.ObjectIDByItemID(spawnedObject.spriteId);
+            spawnedObject.uObjectDescID = pObjectTable.objectIDByItemID(spawnedObject.spriteId);
             // TODO(captainurist): Leaves an object that looks like the artifact but holds no item. Vanilla MM7 does
             // the same.
-            spawnedObject.containing_item.Reset();
+            spawnedObject.containing_item.reset();
         }
 
         spawnedObject.uAttributes = Flags.none();
@@ -1529,19 +1529,19 @@ public class IndoorLocation {
         spawnedObject.spell_target_pid = new Pid();
         spawnedObject.spell_caster_pid = new Pid();
         spawnedObject.timeSinceCreated = new Duration();
-        spawnedObject.uSectorID = pIndoor.GetSector(spawn.position);
-        spawnedObject.Create(0, 0, 0, 0);
+        spawnedObject.uSectorID = pIndoor.getSector(spawn.position);
+        spawnedObject.create(0, 0, 0, 0);
     }
 
     //----- (0043F515) --------------------------------------------------------
-    public static void FindBillboardsLightLevels_BLV() {
+    public static void findBillboardsLightLevelsBlv() {
         for (int i = 0; i < uNumBillboardsToDraw; ++i) {
             RenderBillboard billboard = pBillboardRenderList[i];
             if (billboard.flags.has(BillboardFlag.BILLBOARD_LIT) ||
                     uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR && billboard.uIndoorSectorID == 0) {
                 billboard.dimming_level = 0;
             } else {
-                billboard.dimming_level = _43F55F_get_billboard_light_level(billboard, -1);
+                billboard.dimming_level = getBillboardLightLevel(billboard, -1);
             }
         }
     }
@@ -1560,19 +1560,19 @@ public class IndoorLocation {
      *                                      underneath. The face id is that of the floor face on which the actor is
      *                                      standing, or {@code -1} if actor is outside the level boundaries.
      */
-    public static IndoorFloorZ GetIndoorFloorZ(Vec3f pos, int sectorId) {
+    public static IndoorFloorZ getIndoorFloorZ(Vec3f pos, int sectorId) {
         if (sectorId != 0) {
-            BLVFloorLevel floor = BLV_GetFloorLevel(pos, sectorId);
+            BLVFloorLevel floor = blvGetFloorLevel(pos, sectorId);
             int result = (int) floor.z();
             if (result != -30000 && result != -29000 && result <= pos.z() + 50)
                 return new IndoorFloorZ(result, sectorId, floor.faceId());
         }
 
-        sectorId = pIndoor.GetSector(pos);
+        sectorId = pIndoor.getSector(pos);
         if (sectorId == 0)
             return new IndoorFloorZ(-30000, 0, -1);
 
-        BLVFloorLevel floor = BLV_GetFloorLevel(pos, sectorId);
+        BLVFloorLevel floor = blvGetFloorLevel(pos, sectorId);
         return new IndoorFloorZ(floor.z(), sectorId, floor.faceId());
     }
 
@@ -1580,10 +1580,10 @@ public class IndoorLocation {
      * Same as {@code GetIndoorFloorZ}, but also tries jiggling the party around a bit if the collision point couldn't
      * be found.
      *
-     * @see #GetIndoorFloorZ
+     * @see #getIndoorFloorZ
      * @offset 0x0047272C.
      */
-    public static IndoorFloorZ GetApproximateIndoorFloorZ(Vec3f pos) {
+    public static IndoorFloorZ getApproximateIndoorFloorZ(Vec3f pos) {
         Vec3f[] attempts = {
                 pos.plus(new Vec3f(-2, 0, 40)),
                 pos.plus(new Vec3f(2, 0, 40)),
@@ -1595,7 +1595,7 @@ public class IndoorLocation {
         IndoorFloorZ result = null;
         for (Vec3f attempt : attempts) {
             // A zero sector id makes GetIndoorFloorZ calculate it from the provided coordinates.
-            result = GetIndoorFloorZ(attempt, 0);
+            result = getIndoorFloorZ(attempt, 0);
             if (result.z() != -30000)
                 return result;
         }
@@ -1608,7 +1608,7 @@ public class IndoorLocation {
      * @return                              True if line of sight clear to target
      */
     //----- (00407A1C) --------------------------------------------------------
-    public static boolean Check_LineOfSight(Vec3f target, Vec3f from) {
+    public static boolean checkLineOfSight(Vec3f target, Vec3f from) {
         int AngleToTarget = TrigLUT.atan2((int) (from.x() - target.x()), (int) (from.y() - target.y()));
         boolean LOS_Obscurred = false;
         boolean LOS_Obscurred2 = false;
@@ -1616,37 +1616,37 @@ public class IndoorLocation {
 
         if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR) {
             // check straight point to point
-            LOS_ObscurredStr = Check_LOS_Obscurred_Indoors(target, from);
+            LOS_ObscurredStr = checkLosObscurredIndoors(target, from);
 
             if (LOS_ObscurredStr) {
                 // offset 32 to side and check LOS
                 Vec3f targetmod = target.plus(Vec3f.fromPolar(32, AngleToTarget + TrigTableLookup.uIntegerHalfPi, 0));
                 Vec3f frommod = from.plus(Vec3f.fromPolar(32, AngleToTarget + TrigTableLookup.uIntegerHalfPi, 0));
-                LOS_Obscurred2 = Check_LOS_Obscurred_Indoors(targetmod, frommod);
+                LOS_Obscurred2 = checkLosObscurredIndoors(targetmod, frommod);
 
                 if (LOS_Obscurred2) {
                     // offset other side and repeat check
                     targetmod = target.plus(Vec3f.fromPolar(32, AngleToTarget - TrigTableLookup.uIntegerHalfPi, 0));
                     frommod = from.plus(Vec3f.fromPolar(32, AngleToTarget - TrigTableLookup.uIntegerHalfPi, 0));
-                    LOS_Obscurred = Check_LOS_Obscurred_Indoors(targetmod, frommod);
+                    LOS_Obscurred = checkLosObscurredIndoors(targetmod, frommod);
                 }
             }
         } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) {
             // TODO(pskelton): Need to add check against terrain
             // check straight point to point
-            LOS_ObscurredStr = Check_LOS_Obscurred_Outdoors_Bmodels(target, from);
+            LOS_ObscurredStr = checkLosObscurredOutdoorsBmodels(target, from);
 
             if (LOS_ObscurredStr) {
                 // offset 32 to side and check LOS
                 Vec3f targetmod = target.plus(Vec3f.fromPolar(32, AngleToTarget + TrigTableLookup.uIntegerHalfPi, 0));
                 Vec3f frommod = from.plus(Vec3f.fromPolar(32, AngleToTarget + TrigTableLookup.uIntegerHalfPi, 0));
-                LOS_Obscurred2 = Check_LOS_Obscurred_Outdoors_Bmodels(targetmod, frommod);
+                LOS_Obscurred2 = checkLosObscurredOutdoorsBmodels(targetmod, frommod);
 
                 if (LOS_Obscurred2) {
                     // offset other side and repeat check
                     targetmod = target.plus(Vec3f.fromPolar(32, AngleToTarget - TrigTableLookup.uIntegerHalfPi, 0));
                     frommod = from.plus(Vec3f.fromPolar(32, AngleToTarget - TrigTableLookup.uIntegerHalfPi, 0));
-                    LOS_Obscurred = Check_LOS_Obscurred_Outdoors_Bmodels(targetmod, frommod);
+                    LOS_Obscurred = checkLosObscurredOutdoorsBmodels(targetmod, frommod);
                 }
             }
         }
@@ -1660,7 +1660,7 @@ public class IndoorLocation {
      * @param from                          Vec3f of position to check line of sight from
      * @return                              True if line of sight obscurred by level geometery
      */
-    public static boolean Check_LOS_Obscurred_Indoors(Vec3f target, Vec3f from) {
+    public static boolean checkLosObscurredIndoors(Vec3f target, Vec3f from) {
         Vec3f dir = from.minus(target);
         float dist = dir.length();
         dir = dir.normalized();
@@ -1670,16 +1670,16 @@ public class IndoorLocation {
         for (int sectargetrflip = 0; sectargetrflip < 2; sectargetrflip++) {
             int SectargetrID = 0;
             if (sectargetrflip != 0) {
-                SectargetrID = pIndoor.GetSector(target);
+                SectargetrID = pIndoor.getSector(target);
             } else {
-                SectargetrID = pIndoor.GetSector(from);
+                SectargetrID = pIndoor.getSector(from);
             }
 
             // loop over sector faces
             BLVSector sector = pIndoor.sectors.get(SectargetrID);
             for (int i = 0; i < sector.faceIds.limit(); i++) {
                 BLVFace face = pIndoor.faces.get(sector.faceIds.get(i));
-                if (face.isPortal() || face.Ethereal())
+                if (face.isPortal() || face.ethereal())
                     continue;
 
                 // dot product
@@ -1709,7 +1709,7 @@ public class IndoorLocation {
                     // greater than dist means intersection is behind the caster
                     if (IntersectionDist >= 0.0 && IntersectionDist <= dist) {
                         Vec3f pos = target.plus(dir.times(IntersectionDist));
-                        if (face.Contains(pos, MapEnums.MODEL_INDOOR))
+                        if (face.contains(pos, MapEnums.MODEL_INDOOR))
                             return true;
                     }
                 }
@@ -1724,7 +1724,7 @@ public class IndoorLocation {
      * @param from                          Vec3f of position to check line of sight from
      * @return                              True if line of sight obscurred by outdoor models
      */
-    public static boolean Check_LOS_Obscurred_Outdoors_Bmodels(Vec3f target, Vec3f from) {
+    public static boolean checkLosObscurredOutdoorsBmodels(Vec3f target, Vec3f from) {
         Vec3f dir = from.minus(target);
         float dist = dir.length();
         dir = dir.normalized();
@@ -1732,11 +1732,11 @@ public class IndoorLocation {
         BBoxf bbox = BBoxf.forPoints(from, target);
 
         for (BSPModel model : pOutdoor.pBModels) {
-            if (CalcDistPointToLine((int) target.x(), (int) target.y(), (int) from.x(), (int) from.y(),
+            if (calcDistPointToLine((int) target.x(), (int) target.y(), (int) from.x(), (int) from.y(),
                     (int) model.position.x(), (int) model.position.y()) <= model.boundingRadius + 128) {
                 for (int faceId : model.faces) {
                     BLVFace face = pOutdoor.faces.get(faceId);
-                    if (face.Ethereal())
+                    if (face.ethereal())
                         continue;
 
                     float dirDotNormal = dir.dot(face.facePlane.normal());
@@ -1769,7 +1769,7 @@ public class IndoorLocation {
                         // greater than dist means intersection is behind the caster
                         if (IntersectionDist >= 0.0 && IntersectionDist <= dist) {
                             Vec3f pos = target.plus(dir.times(IntersectionDist));
-                            if (face.Contains(pos, model.index))
+                            if (face.contains(pos, model.index))
                                 return true;
                         }
                     }

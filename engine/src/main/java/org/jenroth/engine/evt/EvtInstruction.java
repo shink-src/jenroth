@@ -106,11 +106,11 @@ public class EvtInstruction {
         public final ChestFlagDescr chest_flag_descr = new ChestFlagDescr();
         public final CheckSkillDescr check_skill_descr = new CheckSkillDescr();
 
-        public PortraitId portrait_id() {
+        public PortraitId portraitId() {
             return PortraitId.of(portrait_id);
         }
 
-        public SpeechId speech_id() {
+        public SpeechId speechId() {
             return SpeechId.of(speech_id);
         }
 
@@ -158,7 +158,7 @@ public class EvtInstruction {
         public int damage_type;
         public int damage;
 
-        public DamageType damage_type() {
+        public DamageType damageType() {
             return DamageType.of(damage_type);
         }
     }
@@ -190,11 +190,11 @@ public class EvtInstruction {
         public int toy;
         public int toz;
 
-        public SpellId spell_id() {
+        public SpellId spellId() {
             return SpellId.of(spell_id);
         }
 
-        public Mastery spell_mastery() {
+        public Mastery spellMastery() {
             return Mastery.of(spell_mastery);
         }
     }
@@ -240,7 +240,7 @@ public class EvtInstruction {
         public int door_id;
         public int door_action;
 
-        public DoorAction door_action() {
+        public DoorAction doorAction() {
             return DoorAction.of(door_action);
         }
     }
@@ -298,15 +298,15 @@ public class EvtInstruction {
         public int treasure_type;
         public int item_id;
 
-        public ItemTreasureLevel treasure_level() {
+        public ItemTreasureLevel treasureLevel() {
             return ItemTreasureLevel.of(treasure_level);
         }
 
-        public RandomItemType treasure_type() {
+        public RandomItemType treasureType() {
             return RandomItemType.of(treasure_type);
         }
 
-        public ItemId item_id() {
+        public ItemId itemId() {
             return ItemId.of(item_id);
         }
     }
@@ -322,11 +322,11 @@ public class EvtInstruction {
         public int skill_mastery; // MASTERY_NONE matches any mastery.
         public int skill_level;
 
-        public Skill skill_type() {
+        public Skill skillType() {
             return Skill.of(skill_type);
         }
 
-        public Mastery skill_mastery() {
+        public Mastery skillMastery() {
             return Mastery.of(skill_mastery);
         }
     }

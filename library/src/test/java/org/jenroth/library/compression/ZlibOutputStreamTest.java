@@ -28,17 +28,17 @@ class ZlibOutputStreamTest {
     }
 
     private static class FailOnceOutputStream extends BlobOutputStream {
-        private int _calls = 0;
+        private int calls = 0;
 
         FailOnceOutputStream(BlobHolder holder) {
             super(blob -> holder.blob = blob);
         }
 
         @Override
-        protected void _overflow(byte[] data, int offset, int size) {
-            if (++_calls == 1)
+        protected void doOverflow(byte[] data, int offset, int size) {
+            if (++calls == 1)
                 throw new OeException("Cannot write");
-            super._overflow(data, offset, size);
+            super.doOverflow(data, offset, size);
         }
     }
 
@@ -51,7 +51,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void Write() {
+    void write() {
         // Small and large writes should decompress back into the data written, whatever the buffer size.
         byte[] data = zlibTestData();
         for (int bufferSize : new int[] {0, 100, 1000000}) {
@@ -72,7 +72,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void WriteInPlace() {
+    void writeInPlace() {
         // writeInPlace mixed with plain writes should decompress back into the data written, whatever the buffer size.
         byte[] data = zlibTestData();
         for (int bufferSize : new int[] {0, 100}) {
@@ -87,7 +87,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void Empty() {
+    void empty() {
         // A stream with nothing written should still make a complete zlib stream.
         BlobHolder compressed = new BlobHolder();
         BlobOutputStream target = blobStream(compressed);
@@ -99,7 +99,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void Flush() {
+    void flush() {
         // Flushing should make everything written so far decompress from the target once that's flushed too, whatever
         // the buffer size.
         byte[] data = zlibTestData();
@@ -126,7 +126,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void FlushIntoSmallBuffer() throws IOException {
+    void flushIntoSmallBuffer() throws IOException {
         // Flushing into a target that only ever has a few bytes of room should finish, and make the data decompress.
         byte[] data = Arrays.copyOf(zlibTestData(), 4000); // Compressible, so deflate holds back output until a flush.
         Path tmpfile = Path.of("tmp_zlib_flush_test.bin");
@@ -145,7 +145,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void LeavesTargetOpen() {
+    void leavesTargetOpen() {
         // Closing should finish the zlib stream and leave the target open.
         BlobHolder holder = new BlobHolder();
         BlobOutputStream target = blobStream(holder);
@@ -161,7 +161,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void DestructorFinishes() {
+    void destructorFinishes() {
         // A stream closed by try-with-resources should finish the zlib stream.
         BlobHolder compressed = new BlobHolder();
         BlobOutputStream target = blobStream(compressed);
@@ -174,7 +174,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void TargetThrows() {
+    void targetThrows() {
         // A write the target fails should make later writes and the close throw, and leave the zlib stream unfinished.
         BlobHolder holder = new BlobHolder();
         FailOnceOutputStream target = new FailOnceOutputStream(holder);
@@ -188,7 +188,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void TargetThrowsOnClose() {
+    void targetThrowsOnClose() {
         // A close that the target fails should throw, and still close the stream.
         BlobHolder holder = new BlobHolder();
         FailOnceOutputStream target = new FailOnceOutputStream(holder);
@@ -199,7 +199,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void ReopenThrowsOnClose() {
+    void reopenThrowsOnClose() {
         // Opening a stream that's open should close it first, and throw if that close fails.
         FailOnceOutputStream failingTarget = new FailOnceOutputStream(new BlobHolder());
         BlobOutputStream target = blobStream(new BlobHolder());
@@ -210,7 +210,7 @@ class ZlibOutputStreamTest {
     }
 
     @Test
-    void ReopenAfterClose() {
+    void reopenAfterClose() {
         // A stream reopened after a close should write a new zlib stream into the new target.
         BlobHolder first = new BlobHolder();
         BlobHolder second = new BlobHolder();

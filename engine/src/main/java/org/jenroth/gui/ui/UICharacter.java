@@ -43,7 +43,7 @@ import static org.jenroth.engine.Localization.localization;
 import static org.jenroth.engine.LstrId.LSTR_EXIT_DIALOGUE;
 import static org.jenroth.engine.LstrId.LSTR_LEVEL;
 import static org.jenroth.engine.LstrId.LSTR_NONE;
-import static org.jenroth.engine.Mm7_data.*;
+import static org.jenroth.engine.Mm7Data.*;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.Timer.gameTimer;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
@@ -86,7 +86,7 @@ public final class UICharacter {
 
     static Recti savedInventoryLeftClickButtonRect = new Recti();
 
-    public static void set_default_ui_skin_colors() {
+    public static void setDefaultUiSkinColors() {
         ui_mainmenu_copyright_color = colorTable.White;
 
         ui_character_tooltip_header_default_color = colorTable.PaleCanary;
@@ -475,23 +475,23 @@ public final class UICharacter {
     private static final String[] dlh_texnames_by_face = texnamesByFace("lh");
     private static final String[] dlhu_texnames_by_face = texnamesByFace("lhu");
 
-    public static TargetedSpellUI GetCastSpellInInventoryWindow(CastSpellInfo spellInfo) {
+    public static TargetedSpellUI getCastSpellInInventoryWindow(CastSpellInfo spellInfo) {
         gameTimer.setPaused(true);
         bRingsShownInCharScreen = 0;
-        CharacterUI_LoadPaperdollTextures();
+        characterUILoadPaperdollTextures();
         current_screen_type = ScreenType.SCREEN_CASTING;
         TargetedSpellUI CS_inventory_window =
-                new GUIWindow_Inventory_CastSpell(new Vec2i(0, 0), render.GetRenderDimensions(), spellInfo, "");
-        pCharacterScreen_ExitBtn = CS_inventory_window.CreateButton(new Vec2i(394, 318), new Sizei(75, 33),
+                new GUIWindowInventoryCastSpell(new Vec2i(0, 0), render.getRenderDimensions(), spellInfo, "");
+        pCharacterScreen_ExitBtn = CS_inventory_window.createButton(new Vec2i(394, 318), new Sizei(75, 33),
                 ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_ClickExitCharacterWindowBtn, 0,
                 InputAction.INPUT_ACTION_INVALID, localization.str(LSTR_EXIT_DIALOGUE),
                 paperdoll_dbrds[2], paperdoll_dbrds[1]);
-        CS_inventory_window.CreateButton(new Vec2i(0, 0), new Sizei(0x1DC, 0x159), ButtonType.BUTTON_TYPE_NORMAL, 122,
+        CS_inventory_window.createButton(new Vec2i(0, 0), new Sizei(0x1DC, 0x159), ButtonType.BUTTON_TYPE_NORMAL, 122,
                 UIMessageType.UIMSG_InventoryLeftClick, 0);
-        pCharacterScreen_DollBtn = CS_inventory_window.CreateButton(new Vec2i(0x1DC, 0), new Sizei(0xA4, 0x159),
+        pCharacterScreen_DollBtn = CS_inventory_window.createButton(new Vec2i(0x1DC, 0), new Sizei(0xA4, 0x159),
                 ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_ClickPaperdoll, 0);
 
-        CS_inventory_window.CreateCharacterButtons();
+        CS_inventory_window.createCharacterButtons();
 
         return CS_inventory_window;
     }
@@ -502,13 +502,13 @@ public final class UICharacter {
         Vec2i pt = deps.mousePosition();
 
         String str = Format.format("{}\r{:03}{}", skill_group_name, right_margin, localization.str(LSTR_LEVEL));
-        DrawText(assets.pFontArrus, new Vec2i(x, y), ui_character_header_text_color, str,
+        drawText(assets.pFontArrus, new Vec2i(x, y), ui_character_header_text_color, str,
                 pGUIWindow_CurrentMenu.frameRect);
 
         int num_skills_drawn = 0;
         for (Skill skill : skill_list) {
             for (int j = 0; j < pGUIWindow_CurrentMenu.vButtons.size(); ++j) {
-                GUIButton button = pGUIWindow_CurrentMenu.GetControl(j);
+                GUIButton button = pGUIWindow_CurrentMenu.getControl(j);
                 if ((short) button.uData >= 0)
                     continue; // skips an of the stats skills innv awards buttons
 
@@ -525,7 +525,7 @@ public final class UICharacter {
                 if (player.uSkillPoints > skill_level && skills_max_level.get(skill) != 1)
                     skill_color = ui_character_skill_upgradeable_color;
 
-                if (button.Contains(pt)) {
+                if (button.contains(pt)) {
                     if (player.uSkillPoints > skill_level && skills_max_level.get(skill) > skill_level
                             && skills_max_level.get(skill) != 1) {
                         skill_mastery_color = ui_character_bonus_text_color;
@@ -543,7 +543,7 @@ public final class UICharacter {
                     } else {
                         Strsk = Format.format("{}\r{:03}{}", localization.skillName(skill), right_margin, skill_level);
                     }
-                    DrawText(assets.pFontLucida, new Vec2i(x, button.rect.y()), skill_color, Strsk,
+                    drawText(assets.pFontLucida, new Vec2i(x, button.rect.y()), skill_color, Strsk,
                             pGUIWindow_CurrentMenu.frameRect);
                 } else {
                     String skill_level_str = localization.masteryName(skill_mastery);
@@ -553,15 +553,15 @@ public final class UICharacter {
 
                     String Strsk = Format.format("{} {::}{}{::}\r{:03}{}", localization.skillName(skill),
                             skill_mastery_color.tag(), skill_level_str, skill_color.tag(), right_margin, skill_level);
-                    DrawText(assets.pFontLucida, new Vec2i(x, button.rect.y()), skill_color, Strsk,
+                    drawText(assets.pFontLucida, new Vec2i(x, button.rect.y()), skill_color, Strsk,
                             pGUIWindow_CurrentMenu.frameRect);
                 }
             }
         }
 
         if (num_skills_drawn == 0) {
-            y_offset += assets.pFontLucida.GetHeight() - 3;
-            DrawText(assets.pFontLucida, new Vec2i(x, y_offset), colorTable.White, localization.str(LSTR_NONE),
+            y_offset += assets.pFontLucida.getHeight() - 3;
+            drawText(assets.pFontLucida, new Vec2i(x, y_offset), colorTable.White, localization.str(LSTR_NONE),
                     pGUIWindow_CurrentMenu.frameRect);
         }
 
@@ -569,7 +569,7 @@ public final class UICharacter {
     }
 
     //----- (0041A2C1) --------------------------------------------------------
-    public static int GetSizeInInventorySlots(int uNumPixels) {
+    public static int getSizeInInventorySlots(int uNumPixels) {
         if (uNumPixels < 14)
             uNumPixels = 14;
 
@@ -577,8 +577,8 @@ public final class UICharacter {
     }
 
     //----- (0041A556) --------------------------------------------------------
-    public static void draw_leather() {
-        render.DrawQuad2D(ui_leather_mm7, new Vec2i(8, 8));
+    public static void drawLeather() {
+        render.drawQuad2D(ui_leather_mm7, new Vec2i(8, 8));
     }
 
     private static Vec2i paperdollPosition(int[] offset) {
@@ -590,23 +590,23 @@ public final class UICharacter {
                 .minus(pItemTable.items.get(itemId).paperdollAnchorOffset);
     }
 
-    private static void CharacterUI_DrawItem(Vec2i pos, InventoryEntry entry, GraphicsImage item_texture,
+    private static void characterUIDrawItem(Vec2i pos, InventoryEntry entry, GraphicsImage item_texture,
                                              boolean doZDraw) {
-        CharacterUI_DrawItem(pos.x(), pos.y(), entry.get(), entry.index(), item_texture, doZDraw);
+        characterUIDrawItem(pos.x(), pos.y(), entry.get(), entry.index(), item_texture, doZDraw);
     }
 
     //----- (0043CC7C) --------------------------------------------------------
-    public static void CharacterUI_DrawPaperdoll(OeCharacter player) {
+    public static void characterUIDrawPaperdoll(OeCharacter player) {
         int index;
 
-        boolean isDwarf = player.GetRace() == Race.RACE_DWARF;
+        boolean isDwarf = player.getRace() == Race.RACE_DWARF;
         BodyType bodyType = player.bodyType();
 
         int uPlayerID = pParty.getCharacterIdInParty(player);
 
         equipmentHitMap.clear();
-        render.ResetUIClipRect();
-        render.DrawQuad2D(ui_character_inventory_paperdoll_background, new Vec2i(467, 0));
+        render.resetUIClipRect();
+        render.drawQuad2D(ui_character_inventory_paperdoll_background, new Vec2i(467, 0));
 
         InventoryEntry itemMainHand = player.inventory.entry(ItemSlot.ITEM_SLOT_MAIN_HAND);
         InventoryEntry itemOffHand = player.inventory.entry(ItemSlot.ITEM_SLOT_OFF_HAND);
@@ -620,14 +620,14 @@ public final class UICharacter {
         // Aqua-Lung
         if (player.hasUnderwaterSuitEquipped()) {
             // TODO(captainurist): need to also z-draw arms and wrists.
-            render.DrawQuad2D(paperdoll_dbods[uPlayerID], body);
+            render.drawQuad2D(paperdoll_dbods[uPlayerID], body);
             if (bRingsShownInCharScreen == 0)
                 equipmentHitMap.add(body, paperdoll_dbods[uPlayerID],
                         player.inventory.entry(ItemSlot.ITEM_SLOT_ARMOUR).index());
 
             // hands aren't in two handed grip pose
             if (!bTwoHandedGrip)
-                render.DrawQuad2D(paperdoll_dlads[uPlayerID], paperdollPosition(pPaperdoll_LeftHand.get(bodyType)));
+                render.drawQuad2D(paperdoll_dlads[uPlayerID], paperdollPosition(pPaperdoll_LeftHand.get(bodyType)));
 
             // main hand's item
             if (itemMainHand.isValid()) {
@@ -637,7 +637,7 @@ public final class UICharacter {
                 if (itemMainHand.get().itemId == ItemId.ITEM_BLASTER)
                     texture = assets.getIcon("item64v1");
 
-                CharacterUI_DrawItem(pos, itemMainHand, texture, doZDraw);
+                characterUIDrawItem(pos, itemMainHand, texture, doZDraw);
             }
         } else {
             // bow
@@ -645,7 +645,7 @@ public final class UICharacter {
             if (bow.isValid()) {
                 Vec2i pos = paperdollWeaponPosition(bodyType, 2, bow.get().itemId);
 
-                CharacterUI_DrawItem(pos, bow, null, doZDraw);
+                characterUIDrawItem(pos, bow, null, doZDraw);
             }
 
             // cloak
@@ -654,13 +654,13 @@ public final class UICharacter {
                 index = paperdoll_cloak_indexByType.getOrDefault(cloak.get().itemId, -1);
                 if (index != -1) {
                     GraphicsImage texture = paperdoll_cloak_texture.get(bodyType)[index];
-                    CharacterUI_DrawItem(paperdollPosition(paperdoll_Cloak.get(bodyType)[index]), cloak, texture,
+                    characterUIDrawItem(paperdollPosition(paperdoll_Cloak.get(bodyType)[index]), cloak, texture,
                             doZDraw);
                 }
             }
 
             // paperdoll
-            render.DrawQuad2D(paperdoll_dbods[uPlayerID], body);
+            render.drawQuad2D(paperdoll_dbods[uPlayerID], body);
 
             // armor
             InventoryEntry armor = player.inventory.entry(ItemSlot.ITEM_SLOT_ARMOUR);
@@ -668,7 +668,7 @@ public final class UICharacter {
                 index = paperdoll_armor_indexByType.getOrDefault(armor.get().itemId, -1);
                 if (index != -1) {
                     GraphicsImage texture = paperdoll_armor_texture.get(bodyType)[index][0];
-                    CharacterUI_DrawItem(paperdollPosition(paperdoll_Armor_Coord.get(bodyType)[index]), armor, texture,
+                    characterUIDrawItem(paperdollPosition(paperdoll_Armor_Coord.get(bodyType)[index]), armor, texture,
                             doZDraw);
                 }
             }
@@ -685,16 +685,16 @@ public final class UICharacter {
                         texture = paperdoll_boots_texture.get(bodyType)[index];
                     }
 
-                    CharacterUI_DrawItem(paperdollPosition(paperdoll_Boot.get(bodyType)[index]), boots, texture,
+                    characterUIDrawItem(paperdollPosition(paperdoll_Boot.get(bodyType)[index]), boots, texture,
                             doZDraw);
                 }
             }
 
             // offhand depending on grip
             if (!bTwoHandedGrip) {
-                render.DrawQuad2D(paperdoll_dlads[uPlayerID], paperdollPosition(pPaperdoll_LeftHand.get(bodyType)));
+                render.drawQuad2D(paperdoll_dlads[uPlayerID], paperdollPosition(pPaperdoll_LeftHand.get(bodyType)));
             } else {
-                render.DrawQuad2D(paperdoll_dlaus[uPlayerID],
+                render.drawQuad2D(paperdoll_dlaus[uPlayerID],
                         paperdollPosition(pPaperdoll_SecondLeftHand.get(bodyType)));
             }
 
@@ -710,7 +710,7 @@ public final class UICharacter {
                         texture = paperdoll_belt_texture.get(humanBodyType(bodyType))[index];
                     }
 
-                    CharacterUI_DrawItem(paperdollPosition(paperdoll_Belt.get(bodyType)[index]), belt, texture,
+                    characterUIDrawItem(paperdollPosition(paperdoll_Belt.get(bodyType)[index]), belt, texture,
                             doZDraw);
                 }
             }
@@ -731,7 +731,7 @@ public final class UICharacter {
                     }
 
                     if (texture != null)
-                        CharacterUI_DrawItem(pos, armor, texture, doZDraw);
+                        characterUIDrawItem(pos, armor, texture, doZDraw);
                 }
             }
 
@@ -742,7 +742,7 @@ public final class UICharacter {
                     // leather cloak has no collar
                     if (paperdoll_CloakCollar.get(bodyType)[index][0] != 0) {
                         GraphicsImage texture = paperdoll_cloak_collar_texture.get(bodyType)[index];
-                        CharacterUI_DrawItem(paperdollPosition(paperdoll_CloakCollar.get(bodyType)[index]), cloak,
+                        characterUIDrawItem(paperdollPosition(paperdoll_CloakCollar.get(bodyType)[index]), cloak,
                                 texture, doZDraw);
                     }
                 }
@@ -754,7 +754,7 @@ public final class UICharacter {
                 int item_X = pPaperdoll_BodyX + pPaperdoll_Beards[2 * player.uCurrentFace - 24];
                 int item_Y = pPaperdoll_BodyY + pPaperdoll_Beards[2 * player.uCurrentFace - 23];
 
-                render.DrawQuad2D(paperdoll_dbrds[player.uCurrentFace], new Vec2i(item_X, item_Y));
+                render.drawQuad2D(paperdoll_dbrds[player.uCurrentFace], new Vec2i(item_X, item_Y));
             }
 
             // helm
@@ -769,7 +769,7 @@ public final class UICharacter {
                         texture = paperdoll_dbrds[11];
                     }
 
-                    CharacterUI_DrawItem(paperdollPosition(paperdoll_Helm.get(bodyType)[index]), helm, texture,
+                    characterUIDrawItem(paperdollPosition(paperdoll_Helm.get(bodyType)[index]), helm, texture,
                             doZDraw);
                 }
             }
@@ -782,7 +782,7 @@ public final class UICharacter {
                 if (itemMainHand.get().itemId == ItemId.ITEM_BLASTER)
                     texture = assets.getIcon("item64v1");
 
-                CharacterUI_DrawItem(pos, itemMainHand, texture, doZDraw);
+                characterUIDrawItem(pos, itemMainHand, texture, doZDraw);
             }
 
             // offhand's item
@@ -813,39 +813,39 @@ public final class UICharacter {
                     }
                 }
 
-                CharacterUI_DrawItem(pos, itemOffHand, null, doZDraw);
+                characterUIDrawItem(pos, itemOffHand, null, doZDraw);
             }
         }
 
         // mainhand's wrist
-        render.DrawQuad2D(paperdoll_drhs[uPlayerID], paperdollPosition(pPaperdoll_RightHand.get(bodyType)));
+        render.drawQuad2D(paperdoll_drhs[uPlayerID], paperdollPosition(pPaperdoll_RightHand.get(bodyType)));
 
         // offhand's wrist
         if (bTwoHandedGrip) {
-            render.DrawQuad2D(paperdoll_dlhus[uPlayerID], paperdollPosition(pPaperdoll_SecondLeftHand.get(bodyType)));
+            render.drawQuad2D(paperdoll_dlhus[uPlayerID], paperdollPosition(pPaperdoll_SecondLeftHand.get(bodyType)));
         } else if (!itemOffHand.isValid() || !itemOffHand.get().isShield()) {
-            render.DrawQuad2D(paperdoll_dlhs[uPlayerID], paperdollPosition(pPaperdollLeftEmptyHand.get(bodyType)));
+            render.drawQuad2D(paperdoll_dlhs[uPlayerID], paperdollPosition(pPaperdollLeftEmptyHand.get(bodyType)));
         }
 
         // magnifying glass
         if (bRingsShownInCharScreen == 0)
-            render.DrawQuad2D(ui_character_inventory_magnification_glass, new Vec2i(603, 299));
+            render.drawQuad2D(ui_character_inventory_magnification_glass, new Vec2i(603, 299));
 
-        render.DrawQuad2D(game_ui_right_panel_frame, new Vec2i(468, 0));
+        render.drawQuad2D(game_ui_right_panel_frame, new Vec2i(468, 0));
     }
 
     //----- (0041A2D1) --------------------------------------------------------
-    public static void CharacterUI_InventoryTab_Draw(OeCharacter player, boolean Cover_Strip) {
-        render.DrawQuad2D(ui_character_inventory_background, new Vec2i(8, 8));
+    public static void characterUIInventoryTabDraw(OeCharacter player, boolean Cover_Strip) {
+        render.drawQuad2D(ui_character_inventory_background, new Vec2i(8, 8));
 
         if (Cover_Strip) {
             ui_character_inventory_background_strip = assets.getIcon("fr_strip");
-            render.DrawQuad2D(ui_character_inventory_background_strip, new Vec2i(8, 305));
+            render.drawQuad2D(ui_character_inventory_background_strip, new Vec2i(8, 305));
         }
 
-        render.SetUIClipRect(new Recti(14, 17, 32 * 14, 32 * 9));
-        CharacterUI_DrawPickedItemUnderlay(new Vec2i(14, 17));
-        render.ResetUIClipRect();
+        render.setUIClipRect(new Recti(14, 17, 32 * 14, 32 * 9));
+        characterUIDrawPickedItemUnderlay(new Vec2i(14, 17));
+        render.resetUIClipRect();
 
         for (InventoryEntry entry : player.inventory.entries()) {
             if (entry.zone() != InventoryZone.INVENTORY_ZONE_GRID)
@@ -853,15 +853,15 @@ public final class UICharacter {
 
             Vec2i cellPos = mapFromInventoryGrid(entry.geometry().topLeft(), new Vec2i(14, 17));
 
-            GraphicsImage pTexture = assets.getIcon(entry.get().GetIconName());
+            GraphicsImage pTexture = assets.getIcon(entry.get().getIconName());
 
             int X_offset = itemOffset(pTexture.width());
             int Y_offset = itemOffset(pTexture.height());
-            CharacterUI_DrawItem(cellPos.x() + X_offset, cellPos.y() + Y_offset, entry.get(), Cover_Strip ? 1 : 0);
+            characterUIDrawItem(cellPos.x() + X_offset, cellPos.y() + Y_offset, entry.get(), Cover_Strip ? 1 : 0);
         }
     }
 
-    public static void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset) {
+    public static void characterUIDrawPickedItemUnderlay(Vec2i gridOffset) {
         if (pParty.pPickedItem.itemId != ItemId.ITEM_NULL) {
             // draw shadow of position
             Vec2i mousePos = deps.mousePosition();
@@ -872,29 +872,29 @@ public final class UICharacter {
             Vec2i inventoryPos = mapToInventoryGrid(mousePos.plus(mouseOffset), gridOffset, pParty.pPickedItem);
             Sizei itemSize = pParty.pPickedItem.inventorySize();
 
-            render.FillRect(new Recti(inventoryPos.x() * 32 + gridOffset.x(), inventoryPos.y() * 32 + gridOffset.y(),
+            render.fillRect(new Recti(inventoryPos.x() * 32 + gridOffset.x(), inventoryPos.y() * 32 + gridOffset.y(),
                     itemSize.w() * 32, itemSize.h() * 32), new Color(96, 96, 96, 128));
         }
     }
 
-    private static void CharacterUI_DrawItem(int x, int y, Item item, int id) {
-        CharacterUI_DrawItem(x, y, item, id, null, false);
+    private static void characterUIDrawItem(int x, int y, Item item, int id) {
+        characterUIDrawItem(x, y, item, id, null, false);
     }
 
-    private static void CharacterUI_DrawItem(int x, int y, Item item, int id, GraphicsImage item_texture,
+    private static void characterUIDrawItem(int x, int y, Item item, int id, GraphicsImage item_texture,
                                              boolean doZDraw) {
         if (item_texture == null)
-            item_texture = assets.getIcon(item.GetIconName());
+            item_texture = assets.getIcon(item.getIconName());
 
-        if (item.ItemEnchanted()) { // enchant animation
+        if (item.itemEnchanted()) { // enchant animation
             GraphicsImage enchantment_texture = null;
-            if (item.AuraEffectRed()) {
+            if (item.auraEffectRed()) {
                 enchantment_texture = assets.getIcon("sptext01");
-            } else if (item.AuraEffectBlue()) {
+            } else if (item.auraEffectBlue()) {
                 enchantment_texture = assets.getIcon("sp28a");
-            } else if (item.AuraEffectGreen()) {
+            } else if (item.auraEffectGreen()) {
                 enchantment_texture = assets.getIcon("sp30a");
-            } else if (item.AuraEffectPurple()) {
+            } else if (item.auraEffectPurple()) {
                 enchantment_texture = assets.getIcon("sp91a");
             } else {
                 assert false;
@@ -903,19 +903,19 @@ public final class UICharacter {
             ItemEnchantmentTimer =
                     Duration.fromTicks(Math.max(0, ItemEnchantmentTimer.minus(gameTimer.dt()).ticks()));
             if (!ItemEnchantmentTimer.isNonZero()) {
-                item.ResetEnchantAnimation(); // TODO(captainurist): doesn't belong here, and doesn't belong in Item.
+                item.resetEnchantAnimation(); // TODO(captainurist): doesn't belong here, and doesn't belong in Item.
                 Item.ptr_50C9A4_ItemToEnchant = null;
             }
 
             // TODO(pskelton): #time check tickcount usage here
-            render.BlendTextures(x, y, item_texture, enchantment_texture, (int) (platform.tickCount() / 10), 0, 255);
-        } else if (item.IsBroken()) {
-            render.DrawQuad2D(item_texture, new Vec2i(x, y), colorTable.Red);
-        } else if (!item.IsIdentified() && (engine.config.gameplay.ShowUndentifiedItem.value() || id != 0)) {
+            render.blendTextures(x, y, item_texture, enchantment_texture, (int) (platform.tickCount() / 10), 0, 255);
+        } else if (item.isBroken()) {
+            render.drawQuad2D(item_texture, new Vec2i(x, y), colorTable.Red);
+        } else if (!item.isIdentified() && (engine.config.gameplay.ShowUndentifiedItem.value() || id != 0)) {
             // TODO(captainurist): after my changes id==0 is a valid item id
-            render.DrawQuad2D(item_texture, new Vec2i(x, y), colorTable.Green);
+            render.drawQuad2D(item_texture, new Vec2i(x, y), colorTable.Green);
         } else {
-            render.DrawQuad2D(item_texture, new Vec2i(x, y));
+            render.drawQuad2D(item_texture, new Vec2i(x, y));
         }
 
         if (doZDraw)
@@ -928,19 +928,19 @@ public final class UICharacter {
             {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
 
     //----- (0043E825) --------------------------------------------------------
-    public static void CharacterUI_DrawPaperdollWithRingOverlay(OeCharacter player) {
-        CharacterUI_DrawPaperdoll(player);
+    public static void characterUIDrawPaperdollWithRingOverlay(OeCharacter player) {
+        characterUIDrawPaperdoll(player);
 
-        render.DrawQuad2D(ui_character_inventory_paperdoll_rings_background, new Vec2i(473, 0));
-        render.DrawQuad2D(game_ui_right_panel_frame, new Vec2i(468, 0));
-        render.DrawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn.rect.topLeft());
+        render.drawQuad2D(ui_character_inventory_paperdoll_rings_background, new Vec2i(473, 0));
+        render.drawQuad2D(game_ui_right_panel_frame, new Vec2i(468, 0));
+        render.drawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn.rect.topLeft());
 
         for (int i = 0; i < 6; ++i) {
             InventoryEntry entry = player.inventory.entry(ringSlot(i));
             if (!entry.isValid())
                 continue;
 
-            CharacterUI_DrawItem(
+            characterUIDrawItem(
                     CharacterUI_DrawPaperdollWithRingOverlay_pPaperdollRingsX[i],
                     CharacterUI_DrawPaperdollWithRingOverlay_pPaperdollRingsY[i],
                     entry.get(),
@@ -948,29 +948,29 @@ public final class UICharacter {
         }
         InventoryEntry amulet = player.inventory.entry(ItemSlot.ITEM_SLOT_AMULET);
         if (amulet.isValid())
-            CharacterUI_DrawItem(493, 91, amulet.get(), amulet.index());
+            characterUIDrawItem(493, 91, amulet.get(), amulet.index());
         InventoryEntry gauntlets = player.inventory.entry(ItemSlot.ITEM_SLOT_GAUNTLETS);
         if (gauntlets.isValid())
-            CharacterUI_DrawItem(586, 88, gauntlets.get(), gauntlets.index());
+            characterUIDrawItem(586, 88, gauntlets.get(), gauntlets.index());
     }
 
     private static GraphicsImage loadPaperdollTexture(ItemId[] typeByIndex, int itemIndex, BodyType bodyType,
                                                       int shoulderIndex) {
-        String name = Item.GetItemTextureFilename(typeByIndex[itemIndex], bodyType.value(), shoulderIndex);
+        String name = Item.getItemTextureFilename(typeByIndex[itemIndex], bodyType.value(), shoulderIndex);
         return assets.getIcon(name);
     }
 
     //----- (0043BCA7) --------------------------------------------------------
-    static void CharacterUI_LoadPaperdollTextures() {
+    static void characterUILoadPaperdollTextures() {
         ui_character_inventory_magnification_glass = assets.getIcon("MAGNIF-B");
         ui_character_inventory_paperdoll_background = assets.getIcon("BACKDOLL");
         ui_character_inventory_paperdoll_rings_background = assets.getIcon("BACKHAND");
 
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
             if (pParty.pCharacters[i].hasUnderwaterSuitEquipped()) {
-                WetsuitOn(i);
+                wetsuitOn(i);
             } else {
-                WetsuitOff(i);
+                wetsuitOff(i);
             }
         }
 
@@ -997,7 +997,7 @@ public final class UICharacter {
                 paperdoll_helm_texture.get(bodyType)[j] =
                         loadPaperdollTexture(paperdoll_helm_typeByIndex, j, bodyType, 0);
 
-            if (OeCharacter.IsDwarfPresentInParty(true))
+            if (OeCharacter.isDwarfPresentInParty(true))
                 paperdoll_dbrds[11] = assets.getIcon("item092v3");
         }
 
@@ -1033,7 +1033,7 @@ public final class UICharacter {
      * @param characterIndex                0-based index of the character.
      * @offset 0x43EF2B
      */
-    private static void WetsuitOn(int characterIndex) {
+    private static void wetsuitOn(int characterIndex) {
         OeCharacter player = pParty.pCharacters[characterIndex];
         int texture_num = player.bodyType().value();
         paperdoll_dbods[characterIndex] = assets.getIcon(Format.format("pc23v{}Bod", texture_num)); // Body texture
@@ -1054,7 +1054,7 @@ public final class UICharacter {
      * @param characterIndex                0-based index of the character.
      * @offset 0x43F0BD
      */
-    private static void WetsuitOff(int characterIndex) {
+    private static void wetsuitOff(int characterIndex) {
         OeCharacter player = pParty.pCharacters[characterIndex];
 
         paperdoll_dbods[characterIndex] = assets.getIcon(dbod_texnames_by_face[player.uCurrentFace]);
@@ -1082,7 +1082,7 @@ public final class UICharacter {
     private static final int OnPaperdollLeftClick_amulety = 91;
 
     //----- (00468F8A) --------------------------------------------------------
-    public static void OnPaperdollLeftClick() {
+    public static void onPaperdollLeftClick() {
         int mousex = deps.mousePosition().x();
         int mousey = deps.mousePosition().y();
 
@@ -1131,7 +1131,7 @@ public final class UICharacter {
                 }
             }
 
-            if (!pParty.activeCharacter().CanEquip_RaceAndAlignmentCheck(pickeditem)) { // special item checks
+            if (!pParty.activeCharacter().canEquipRaceAndAlignmentCheck(pickeditem)) { // special item checks
                 pParty.activeCharacter().playReaction(SpeechId.SPEECH_CANT_EQUIP);
                 return;
             }
@@ -1145,13 +1145,13 @@ public final class UICharacter {
                 case ITEM_TYPE_GAUNTLETS:
                 case ITEM_TYPE_BOOTS:
                 case ITEM_TYPE_AMULET: {
-                    if (!pParty.activeCharacter().HasSkill(pSkillType)) { // hasnt got the skill to use that
+                    if (!pParty.activeCharacter().hasSkill(pSkillType)) { // hasnt got the skill to use that
                         pParty.activeCharacter().playReaction(SpeechId.SPEECH_CANT_EQUIP);
                         return;
                     }
 
                     if (pParty.activeCharacter().hasUnderwaterSuitEquipped()
-                            && (pEquipType != ItemType.ITEM_TYPE_ARMOUR || engine.IsUnderwater())) {
+                            && (pEquipType != ItemType.ITEM_TYPE_ARMOUR || engine.isUnderwater())) {
                         pAudioPlayer.playUISound(SoundId.SOUND_error); // cant put anything on wearing wetsuit
                         return;
                     }
@@ -1179,9 +1179,9 @@ public final class UICharacter {
                     }
 
                     if (puttingWetsuitsOn)
-                        WetsuitOn(pParty.activeCharacterIndex());
+                        wetsuitOn(pParty.activeCharacterIndex());
                     if (takingWetsuitsOff)
-                        WetsuitOff(pParty.activeCharacterIndex());
+                        wetsuitOff(pParty.activeCharacterIndex());
 
                     return;
                 }
@@ -1249,7 +1249,7 @@ public final class UICharacter {
                         pAudioPlayer.playUISound(SoundId.SOUND_error);
                         return;
                     }
-                    if (!pParty.activeCharacter().HasSkill(pSkillType)) {
+                    if (!pParty.activeCharacter().hasSkill(pSkillType)) {
                         pParty.activeCharacter().playReaction(SpeechId.SPEECH_CANT_EQUIP);
                         return;
                     }
@@ -1283,7 +1283,7 @@ public final class UICharacter {
                         pAudioPlayer.playUISound(SoundId.SOUND_error);
                         return;
                     }
-                    if (!pParty.activeCharacter().HasSkill(pSkillType)) {
+                    if (!pParty.activeCharacter().hasSkill(pSkillType)) {
                         pParty.activeCharacter().playReaction(SpeechId.SPEECH_CANT_EQUIP);
                         return;
                     }
@@ -1335,7 +1335,7 @@ public final class UICharacter {
                         pAudioPlayer.playUISound(SoundId.SOUND_error);
                         return;
                     }
-                    if (!pParty.activeCharacter().HasSkill(pSkillType)) {
+                    if (!pParty.activeCharacter().hasSkill(pSkillType)) {
                         pParty.activeCharacter().playReaction(SpeechId.SPEECH_CANT_EQUIP);
                         return;
                     }
@@ -1418,11 +1418,11 @@ public final class UICharacter {
 
             if (entry.isValid()) {
                 if (entry.get().itemId == ItemId.ITEM_QUEST_WETSUIT) {
-                    if (engine.IsUnderwater()) {
+                    if (engine.isUnderwater()) {
                         pAudioPlayer.playUISound(SoundId.SOUND_error);
                         return;
                     }
-                    WetsuitOff(pParty.activeCharacterIndex());
+                    wetsuitOff(pParty.activeCharacterIndex());
                 }
 
                 if (IsEnchantingInProgress) {
@@ -1447,13 +1447,13 @@ public final class UICharacter {
         Item.ptr_50C9A4_ItemToEnchant = entry.get();
         IsEnchantingInProgress = false;
         engine._messageQueue.clear();
-        deps.SetCursorImage("MICON1");
+        deps.setCursorImage("MICON1");
         AfterEnchClickEventId = UIMessageType.UIMSG_Escape;
         AfterEnchClickEventSecondParam = 0;
         AfterEnchClickEventTimeout = Duration.fromRealtimeSeconds(2);
     }
 
-    public static void CharacterUI_ReleaseButtons() {
+    public static void characterUIReleaseButtons() {
         if (dword_507CC0_activ_ch != -1) {
             dword_507CC0_activ_ch = -1;
             List<GUIButton> to_delete = new ArrayList<>();
@@ -1461,7 +1461,7 @@ public final class UICharacter {
                 if ((pButton.uData & 0x8000) != 0)
                     to_delete.add(pButton);
             for (GUIButton pButton : to_delete)
-                pButton.Release();
+                pButton.release();
             for (GUIButton pButton : pGUIWindow_CurrentMenu.vButtons)
                 if (pButton.msg == UIMessageType.UIMSG_InventoryLeftClick)
                     pButton.rect = savedInventoryLeftClickButtonRect;

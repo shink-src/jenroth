@@ -5,7 +5,7 @@ import static org.jenroth.engine.Timer.gameTimer;
 import static org.jenroth.media.MPlayer.pMediaPlayer;
 
 public class WindowManager {
-    public void DeleteAllVisibleWindows() {
+    public void deleteAllVisibleWindows() {
         GUIWindow.pDialogueWindow = GUIWindow.release(GUIWindow.pDialogueWindow);
         GUIWindow.pGUIWindow_ScrollWindow = GUIWindow.release(GUIWindow.pGUIWindow_ScrollWindow);
         GUIWindow.pGUIWindow_CastTargetedSpell = GUIWindow.release(GUIWindow.pGUIWindow_CastTargetedSpell);
@@ -25,7 +25,7 @@ public class WindowManager {
         // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
         //                     So we hack. Find a better way.
         boolean wasPaused = gameTimer.isPaused();
-        pMediaPlayer.Unload();
+        pMediaPlayer.unload();
         gameTimer.setPaused(wasPaused);
     }
 }

@@ -48,77 +48,77 @@ public class EngineTraceSimpleComponentsTest {
         void run(EngineController controller);
     }
 
-    private PlatformApplication _application;
-    private EngineControlComponent _control;
-    private EngineDeterministicComponent _deterministic;
-    private EngineTraceSimpleRecorder _recorder;
-    private EngineTraceSimplePlayer _player;
-    private final Game _game = new Game();
+    private PlatformApplication application;
+    private EngineControlComponent control;
+    private EngineDeterministicComponent deterministic;
+    private EngineTraceSimpleRecorder recorder;
+    private EngineTraceSimplePlayer player;
+    private final Game game = new Game();
 
     @BeforeEach
     public void setUp() {
-        _application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
-        _application.initializeOpenGLContext(new PlatformOpenGLOptions());
-        _control = _application.installComponent(new EngineControlComponent());
-        _recorder = _application.installComponent(new EngineTraceSimpleRecorder());
-        _player = _application.installComponent(new EngineTraceSimplePlayer());
-        _deterministic = _application.installComponent(new EngineDeterministicComponent());
-        _application.installComponent(new EngineRandomComponent());
-        _application.installComponent(_game);
-        EngineGlobals.application = _application;
+        application = new PlatformApplication(new NullPlatform(new NullPlatformOptions()));
+        application.initializeOpenGLContext(new PlatformOpenGLOptions());
+        control = application.installComponent(new EngineControlComponent());
+        recorder = application.installComponent(new EngineTraceSimpleRecorder());
+        player = application.installComponent(new EngineTraceSimplePlayer());
+        deterministic = application.installComponent(new EngineDeterministicComponent());
+        application.installComponent(new EngineRandomComponent());
+        application.installComponent(game);
+        EngineGlobals.application = application;
     }
 
     @AfterEach
     public void tearDown() {
-        _application.close();
+        application.close();
         EngineGlobals.application = null;
     }
 
     private void run(Routine routine) {
-        _control.runControlRoutine(controller -> {
-            _deterministic.restart(10, RANDOM_ENGINE_MERSENNE_TWISTER);
+        control.runControlRoutine(controller -> {
+            deterministic.restart(10, RANDOM_ENGINE_MERSENNE_TWISTER);
             try {
                 routine.run(controller);
             } finally {
-                _deterministic.finish();
+                deterministic.finish();
             }
         });
-        while (_control.hasControlRoutine()) {
-            _application.processMessages();
-            _application.openGLContext().swapBuffers();
+        while (control.hasControlRoutine()) {
+            application.processMessages();
+            application.openGLContext().swapBuffers();
         }
     }
 
     private List<PlatformEvent> record() {
         List<PlatformEvent> events = new ArrayList<>();
         run(controller -> {
-            _recorder.startRecording();
+            recorder.startRecording();
             controller.tick();
             controller.pressAndReleaseKey(PlatformKey.KEY_A);
             controller.tick(2);
-            events.addAll(_recorder.finishRecording());
+            events.addAll(recorder.finishRecording());
         });
         return events;
     }
 
     private void play(List<PlatformEvent> events) {
-        run(controller -> _player.playTrace(controller, events, "test.json", Flags.none()));
+        run(controller -> player.playTrace(controller, events, "test.json", Flags.none()));
     }
 
     @Test
     public void playbackReproducesRecordedEvents() {
         List<PlatformEvent> events = record();
-        _game.keys.clear();
+        game.keys.clear();
 
         play(events);
 
-        assertEquals(List.of(PlatformKey.KEY_A), _game.keys);
+        assertEquals(List.of(PlatformKey.KEY_A), game.keys);
     }
 
     @Test
     public void playbackDetectsDesynchronizedRandomState() {
         List<PlatformEvent> events = record();
-        _game.rolls = 2;
+        game.rolls = 2;
 
         OeException exception = assertThrows(OeException.class, () -> play(events));
 

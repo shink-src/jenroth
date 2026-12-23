@@ -24,15 +24,15 @@ public final class Conditions {
         AFFECTED_BY_PROTECTION_FROM_MAGIC(0x1),
         REQUIRES_GM_PROTECTION_FROM_MAGIC(0x2);
 
-        private final int _value;
+        private final int value;
 
         ConditionFlag(int value) {
-            _value = value;
+            this.value = value;
         }
 
         @Override
         public int value() {
-            return _value;
+            return value;
         }
     }
 
@@ -135,7 +135,7 @@ public final class Conditions {
             return false;
 
         SpellBuff protectionBuff = pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_PROTECTION_FROM_MAGIC);
-        if (!protectionBuff.Active())
+        if (!protectionBuff.active())
             return false;
 
         if (entry.flags().has(ConditionFlag.REQUIRES_GM_PROTECTION_FROM_MAGIC)
@@ -146,7 +146,7 @@ public final class Conditions {
 
         --protectionBuff.power;
         if (protectionBuff.power < 1)
-            protectionBuff.Reset();
+            protectionBuff.reset();
         return true;
     }
 

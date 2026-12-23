@@ -17,12 +17,12 @@ public class SpellBuff {
      * caster is the 0-based party character index, or -1 for an external source like a potion or an npc
      */
     //----- (004584E0) --------------------------------------------------------
-    public boolean Apply(Time time, Mastery uSkillMastery, int uPower, int uOverlayID, int caster) {
+    public boolean apply(Time time, Mastery uSkillMastery, int uPower, int uOverlayID, int caster) {
         // For bug catching
         assert uSkillMastery.compareTo(Mastery.MASTERY_NOVICE) >= 0
                 && uSkillMastery.compareTo(Mastery.MASTERY_GRANDMASTER) <= 0;
 
-        if (Active() && time.compareTo(this.expireTime) < 0)
+        if (active() && time.compareTo(this.expireTime) < 0)
             return false;
 
         this.skillMastery = uSkillMastery;
@@ -35,7 +35,7 @@ public class SpellBuff {
     }
 
     //----- (00458585) --------------------------------------------------------
-    public void Reset() {
+    public void reset() {
         skillMastery = Mastery.MASTERY_NONE;
         power = 0;
         expireTime = new Time();
@@ -46,7 +46,7 @@ public class SpellBuff {
 
     //----- (004585CA) --------------------------------------------------------
     public boolean isExpired(Time now) {
-        return Active() && expireTime.compareTo(now) < 0;
+        return active() && expireTime.compareTo(now) < 0;
     }
 
     /**
@@ -54,11 +54,11 @@ public class SpellBuff {
      *                                  it's reset.
      */
     //----- (0042EB31) --------------------------------------------------------
-    public boolean Active() {
+    public boolean active() {
         return expireTime.isValid();
     }
 
-    public Time GetExpireTime() {
+    public Time getExpireTime() {
         return expireTime;
     }
 

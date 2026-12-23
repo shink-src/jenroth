@@ -17,11 +17,11 @@ import java.util.Map;
 public final class LogCategory implements AutoCloseable {
     static final int UNSET = -1;
 
-    private static final Map<String, LogCategory> _storage = new LinkedHashMap<>();
+    private static final Map<String, LogCategory> storage = new LinkedHashMap<>();
 
-    private final String _name;
-    private final LogSource _source;
-    private final boolean _registered;
+    private final String name;
+    private final LogSource source;
+    private final boolean registered;
 
     // Storing log level here is an implementation detail - it makes it possible to check the log level inside a
     // logging call in just two memory reads.
@@ -43,12 +43,12 @@ public final class LogCategory implements AutoCloseable {
      * @param source                        Log source, if any.
      */
     public LogCategory(String name, LogSource source) {
-        _name = name;
-        _source = source;
-        _registered = true;
-        synchronized (_storage) {
-            assert !_storage.containsKey(name);
-            _storage.put(name, this);
+        this.name = name;
+        this.source = source;
+        registered = true;
+        synchronized (storage) {
+            assert !storage.containsKey(name);
+            storage.put(name, this);
         }
     }
 
@@ -56,22 +56,22 @@ public final class LogCategory implements AutoCloseable {
      * Creates an unnamed category that's not registered in the global category list.
      */
     LogCategory() {
-        _name = "";
-        _source = null;
-        _registered = false;
+        name = "";
+        source = null;
+        registered = false;
     }
 
     public String name() {
-        return _name;
+        return name;
     }
 
     public LogSource source() {
-        return _source;
+        return source;
     }
 
     public static List<LogCategory> instances() {
-        synchronized (_storage) {
-            return new ArrayList<>(_storage.values());
+        synchronized (storage) {
+            return new ArrayList<>(storage.values());
         }
     }
 
@@ -80,8 +80,8 @@ public final class LogCategory implements AutoCloseable {
      * @return                              Registered category with the given name, or {@code null}.
      */
     public static LogCategory instance(String name) {
-        synchronized (_storage) {
-            return _storage.get(name);
+        synchronized (storage) {
+            return storage.get(name);
         }
     }
 
@@ -90,11 +90,11 @@ public final class LogCategory implements AutoCloseable {
      */
     @Override
     public void close() {
-        if (!_registered)
+        if (!registered)
             return;
 
-        synchronized (_storage) {
-            _storage.remove(_name, this);
+        synchronized (storage) {
+            storage.remove(name, this);
         }
     }
 

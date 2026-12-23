@@ -17,15 +17,15 @@ public enum MonsterProjectile implements IntEnum {
     MONSTER_PROJECTILE_DARK_BOLT(11),
     MONSTER_PROJECTILE_ENERGY_BOLT(13);
 
-    private final int _value;
+    private final int value;
 
     MonsterProjectile(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterProjectile of(int value) {

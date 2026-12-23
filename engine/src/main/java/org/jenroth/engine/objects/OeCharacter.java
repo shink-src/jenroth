@@ -3,16 +3,16 @@ package org.jenroth.engine.objects;
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.IsEnchantingInProgress;
-import static org.jenroth.engine.Mm7_data.base_recovery_times_per_weapon_type;
-import static org.jenroth.engine.Mm7_data.byte_4ECF08;
-import static org.jenroth.engine.Mm7_data.debug_non_combat_recovery_mul;
-import static org.jenroth.engine.Mm7_data.enchantingActiveCharacter;
-import static org.jenroth.engine.Mm7_data.flt_debugrecmod3;
-import static org.jenroth.engine.Mm7_data.pSkillAvailabilityPerClass;
-import static org.jenroth.engine.Mm7_data.portraitVariants;
-import static org.jenroth.engine.Mm7_data.skills_max_level;
-import static org.jenroth.engine.Mm7_data.speechVariants;
+import static org.jenroth.engine.Mm7Data.IsEnchantingInProgress;
+import static org.jenroth.engine.Mm7Data.base_recovery_times_per_weapon_type;
+import static org.jenroth.engine.Mm7Data.byte_4ECF08;
+import static org.jenroth.engine.Mm7Data.debug_non_combat_recovery_mul;
+import static org.jenroth.engine.Mm7Data.enchantingActiveCharacter;
+import static org.jenroth.engine.Mm7Data.flt_debugrecmod3;
+import static org.jenroth.engine.Mm7Data.pSkillAvailabilityPerClass;
+import static org.jenroth.engine.Mm7Data.portraitVariants;
+import static org.jenroth.engine.Mm7Data.skills_max_level;
+import static org.jenroth.engine.Mm7Data.speechVariants;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.PartyBuff.*;
 import static org.jenroth.engine.graphics.IndoorLocation.pIndoor;
@@ -33,8 +33,8 @@ import static org.jenroth.engine.objects.ItemEnumFunctions.spellForWand;
 import static org.jenroth.engine.objects.ItemEnumFunctions.statForPureStatPotion;
 import static org.jenroth.engine.objects.ItemId.*;
 import static org.jenroth.engine.objects.Mastery.*;
-import static org.jenroth.engine.objects.NPC.CheckHiredNPCSpeciality;
-import static org.jenroth.engine.objects.NPC.PartyHasDragon;
+import static org.jenroth.engine.objects.NPC.checkHiredNPCSpeciality;
+import static org.jenroth.engine.objects.NPC.partyHasDragon;
 import static org.jenroth.engine.objects.NpcProfession.*;
 import static org.jenroth.engine.objects.PortraitId.*;
 import static org.jenroth.engine.objects.Race.*;
@@ -43,7 +43,7 @@ import static org.jenroth.engine.objects.Skill.*;
 import static org.jenroth.engine.objects.MonsterStats.pMonsterStats;
 import static org.jenroth.engine.objects.SpriteEnumFunctions.isMonsterProjectileSprite;
 import static org.jenroth.engine.objects.SpriteObject.pSpriteObjects;
-import static org.jenroth.engine.objects.stru319.stru_50C198;
+import static org.jenroth.engine.objects.Stru319.stru_50C198;
 import static org.jenroth.engine.random.EngineRandom.grng;
 import static org.jenroth.engine.random.EngineRandom.vrng;
 import static org.jenroth.engine.spells.SpellEnumFunctions.isSpellTargetsItem;
@@ -98,10 +98,10 @@ import org.jenroth.gui.ScreenType;
 import org.jenroth.gui.ShopScreen;
 import org.jenroth.gui.UIMessageType;
 import org.jenroth.gui.WindowType;
-import org.jenroth.gui.ui.GUIWindow_MessageScroll;
+import org.jenroth.gui.ui.GUIWindowMessageScroll;
 import org.jenroth.gui.ui.UICharacter;
 import org.jenroth.gui.ui.UIGame;
-import org.jenroth.gui.ui.books.GUIWindow_AutonotesBook;
+import org.jenroth.gui.ui.books.GUIWindowAutonotesBook;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.geometry.Recti;
 import org.jenroth.library.geometry.Vec2i;
@@ -303,10 +303,10 @@ public class OeCharacter {
 
     //----- (0048C6AF) --------------------------------------------------------
     public OeCharacter() {
-        Zero();
+        zero();
     }
 
-    public void Zero() {
+    public void zero() {
         // Character stats.
         name = "";
         uSex = SEX_MALE;
@@ -366,7 +366,7 @@ public class OeCharacter {
 
         inventory = new CharacterInventory();
         for (SpellBuff buff : pCharacterBuffs)
-            buff.Reset();
+            buff.reset();
         bHaveSpell.fill(false);
         lastOpenedSpellbookPage = MagicSchool.MAGIC_SCHOOL_FIRE;
         uQuickSpell = SpellId.SPELL_NONE;
@@ -403,10 +403,10 @@ public class OeCharacter {
             case ATTACK_PREFERENCE_MONK -> baseClass == CLASS_MONK;
             case ATTACK_PREFERENCE_MALE -> uSex == SEX_MALE;
             case ATTACK_PREFERENCE_FEMALE -> uSex == SEX_FEMALE;
-            case ATTACK_PREFERENCE_HUMAN -> GetRace() == RACE_HUMAN;
-            case ATTACK_PREFERENCE_ELF -> GetRace() == RACE_ELF;
-            case ATTACK_PREFERENCE_DWARF -> GetRace() == RACE_DWARF;
-            case ATTACK_PREFERENCE_GOBLIN -> GetRace() == RACE_GOBLIN;
+            case ATTACK_PREFERENCE_HUMAN -> getRace() == RACE_HUMAN;
+            case ATTACK_PREFERENCE_ELF -> getRace() == RACE_ELF;
+            case ATTACK_PREFERENCE_DWARF -> getRace() == RACE_DWARF;
+            case ATTACK_PREFERENCE_GOBLIN -> getRace() == RACE_GOBLIN;
             default -> {
                 assert false;
                 yield false;
@@ -422,7 +422,7 @@ public class OeCharacter {
      */
     public void giveAward(AwardId award) {
         if (!_achievedAwardsBits.test(award) && !pAwards.get(award).pText.isEmpty()) {
-            PlayAwardSound_Anim();
+            playAwardSoundAnim();
             playReaction(SpeechId.SPEECH_AWARD_GOT);
         }
         _achievedAwardsBits.set(award);
@@ -439,10 +439,10 @@ public class OeCharacter {
             setPlayerBuffAnim(SpellId.BECOME_MAGIC_GUILD_MEMBER, characterIndex());
             playReaction(SpeechId.SPEECH_AWARD_GOT);
             UIGame.bFlashAutonotesBook = true;
-            GUIWindow_AutonotesBook.autonoteBookDisplayType = pAutonoteTxt[autonote].eType;
+            GUIWindowAutonotesBook.autonoteBookDisplayType = pAutonoteTxt[autonote].eType;
         }
         pParty._autonoteBits.set(autonote);
-        PlayAwardSound();
+        playAwardSound();
     }
 
     /**
@@ -465,12 +465,12 @@ public class OeCharacter {
             // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
             // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
             if (pickedItem.itemId == ITEM_161) {
-                playerAffected.SetCondition(CONDITION_POISON_WEAK, 1);
+                playerAffected.setCondition(CONDITION_POISON_WEAK, 1);
             } else if (pickedItem.itemId == ITEM_162) {
-                playerAffected.Heal(2);
+                playerAffected.heal(2);
                 playerAffected.playReaction(SpeechId.SPEECH_DRINK_POTION);
             } else {
-                setStatusEvent(LstrId.LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pickedItem.GetDisplayName());
+                setStatusEvent(LstrId.LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pickedItem.getDisplayName());
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 return;
             }
@@ -487,13 +487,13 @@ public class OeCharacter {
         if (pickedItem.isSpellScroll()) {
             if (GUIWindow.current_screen_type == ScreenType.SCREEN_CASTING)
                 return;
-            if (!playerAffected.CanAct()) {
+            if (!playerAffected.canAct()) {
                 setStatusEvent(LstrId.LSTR_THAT_PLAYER_IS_S,
-                        localization.characterConditionName(playerAffected.GetMajorConditionIdx()));
+                        localization.characterConditionName(playerAffected.getMajorConditionIdx()));
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 return;
             }
-            if (engine.IsUnderwater()) {
+            if (engine.isUnderwater()) {
                 setStatusEvent(LstrId.LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 return;
@@ -526,13 +526,13 @@ public class OeCharacter {
         if (pickedItem.isBook()) {
             SpellId bookSpellId = spellForSpellbook(pickedItem.itemId);
             if (playerAffected.bHaveSpell.get(bookSpellId)) {
-                setStatusEvent(LstrId.LSTR_YOU_ALREADY_KNOW_THE_S_SPELL, pickedItem.GetDisplayName());
+                setStatusEvent(LstrId.LSTR_YOU_ALREADY_KNOW_THE_S_SPELL, pickedItem.getDisplayName());
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 return;
             }
-            if (!playerAffected.CanAct()) {
+            if (!playerAffected.canAct()) {
                 setStatusEvent(LstrId.LSTR_THAT_PLAYER_IS_S,
-                        localization.characterConditionName(playerAffected.GetMajorConditionIdx()));
+                        localization.characterConditionName(playerAffected.getMajorConditionIdx()));
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 return;
             }
@@ -541,7 +541,7 @@ public class OeCharacter {
             CombinedSkillValue val = playerAffected.getSkillValue(skill);
 
             if (requiredMastery.compareTo(val.mastery()) > 0 || val.level() == 0) {
-                setStatusEvent(LstrId.LSTR_YOU_DONT_HAVE_THE_SKILL_TO_LEARN_S, pickedItem.GetDisplayName());
+                setStatusEvent(LstrId.LSTR_YOU_DONT_HAVE_THE_SKILL_TO_LEARN_S, pickedItem.getDisplayName());
                 playerAffected.playReaction(SpeechId.SPEECH_CANT_LEARN_SPELL);
                 return;
             }
@@ -552,14 +552,14 @@ public class OeCharacter {
         }
 
         if (pickedItem.isMessageScroll()) {
-            if (playerAffected.CanAct()) {
-                GUIWindow_MessageScroll.CreateMsgScrollWindow(pickedItem.itemId);
+            if (playerAffected.canAct()) {
+                GUIWindowMessageScroll.createMsgScrollWindow(pickedItem.itemId);
                 playerAffected.playReaction(SpeechId.SPEECH_READ_SCROLL);
                 return;
             }
 
             setStatusEvent(LstrId.LSTR_THAT_PLAYER_IS_S,
-                    localization.characterConditionName(playerAffected.GetMajorConditionIdx()));
+                    localization.characterConditionName(playerAffected.getMajorConditionIdx()));
             pAudioPlayer.playUISound(SoundId.SOUND_error);
             return;
         }
@@ -568,7 +568,7 @@ public class OeCharacter {
         if (pickedItem.itemId == ITEM_GENIE_LAMP) {
             rubGenieLamp(playerAffected, targetCharacter);
         } else if (pickedItem.itemId == ITEM_RED_APPLE) {
-            pParty.GiveFood(1);
+            pParty.giveFood(1);
             pAudioPlayer.playUISound(SoundId.SOUND_eat);
         } else if (pickedItem.itemId == ITEM_QUEST_LUTE) {
             pAudioPlayer.playUISound(SoundId.SOUND_luteguitar);
@@ -585,10 +585,10 @@ public class OeCharacter {
             setStatusEvent(LstrId.LSTR_2_SKILL_POINTS);
             playerAffected.uSkillPoints += 2;
         } else if (pickedItem.itemId == ITEM_TEMPLE_IN_A_BOTTLE) {
-            Engine.TeleportToNWCDungeon();
+            Engine.teleportToNWCDungeon();
             return;
         } else {
-            setStatusEvent(LstrId.LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pickedItem.GetDisplayName());
+            setStatusEvent(LstrId.LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pickedItem.getDisplayName());
             pAudioPlayer.playUISound(SoundId.SOUND_error);
             return;
         }
@@ -600,9 +600,9 @@ public class OeCharacter {
         Item pickedItem = pParty.pPickedItem;
 
         // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
-        if (engine.config.gameplay.NoPotionsForEradicated.value() && playerAffected.IsEradicated()) {
+        if (engine.config.gameplay.NoPotionsForEradicated.value() && playerAffected.isEradicated()) {
             setStatusEvent(LstrId.LSTR_THAT_PLAYER_IS_S,
-                    localization.characterConditionName(playerAffected.GetMajorConditionIdx()));
+                    localization.characterConditionName(playerAffected.getMajorConditionIdx()));
             pAudioPlayer.playUISound(SoundId.SOUND_error);
             return;
         }
@@ -611,8 +611,8 @@ public class OeCharacter {
         // All buffs have the same duration based on potion strength.
         Duration buffDuration = Duration.fromMinutes(30 * potionStrength);
         switch (pickedItem.itemId) {
-            case ITEM_POTION_CATALYST -> playerAffected.SetCondition(CONDITION_POISON_WEAK, 1);
-            case ITEM_POTION_CURE_WOUNDS -> playerAffected.Heal(potionStrength + 10);
+            case ITEM_POTION_CATALYST -> playerAffected.setCondition(CONDITION_POISON_WEAK, 1);
+            case ITEM_POTION_CURE_WOUNDS -> playerAffected.heal(potionStrength + 10);
             case ITEM_POTION_MAGIC -> playerAffected.restoreMana(potionStrength + 10);
             case ITEM_POTION_CURE_WEAKNESS -> playerAffected.conditions.reset(CONDITION_WEAK);
             case ITEM_POTION_CURE_DISEASE -> {
@@ -664,7 +664,7 @@ public class OeCharacter {
                 playerAffected.conditions.set(CONDITION_PETRIFIED, petrifiedTime);
                 playerAffected.conditions.set(CONDITION_ERADICATED, eradicatedTime);
             }
-            case ITEM_POTION_DIVINE_CURE -> playerAffected.Heal(5 * potionStrength);
+            case ITEM_POTION_DIVINE_CURE -> playerAffected.heal(5 * potionStrength);
             case ITEM_POTION_DIVINE_POWER -> playerAffected.restoreMana(5 * potionStrength);
             case ITEM_POTION_LUCK_BOOST ->
                 playerAffected.applyPotionBuff(CHARACTER_BUFF_LUCK, buffDuration, potionStrength * 3);
@@ -691,7 +691,7 @@ public class OeCharacter {
             }
             case ITEM_POTION_REJUVENATION -> playerAffected.sAgeModifier = 0;
             default -> {
-                setStatusEvent(LstrId.LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pickedItem.GetDisplayName());
+                setStatusEvent(LstrId.LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pickedItem.getDisplayName());
                 pAudioPlayer.playUISound(SoundId.SOUND_error);
                 return;
             }
@@ -704,12 +704,12 @@ public class OeCharacter {
 
     private void restoreMana(int amount) {
         mana += amount;
-        if (mana > GetMaxMana())
-            mana = GetMaxMana();
+        if (mana > getMaxMana())
+            mana = getMaxMana();
     }
 
     private void applyPotionBuff(CharacterBuff buff, Duration duration, int power) {
-        pCharacterBuffs.get(buff).Apply(pParty.GetPlayingTime().plus(duration), MASTERY_MASTER, power, 0, -1);
+        pCharacterBuffs.get(buff).apply(pParty.getPlayingTime().plus(duration), MASTERY_MASTER, power, 0, -1);
     }
 
     /** Recovery and cleanup shared by eating a reagent and drinking a potion. */
@@ -719,10 +719,10 @@ public class OeCharacter {
             engine._messageQueue.addMessageCurrentFrame(UIMessageType.UIMSG_Escape, 0, 0);
         if (pParty.bTurnBasedModeOn) {
             pParty.pTurnBasedCharacterRecoveryTimes[targetCharacter] = Duration.fromTicks(100);
-            SetRecoveryTime(Duration.fromTicks(100));
-            pTurnEngine.ApplyPlayerAction();
+            setRecoveryTime(Duration.fromTicks(100));
+            pTurnEngine.applyPlayerAction();
         } else {
-            SetRecoveryTime(Duration.fromTicks(100).times(debug_non_combat_recovery_mul * flt_debugrecmod3));
+            setRecoveryTime(Duration.fromTicks(100).times(debug_non_combat_recovery_mul * flt_debugrecmod3));
         }
         pParty.takeHoldingItem();
     }
@@ -745,7 +745,7 @@ public class OeCharacter {
                 status = "+" + 1000 * value + " " + localization.str(LstrId.LSTR_GOLD);
             }
             case 8 -> { // Sep
-                pParty.GiveFood(5 * value);
+                pParty.giveFood(5 * value);
                 status = "+" + 5 * value + " " + localization.str(LstrId.LSTR_FOOD);
             }
             case 9 -> { // Oct
@@ -782,13 +782,13 @@ public class OeCharacter {
         playerAffected.playReaction(SpeechId.SPEECH_QUEST_GOT);
         pAudioPlayer.playUISound(SoundId.SOUND_chimes);
         if (pParty.uCurrentDayOfMonth == 6 || pParty.uCurrentDayOfMonth == 20) {
-            playerAffected.SetCondition(CONDITION_ERADICATED, 0);
+            playerAffected.setCondition(CONDITION_ERADICATED, 0);
             pAudioPlayer.playUISound(SoundId.SOUND_gong);
         } else if (pParty.uCurrentDayOfMonth == 12 || pParty.uCurrentDayOfMonth == 26) {
-            playerAffected.SetCondition(CONDITION_DEAD, 0);
+            playerAffected.setCondition(CONDITION_DEAD, 0);
             pAudioPlayer.playUISound(SoundId.SOUND_gong);
         } else if (pParty.uCurrentDayOfMonth == 4 || pParty.uCurrentDayOfMonth == 25) {
-            playerAffected.SetCondition(CONDITION_PETRIFIED, 0);
+            playerAffected.setCondition(CONDITION_PETRIFIED, 0);
             pAudioPlayer.playUISound(SoundId.SOUND_gong);
         }
     }
@@ -799,95 +799,95 @@ public class OeCharacter {
     }
 
     //----- (0048C855) --------------------------------------------------------
-    public int GetBaseMight() {
-        return GetBaseStat(ATTRIBUTE_MIGHT);
+    public int getBaseMight() {
+        return getBaseStat(ATTRIBUTE_MIGHT);
     }
 
     //----- (0048C86C) --------------------------------------------------------
-    public int GetBaseIntelligence() {
-        return GetBaseStat(ATTRIBUTE_INTELLIGENCE);
+    public int getBaseIntelligence() {
+        return getBaseStat(ATTRIBUTE_INTELLIGENCE);
     }
 
     //----- (0048C883) --------------------------------------------------------
-    public int GetBasePersonality() {
-        return GetBaseStat(ATTRIBUTE_PERSONALITY);
+    public int getBasePersonality() {
+        return getBaseStat(ATTRIBUTE_PERSONALITY);
     }
 
     //----- (0048C89A) --------------------------------------------------------
-    public int GetBaseEndurance() {
-        return GetBaseStat(ATTRIBUTE_ENDURANCE);
+    public int getBaseEndurance() {
+        return getBaseStat(ATTRIBUTE_ENDURANCE);
     }
 
     //----- (0048C8B1) --------------------------------------------------------
-    public int GetBaseAccuracy() {
-        return GetBaseStat(ATTRIBUTE_ACCURACY);
+    public int getBaseAccuracy() {
+        return getBaseStat(ATTRIBUTE_ACCURACY);
     }
 
     //----- (0048C8C8) --------------------------------------------------------
-    public int GetBaseSpeed() {
-        return GetBaseStat(ATTRIBUTE_SPEED);
+    public int getBaseSpeed() {
+        return getBaseStat(ATTRIBUTE_SPEED);
     }
 
     //----- (0048C8DF) --------------------------------------------------------
-    public int GetBaseLuck() {
-        return GetBaseStat(ATTRIBUTE_LUCK);
+    public int getBaseLuck() {
+        return getBaseStat(ATTRIBUTE_LUCK);
     }
 
-    public int GetBaseStat(Attribute stat) {
-        return _stats.get(stat) + GetItemsBonus(stat);
+    public int getBaseStat(Attribute stat) {
+        return _stats.get(stat) + getItemsBonus(stat);
     }
 
     //----- (0048C8F6) --------------------------------------------------------
-    public int GetBaseLevel() {
-        return uLevel + GetItemsBonus(ATTRIBUTE_LEVEL);
+    public int getBaseLevel() {
+        return uLevel + getItemsBonus(ATTRIBUTE_LEVEL);
     }
 
     //----- (0048C90D) --------------------------------------------------------
-    public int GetActualLevel() {
-        return uLevel + sLevelModifier + GetMagicalBonus(ATTRIBUTE_LEVEL) + GetItemsBonus(ATTRIBUTE_LEVEL);
+    public int getActualLevel() {
+        return uLevel + sLevelModifier + getMagicalBonus(ATTRIBUTE_LEVEL) + getItemsBonus(ATTRIBUTE_LEVEL);
     }
 
     //----- (0048C93C) --------------------------------------------------------
-    public int GetActualMight() {
-        return GetActualStat(ATTRIBUTE_MIGHT);
+    public int getActualMight() {
+        return getActualStat(ATTRIBUTE_MIGHT);
     }
 
     //----- (0048C9C2) --------------------------------------------------------
-    public int GetActualIntelligence() {
-        return GetActualStat(ATTRIBUTE_INTELLIGENCE);
+    public int getActualIntelligence() {
+        return getActualStat(ATTRIBUTE_INTELLIGENCE);
     }
 
     //----- (0048CA3F) --------------------------------------------------------
-    public int GetActualPersonality() {
-        return GetActualStat(ATTRIBUTE_PERSONALITY);
+    public int getActualPersonality() {
+        return getActualStat(ATTRIBUTE_PERSONALITY);
     }
 
     //----- (0048CABC) --------------------------------------------------------
-    public int GetActualEndurance() {
-        return GetActualStat(ATTRIBUTE_ENDURANCE);
+    public int getActualEndurance() {
+        return getActualStat(ATTRIBUTE_ENDURANCE);
     }
 
     //----- (0048CB39) --------------------------------------------------------
-    public int GetActualAccuracy() {
-        return GetActualStat(ATTRIBUTE_ACCURACY);
+    public int getActualAccuracy() {
+        return getActualStat(ATTRIBUTE_ACCURACY);
     }
 
     //----- (0048CBB6) --------------------------------------------------------
-    public int GetActualSpeed() {
-        return GetActualStat(ATTRIBUTE_SPEED);
+    public int getActualSpeed() {
+        return getActualStat(ATTRIBUTE_SPEED);
     }
 
     //----- (0048CC33) --------------------------------------------------------
-    public int GetActualLuck() {
-        return GetActualStat(ATTRIBUTE_LUCK);
+    public int getActualLuck() {
+        return getActualStat(ATTRIBUTE_LUCK);
     }
 
     //----- (new function) --------------------------------------------------------
-    public int GetActualStat(Attribute stat) {
+    public int getActualStat(Attribute stat) {
         int attrValue = _stats.get(stat);
         int attrBonus = _statBonuses.get(stat);
 
-        int uActualAge = sAgeModifier + GetBaseAge();
+        int uActualAge = sAgeModifier + getBaseAge();
         int uAgeingMultiplier = 100;
 
         for (int i = 0; i < 4; ++i) {
@@ -904,16 +904,16 @@ public class OeCharacter {
                 if (conditions.has(cond)) // weak from disease or poison ect
                     uConditionMult *= 0.01f * pConditionAttributeModifier[stat.value()][cond.value()];
 
-        int magicBonus = GetMagicalBonus(stat);
-        int itemBonus = GetItemsBonus(stat);
+        int magicBonus = getMagicalBonus(stat);
+        int itemBonus = getItemsBonus(stat);
 
         int npcBonus = 0;
         if (stat == ATTRIBUTE_LUCK) {
-            if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_FOOL))
+            if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_FOOL))
                 npcBonus += 5;
-            if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_CHIMNEY_SWEEP))
+            if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_CHIMNEY_SWEEP))
                 npcBonus += 20;
-            if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_PSYCHIC))
+            if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_PSYCHIC))
                 npcBonus += 10;
         }
 
@@ -922,35 +922,35 @@ public class OeCharacter {
     }
 
     //----- (0048CCF5) --------------------------------------------------------
-    public int GetActualAttack(boolean onlyMainHandDmg) {
-        int parbonus = GetParameterBonus(GetActualAccuracy()); // bonus points for steps of accuracy level
-        int atkskillbonus = GetSkillBonus(ATTRIBUTE_ATTACK); // bonus for skill with weapon
-        int weapbonus = GetItemsBonus(ATTRIBUTE_ATTACK, onlyMainHandDmg);
-        return parbonus + atkskillbonus + weapbonus + GetMagicalBonus(ATTRIBUTE_ATTACK) + _some_attack_bonus;
+    public int getActualAttack(boolean onlyMainHandDmg) {
+        int parbonus = getParameterBonus(getActualAccuracy()); // bonus points for steps of accuracy level
+        int atkskillbonus = getSkillBonus(ATTRIBUTE_ATTACK); // bonus for skill with weapon
+        int weapbonus = getItemsBonus(ATTRIBUTE_ATTACK, onlyMainHandDmg);
+        return parbonus + atkskillbonus + weapbonus + getMagicalBonus(ATTRIBUTE_ATTACK) + _some_attack_bonus;
     }
 
     //----- (0048CD45) --------------------------------------------------------
-    public int GetMeleeDamageMinimal() {
-        int result = GetParameterBonus(GetActualMight()) + GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN)
-                + GetSkillBonus(ATTRIBUTE_MELEE_DMG_BONUS) + _melee_dmg_bonus
-                + GetMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS);
+    public int getMeleeDamageMinimal() {
+        int result = getParameterBonus(getActualMight()) + getItemsBonus(ATTRIBUTE_MELEE_DMG_MIN)
+                + getSkillBonus(ATTRIBUTE_MELEE_DMG_BONUS) + _melee_dmg_bonus
+                + getMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS);
         return Math.max(result, 1);
     }
 
     //----- (0048CD90) --------------------------------------------------------
-    public int GetMeleeDamageMaximal() {
-        int result = GetParameterBonus(GetActualMight()) + GetItemsBonus(ATTRIBUTE_MELEE_DMG_MAX)
-                + GetSkillBonus(ATTRIBUTE_MELEE_DMG_BONUS) + _melee_dmg_bonus
-                + GetMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS);
+    public int getMeleeDamageMaximal() {
+        int result = getParameterBonus(getActualMight()) + getItemsBonus(ATTRIBUTE_MELEE_DMG_MAX)
+                + getSkillBonus(ATTRIBUTE_MELEE_DMG_BONUS) + _melee_dmg_bonus
+                + getMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS);
         return Math.max(result, 1);
     }
 
     //----- (0048CDDB) --------------------------------------------------------
-    public int CalculateMeleeDamageTo(boolean ignoreSkillBonus, boolean ignoreOffhand, MonsterId uTargetActorID) {
+    public int calculateMeleeDamageTo(boolean ignoreSkillBonus, boolean ignoreOffhand, MonsterId uTargetActorID) {
         int mainWpnDmg = 0;
         int offHndWpnDmg = 0;
 
-        if (IsUnarmed()) { // no weapons
+        if (isUnarmed()) { // no weapons
             mainWpnDmg = grng.random(3) + 1;
         } else {
             InventoryEntry mainHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND);
@@ -960,39 +960,39 @@ public class OeCharacter {
                         && !inventory.entry(ItemSlot.ITEM_SLOT_OFF_HAND).isValid())
                     addOneDice = true;
 
-                mainWpnDmg = CalculateMeleeDmgToEnemyWithWeapon(mainHandItem.get(), uTargetActorID, addOneDice);
+                mainWpnDmg = calculateMeleeDmgToEnemyWithWeapon(mainHandItem.get(), uTargetActorID, addOneDice);
             }
 
             if (!ignoreOffhand) {
                 InventoryEntry offHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_OFF_HAND);
                 if (offHandItem.isValid() && !offHandItem.get().isShield())
-                    offHndWpnDmg = CalculateMeleeDmgToEnemyWithWeapon(offHandItem.get(), uTargetActorID, false);
+                    offHndWpnDmg = calculateMeleeDmgToEnemyWithWeapon(offHandItem.get(), uTargetActorID, false);
             }
         }
 
         int dmgSum = mainWpnDmg + offHndWpnDmg;
 
         if (!ignoreSkillBonus) {
-            int mightBonus = GetParameterBonus(GetActualMight());
-            int mightAndSkillbonus = GetSkillBonus(ATTRIBUTE_MELEE_DMG_BONUS) + mightBonus;
-            dmgSum += _melee_dmg_bonus + GetMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS) + mightAndSkillbonus;
+            int mightBonus = getParameterBonus(getActualMight());
+            int mightAndSkillbonus = getSkillBonus(ATTRIBUTE_MELEE_DMG_BONUS) + mightBonus;
+            dmgSum += _melee_dmg_bonus + getMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS) + mightAndSkillbonus;
         }
 
         return Math.max(dmgSum, 1);
     }
 
     //----- (0048D0B9) --------------------------------------------------------
-    public int GetRangedAttack() {
+    public int getRangedAttack() {
         InventoryEntry mainHandItem = inventory.entry(ItemSlot.ITEM_SLOT_MAIN_HAND);
 
         // blasters and charged wands
         if (mainHandItem.isValid() && (ItemEnumFunctions.isAncientWeapon(mainHandItem.get().itemId)
                 || (mainHandItem.get().isWand() && mainHandItem.get().numCharges > 0))) {
-            return GetActualAttack(true);
+            return getActualAttack(true);
         } else { // bows
-            int weapbonus = GetItemsBonus(ATTRIBUTE_RANGED_ATTACK) + GetParameterBonus(GetActualAccuracy());
-            int skillbonus = GetSkillBonus(ATTRIBUTE_RANGED_ATTACK) + weapbonus;
-            return _ranged_atk_bonus + GetMagicalBonus(ATTRIBUTE_RANGED_ATTACK) + skillbonus;
+            int weapbonus = getItemsBonus(ATTRIBUTE_RANGED_ATTACK) + getParameterBonus(getActualAccuracy());
+            int skillbonus = getSkillBonus(ATTRIBUTE_RANGED_ATTACK) + weapbonus;
+            return _ranged_atk_bonus + getMagicalBonus(ATTRIBUTE_RANGED_ATTACK) + skillbonus;
         }
     }
 
@@ -1005,34 +1005,34 @@ public class OeCharacter {
     }
 
     //----- (0048D124) --------------------------------------------------------
-    public int GetRangedDamageMin() {
-        int weapbonus = GetItemsBonus(ATTRIBUTE_RANGED_DMG_MIN);
-        int skillbonus = GetSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS) + weapbonus;
-        int result = _ranged_dmg_bonus + GetMagicalBonus(ATTRIBUTE_RANGED_DMG_BONUS) + skillbonus;
+    public int getRangedDamageMin() {
+        int weapbonus = getItemsBonus(ATTRIBUTE_RANGED_DMG_MIN);
+        int skillbonus = getSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS) + weapbonus;
+        int result = _ranged_dmg_bonus + getMagicalBonus(ATTRIBUTE_RANGED_DMG_BONUS) + skillbonus;
 
         return Math.max(result, 0); // cant be less than 0
     }
 
     //----- (0048D191) --------------------------------------------------------
-    public int GetRangedDamageMax() {
-        int weapbonus = GetItemsBonus(ATTRIBUTE_RANGED_DMG_MAX);
-        int skillbonus = GetSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS) + weapbonus;
-        int result = _ranged_dmg_bonus + GetMagicalBonus(ATTRIBUTE_RANGED_DMG_BONUS) + skillbonus;
+    public int getRangedDamageMax() {
+        int weapbonus = getItemsBonus(ATTRIBUTE_RANGED_DMG_MAX);
+        int skillbonus = getSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS) + weapbonus;
+        int result = _ranged_dmg_bonus + getMagicalBonus(ATTRIBUTE_RANGED_DMG_BONUS) + skillbonus;
 
         return Math.max(result, 0);
     }
 
     //----- (0048D1FE) --------------------------------------------------------
-    public int CalculateRangedDamageTo(MonsterId uMonsterInfoID) {
+    public int calculateRangedDamageTo(MonsterId uMonsterInfoID) {
         InventoryEntry bow = inventory.functionalEntry(ItemSlot.ITEM_SLOT_BOW);
         if (!bow.isValid())
             return 0;
 
         ItemEnchantment itemenchant = bow.get().specialEnchantment;
 
-        int damagefromroll = grng.randomDice(bow.get().GetDamageDice(), bow.get().GetDamageRoll());
+        int damagefromroll = grng.randomDice(bow.get().getDamageDice(), bow.get().getDamageRoll());
 
-        int damage = bow.get().GetDamageMod() + damagefromroll; // total damage
+        int damage = bow.get().getDamageMod() + damagefromroll; // total damage
 
         if (uMonsterInfoID != MonsterId.MONSTER_INVALID) { // check against bow enchantments
             if (itemenchant == ITEM_ENCHANTMENT_UNDEAD_SLAYING // double damage vs undead
@@ -1053,7 +1053,7 @@ public class OeCharacter {
             }
         }
 
-        return damage + GetSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS);
+        return damage + getSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS);
     }
 
     private static MonsterSupertype supertype(MonsterId monsterId) {
@@ -1061,7 +1061,7 @@ public class OeCharacter {
     }
 
     //----- (0048D2EA) --------------------------------------------------------
-    public String GetMeleeDamageString() {
+    public String getMeleeDamageString() {
         int min_damage;
         int max_damage;
 
@@ -1070,11 +1070,11 @@ public class OeCharacter {
         if (mainHandItem.isValid() && mainHandItem.get().isWand() && mainHandItem.get().numCharges > 0) {
             return localization.str(LstrId.LSTR_WAND);
         } else if (mainHandItem.isValid() && ItemEnumFunctions.isAncientWeapon(mainHandItem.get().itemId)) {
-            min_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN); // blasters
-            max_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MAX);
+            min_damage = getItemsBonus(ATTRIBUTE_MELEE_DMG_MIN); // blasters
+            max_damage = getItemsBonus(ATTRIBUTE_MELEE_DMG_MAX);
         } else {
-            min_damage = GetMeleeDamageMinimal(); // weapons
-            max_damage = GetMeleeDamageMaximal();
+            min_damage = getMeleeDamageMinimal(); // weapons
+            max_damage = getMeleeDamageMaximal();
         }
 
         if (min_damage == max_damage) {
@@ -1085,7 +1085,7 @@ public class OeCharacter {
     }
 
     //----- (0048D396) --------------------------------------------------------
-    public String GetRangedDamageString() {
+    public String getRangedDamageString() {
         int min_damage;
         int max_damage;
 
@@ -1094,11 +1094,11 @@ public class OeCharacter {
         if (mainHandItem.isValid() && mainHandItem.get().isWand() && mainHandItem.get().numCharges > 0) {
             return localization.str(LstrId.LSTR_WAND);
         } else if (mainHandItem.isValid() && ItemEnumFunctions.isAncientWeapon(mainHandItem.get().itemId)) {
-            min_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN, true); // blasters
-            max_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MAX, true);
+            min_damage = getItemsBonus(ATTRIBUTE_MELEE_DMG_MIN, true); // blasters
+            max_damage = getItemsBonus(ATTRIBUTE_MELEE_DMG_MAX, true);
         } else {
-            min_damage = GetRangedDamageMin(); // weaposn
-            max_damage = GetRangedDamageMax();
+            min_damage = getRangedDamageMin(); // weaposn
+            max_damage = getRangedDamageMax();
         }
 
         if (max_damage > 0) {
@@ -1113,30 +1113,30 @@ public class OeCharacter {
     }
 
     //----- (0048D45A) --------------------------------------------------------
-    public boolean CanTrainToNextLevel() {
+    public boolean canTrainToNextLevel() {
         int lvl = uLevel + 1;
         int neededExp = ((lvl * (lvl - 1)) / 2 * 1000);
         return experience >= neededExp;
     }
 
     //----- (0048D498) --------------------------------------------------------
-    public Color GetExperienceDisplayColor() {
-        return CanTrainToNextLevel() ? colorTable.Green : colorTable.White;
+    public Color getExperienceDisplayColor() {
+        return canTrainToNextLevel() ? colorTable.Green : colorTable.White;
     }
 
     //----- (0048D4B3) --------------------------------------------------------
-    public int CalculateIncommingDamage(DamageType dmg_type, int amount) {
+    public int calculateIncommingDamage(DamageType dmg_type, int amount) {
         if (isImmuneTo(dmg_type))
             return 0;
 
         int dmg = amount;
         Optional<Attribute> resistance = ItemEnumFunctions.resistanceForDamageType(dmg_type);
-        int resist_value = resistance.isPresent() ? GetActualResistance(resistance.get()) : 0;
+        int resist_value = resistance.isPresent() ? getActualResistance(resistance.get()) : 0;
 
-        int player_luck = GetActualLuck();
-        int res_rand_divider = GetParameterBonus(player_luck) + resist_value + 30;
+        int player_luck = getActualLuck();
+        int res_rand_divider = getParameterBonus(player_luck) + resist_value + 30;
 
-        if (GetParameterBonus(player_luck) + resist_value > 0) {
+        if (getParameterBonus(player_luck) + resist_value > 0) {
             for (int i = 0; i < 4; i++) {
                 if (grng.random(res_rand_divider) >= 30) {
                     dmg /= 2; // damage reduction on successful check
@@ -1164,7 +1164,7 @@ public class OeCharacter {
     }
 
     //----- (0048D676) --------------------------------------------------------
-    public boolean IsUnarmed() {
+    public boolean isUnarmed() {
         InventoryEntry mainHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND);
         InventoryEntry offHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_OFF_HAND);
         return !mainHandItem.isValid() && (!offHandItem.isValid() || offHandItem.get().isShield());
@@ -1199,13 +1199,13 @@ public class OeCharacter {
      *                                  the item, 2 for a theft nobody noticed, and the fine if caught.
      */
     //----- (0048D76C) --------------------------------------------------------
-    public StealFromShopResult StealFromShop(Item itemToSteal, int extraStealDifficulty, int reputation,
+    public StealFromShopResult stealFromShop(Item itemToSteal, int extraStealDifficulty, int reputation,
                                              int extraStealFine) {
-        if (itemToSteal == null || !CanAct())
+        if (itemToSteal == null || !canAct())
             return new StealFromShopResult(0, 0); // no item or cant act - no stealing
 
         CombinedSkillValue val = getActualSkillValue(SKILL_STEALING);
-        int itemValue = itemToSteal.GetValue();
+        int itemValue = itemToSteal.getValue();
 
         if (itemToSteal.isWeapon())
             itemValue *= 3;
@@ -1228,23 +1228,23 @@ public class OeCharacter {
     }
 
     //----- (0048D88B) --------------------------------------------------------
-    public StealResult StealFromActor(int uActorID, int _steal_perm, int reputation) {
+    public StealResult stealFromActor(int uActorID, int _steal_perm, int reputation) {
         // TODO(captainurist): returns not used - should luck attribute affect?
         Actor actroPtr = pActors.get(uActorID);
 
-        if (!CanAct()) // character cant act
+        if (!canAct()) // character cant act
             return StealResult.STEAL_BUSTED;
 
-        if (!actroPtr.ActorHasItem()) // if actor does not have an item
-            actroPtr.SetRandomGoldIfTheresNoItem(); // add some gold
+        if (!actroPtr.actorHasItem()) // if actor does not have an item
+            actroPtr.setRandomGoldIfTheresNoItem(); // add some gold
 
         CombinedSkillValue stealingSkill = getActualSkillValue(SKILL_STEALING);
         int currMaxItemValue = StealingRandomBonuses[grng.random(5)]
                 + stealingSkill.level() * StealingMasteryBonuses[stealingSkill.mastery().value()];
         int fineIfFailed = actroPtr.monsterInfo.level + 100 * (_steal_perm + reputation);
 
-        if (grng.random(100) < 5 || fineIfFailed > currMaxItemValue || actroPtr.ActorEnemy()) { // busted
-            Actor.AggroSurroundingPeasants(uActorID, 1);
+        if (grng.random(100) < 5 || fineIfFailed > currMaxItemValue || actroPtr.actorEnemy()) { // busted
+            Actor.aggroSurroundingPeasants(uActorID, 1);
             setStatusEvent(LstrId.LSTR_S_WAS_CAUGHT_STEALING, name);
             return StealResult.STEAL_BUSTED;
         }
@@ -1292,7 +1292,7 @@ public class OeCharacter {
                     tempItem.postGenerate(ItemSource.ITEM_SOURCE_MONSTER);
                 } else {
                     tempItem = actroPtr.items[randslot].copy();
-                    actroPtr.items[randslot].Reset();
+                    actroPtr.items[randslot].reset();
                     carriedItemId = tempItem.itemId;
                 }
 
@@ -1310,17 +1310,17 @@ public class OeCharacter {
     }
 
     //----- (0048DBB9) --------------------------------------------------------
-    public void Heal(int amount) {
-        if (!IsEradicated() && !IsDead()) {
-            int max_health = GetMaxHealth();
-            if (IsZombie())
+    public void heal(int amount) {
+        if (!isEradicated() && !isDead()) {
+            int max_health = getMaxHealth();
+            if (isZombie())
                 max_health /= 2;
 
             health += amount;
             if (health > max_health)
                 health = max_health;
 
-            if (IsUnconcious() && health > 0)
+            if (isUnconcious() && health > 0)
                 resetCondition(CONDITION_UNCONSCIOUS);
         }
     }
@@ -1328,46 +1328,46 @@ public class OeCharacter {
     //----- (0048DC1E) --------------------------------------------------------
     public int receiveDamage(int amount, DamageType dmg_type) {
         conditions.reset(CONDITION_SLEEP); // wake up if asleep
-        int recieved_dmg = CalculateIncommingDamage(dmg_type, amount); // get damage
+        int recieved_dmg = calculateIncommingDamage(dmg_type, amount); // get damage
         // for no damage cheat - moved from elsewhere
         if (!engine.config.debug.NoDamage.value())
             health -= recieved_dmg; // reduce health
 
         if (health < 1) { // character unconscious or if too hurt - dead
-            if (health + GetBaseEndurance() >= 1 || pCharacterBuffs.get(CHARACTER_BUFF_PRESERVATION).Active()) {
-                SetCondUnconsciousWithBlockCheck(0);
+            if (health + getBaseEndurance() >= 1 || pCharacterBuffs.get(CHARACTER_BUFF_PRESERVATION).active()) {
+                setCondUnconsciousWithBlockCheck(0);
             } else {
-                SetCondDeadWithBlockCheck(0);
+                setCondDeadWithBlockCheck(0);
             }
 
             // break armor if health has dropped below -10 (if it's not hardened).
             if (health <= -10) {
                 InventoryEntry armor = inventory.entry(ItemSlot.ITEM_SLOT_ARMOUR);
                 if (armor.isValid() && !armor.get().flags.has(ItemFlag.ITEM_HARDENED))
-                    armor.get().SetBroken();
+                    armor.get().setBroken();
             }
         }
 
-        if (recieved_dmg != 0 && CanAct())
+        if (recieved_dmg != 0 && canAct())
             playReaction(SpeechId.SPEECH_DAMAGED); // oww
 
         return recieved_dmg;
     }
 
     //----- (0048DCF6) --------------------------------------------------------
-    public int ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor pActor) {
+    public int receiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor pActor) {
         if (engine.callObserver != null)
             engine.callObserver.notify(EngineCall.CALL_SPECIAL_ATTACK, attType);
 
         int statcheckbonus;
-        int luckstat = GetActualLuck();
+        int luckstat = getActualLuck();
         List<InventoryEntry> itemstobreaklist = new ArrayList<>();
         InventoryEntry itemtobreak = null;
         InventoryEntry itemtostealinvindex = null;
 
         switch (attType) {
             case SPECIAL_ATTACK_CURSE:
-                statcheckbonus = GetParameterBonus(GetActualPersonality());
+                statcheckbonus = getParameterBonus(getActualPersonality());
                 break;
 
             case SPECIAL_ATTACK_WEAK:
@@ -1378,17 +1378,17 @@ public class OeCharacter {
             case SPECIAL_ATTACK_DISEASE_SEVERE:
             case SPECIAL_ATTACK_UNCONSCIOUS:
             case SPECIAL_ATTACK_AGING:
-                statcheckbonus = GetParameterBonus(GetActualEndurance());
+                statcheckbonus = getParameterBonus(getActualEndurance());
                 break;
 
             case SPECIAL_ATTACK_INSANE:
             case SPECIAL_ATTACK_PARALYZED:
             case SPECIAL_ATTACK_FEAR:
-                statcheckbonus = GetActualResistance(ATTRIBUTE_RESIST_MIND);
+                statcheckbonus = getActualResistance(ATTRIBUTE_RESIST_MIND);
                 break;
 
             case SPECIAL_ATTACK_PETRIFIED:
-                statcheckbonus = GetActualResistance(ATTRIBUTE_RESIST_EARTH);
+                statcheckbonus = getActualResistance(ATTRIBUTE_RESIST_EARTH);
                 break;
 
             case SPECIAL_ATTACK_POISON_WEAK:
@@ -1396,18 +1396,18 @@ public class OeCharacter {
             case SPECIAL_ATTACK_POISON_SEVERE:
             case SPECIAL_ATTACK_DEAD:
             case SPECIAL_ATTACK_ERADICATED:
-                statcheckbonus = GetActualResistance(ATTRIBUTE_RESIST_BODY);
+                statcheckbonus = getActualResistance(ATTRIBUTE_RESIST_BODY);
                 break;
 
             case SPECIAL_ATTACK_MANA_DRAIN:
-                statcheckbonus = (GetParameterBonus(GetActualIntelligence())
-                        + GetParameterBonus(GetActualPersonality())) / 2;
+                statcheckbonus = (getParameterBonus(getActualIntelligence())
+                        + getParameterBonus(getActualPersonality())) / 2;
                 break;
 
             case SPECIAL_ATTACK_BREAK_ANY:
                 // TODO(captainurist): can't break wands b/c they are not regular items. Makes little in-game sense IMO.
                 for (InventoryEntry entry : inventory.entries())
-                    if (ItemEnumFunctions.isRegular(entry.get().itemId) && !entry.get().IsBroken())
+                    if (ItemEnumFunctions.isRegular(entry.get().itemId) && !entry.get().isBroken())
                         itemstobreaklist.add(entry);
 
                 if (itemstobreaklist.isEmpty())
@@ -1422,7 +1422,7 @@ public class OeCharacter {
                 //                     SPECIAL_ATTACK_BREAK_ANY can't break a wetsuit. Huh.
                 for (InventoryEntry entry : inventory.equipment()) {
                     ItemType type = entry.get().type();
-                    if (!entry.get().IsBroken()
+                    if (!entry.get().isBroken()
                             && (type == ItemType.ITEM_TYPE_ARMOUR || type == ItemType.ITEM_TYPE_SHIELD))
                         itemstobreaklist.add(entry);
                 }
@@ -1438,7 +1438,7 @@ public class OeCharacter {
                 // TODO(captainurist): why doesn't this affect wands?
                 for (InventoryEntry entry : inventory.equipment()) {
                     ItemType type = entry.get().type();
-                    if (!entry.get().IsBroken() && (type == ItemType.ITEM_TYPE_BOW
+                    if (!entry.get().isBroken() && (type == ItemType.ITEM_TYPE_BOW
                             || type == ItemType.ITEM_TYPE_SINGLE_HANDED || type == ItemType.ITEM_TYPE_TWO_HANDED))
                         itemstobreaklist.add(entry);
                 }
@@ -1459,7 +1459,7 @@ public class OeCharacter {
                     return 0;
 
                 itemtostealinvindex = grng.randomSample(itemstobreaklist);
-                statcheckbonus = GetParameterBonus(GetActualAccuracy());
+                statcheckbonus = getParameterBonus(getActualAccuracy());
                 break;
 
             default:
@@ -1467,7 +1467,7 @@ public class OeCharacter {
                 break;
         }
 
-        int savecheck = GetParameterBonus(luckstat) + statcheckbonus + 30;
+        int savecheck = getParameterBonus(luckstat) + statcheckbonus + 30;
 
         if (grng.random(savecheck) >= 30) // saving throw if attacke is avoided
             return 0;
@@ -1515,7 +1515,7 @@ public class OeCharacter {
             case SPECIAL_ATTACK_BREAK_WEAPON:
                 if (!itemtobreak.get().flags.has(ItemFlag.ITEM_HARDENED)) {
                     playReaction(SpeechId.SPEECH_ITEM_BROKEN);
-                    itemtobreak.get().SetBroken();
+                    itemtobreak.get().setBroken();
                     pAudioPlayer.playUISound(SoundId.SOUND_metal_vs_metal03h);
                 }
                 setPlayerBuffAnim(SpellId.SPELL_DISEASE, whichplayer);
@@ -1558,25 +1558,25 @@ public class OeCharacter {
     }
 
     private int applyAttackCondition(Condition condition, SoundId sound, int whichplayer) {
-        SetCondition(condition, 1);
+        setCondition(condition, 1);
         pAudioPlayer.playUISound(sound);
         setPlayerBuffAnim(SpellId.SPELL_DISEASE, whichplayer);
         return 1;
     }
 
     private static int itemBreakResistance(Item item) {
-        return 3 * (pItemTable.items.get(item.itemId).rarity.value() + item.GetDamageMod());
+        return 3 * (pItemTable.items.get(item.itemId).rarity.value() + item.getDamageMod());
     }
 
     //----- (0048E1B5) --------------------------------------------------------
-    public Duration GetAttackRecoveryTime(boolean attackUsesBow) {
+    public Duration getAttackRecoveryTime(boolean attackUsesBow) {
         InventoryEntry weapon = null;
         Duration weapon_recovery = base_recovery_times_per_weapon_type.get(SKILL_STAFF);
         if (attackUsesBow) {
             weapon = inventory.functionalEntry(ItemSlot.ITEM_SLOT_BOW);
             assert weapon.isValid();
             weapon_recovery = base_recovery_times_per_weapon_type.get(weapon.get().skill());
-        } else if (IsUnarmed() && getActualSkillValue(SKILL_UNARMED).level() > 0) {
+        } else if (isUnarmed() && getActualSkillValue(SKILL_UNARMED).level() > 0) {
             weapon_recovery = base_recovery_times_per_weapon_type.get(SKILL_UNARMED);
         } else {
             InventoryEntry mainHand = inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND);
@@ -1600,7 +1600,7 @@ public class OeCharacter {
             if (offHandItem.get().isShield()) {
                 Skill skill_type = offHandItem.get().skill();
                 Duration shield_base_recovery = base_recovery_times_per_weapon_type.get(skill_type);
-                float multiplier = GetArmorRecoveryMultiplierFromSkillLevel(skill_type, 1.0f, 0, 0, 0);
+                float multiplier = getArmorRecoveryMultiplierFromSkillLevel(skill_type, 1.0f, 0, 0, 0);
                 shield_recovery = shield_base_recovery.times(multiplier);
             } else {
                 Duration offHandRecovery = base_recovery_times_per_weapon_type.get(offHandItem.get().skill());
@@ -1619,20 +1619,20 @@ public class OeCharacter {
             float multiplier;
 
             if (armour_skill_type == SKILL_LEATHER) {
-                multiplier = GetArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 0, 0, 0);
+                multiplier = getArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 0, 0, 0);
             } else if (armour_skill_type == SKILL_CHAIN) {
-                multiplier = GetArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 0.5f, 0, 0);
+                multiplier = getArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 0.5f, 0, 0);
             } else if (armour_skill_type == SKILL_PLATE) {
-                multiplier = GetArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 0.5f, 0.5f, 0);
+                multiplier = getArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 0.5f, 0.5f, 0);
             } else {
                 assert armour_skill_type == SKILL_MISC && armor.get().itemId == ITEM_QUEST_WETSUIT;
-                multiplier = GetArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 1.0f, 1.0f, 1.0f);
+                multiplier = getArmorRecoveryMultiplierFromSkillLevel(armour_skill_type, 1.0f, 1.0f, 1.0f, 1.0f);
             }
 
             armour_recovery = base_armour_recovery.times(multiplier);
         }
 
-        Duration player_speed_recovery_reduction = Duration.fromTicks(GetParameterBonus(GetActualSpeed()));
+        Duration player_speed_recovery_reduction = Duration.fromTicks(getParameterBonus(getActualSpeed()));
 
         Duration sword_axe_bow_recovery_reduction = new Duration();
         if (weapon != null) {
@@ -1658,9 +1658,9 @@ public class OeCharacter {
         }
 
         Duration hasteRecoveryReduction = new Duration();
-        if (pCharacterBuffs.get(CHARACTER_BUFF_HASTE).Active())
+        if (pCharacterBuffs.get(CHARACTER_BUFF_HASTE).active())
             hasteRecoveryReduction = Duration.fromTicks(25);
-        if (pParty.pPartyBuffs.get(PARTY_BUFF_HASTE).Active())
+        if (pParty.pPartyBuffs.get(PARTY_BUFF_HASTE).active())
             hasteRecoveryReduction = Duration.fromTicks(25);
 
         Duration weapon_enchantment_recovery_reduction = new Duration();
@@ -1691,106 +1691,106 @@ public class OeCharacter {
         return recovery;
     }
 
-    public int GetHealth() {
+    public int getHealth() {
         return health;
     }
 
     //----- (0048E4F8) --------------------------------------------------------
-    public int GetMaxHealth() {
+    public int getMaxHealth() {
         int healthPerLevel = pBaseHealthPerLevelByClass.get(classType);
-        int healthByLevel = healthPerLevel * (GetActualLevel() + GetParameterBonus(GetActualEndurance()));
-        int result = uFullHealthBonus + pBaseHealthByClass.get(classType) + GetSkillBonus(ATTRIBUTE_HEALTH)
-                + GetItemsBonus(ATTRIBUTE_HEALTH) + healthByLevel;
+        int healthByLevel = healthPerLevel * (getActualLevel() + getParameterBonus(getActualEndurance()));
+        int result = uFullHealthBonus + pBaseHealthByClass.get(classType) + getSkillBonus(ATTRIBUTE_HEALTH)
+                + getItemsBonus(ATTRIBUTE_HEALTH) + healthByLevel;
         return Math.max(0, result);
     }
 
-    public int GetMana() {
+    public int getMana() {
         return mana;
     }
 
     //----- (0048E565) --------------------------------------------------------
-    public int GetMaxMana() {
+    public int getMaxMana() {
         int statBonus;
         switch (classType) {
             case CLASS_ROGUE, CLASS_SPY, CLASS_ASSASSIN, CLASS_ARCHER, CLASS_WARRIOR_MAGE, CLASS_MASTER_ARCHER,
                     CLASS_SNIPER, CLASS_SORCERER, CLASS_WIZARD, CLASS_ARCHAMGE, CLASS_LICH ->
-                statBonus = GetParameterBonus(GetActualIntelligence());
+                statBonus = getParameterBonus(getActualIntelligence());
             case CLASS_INITIATE, CLASS_MASTER, CLASS_NINJA, CLASS_PALADIN, CLASS_CRUSADER, CLASS_HERO, CLASS_VILLIAN,
                     CLASS_CLERIC, CLASS_PRIEST, CLASS_PRIEST_OF_SUN, CLASS_PRIEST_OF_MOON ->
-                statBonus = GetParameterBonus(GetActualPersonality());
+                statBonus = getParameterBonus(getActualPersonality());
             case CLASS_HUNTER, CLASS_RANGER_LORD, CLASS_BOUNTY_HUNTER, CLASS_DRUID, CLASS_GREAT_DRUID,
                     CLASS_ARCH_DRUID, CLASS_WARLOCK -> {
-                statBonus = GetParameterBonus(GetActualIntelligence());
-                statBonus += GetParameterBonus(GetActualPersonality());
+                statBonus = getParameterBonus(getActualIntelligence());
+                statBonus += getParameterBonus(getActualPersonality());
             }
             default -> {
                 return 0;
             }
         }
-        int manaByLevel = pBaseManaPerLevelByClass.get(classType) * (GetActualLevel() + statBonus);
-        int result = uFullManaBonus + pBaseManaByClass.get(classType) + GetSkillBonus(ATTRIBUTE_MANA)
-                + GetItemsBonus(ATTRIBUTE_MANA) + manaByLevel;
+        int manaByLevel = pBaseManaPerLevelByClass.get(classType) * (getActualLevel() + statBonus);
+        int result = uFullManaBonus + pBaseManaByClass.get(classType) + getSkillBonus(ATTRIBUTE_MANA)
+                + getItemsBonus(ATTRIBUTE_MANA) + manaByLevel;
         return Math.max(0, result);
     }
 
     //----- (0048E656) --------------------------------------------------------
-    public int GetBaseAC() {
-        int result = GetSkillBonus(ATTRIBUTE_AC_BONUS) + GetItemsBonus(ATTRIBUTE_AC_BONUS)
-                + GetParameterBonus(GetActualSpeed());
+    public int getBaseAC() {
+        int result = getSkillBonus(ATTRIBUTE_AC_BONUS) + getItemsBonus(ATTRIBUTE_AC_BONUS)
+                + getParameterBonus(getActualSpeed());
         return Math.max(0, result);
     }
 
     //----- (0048E68F) --------------------------------------------------------
-    public int GetActualAC() {
-        int result = GetSkillBonus(ATTRIBUTE_AC_BONUS) + GetItemsBonus(ATTRIBUTE_AC_BONUS)
-                + GetParameterBonus(GetActualSpeed()) + sACModifier + GetMagicalBonus(ATTRIBUTE_AC_BONUS);
+    public int getActualAC() {
+        int result = getSkillBonus(ATTRIBUTE_AC_BONUS) + getItemsBonus(ATTRIBUTE_AC_BONUS)
+                + getParameterBonus(getActualSpeed()) + sACModifier + getMagicalBonus(ATTRIBUTE_AC_BONUS);
         return Math.max(0, result);
     }
 
     //----- (0048E6DC) --------------------------------------------------------
-    public int GetBaseAge() {
-        return pParty.GetPlayingTime().toYears() - uBirthYear + Time.gameStartingYear;
+    public int getBaseAge() {
+        return pParty.getPlayingTime().toYears() - uBirthYear + Time.gameStartingYear;
     }
 
     //----- (0048E72C) --------------------------------------------------------
-    public int GetActualAge() {
-        return sAgeModifier + GetBaseAge();
+    public int getActualAge() {
+        return sAgeModifier + getBaseAge();
     }
 
     //----- (0048E73F) --------------------------------------------------------
-    public int GetBaseResistance(Attribute a2) {
+    public int getBaseResistance(Attribute a2) {
         int racialBonus = 0;
         int resistance;
 
         switch (a2) {
             case ATTRIBUTE_RESIST_FIRE -> {
                 resistance = sResFireBase;
-                if (IsRaceGoblin())
+                if (isRaceGoblin())
                     racialBonus = 5;
             }
             case ATTRIBUTE_RESIST_AIR -> {
                 resistance = sResAirBase;
-                if (IsRaceGoblin())
+                if (isRaceGoblin())
                     racialBonus = 5;
             }
             case ATTRIBUTE_RESIST_WATER -> {
                 resistance = sResWaterBase;
-                if (IsRaceDwarf())
+                if (isRaceDwarf())
                     racialBonus = 5;
             }
             case ATTRIBUTE_RESIST_EARTH -> {
                 resistance = sResEarthBase;
-                if (IsRaceDwarf())
+                if (isRaceDwarf())
                     racialBonus = 5;
             }
             case ATTRIBUTE_RESIST_MIND -> {
                 resistance = sResMindBase;
-                if (IsRaceElf())
+                if (isRaceElf())
                     racialBonus = 10;
             }
             case ATTRIBUTE_RESIST_BODY, ATTRIBUTE_RESIST_SPIRIT -> {
                 resistance = sResBodyBase;
-                if (IsRaceHuman())
+                if (isRaceHuman())
                     racialBonus = 5;
             }
             default -> {
@@ -1798,16 +1798,16 @@ public class OeCharacter {
                 return 0;
             }
         }
-        int result = GetItemsBonus(a2) + racialBonus + resistance;
+        int result = getItemsBonus(a2) + racialBonus + resistance;
         if (classType == CLASS_LICH && result > 200)
             result = 200;
         return result;
     }
 
     //----- (0048E7D0) --------------------------------------------------------
-    public int GetActualResistance(Attribute resistance) {
+    public int getActualResistance(Attribute resistance) {
         CombinedSkillValue leatherSkill = getActualSkillValue(SKILL_LEATHER);
-        int result = NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_ENCHANTER) ? 20 : 0;
+        int result = NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_ENCHANTER) ? 20 : 0;
 
         if ((resistance == ATTRIBUTE_RESIST_FIRE || resistance == ATTRIBUTE_RESIST_AIR
                 || resistance == ATTRIBUTE_RESIST_WATER || resistance == ATTRIBUTE_RESIST_EARTH)
@@ -1831,7 +1831,7 @@ public class OeCharacter {
             }
         }
 
-        result += GetMagicalBonus(resistance) + GetBaseResistance(resistance) + resistanceBonus;
+        result += getMagicalBonus(resistance) + getBaseResistance(resistance) + resistanceBonus;
         if (classType == CLASS_LICH && result > 200)
             result = 200;
         return result;
@@ -1845,7 +1845,7 @@ public class OeCharacter {
     }
 
     //----- (0048E96A) --------------------------------------------------------
-    public void SetRecoveryTime(Duration sRecoveryTime) {
+    public void setRecoveryTime(Duration sRecoveryTime) {
         // to avoid switching characters if endurance eliminates hit recovery
         if (sRecoveryTime.compareTo(new Duration()) <= 0)
             return;
@@ -1858,13 +1858,13 @@ public class OeCharacter {
     }
 
     //----- (0048E9B7) --------------------------------------------------------
-    public void RandomizeName() {
+    public void randomizeName() {
         if (!portraitTimePassed.isNonZero())
             name = grng.randomSample(NPCStats.pNPCStats.pNPCNames.get(uSex));
     }
 
     //----- (0048E9F4) --------------------------------------------------------
-    public Condition GetMajorConditionIdx() {
+    public Condition getMajorConditionIdx() {
         for (Condition condition : Conditions.conditionImportancyTable())
             if (conditions.has(condition))
                 return condition; // return worst condition
@@ -1872,7 +1872,7 @@ public class OeCharacter {
     }
 
     //----- (0048EA1B) --------------------------------------------------------
-    public int GetParameterBonus(int character_parameter) {
+    public int getParameterBonus(int character_parameter) {
         int i = 0;
         while (param_to_bonus_table[i] != 0) {
             if (character_parameter >= param_to_bonus_table[i])
@@ -1883,7 +1883,7 @@ public class OeCharacter {
     }
 
     //----- (0048EA46) --------------------------------------------------------
-    public int GetSpecialItemBonus(ItemEnchantment enchantment) {
+    public int getSpecialItemBonus(ItemEnchantment enchantment) {
         for (InventoryEntry entry : inventory.functionalEquipment()) {
             Item item = entry.get();
             if (enchantment == ITEM_ENCHANTMENT_OF_RECOVERY
@@ -1896,12 +1896,12 @@ public class OeCharacter {
         return 0;
     }
 
-    public int GetItemsBonus(Attribute attr) {
-        return GetItemsBonus(attr, false);
+    public int getItemsBonus(Attribute attr) {
+        return getItemsBonus(attr, false);
     }
 
     //----- (0048EAAE) --------------------------------------------------------
-    public int GetItemsBonus(Attribute attr, boolean getOnlyMainHandDmg) {
+    public int getItemsBonus(Attribute attr, boolean getOnlyMainHandDmg) {
         Skill requiredSkill = switch (attr) {
             case ATTRIBUTE_SKILL_ALCHEMY -> SKILL_ALCHEMY;
             case ATTRIBUTE_SKILL_STEALING -> SKILL_STEALING;
@@ -1934,20 +1934,20 @@ public class OeCharacter {
             case ATTRIBUTE_RANGED_DMG_BONUS, ATTRIBUTE_RANGED_ATTACK -> {
                 InventoryEntry bow = inventory.functionalEntry(ItemSlot.ITEM_SLOT_BOW);
                 if (bow.isValid())
-                    result = bow.get().GetDamageMod();
+                    result = bow.get().getDamageMod();
                 return result;
             }
             case ATTRIBUTE_RANGED_DMG_MIN -> {
                 InventoryEntry bow = inventory.functionalEntry(ItemSlot.ITEM_SLOT_BOW);
                 if (!bow.isValid())
                     return 0;
-                return bow.get().GetDamageMod() + bow.get().GetDamageDice();
+                return bow.get().getDamageMod() + bow.get().getDamageDice();
             }
             case ATTRIBUTE_RANGED_DMG_MAX -> {
                 InventoryEntry bow = inventory.functionalEntry(ItemSlot.ITEM_SLOT_BOW);
                 if (!bow.isValid())
                     return 0;
-                return bow.get().GetDamageDice() * bow.get().GetDamageRoll() + bow.get().GetDamageMod();
+                return bow.get().getDamageDice() * bow.get().getDamageRoll() + bow.get().getDamageMod();
             }
             case ATTRIBUTE_LEVEL -> {
                 if (!wearsEnchantedItem(ITEM_ENCHANTMENT_OF_POWER))
@@ -1955,44 +1955,44 @@ public class OeCharacter {
                 return 5;
             }
             case ATTRIBUTE_MELEE_DMG_MAX -> {
-                if (IsUnarmed())
+                if (isUnarmed())
                     return 3;
 
                 InventoryEntry mainHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND);
                 if (mainHandItem.isValid() && mainHandItem.get().isWeapon()) { // Not a wand.
-                    int diceSides = mainHandItem.get().GetDamageRoll();
+                    int diceSides = mainHandItem.get().getDamageRoll();
                     int diceCount;
                     if (inventory.entry(ItemSlot.ITEM_SLOT_OFF_HAND).isValid()
                             || mainHandItem.get().skill() != SKILL_SPEAR) {
-                        diceCount = mainHandItem.get().GetDamageDice();
+                        diceCount = mainHandItem.get().getDamageDice();
                     } else {
-                        diceCount = mainHandItem.get().GetDamageDice() + 1;
+                        diceCount = mainHandItem.get().getDamageDice() + 1;
                     }
-                    result = mainHandItem.get().GetDamageMod() + diceCount * diceSides;
+                    result = mainHandItem.get().getDamageMod() + diceCount * diceSides;
                 }
                 InventoryEntry offHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_OFF_HAND);
                 if (getOnlyMainHandDmg || !offHandItem.isValid() || !offHandItem.get().isWeapon())
                     return result;
-                return result + offHandItem.get().GetDamageMod()
-                        + offHandItem.get().GetDamageDice() * offHandItem.get().GetDamageRoll();
+                return result + offHandItem.get().getDamageMod()
+                        + offHandItem.get().getDamageDice() * offHandItem.get().getDamageRoll();
             }
             case ATTRIBUTE_MELEE_DMG_BONUS, ATTRIBUTE_ATTACK -> {
-                if (IsUnarmed())
+                if (isUnarmed())
                     return 0;
                 InventoryEntry mainHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND);
                 if (mainHandItem.isValid() && mainHandItem.get().isWeapon()) // Not a wand.
-                    result = mainHandItem.get().GetDamageMod();
+                    result = mainHandItem.get().getDamageMod();
                 InventoryEntry offHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_OFF_HAND);
                 if (getOnlyMainHandDmg || !offHandItem.isValid() || !offHandItem.get().isWeapon())
                     return result;
-                return result + offHandItem.get().GetDamageMod();
+                return result + offHandItem.get().getDamageMod();
             }
             case ATTRIBUTE_MELEE_DMG_MIN -> {
-                if (IsUnarmed())
+                if (isUnarmed())
                     return 1;
                 InventoryEntry mainHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND);
                 if (mainHandItem.isValid() && mainHandItem.get().isWeapon()) { // Not a wand.
-                    result = mainHandItem.get().GetDamageDice() + mainHandItem.get().GetDamageMod();
+                    result = mainHandItem.get().getDamageDice() + mainHandItem.get().getDamageMod();
                     if (!inventory.entry(ItemSlot.ITEM_SLOT_OFF_HAND).isValid()
                             && mainHandItem.get().skill() == SKILL_SPEAR)
                         ++result;
@@ -2001,7 +2001,7 @@ public class OeCharacter {
                 InventoryEntry offHandItem = inventory.functionalEntry(ItemSlot.ITEM_SLOT_OFF_HAND);
                 if (getOnlyMainHandDmg || !offHandItem.isValid() || !offHandItem.get().isWeapon())
                     return result;
-                return result + offHandItem.get().GetDamageDice() + offHandItem.get().GetDamageMod();
+                return result + offHandItem.get().getDamageDice() + offHandItem.get().getDamageMod();
             }
             case ATTRIBUTE_MIGHT, ATTRIBUTE_INTELLIGENCE, ATTRIBUTE_PERSONALITY, ATTRIBUTE_ENDURANCE,
                     ATTRIBUTE_ACCURACY, ATTRIBUTE_SPEED, ATTRIBUTE_LUCK, ATTRIBUTE_HEALTH, ATTRIBUTE_MANA,
@@ -2019,14 +2019,14 @@ public class OeCharacter {
                 for (InventoryEntry entry : inventory.functionalEquipment()) {
                     Item item = entry.get();
                     if (attr == ATTRIBUTE_AC_BONUS && item.isPassiveEquipment())
-                        additiveBonus[0] += item.GetDamageDice() + item.GetDamageMod();
+                        additiveBonus[0] += item.getDamageDice() + item.getDamageMod();
 
                     if (item.rarity() == ItemRarity.RARITY_ARTIFACT || item.rarity() == ItemRarity.RARITY_RELIC) {
-                        item.GetItemBonusArtifact(this, attr, artifactBonus);
+                        item.getItemBonusArtifact(this, attr, artifactBonus);
                     } else if (item.standardEnchantment == attr) {
                         additiveBonus[0] += item.standardEnchantmentStrength;
                     } else {
-                        item.GetItemBonusSpecialEnchantment(this, attr, additiveBonus, halfSkillBonus);
+                        item.getItemBonusSpecialEnchantment(this, attr, additiveBonus, halfSkillBonus);
                     }
                 }
                 return additiveBonus[0] + artifactBonus[0] + halfSkillBonus[0];
@@ -2038,7 +2038,7 @@ public class OeCharacter {
     }
 
     //----- (0048F73C) --------------------------------------------------------
-    public int GetMagicalBonus(Attribute a2) {
+    public int getMagicalBonus(Attribute a2) {
         int v3 = 0;
         int v4 = 0;
 
@@ -2122,66 +2122,66 @@ public class OeCharacter {
         switch (skill) {
             case SKILL_STAFF, SKILL_SWORD, SKILL_DAGGER, SKILL_AXE, SKILL_SPEAR, SKILL_MACE, SKILL_BLASTER,
                     SKILL_LEATHER, SKILL_CHAIN, SKILL_PLATE -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SQUIRE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SQUIRE))
                     bonus += 2;
             }
             case SKILL_MONSTER_ID -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_HUNTER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_HUNTER))
                     bonus = 6;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SAGE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SAGE))
                     bonus += 6;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_MONSTER_ID);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_MONSTER_ID);
             }
             case SKILL_ARMSMASTER -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_ARMS_MASTER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_ARMS_MASTER))
                     bonus = 2;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_WEAPONS_MASTER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_WEAPONS_MASTER))
                     bonus += 3;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_ARMSMASTER);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_ARMSMASTER);
             }
             case SKILL_STEALING -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_BURGLAR))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_BURGLAR))
                     bonus = 8;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_STEALING);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_STEALING);
             }
             case SKILL_ALCHEMY -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_HERBALIST))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_HERBALIST))
                     bonus = 4;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_APOTHECARY))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_APOTHECARY))
                     bonus += 8;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_ALCHEMY);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_ALCHEMY);
             }
-            case SKILL_LEARNING -> bonus += GetItemsBonus(ATTRIBUTE_SKILL_LEARNING);
+            case SKILL_LEARNING -> bonus += getItemsBonus(ATTRIBUTE_SKILL_LEARNING);
             case SKILL_UNARMED -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_MONK))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_MONK))
                     bonus = 2;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_UNARMED);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_UNARMED);
             }
             case SKILL_DODGE -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_MONK))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_MONK))
                     bonus = 2;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_DODGE);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_DODGE);
             }
             case SKILL_BOW -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SQUIRE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SQUIRE))
                     bonus += 2;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_BOW);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_BOW);
             }
             case SKILL_SHIELD -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SQUIRE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SQUIRE))
                     bonus += 2;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_SHIELD);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_SHIELD);
             }
             case SKILL_FIRE, SKILL_AIR, SKILL_WATER, SKILL_EARTH -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_APPRENTICE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_APPRENTICE))
                     bonus = 2;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_MYSTIC))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_MYSTIC))
                     bonus += 3;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SPELL_MASTER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SPELL_MASTER))
                     bonus += 4;
-                if (classType == CLASS_WARLOCK && PartyHasDragon())
+                if (classType == CLASS_WARLOCK && partyHasDragon())
                     bonus += 3;
-                bonus += GetItemsBonus(switch (skill) {
+                bonus += getItemsBonus(switch (skill) {
                     case SKILL_FIRE -> ATTRIBUTE_SKILL_FIRE;
                     case SKILL_AIR -> ATTRIBUTE_SKILL_AIR;
                     case SKILL_WATER -> ATTRIBUTE_SKILL_WATER;
@@ -2189,52 +2189,52 @@ public class OeCharacter {
                 });
             }
             case SKILL_SPIRIT, SKILL_MIND, SKILL_BODY -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_ACOLYTE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_ACOLYTE))
                     bonus = 2;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_INITIATE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_INITIATE))
                     bonus += 3;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_PRELATE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_PRELATE))
                     bonus += 4;
-                if (classType == CLASS_WARLOCK && PartyHasDragon())
+                if (classType == CLASS_WARLOCK && partyHasDragon())
                     bonus += 3;
-                bonus += GetItemsBonus(switch (skill) {
+                bonus += getItemsBonus(switch (skill) {
                     case SKILL_SPIRIT -> ATTRIBUTE_SKILL_SPIRIT;
                     case SKILL_MIND -> ATTRIBUTE_SKILL_MIND;
                     default -> ATTRIBUTE_SKILL_BODY;
                 });
             }
-            case SKILL_LIGHT -> bonus += GetItemsBonus(ATTRIBUTE_SKILL_LIGHT);
-            case SKILL_DARK -> bonus += GetItemsBonus(ATTRIBUTE_SKILL_DARK);
+            case SKILL_LIGHT -> bonus += getItemsBonus(ATTRIBUTE_SKILL_LIGHT);
+            case SKILL_DARK -> bonus += getItemsBonus(ATTRIBUTE_SKILL_DARK);
             case SKILL_MERCHANT -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_TRADER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_TRADER))
                     bonus = 4;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_MERCHANT))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_MERCHANT))
                     bonus += 6;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_GYPSY))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_GYPSY))
                     bonus += 3;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_DUPER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_DUPER))
                     bonus += 8;
             }
             case SKILL_PERCEPTION -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SCOUT))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SCOUT))
                     bonus = 6;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_PSYCHIC))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_PSYCHIC))
                     bonus += 5;
             }
             case SKILL_ITEM_ID -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_SAGE))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_SAGE))
                     bonus += 6;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_ITEM_ID);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_ITEM_ID);
             }
-            case SKILL_MEDITATION -> bonus += GetItemsBonus(ATTRIBUTE_SKILL_MEDITATION);
+            case SKILL_MEDITATION -> bonus += getItemsBonus(ATTRIBUTE_SKILL_MEDITATION);
             case SKILL_TRAP_DISARM -> {
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_TINKER))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_TINKER))
                     bonus = 4;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_LOCKSMITH))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_LOCKSMITH))
                     bonus += 6;
-                if (CheckHiredNPCSpeciality(NPC_PROFESSION_BURGLAR))
+                if (checkHiredNPCSpeciality(NPC_PROFESSION_BURGLAR))
                     bonus += 8;
-                bonus += GetItemsBonus(ATTRIBUTE_SKILL_TRAP_DISARM);
+                bonus += getItemsBonus(ATTRIBUTE_SKILL_TRAP_DISARM);
             }
             default -> {}
         }
@@ -2252,16 +2252,16 @@ public class OeCharacter {
     }
 
     //----- (0048FC00) --------------------------------------------------------
-    public int GetSkillBonus(Attribute a2) {
+    public int getSkillBonus(Attribute a2) {
         // TODO(_): move the individual implementations to attribute classes once possible ?? check
         int armsMasterBonus = 0;
         int armmaster_skill = getActualSkillValue(SKILL_ARMSMASTER).level();
         if (armmaster_skill > 0) {
             int multiplier = 0;
             if (a2 == ATTRIBUTE_MELEE_DMG_BONUS) {
-                multiplier = GetMultiplierForSkillLevel(SKILL_ARMSMASTER, 0, 0, 1, 2);
+                multiplier = getMultiplierForSkillLevel(SKILL_ARMSMASTER, 0, 0, 1, 2);
             } else if (a2 == ATTRIBUTE_ATTACK) {
-                multiplier = GetMultiplierForSkillLevel(SKILL_ARMSMASTER, 0, 1, 1, 2);
+                multiplier = getMultiplierForSkillLevel(SKILL_ARMSMASTER, 0, 1, 1, 2);
             }
             armsMasterBonus = multiplier * armmaster_skill;
         }
@@ -2270,16 +2270,16 @@ public class OeCharacter {
             case ATTRIBUTE_RANGED_DMG_BONUS -> {
                 if (inventory.functionalEntry(ItemSlot.ITEM_SLOT_BOW).isValid()) {
                     int bowSkillLevel = getActualSkillValue(SKILL_BOW).level();
-                    int multiplier = GetMultiplierForSkillLevel(SKILL_BOW, 0, 0, 0, 1);
+                    int multiplier = getMultiplierForSkillLevel(SKILL_BOW, 0, 0, 0, 1);
                     return multiplier * bowSkillLevel;
                 }
                 return 0;
             }
             case ATTRIBUTE_HEALTH -> {
-                return pBaseHealthPerLevelByClass.get(classType) * GetBodybuilding();
+                return pBaseHealthPerLevelByClass.get(classType) * getBodybuilding();
             }
             case ATTRIBUTE_MANA -> {
-                return pBaseManaPerLevelByClass.get(classType) * GetMeditation();
+                return pBaseManaPerLevelByClass.get(classType) * getMeditation();
             }
             case ATTRIBUTE_AC_BONUS -> {
                 boolean wearingArmor = false;
@@ -2293,26 +2293,26 @@ public class OeCharacter {
                     switch (itemSkillType) {
                         case SKILL_STAFF -> {
                             currArmorSkillLevel = getActualSkillValue(itemSkillType).level();
-                            multiplier = GetMultiplierForSkillLevel(itemSkillType, 0, 1, 1, 1);
+                            multiplier = getMultiplierForSkillLevel(itemSkillType, 0, 1, 1, 1);
                         }
                         case SKILL_SWORD, SKILL_SPEAR -> {
                             currArmorSkillLevel = getActualSkillValue(itemSkillType).level();
-                            multiplier = GetMultiplierForSkillLevel(itemSkillType, 0, 0, 0, 1);
+                            multiplier = getMultiplierForSkillLevel(itemSkillType, 0, 0, 0, 1);
                         }
                         case SKILL_SHIELD -> {
                             currArmorSkillLevel = getActualSkillValue(itemSkillType).level();
                             wearingArmor = true;
-                            multiplier = GetMultiplierForSkillLevel(itemSkillType, 1, 1, 2, 2);
+                            multiplier = getMultiplierForSkillLevel(itemSkillType, 1, 1, 2, 2);
                         }
                         case SKILL_LEATHER -> {
                             currArmorSkillLevel = getActualSkillValue(itemSkillType).level();
                             wearingLeather = true;
-                            multiplier = GetMultiplierForSkillLevel(itemSkillType, 1, 1, 2, 2);
+                            multiplier = getMultiplierForSkillLevel(itemSkillType, 1, 1, 2, 2);
                         }
                         case SKILL_CHAIN, SKILL_PLATE -> {
                             currArmorSkillLevel = getActualSkillValue(itemSkillType).level();
                             wearingArmor = true;
-                            multiplier = GetMultiplierForSkillLevel(itemSkillType, 1, 1, 1, 1);
+                            multiplier = getMultiplierForSkillLevel(itemSkillType, 1, 1, 1, 1);
                         }
                         default -> {}
                     }
@@ -2320,17 +2320,17 @@ public class OeCharacter {
                 }
 
                 CombinedSkillValue dodgeValue = getActualSkillValue(SKILL_DODGE);
-                int multiplier = GetMultiplierForSkillLevel(SKILL_DODGE, 1, 2, 3, 3);
+                int multiplier = getMultiplierForSkillLevel(SKILL_DODGE, 1, 2, 3, 3);
                 if (!wearingArmor && (!wearingLeather || dodgeValue.mastery() == MASTERY_GRANDMASTER))
                     ACSum += multiplier * dodgeValue.level();
                 return ACSum;
             }
             case ATTRIBUTE_ATTACK -> {
-                if (IsUnarmed()) {
+                if (isUnarmed()) {
                     int unarmedSkill = getActualSkillValue(SKILL_UNARMED).level();
                     if (unarmedSkill == 0)
                         return 0;
-                    int multiplier = GetMultiplierForSkillLevel(SKILL_UNARMED, 1, 1, 2, 2);
+                    int multiplier = getMultiplierForSkillLevel(SKILL_UNARMED, 1, 1, 2, 2);
                     return armsMasterBonus + multiplier * unarmedSkill;
                 }
                 for (InventoryEntry item : inventory.functionalEquipment()) {
@@ -2338,12 +2338,12 @@ public class OeCharacter {
                         Skill currItemSkillType = item.get().skill();
                         int currentItemSkillLevel = getActualSkillValue(currItemSkillType).level();
                         if (currItemSkillType == SKILL_BLASTER) {
-                            int multiplier = GetMultiplierForSkillLevel(currItemSkillType, 1, 2, 3, 5);
+                            int multiplier = getMultiplierForSkillLevel(currItemSkillType, 1, 2, 3, 5);
                             return multiplier * currentItemSkillLevel;
                         } else if (currItemSkillType == SKILL_STAFF
                                 && getActualSkillValue(SKILL_STAFF).mastery() == MASTERY_GRANDMASTER) {
                             int unarmedSkillLevel = getActualSkillValue(SKILL_UNARMED).level();
-                            int multiplier = GetMultiplierForSkillLevel(SKILL_UNARMED, 1, 1, 2, 2);
+                            int multiplier = getMultiplierForSkillLevel(SKILL_UNARMED, 1, 1, 2, 2);
                             return multiplier * unarmedSkillLevel + armsMasterBonus + currentItemSkillLevel;
                         } else {
                             return armsMasterBonus + currentItemSkillLevel;
@@ -2358,10 +2358,10 @@ public class OeCharacter {
                         Skill currentItemSkillType = item.get().skill();
                         int currentItemSkillLevel = getActualSkillValue(currentItemSkillType).level();
                         if (currentItemSkillType == SKILL_BOW) {
-                            int multiplier = GetMultiplierForSkillLevel(SKILL_BOW, 1, 1, 1, 1);
+                            int multiplier = getMultiplierForSkillLevel(SKILL_BOW, 1, 1, 1, 1);
                             return multiplier * currentItemSkillLevel;
                         } else if (currentItemSkillType == SKILL_BLASTER) {
-                            int multiplier = GetMultiplierForSkillLevel(SKILL_BLASTER, 1, 2, 3, 5);
+                            int multiplier = getMultiplierForSkillLevel(SKILL_BLASTER, 1, 2, 3, 5);
                             return multiplier * currentItemSkillLevel;
                         }
                     }
@@ -2369,11 +2369,11 @@ public class OeCharacter {
                 return 0;
             }
             case ATTRIBUTE_MELEE_DMG_BONUS -> {
-                if (IsUnarmed()) {
+                if (isUnarmed()) {
                     int unarmedSkillLevel = getActualSkillValue(SKILL_UNARMED).level();
                     if (unarmedSkillLevel == 0)
                         return 0;
-                    int multiplier = GetMultiplierForSkillLevel(SKILL_UNARMED, 0, 1, 2, 2);
+                    int multiplier = getMultiplierForSkillLevel(SKILL_UNARMED, 0, 1, 2, 2);
                     return multiplier * unarmedSkillLevel;
                 }
                 for (InventoryEntry item : inventory.functionalEquipment()) {
@@ -2385,26 +2385,26 @@ public class OeCharacter {
                                 if (getActualSkillValue(SKILL_STAFF).mastery().value() >= MASTERY_GRANDMASTER.value()
                                         && getActualSkillValue(SKILL_UNARMED).level() > 0) {
                                     int unarmedSkillLevel = getActualSkillValue(SKILL_UNARMED).level();
-                                    int multiplier = GetMultiplierForSkillLevel(SKILL_UNARMED, 0, 1, 2, 2);
+                                    int multiplier = getMultiplierForSkillLevel(SKILL_UNARMED, 0, 1, 2, 2);
                                     return multiplier * unarmedSkillLevel;
                                 } else {
                                     return armsMasterBonus;
                                 }
                             }
                             case SKILL_DAGGER -> {
-                                int multiplier = GetMultiplierForSkillLevel(SKILL_DAGGER, 0, 0, 0, 1);
+                                int multiplier = getMultiplierForSkillLevel(SKILL_DAGGER, 0, 0, 0, 1);
                                 return armsMasterBonus + multiplier * currItemSkillLevel;
                             }
                             case SKILL_SWORD -> {
-                                int multiplier = GetMultiplierForSkillLevel(SKILL_SWORD, 0, 0, 0, 0);
+                                int multiplier = getMultiplierForSkillLevel(SKILL_SWORD, 0, 0, 0, 0);
                                 return armsMasterBonus + multiplier * currItemSkillLevel;
                             }
                             case SKILL_MACE, SKILL_SPEAR -> {
-                                int multiplier = GetMultiplierForSkillLevel(currItemSkillType, 0, 1, 1, 1);
+                                int multiplier = getMultiplierForSkillLevel(currItemSkillType, 0, 1, 1, 1);
                                 return armsMasterBonus + multiplier * currItemSkillLevel;
                             }
                             case SKILL_AXE -> {
-                                int multiplier = GetMultiplierForSkillLevel(SKILL_AXE, 0, 0, 1, 1);
+                                int multiplier = getMultiplierForSkillLevel(SKILL_AXE, 0, 0, 1, 1);
                                 return armsMasterBonus + multiplier * currItemSkillLevel;
                             }
                             default -> {}
@@ -2421,7 +2421,7 @@ public class OeCharacter {
     }
 
     //----- (00490109) --------------------------------------------------------
-    public Race GetRace() {
+    public Race getRace() {
         // faces are:  0  1  2  3   human males
         //             4  5  6  7   human females
         //                   8  9   elf males
@@ -2448,8 +2448,8 @@ public class OeCharacter {
         }
     }
 
-    public String GetRaceName() {
-        return localization.str(switch (GetRace()) {
+    public String getRaceName() {
+        return localization.str(switch (getRace()) {
             case RACE_HUMAN -> LstrId.LSTR_RACE_HUMAN;
             case RACE_ELF -> LstrId.LSTR_RACE_ELF;
             case RACE_GOBLIN -> LstrId.LSTR_RACE_GOBLIN;
@@ -2466,15 +2466,15 @@ public class OeCharacter {
     }
 
     //----- (00490141) --------------------------------------------------------
-    public Sex GetSexByVoice() {
+    public Sex getSexByVoice() {
         Sex sex = sexByVoiceId();
         assert sex != null;
         return sex != null ? sex : SEX_MALE;
     }
 
     public BodyType bodyType() {
-        boolean male = GetSexByVoice() == SEX_MALE;
-        if (GetRace() == RACE_DWARF) {
+        boolean male = getSexByVoice() == SEX_MALE;
+        if (getRace() == RACE_DWARF) {
             return male ? BODY_TYPE_DWARF_MALE : BODY_TYPE_DWARF_FEMALE;
         } else {
             return male ? BODY_TYPE_HUMAN_MALE : BODY_TYPE_HUMAN_FEMALE;
@@ -2482,14 +2482,14 @@ public class OeCharacter {
     }
 
     //----- (00490188) --------------------------------------------------------
-    public void SetInitialStats() {
-        Race race = GetRace();
+    public void setInitialStats() {
+        Race race = getRace();
         for (Attribute stat : CharacterEnumFunctions.allStatAttributes())
             _stats.set(stat, StatTable[race.value()][stat.value()].uBaseValue());
     }
 
     //----- (004901FC) --------------------------------------------------------
-    public void SetSexByVoice() {
+    public void setSexByVoice() {
         Sex sex = sexByVoiceId();
         assert sex != null;
         if (sex != null)
@@ -2497,7 +2497,7 @@ public class OeCharacter {
     }
 
     //----- (0049024A) --------------------------------------------------------
-    public void ChangeClass(CharacterClass classType) {
+    public void changeClass(CharacterClass classType) {
         this.classType = classType;
         uLevel = 1;
         experience = 251L + grng.random(100);
@@ -2511,12 +2511,12 @@ public class OeCharacter {
             }
         }
 
-        health = GetMaxHealth();
-        mana = GetMaxMana();
+        health = getMaxHealth();
+        mana = getMaxMana();
     }
 
     //----- (004903C9) --------------------------------------------------------
-    public Skill GetSkillIdxByOrder(int order) {
+    public Skill getSkillIdxByOrder(int order) {
         boolean canBeInactive;
         SkillAffinity requiredValue;
         int offset;
@@ -2551,8 +2551,8 @@ public class OeCharacter {
     }
 
     //----- (0049048D) --------------------------------------------------------
-    public void DecreaseAttribute(Attribute eAttribute) {
-        CharacterCreationAttributeProps statProps = StatTable[GetRace().value()][eAttribute.value()];
+    public void decreaseAttribute(Attribute eAttribute) {
+        CharacterCreationAttributeProps statProps = StatTable[getRace().value()][eAttribute.value()];
         int pBaseValue = statProps.uBaseValue();
         int pDroppedStep = statProps.uDroppedStep();
         int uMinValue = pBaseValue - 2;
@@ -2565,8 +2565,8 @@ public class OeCharacter {
     }
 
     //----- (004905F5) --------------------------------------------------------
-    public void IncreaseAttribute(Attribute eAttribute) {
-        CharacterCreationAttributeProps statProps = StatTable[GetRace().value()][eAttribute.value()];
+    public void increaseAttribute(Attribute eAttribute) {
+        CharacterCreationAttributeProps statProps = StatTable[getRace().value()][eAttribute.value()];
         int maxValue = statProps.uMaxValue();
         int baseStep = statProps.uBaseStep();
         int baseValue = statProps.uBaseValue();
@@ -2577,7 +2577,7 @@ public class OeCharacter {
             baseStep = droppedStep;
             droppedStep = tmp;
         }
-        if (CharacterCreation_GetUnspentAttributePointCount() >= droppedStep && baseStep + value <= maxValue)
+        if (characterCreationGetUnspentAttributePointCount() >= droppedStep && baseStep + value <= maxValue)
             _stats.set(eAttribute, value + baseStep);
     }
 
@@ -2609,8 +2609,8 @@ public class OeCharacter {
     }
 
     //----- (004907E7) --------------------------------------------------------
-    public Color GetStatColor(Attribute uStat) {
-        int base_attribute_value = StatTable[GetRace().value()][uStat.value()].uBaseValue();
+    public Color getStatColor(Attribute uStat) {
+        int base_attribute_value = StatTable[getRace().value()][uStat.value()].uBaseValue();
 
         int attribute_value = _stats.get(uStat);
         if (attribute_value == base_attribute_value) {
@@ -2623,7 +2623,7 @@ public class OeCharacter {
     }
 
     //----- (004908A8) --------------------------------------------------------
-    public boolean DiscardConditionIfLastsLongerThan(Condition uCondition, Time time) {
+    public boolean discardConditionIfLastsLongerThan(Condition uCondition, Time time) {
         if (conditions.has(uCondition) && time.compareTo(conditions.get(uCondition)) < 0) {
             conditions.reset(uCondition);
             return true;
@@ -2633,13 +2633,13 @@ public class OeCharacter {
     }
 
     //----- (00490EEE) --------------------------------------------------------
-    public MerchantPhrase SelectPhrasesTransaction(Item pItem, HouseType building_type, HouseId houseId,
+    public MerchantPhrase selectPhrasesTransaction(Item pItem, HouseType building_type, HouseId houseId,
                                                    ShopScreen ShopMenuType) {
         // TODO(_): probably move this somewhere else, not really Character:: stuff
         int merchantLevel = getActualSkillValue(SKILL_MERCHANT).level();
         ItemId idemId = pItem.itemId;
         ItemType equipType = pItem.type();
-        int itemValue = pItem.GetValue();
+        int itemValue = pItem.getValue();
         boolean isArtifact = idemId.value() >= ITEM_ARTIFACT_HERMES_SANDALS.value();
 
         switch (building_type) {
@@ -2672,7 +2672,7 @@ public class OeCharacter {
                 assert false;
                 break;
         }
-        if (pItem.IsStolen())
+        if (pItem.isStolen())
             return MerchantPhrase.MERCAHNT_PHRASE_STOLEN_ITEM;
 
         float multiplier = houseTable.get(houseId).fPriceMultiplier;
@@ -2698,23 +2698,23 @@ public class OeCharacter {
     }
 
     //----- (0049107D) --------------------------------------------------------
-    public int GetBodybuilding() {
-        int multiplier = GetMultiplierForSkillLevel(SKILL_BODYBUILDING, 1, 2, 3, 5);
+    public int getBodybuilding() {
+        int multiplier = getMultiplierForSkillLevel(SKILL_BODYBUILDING, 1, 2, 3, 5);
         return multiplier * getActualSkillValue(SKILL_BODYBUILDING).level();
     }
 
     //----- (004910A8) --------------------------------------------------------
-    public int GetMeditation() {
-        int multiplier = GetMultiplierForSkillLevel(SKILL_MEDITATION, 1, 2, 3, 5);
+    public int getMeditation() {
+        int multiplier = getMultiplierForSkillLevel(SKILL_MEDITATION, 1, 2, 3, 5);
         return multiplier * getActualSkillValue(SKILL_MEDITATION).level();
     }
 
     //----- (004910D3) --------------------------------------------------------
-    public boolean CanIdentify(Item item) {
+    public boolean canIdentify(Item item) {
         CombinedSkillValue val = getActualSkillValue(SKILL_ITEM_ID);
-        int multiplier = GetMultiplierForSkillLevel(SKILL_ITEM_ID, 1, 2, 3, 5);
+        int multiplier = getMultiplierForSkillLevel(SKILL_ITEM_ID, 1, 2, 3, 5);
 
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_SCHOLAR) || val.mastery() == MASTERY_GRANDMASTER) // always identify
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_SCHOLAR) || val.mastery() == MASTERY_GRANDMASTER) // always identify
             return true;
 
         // check item level against skill
@@ -2722,14 +2722,14 @@ public class OeCharacter {
     }
 
     //----- (00491151) --------------------------------------------------------
-    public boolean CanRepair(Item item) {
+    public boolean canRepair(Item item) {
         CombinedSkillValue val = getActualSkillValue(SKILL_REPAIR);
-        int multiplier = GetMultiplierForSkillLevel(SKILL_REPAIR, 1, 2, 3, 5);
+        int multiplier = getMultiplierForSkillLevel(SKILL_REPAIR, 1, 2, 3, 5);
 
         // TODO(Nik-RE-dev): is check for boots correct?
-        if (CheckHiredNPCSpeciality(NPC_PROFESSION_SMITH) && item.isWeapon()
-                || CheckHiredNPCSpeciality(NPC_PROFESSION_ARMORER) && item.isArmor()
-                || CheckHiredNPCSpeciality(NPC_PROFESSION_ALCHEMIST)
+        if (checkHiredNPCSpeciality(NPC_PROFESSION_SMITH) && item.isWeapon()
+                || checkHiredNPCSpeciality(NPC_PROFESSION_ARMORER) && item.isArmor()
+                || checkHiredNPCSpeciality(NPC_PROFESSION_ALCHEMIST)
                         && item.type().value() >= ItemType.ITEM_TYPE_BOOTS.value())
             return true; // check against hired help
 
@@ -2741,16 +2741,16 @@ public class OeCharacter {
     }
 
     //----- (0049125A) --------------------------------------------------------
-    public int GetPerception() {
-        int multiplier = GetMultiplierForSkillLevel(SKILL_PERCEPTION, 1, 2, 3, 5);
+    public int getPerception() {
+        int multiplier = getMultiplierForSkillLevel(SKILL_PERCEPTION, 1, 2, 3, 5);
         if (getActualSkillValue(SKILL_PERCEPTION).mastery() == MASTERY_GRANDMASTER)
             return 10000;
         return multiplier * getActualSkillValue(SKILL_PERCEPTION).level();
     }
 
     //----- (004912B0) --------------------------------------------------------
-    public int GetDisarmTrap() {
-        int multiplier = GetMultiplierForSkillLevel(SKILL_TRAP_DISARM, 1, 2, 3, 5);
+    public int getDisarmTrap() {
+        int multiplier = getMultiplierForSkillLevel(SKILL_TRAP_DISARM, 1, 2, 3, 5);
         if (getActualSkillValue(SKILL_TRAP_DISARM).mastery() == MASTERY_GRANDMASTER)
             return 10000;
         if (wearsEnchantedItem(ITEM_ENCHANTMENT_OF_THIEVERY))
@@ -2767,16 +2767,16 @@ public class OeCharacter {
         // directly and gives the 9% only with the skill, so a Teacher alone gives 10%. Vanilla MM6 also has a bug
         // where it never applies the Scholar's bonus. OE gives the flat bonuses the descriptions promise.
         int bonus = 0;
-        if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_TEACHER))
+        if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_TEACHER))
             bonus += 10;
-        if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_INSTRUCTOR))
+        if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_INSTRUCTOR))
             bonus += 15;
-        if (NPC.CheckHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_SCHOLAR))
+        if (NPC.checkHiredNPCSpeciality(NpcProfession.NPC_PROFESSION_SCHOLAR))
             bonus += 5;
 
         int skillLevel = getActualSkillValue(SKILL_LEARNING).level();
         if (skillLevel != 0) {
-            int multiplier = GetMultiplierForSkillLevel(SKILL_LEARNING, 1, 2, 3, 5);
+            int multiplier = getMultiplierForSkillLevel(SKILL_LEARNING, 1, 2, 3, 5);
             bonus += multiplier * skillLevel + 9;
         }
 
@@ -2784,7 +2784,7 @@ public class OeCharacter {
     }
 
     //----- (00492700) --------------------------------------------------------
-    public boolean HasSkill(Skill skill) {
+    public boolean hasSkill(Skill skill) {
         if (pActiveSkills.get(skill).exists())
             return true;
         // TODO(captainurist): this doesn't belong to a getter!!!
@@ -2793,27 +2793,27 @@ public class OeCharacter {
     }
 
     //----- (00492C0B) --------------------------------------------------------
-    public boolean CanAct() {
-        return !(IsAsleep() || IsParalyzed() || IsUnconcious() || IsDead() || IsPetrified() || IsEradicated());
+    public boolean canAct() {
+        return !(isAsleep() || isParalyzed() || isUnconcious() || isDead() || isPetrified() || isEradicated());
     }
 
     //----- (00492C40) --------------------------------------------------------
-    public boolean CanSteal() {
+    public boolean canSteal() {
         return getActualSkillValue(SKILL_STEALING).level() != 0;
     }
 
     //----- (00492C4E) --------------------------------------------------------
-    public boolean CanEquip_RaceAndAlignmentCheck(ItemId uItemID) {
+    public boolean canEquipRaceAndAlignmentCheck(ItemId uItemID) {
         return switch (uItemID) {
             case ITEM_RELIC_ETHRICS_STAFF, ITEM_RELIC_OLD_NICK, ITEM_RELIC_TWILIGHT -> pParty.isPartyEvil();
             case ITEM_RELIC_TALEDONS_HELM, ITEM_RELIC_JUSTICE -> pParty.isPartyGood();
-            case ITEM_ARTIFACT_ELFBANE -> IsRaceGoblin();
-            case ITEM_ARTIFACT_MINDS_EYE -> IsRaceHuman();
-            case ITEM_ARTIFACT_ELVEN_CHAINMAIL -> IsRaceElf();
-            case ITEM_ARTIFACT_FORGE_GAUNTLETS -> IsRaceDwarf();
-            case ITEM_ARTIFACT_HEROS_BELT -> IsMale();
-            case ITEM_ARTIFACT_LADYS_ESCORT -> IsFemale();
-            case ITEM_QUEST_WETSUIT -> NothingOrJustBlastersEquipped();
+            case ITEM_ARTIFACT_ELFBANE -> isRaceGoblin();
+            case ITEM_ARTIFACT_MINDS_EYE -> isRaceHuman();
+            case ITEM_ARTIFACT_ELVEN_CHAINMAIL -> isRaceElf();
+            case ITEM_ARTIFACT_FORGE_GAUNTLETS -> isRaceDwarf();
+            case ITEM_ARTIFACT_HEROS_BELT -> isMale();
+            case ITEM_ARTIFACT_LADYS_ESCORT -> isFemale();
+            case ITEM_QUEST_WETSUIT -> nothingOrJustBlastersEquipped();
             default -> true;
         };
     }
@@ -2829,7 +2829,7 @@ public class OeCharacter {
      * @param blockable                 Whether Protection from Magic and worn items can block the condition.
      */
     //----- (00492D65) --------------------------------------------------------
-    public void SetCondition(Condition condition, int blockable) {
+    public void setCondition(Condition condition, int blockable) {
         if (conditions.has(condition)) // cant get the same condition twice
             return;
 
@@ -2872,14 +2872,14 @@ public class OeCharacter {
                 uPrevFace = uCurrentFace;
                 uPrevVoiceID = uVoiceID;
 
-                if (IsMale()) {
+                if (isMale()) {
                     uCurrentFace = 23;
                     uVoiceID = 23;
                 } else {
                     uCurrentFace = 24;
                     uVoiceID = 24;
                 }
-                UIGame.GameUI_ReloadPlayerPortraits(characterIndex(), uCurrentFace);
+                UIGame.gameUIReloadPlayerPortraits(characterIndex(), uCurrentFace);
 
                 playReaction(SpeechId.SPEECH_CHEATED_DEATH);
             }
@@ -2888,14 +2888,14 @@ public class OeCharacter {
 
         int playersBefore = 0;
         for (OeCharacter character : pParty.pCharacters) // count active players before activating condition
-            playersBefore += character.CanAct() ? 1 : 0;
+            playersBefore += character.canAct() ? 1 : 0;
 
-        conditions.set(condition, pParty.GetPlayingTime()); // set condition
+        conditions.set(condition, pParty.getPlayingTime()); // set condition
 
         int playersAfter = 0;
         OeCharacter remainingPlayer = null;
         for (OeCharacter character : pParty.pCharacters) {
-            if (character.CanAct()) {
+            if (character.canAct()) {
                 remainingPlayer = character;
                 playersAfter++;
             }
@@ -2920,7 +2920,7 @@ public class OeCharacter {
         if (condition == CONDITION_ZOMBIE) {
             uCurrentFace = uPrevFace;
             uVoiceID = uPrevVoiceID;
-            UIGame.GameUI_ReloadPlayerPortraits(characterIndex(), uCurrentFace);
+            UIGame.gameUIReloadPlayerPortraits(characterIndex(), uCurrentFace);
         }
     }
 
@@ -3055,7 +3055,7 @@ public class OeCharacter {
     }
 
     //----- (004160CA) --------------------------------------------------------
-    public void ItemsPotionDmgBreak(int count) {
+    public void itemsPotionDmgBreak(int count) {
         List<InventoryEntry> entries = new ArrayList<>();
         for (InventoryEntry entry : inventory.entries())
             if (ItemEnumFunctions.isRegular(entry.get().itemId))
@@ -3079,16 +3079,16 @@ public class OeCharacter {
     }
 
     //----- (004B8040) --------------------------------------------------------
-    public int GetConditionDaysPassed(Condition condition) {
+    public int getConditionDaysPassed(Condition condition) {
         // PS - CHECK ?? is this the intedned behavior - RETURN NUMBER OF DAYS CONDITION HAS BEEN ACTIVE FOR
         if (!conditions.has(condition))
             return 0;
 
-        return pParty.GetPlayingTime().minus(conditions.get(condition)).days() + 1;
+        return pParty.getPlayingTime().minus(conditions.get(condition)).days() + 1;
     }
 
     //----- (0043EEF3) --------------------------------------------------------
-    public boolean NothingOrJustBlastersEquipped() {
+    public boolean nothingOrJustBlastersEquipped() {
         for (InventoryEntry entry : inventory.equipment())
             if (!ItemEnumFunctions.isAncientWeapon(entry.get().itemId))
                 return false;
@@ -3096,19 +3096,19 @@ public class OeCharacter {
     }
 
     //----- (004BE2DD) --------------------------------------------------------
-    public void SalesProcess(InventoryEntry entry, HouseId houseId) {
+    public void salesProcess(InventoryEntry entry, HouseId houseId) {
         float shop_mult = houseTable.get(houseId).fPriceMultiplier;
         int sell_price = PriceCalculator.itemSellingPriceForPlayer(this, entry.get(), shop_mult);
 
         // remove item and add gold
         inventory.take(entry);
-        pParty.AddGold(sell_price);
+        pParty.addGold(sell_price);
     }
 
     //----- (0048E8F5) --------------------------------------------------------
-    public boolean Recover(Duration dt) {
+    public boolean recover(Duration dt) {
         Duration timepassed =
-                dt.times(100 + GetSpecialItemBonus(ITEM_ENCHANTMENT_OF_RECOVERY)).dividedBy(100);
+                dt.times(100 + getSpecialItemBonus(ITEM_ENCHANTMENT_OF_RECOVERY)).dividedBy(100);
 
         if (timeToRecovery.compareTo(timepassed) > 0) { // need more time till recovery
             timeToRecovery = timeToRecovery.minus(timepassed);
@@ -3124,7 +3124,7 @@ public class OeCharacter {
     }
 
     //----- (00427730) --------------------------------------------------------
-    public boolean CanCastSpell(int uRequiredMana) {
+    public boolean canCastSpell(int uRequiredMana) {
         if (engine.config.debug.AllMagic.value())
             return true;
         return mana >= uRequiredMana;
@@ -3147,7 +3147,7 @@ public class OeCharacter {
                 : SpellId.SPELL_NONE;
     }
 
-    public void SpendMana(int uRequiredMana) {
+    public void spendMana(int uRequiredMana) {
         if (engine.config.debug.AllMagic.value())
             return;
         assert mana >= uRequiredMana;
@@ -3155,7 +3155,7 @@ public class OeCharacter {
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound() {
+    public void playAwardSound() {
         pAudioPlayer.playUISound(SoundId.SOUND_quest);
     }
 
@@ -3165,7 +3165,7 @@ public class OeCharacter {
         return armor.isValid() && armor.get().itemId == ITEM_QUEST_WETSUIT;
     }
 
-    public void OnInventoryLeftClick() {
+    public void onInventoryLeftClick() {
         if (current_character_screen_window != WindowType.WINDOW_CHARACTER_INVENTORY)
             return;
 
@@ -3201,7 +3201,7 @@ public class OeCharacter {
                 // calc offsets of where on the item was clicked
                 // first need index of top left corner of the item
                 Vec2i corner = entry.geometry().topLeft();
-                GraphicsImage texture = assets.getIcon(entry.get().GetIconName());
+                GraphicsImage texture = assets.getIcon(entry.get().getIconName());
                 int itemXOffset = mousePos.x() + mouseOffset.x() - 14 - (corner.x() * 32) - itemOffset(texture.width());
                 int itemYOffset = mousePos.y() + mouseOffset.y() - 17 - (corner.y() * 32) - itemOffset(texture.height());
 
@@ -3241,13 +3241,13 @@ public class OeCharacter {
         int naturalArmor = (int) pActor.monsterInfo.ac; // actor usual armour
         int armorBuff = 0;
 
-        if (pActor.buffs.get(ActorBuff.ACTOR_BUFF_HALVED_ARMOR).Active())
+        if (pActor.buffs.get(ActorBuff.ACTOR_BUFF_HALVED_ARMOR).active())
             naturalArmor /= 2;
 
-        if (pActor.buffs.get(ActorBuff.ACTOR_BUFF_HOUR_OF_POWER).Active())
+        if (pActor.buffs.get(ActorBuff.ACTOR_BUFF_HOUR_OF_POWER).active())
             armorBuff = pActor.buffs.get(ActorBuff.ACTOR_BUFF_SHIELD).power;
 
-        if (pActor.buffs.get(ActorBuff.ACTOR_BUFF_STONESKIN).Active()
+        if (pActor.buffs.get(ActorBuff.ACTOR_BUFF_STONESKIN).active()
                 && pActor.buffs.get(ActorBuff.ACTOR_BUFF_STONESKIN).power > armorBuff)
             armorBuff = pActor.buffs.get(ActorBuff.ACTOR_BUFF_STONESKIN).power;
 
@@ -3255,9 +3255,9 @@ public class OeCharacter {
 
         int attBonus; // character attack bonus
         if (distancemod != 0) {
-            attBonus = GetRangedAttack(); // range
+            attBonus = getRangedAttack(); // range
         } else {
-            attBonus = GetActualAttack(false); // melee
+            attBonus = getActualAttack(false); // melee
         }
 
         // positive effects to hit on attack
@@ -3276,7 +3276,7 @@ public class OeCharacter {
         return attPositiveMod > attNegativeMod; // do the pos outweight the negs
     }
 
-    public int GetMultiplierForSkillLevel(Skill uSkillType, int mult1, int mult2, int mult3, int mult4) {
+    public int getMultiplierForSkillLevel(Skill uSkillType, int mult1, int mult2, int mult3, int mult4) {
         // TODO(pskelton): ?? needs changing - check behavious
         Mastery masteryLvl = getActualSkillValue(uSkillType).mastery();
         return switch (masteryLvl) {
@@ -3288,20 +3288,20 @@ public class OeCharacter {
         };
     }
 
-    public int CalculateMeleeDmgToEnemyWithWeapon(Item weapon, MonsterId uTargetActorID, boolean addOneDice) {
+    public int calculateMeleeDmgToEnemyWithWeapon(Item weapon, MonsterId uTargetActorID, boolean addOneDice) {
         ItemId itemId = weapon.itemId;
-        int diceCount = weapon.GetDamageDice();
+        int diceCount = weapon.getDamageDice();
 
         if (addOneDice)
             diceCount++;
 
-        int diceSides = weapon.GetDamageRoll();
+        int diceSides = weapon.getDamageRoll();
         int diceResult = 0;
 
         for (int i = 0; i < diceCount; i++) // roll dice
             diceResult += grng.random(diceSides) + 1;
 
-        int totalDmg = weapon.GetDamageMod() + diceResult; // add modifer
+        int totalDmg = weapon.getDamageMod() + diceResult; // add modifer
 
         if (uTargetActorID != MonsterId.MONSTER_INVALID) { // if an actor has been provided
             ItemEnchantment enchType = weapon.specialEnchantment; // check against enchantments
@@ -3337,7 +3337,7 @@ public class OeCharacter {
     }
 
     //----- (new function) --------------------------------------------------------
-    public float GetArmorRecoveryMultiplierFromSkillLevel(Skill armour_skill_type, float param2, float param3,
+    public float getArmorRecoveryMultiplierFromSkillLevel(Skill armour_skill_type, float param2, float param3,
                                                           float param4, float param5) {
         Mastery mastery = getSkillValue(armour_skill_type).mastery();
         switch (mastery) {
@@ -3356,33 +3356,33 @@ public class OeCharacter {
     }
 
     //----- (new function) --------------------------------------------------------
-    public void SetSkillReaction() {
+    public void setSkillReaction() {
         setPlayerBuffAnim(SpellId.BECOME_MAGIC_GUILD_MEMBER, characterIndex());
-        PlayAwardSound();
+        playAwardSound();
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound_Anim() {
+    public void playAwardSoundAnim() {
         setPlayerBuffAnim(SpellId.BECOME_MAGIC_GUILD_MEMBER, characterIndex());
-        PlayAwardSound();
+        playAwardSound();
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound_Anim_Face(SpeechId speech) {
+    public void playAwardSoundAnimFace(SpeechId speech) {
         playReaction(speech);
-        PlayAwardSound_Anim();
+        playAwardSoundAnim();
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound_Anim97() {
+    public void playAwardSoundAnim97() {
         setPlayerBuffAnim(SpellId.SPELL_QUEST_COMPLETED, characterIndex());
-        PlayAwardSound();
+        playAwardSound();
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound_Anim97_Face(SpeechId speech) {
+    public void playAwardSoundAnim97Face(SpeechId speech) {
         playReaction(speech);
-        PlayAwardSound_Anim97();
+        playAwardSoundAnim97();
     }
 
     //----- (new function) --------------------------------------------------------
@@ -3393,7 +3393,7 @@ public class OeCharacter {
      * @param level                     Number of levels to add.
      * @param mastery                   Mastery to raise the skill to, a lower one leaves it as is.
      */
-    public void AddSkillByEvent(Skill skill, int level, Mastery mastery) {
+    public void addSkillByEvent(Skill skill, int level, Mastery mastery) {
         CombinedSkillValue value = pActiveSkills.get(skill);
         int newLevel = Math.min(value.level() + level, skills_max_level.get(skill));
         Mastery newMastery = value.mastery().value() >= mastery.value() ? value.mastery() : mastery;
@@ -3401,15 +3401,15 @@ public class OeCharacter {
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound_AnimSubtract() {
+    public void playAwardSoundAnimSubtract() {
         setPlayerBuffAnim(SpellId.SPELL_STAT_DECREASE, characterIndex());
-        PlayAwardSound();
+        playAwardSound();
     }
 
     //----- (new function) --------------------------------------------------------
-    public void PlayAwardSound_AnimSubtract_Face(SpeechId speech) {
+    public void playAwardSoundAnimSubtractFace(SpeechId speech) {
         playReaction(speech);
-        PlayAwardSound_AnimSubtract();
+        playAwardSoundAnimSubtract();
     }
 
     /**
@@ -3419,7 +3419,7 @@ public class OeCharacter {
      * @param skill                     Skill to change.
      * @param level                     Number of levels to remove.
      */
-    public void SubtractSkillByEvent(Skill skill, int level) {
+    public void subtractSkillByEvent(Skill skill, int level) {
         CombinedSkillValue value = pActiveSkills.get(skill);
         if (!value.exists())
             return; // Already at zero!
@@ -3430,84 +3430,84 @@ public class OeCharacter {
         pActiveSkills.set(skill, new CombinedSkillValue(newLevel, value.mastery()));
     }
 
-    public boolean IsWeak() {
+    public boolean isWeak() {
         return conditions.has(CONDITION_WEAK);
     }
 
-    public boolean IsDead() {
+    public boolean isDead() {
         return conditions.has(CONDITION_DEAD);
     }
 
-    public boolean IsEradicated() {
+    public boolean isEradicated() {
         return conditions.has(CONDITION_ERADICATED);
     }
 
-    public boolean IsZombie() {
+    public boolean isZombie() {
         return conditions.has(CONDITION_ZOMBIE);
     }
 
-    public boolean IsCursed() {
+    public boolean isCursed() {
         return conditions.has(CONDITION_CURSED);
     }
 
-    public boolean IsPetrified() {
+    public boolean isPetrified() {
         return conditions.has(CONDITION_PETRIFIED);
     }
 
-    public boolean IsUnconcious() {
+    public boolean isUnconcious() {
         return conditions.has(CONDITION_UNCONSCIOUS);
     }
 
-    public boolean IsAsleep() {
+    public boolean isAsleep() {
         return conditions.has(CONDITION_SLEEP);
     }
 
-    public boolean IsParalyzed() {
+    public boolean isParalyzed() {
         return conditions.has(CONDITION_PARALYZED);
     }
 
-    public boolean IsDrunk() {
+    public boolean isDrunk() {
         return conditions.has(CONDITION_DRUNK);
     }
 
-    public void SetCondWeakWithBlockCheck(int blockable) {
-        SetCondition(CONDITION_WEAK, blockable);
+    public void setCondWeakWithBlockCheck(int blockable) {
+        setCondition(CONDITION_WEAK, blockable);
     }
 
-    public void SetCondInsaneWithBlockCheck(int blockable) {
-        SetCondition(CONDITION_INSANE, blockable);
+    public void setCondInsaneWithBlockCheck(int blockable) {
+        setCondition(CONDITION_INSANE, blockable);
     }
 
-    public void SetCondDeadWithBlockCheck(int blockable) {
-        SetCondition(CONDITION_DEAD, blockable);
+    public void setCondDeadWithBlockCheck(int blockable) {
+        setCondition(CONDITION_DEAD, blockable);
     }
 
-    public void SetCondUnconsciousWithBlockCheck(int blockable) {
-        SetCondition(CONDITION_UNCONSCIOUS, blockable);
+    public void setCondUnconsciousWithBlockCheck(int blockable) {
+        setCondition(CONDITION_UNCONSCIOUS, blockable);
     }
 
-    public boolean IsRaceHuman() {
-        return GetRace() == RACE_HUMAN;
+    public boolean isRaceHuman() {
+        return getRace() == RACE_HUMAN;
     }
 
-    public boolean IsRaceDwarf() {
-        return GetRace() == RACE_DWARF;
+    public boolean isRaceDwarf() {
+        return getRace() == RACE_DWARF;
     }
 
-    public boolean IsRaceElf() {
-        return GetRace() == RACE_ELF;
+    public boolean isRaceElf() {
+        return getRace() == RACE_ELF;
     }
 
-    public boolean IsRaceGoblin() {
-        return GetRace() == RACE_GOBLIN;
+    public boolean isRaceGoblin() {
+        return getRace() == RACE_GOBLIN;
     }
 
-    public boolean IsMale() {
-        return GetSexByVoice() == SEX_MALE;
+    public boolean isMale() {
+        return getSexByVoice() == SEX_MALE;
     }
 
-    public boolean IsFemale() {
-        return !IsMale();
+    public boolean isFemale() {
+        return !isMale();
     }
 
     // TODO(Nik-RE-dev): use getCharacterIdInParty directly where this function is called.
@@ -3519,24 +3519,24 @@ public class OeCharacter {
     }
 
     //----- (0042ECB5) --------------------------------------------------------
-    public static void _42ECB5_CharacterAttacksActor() {
+    public static void characterAttacksActor() {
         OeCharacter character = pParty.activeCharacter();
-        if (!character.CanAct())
+        if (!character.canAct())
             return;
 
         CastSpellInfoHelpers.cancelSpellCastInProgress();
-        if (pParty.Invisible())
-            pParty.pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).Reset();
+        if (pParty.invisible())
+            pParty.pPartyBuffs.get(PARTY_BUFF_INVISIBILITY).reset();
 
         InventoryEntry bow = character.inventory.entry(ItemSlot.ITEM_SLOT_BOW);
-        boolean hasBow = bow.isValid() && !bow.get().IsBroken();
+        boolean hasBow = bow.isValid() && !bow.get().isBroken();
 
         ItemId wandItemId = ITEM_NULL;
         ItemId laserWeaponItemId = ITEM_NULL;
 
         InventoryEntry mainHand = character.inventory.entry(ItemSlot.ITEM_SLOT_MAIN_HAND);
         if (mainHand.isValid()) {
-            if (!mainHand.get().IsBroken()) {
+            if (!mainHand.get().isBroken()) {
                 if (mainHand.get().isWand()) {
                     if (mainHand.get().numCharges <= 0) {
                         if (engine.config.gameplay.DestroyDischargedWands.value())
@@ -3550,11 +3550,11 @@ public class OeCharacter {
             }
         }
 
-        Pid targetPid = engine.PickMouseForTargeting().pid();
+        Pid targetPid = engine.pickMouseForTargeting().pid();
         ObjectType targetType = targetPid.type();
         int targetId = targetPid.id();
-        if (targetType != ObjectType.OBJECT_Actor || !pActors.get(targetId).CanBeDamaged()) {
-            targetPid = stru_50C198.FindClosestActor(5120, 0, 0);
+        if (targetType != ObjectType.OBJECT_Actor || !pActors.get(targetId).canBeDamaged()) {
+            targetPid = stru_50C198.findClosestActor(5120, 0, 0);
             targetType = targetPid.type();
             targetId = targetPid.id();
         }
@@ -3593,10 +3593,10 @@ public class OeCharacter {
 
             Vec3f direction = actor.pos.minus(pParty.pos).normalized();
 
-            Actor.DamageMonsterFromParty(new Pid(ObjectType.OBJECT_Character, pParty.activeCharacterIndex()),
+            Actor.damageMonsterFromParty(new Pid(ObjectType.OBJECT_Character, pParty.activeCharacterIndex()),
                     targetId, direction);
             if (character.wearsItem(ITEM_ARTIFACT_SPLITTER))
-                _42FA66_do_explosive_impact(actor.pos.plus(new Vec3f(0, 0, actor.height / 2)), 0, (short) 512,
+                doExplosiveImpact(actor.pos.plus(new Vec3f(0, 0, actor.height / 2)), 0, (short) 512,
                         pParty.activeCharacterIndex());
         } else if (hasBow) {
             shootingBow = true;
@@ -3611,8 +3611,8 @@ public class OeCharacter {
 
         if (!pParty.bTurnBasedModeOn && meleeAttack) {
             // wands, bows & lasers will add recovery while shooting spell effect
-            Duration recovery = character.GetAttackRecoveryTime(false);
-            character.SetRecoveryTime(recovery.times(debug_non_combat_recovery_mul * flt_debugrecmod3));
+            Duration recovery = character.getAttackRecoveryTime(false);
+            character.setRecoveryTime(recovery.times(debug_non_combat_recovery_mul * flt_debugrecmod3));
         }
 
         Skill skill = SKILL_STAFF;
@@ -3627,7 +3627,7 @@ public class OeCharacter {
             if (character.inventory.functionalEntry(ItemSlot.ITEM_SLOT_MAIN_HAND).isValid() && mainHand.isValid())
                 skill = mainHand.get().skill();
 
-            pTurnEngine.ApplyPlayerAction();
+            pTurnEngine.applyPlayerAction();
         }
 
         switch (skill) {
@@ -3645,28 +3645,28 @@ public class OeCharacter {
     }
 
     //----- (0042FA66) --------------------------------------------------------
-    public static void _42FA66_do_explosive_impact(Vec3f pos, int a4, short a5, int actchar) {
+    public static void doExplosiveImpact(Vec3f pos, int a4, short a5, int actchar) {
         assert actchar >= 0 && actchar < pParty.pCharacters.length;
 
         // EXPLOSIVE IMPACT OF ARTIFACT SPLITTER
 
         SpriteObject a1a = new SpriteObject();
         a1a.spriteId = SpriteId.SPRITE_OBJECT_EXPLODE;
-        a1a.containing_item.Reset();
+        a1a.containing_item.reset();
         a1a.uSpellID = SpellId.SPELL_FIRE_FIREBALL;
         a1a.spell_level = 8;
         a1a.spell_skill = MASTERY_MASTER;
-        a1a.uObjectDescID = pObjectTable.ObjectIDByItemID(a1a.spriteId);
+        a1a.uObjectDescID = pObjectTable.objectIDByItemID(a1a.spriteId);
         a1a.vPosition = pos;
         a1a.uAttributes = Flags.none();
-        a1a.uSectorID = pIndoor.GetSector(pos);
+        a1a.uSectorID = pIndoor.getSector(pos);
         a1a.timeSinceCreated = new Duration();
         a1a.spell_target_pid = new Pid();
         a1a.field_60_distance_related_prolly_lod = 0;
         a1a.uFacing = 0;
         a1a.spell_caster_pid = new Pid(ObjectType.OBJECT_Character, actchar);
 
-        int id = a1a.Create(0, 0, 0, 0);
+        int id = a1a.create(0, 0, 0, 0);
         if (id != -1)
             AttackList.pushAoeAttack(new Pid(ObjectType.OBJECT_Sprite, id), a5, a1a.vPosition,
                     ActorAbility.ABILITY_ATTACK1);
@@ -3674,7 +3674,7 @@ public class OeCharacter {
 
     public void cleanupBeacons() {
         for (int i = 0; i < vBeacons.length; i++) {
-            if (vBeacons[i] == null || vBeacons[i].uBeaconTime.compareTo(pParty.GetPlayingTime()) >= 0)
+            if (vBeacons[i] == null || vBeacons[i].uBeaconTime.compareTo(pParty.getPlayingTime()) >= 0)
                 continue;
             vBeacons[i] = null;
         }
@@ -3686,8 +3686,8 @@ public class OeCharacter {
 
         LloydBeacon beacon = new LloydBeacon();
 
-        beacon.image = GraphicsImage.Create(render.MakeViewportScreenshot(92, 68));
-        beacon.uBeaconTime = pParty.GetPlayingTime().plus(duration);
+        beacon.image = GraphicsImage.create(render.makeViewportScreenshot(92, 68));
+        beacon.uBeaconTime = pParty.getPlayingTime().plus(duration);
         beacon._partyPos = pParty.pos;
         beacon._partyViewYaw = (short) pParty._viewYaw;
         beacon._partyViewPitch = (short) pParty._viewPitch;
@@ -3725,19 +3725,19 @@ public class OeCharacter {
 
         if (stacking) {
             if (rData.hpSpellRegen != 0 || rData.hpRegen != 0)
-                health = regen(health, GetMaxHealth(), tick5 * (rData.hpRegen + rData.hpSpellRegen));
+                health = regen(health, getMaxHealth(), tick5 * (rData.hpRegen + rData.hpSpellRegen));
 
             if (rData.spRegen != 0)
-                mana = regen(mana, GetMaxMana(), tick5 * rData.spRegen);
+                mana = regen(mana, getMaxMana(), tick5 * rData.spRegen);
         } else {
             if (rData.hpSpellRegen != 0) {
-                health = regen(health, GetMaxHealth(), tick5 * rData.hpSpellRegen);
+                health = regen(health, getMaxHealth(), tick5 * rData.hpSpellRegen);
             } else if (rData.hpRegen != 0) {
-                health = regen(health, GetMaxHealth(), tick5);
+                health = regen(health, getMaxHealth(), tick5);
             }
 
             if (rData.spRegen != 0)
-                mana = regen(mana, GetMaxMana(), tick5);
+                mana = regen(mana, getMaxMana(), tick5);
         }
     }
 
@@ -3755,7 +3755,7 @@ public class OeCharacter {
     }
 
     private static void setPlayerBuffAnim(SpellId spell, int playerIndex) {
-        EngineIocContainer.ResolveSpellFxRenderer().SetPlayerBuffAnim(spell, playerIndex);
+        EngineIocContainer.resolveSpellFxRenderer().setPlayerBuffAnim(spell, playerIndex);
     }
 
     public OeCharacter copy() {
@@ -3838,7 +3838,7 @@ public class OeCharacter {
     }
 
     //----- (00439FCB) --------------------------------------------------------
-    public static void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, int targetchar) {
+    public static void damageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, int targetchar) {
         ObjectType pidtype = uObjID.type();
 
         if (pidtype != ObjectType.OBJECT_Sprite) { // not an item
@@ -3883,7 +3883,7 @@ public class OeCharacter {
         OeCharacter playerPtr = pParty.pCharacters[targetchar];
         Actor actorPtr = pActors.get(uActorID);
         int healthBeforeRecvdDamage = playerPtr.health;
-        if (!actorPtr.ActorHitOrMiss(playerPtr))
+        if (!actorPtr.actorHitOrMiss(playerPtr))
             return;
 
         if (playerPtr.evadesAsGrandmasterUnarmed())
@@ -3902,7 +3902,7 @@ public class OeCharacter {
         pAudioPlayer.playNonResetableSound(soundToPlay);
 
         // calc damage
-        int dmgToReceive = shrunkDamage(actorPtr, actorPtr._43B3E0_CalcDamage(dmgSource));
+        int dmgToReceive = shrunkDamage(actorPtr, actorPtr.calcDamage(dmgSource));
         DamageType damageType = monsterDamageType(actorPtr, dmgSource);
         dmgToReceive = playerPtr.receiveDamage(dmgToReceive, damageType);
 
@@ -3916,7 +3916,7 @@ public class OeCharacter {
         playerPtr.recoverFromHit();
 
         // badly hurt speech
-        int yellThreshold = playerPtr.GetMaxHealth() / 4;
+        int yellThreshold = playerPtr.getMaxHealth() / 4;
         if (yellThreshold > playerPtr.health && yellThreshold <= healthBeforeRecvdDamage && playerPtr.health > 0)
             playerPtr.playReaction(SpeechId.SPEECH_BADLY_HURT);
     }
@@ -3925,9 +3925,9 @@ public class OeCharacter {
             int targetchar) {
         Actor actorPtr = pActors.get(uActorID);
         if (targetchar == -1)
-            targetchar = stru_50C198.which_player_to_attack(actorPtr);
+            targetchar = stru_50C198.whichPlayerToAttack(actorPtr);
         OeCharacter playerPtr = pParty.pCharacters[targetchar];
-        int dmgToReceive = actorPtr._43B3E0_CalcDamage(dmgSource);
+        int dmgToReceive = actorPtr.calcDamage(dmgSource);
         SpriteId spriteType = spritefrom.spriteId;
 
         // TODO(captainurist): should this include other projectile attacks? Vanilla only checks arrows.
@@ -3936,7 +3936,7 @@ public class OeCharacter {
             return;
 
         if (isMonsterProjectileSprite(spriteType)) {
-            if (!actorPtr.ActorHitOrMiss(playerPtr))
+            if (!actorPtr.actorHitOrMiss(playerPtr))
                 return;
 
             if (playerPtr.isShieldedFromProjectiles())
@@ -3964,11 +3964,11 @@ public class OeCharacter {
         int damage;
         DamageType damageType;
         if (uActorType != ObjectType.OBJECT_Character || spritefrom.uSpellID != SpellId.SPELL_BOW_ARROW) {
-            damage = Spells.CalcSpellDamage(spritefrom.uSpellID, spritefrom.spell_level, spritefrom.spell_skill,
-                    playerPtr.GetMaxHealth());
+            damage = Spells.calcSpellDamage(spritefrom.uSpellID, spritefrom.spell_level, spritefrom.spell_skill,
+                    playerPtr.getMaxHealth());
             damageType = Spells.pSpellStats.pInfos.get(spritefrom.uSpellID).damageType;
         } else {
-            damage = pParty.pCharacters[uActorID].CalculateRangedDamageTo(MonsterId.MONSTER_INVALID);
+            damage = pParty.pCharacters[uActorID].calculateRangedDamageTo(MonsterId.MONSTER_INVALID);
             damageType = DAMAGE_FIRE; // TODO(captainurist): doesn't look like a proper default.
         }
 
@@ -3989,7 +3989,7 @@ public class OeCharacter {
     }
 
     private boolean isShieldedFromProjectiles() {
-        if (pCharacterBuffs.get(CHARACTER_BUFF_SHIELD).Active() || pParty.pPartyBuffs.get(PARTY_BUFF_SHIELD).Active())
+        if (pCharacterBuffs.get(CHARACTER_BUFF_SHIELD).active() || pParty.pPartyBuffs.get(PARTY_BUFF_SHIELD).active())
             return true;
         if (wearsEnchantedItem(ITEM_ENCHANTMENT_OF_SHIELDING) || wearsEnchantedItem(ITEM_ENCHANTMENT_OF_STORM))
             return true;
@@ -4004,7 +4004,7 @@ public class OeCharacter {
 
     private static int shrunkDamage(Actor actor, int damage) {
         SpellBuff shrink = actor.buffs.get(ActorBuff.ACTOR_BUFF_SHRINK);
-        if (shrink.Active() && shrink.power > 0)
+        if (shrink.active() && shrink.power > 0)
             return damage / shrink.power;
         return damage;
     }
@@ -4020,30 +4020,30 @@ public class OeCharacter {
     }
 
     private void reflectPain(int uActorID, int targetchar, DamageType damageType, int damage) {
-        if (!pCharacterBuffs.get(CHARACTER_BUFF_PAIN_REFLECTION).Active())
+        if (!pCharacterBuffs.get(CHARACTER_BUFF_PAIN_REFLECTION).active())
             return;
 
         Actor actorPtr = pActors.get(uActorID);
         if (actorPtr.aiState == AIState.Dying || actorPtr.aiState == AIState.Dead)
             return;
 
-        int reflectedDamage = actorPtr.CalcMagicalDamageToActor(damageType, damage);
+        int reflectedDamage = actorPtr.calcMagicalDamageToActor(damageType, damage);
         actorPtr.hp -= reflectedDamage;
         if (reflectedDamage < 0)
             return;
 
         if (actorPtr.hp >= 1) {
-            Actor.AI_Pain(uActorID, new Pid(ObjectType.OBJECT_Character, targetchar), 0);
-            Actor.AggroSurroundingPeasants(uActorID, 1);
+            Actor.aiPain(uActorID, new Pid(ObjectType.OBJECT_Character, targetchar), 0);
+            Actor.aggroSurroundingPeasants(uActorID, 1);
             return;
         }
 
         // actor has died from retaliation
-        Actor.Die(uActorID);
-        Actor.ApplyFineForKillingPeasant(uActorID);
-        Actor.AggroSurroundingPeasants(uActorID, 1);
+        Actor.die(uActorID);
+        Actor.applyFineForKillingPeasant(uActorID);
+        Actor.aggroSurroundingPeasants(uActorID, 1);
         if (actorPtr.monsterInfo.exp != 0)
-            pParty.GivePartyExp((int) pMonsterStats.infos.get(actorPtr.monsterInfo.id).exp);
+            pParty.givePartyExp((int) pMonsterStats.infos.get(actorPtr.monsterInfo.id).exp);
 
         // kill speech
         SpeechId speechToPlay = SpeechId.SPEECH_ATTACK_HIT;
@@ -4058,21 +4058,21 @@ public class OeCharacter {
         if (!engine.config.debug.NoDamage.value()
                 && actor.monsterInfo.specialAttackType != MonsterSpecialAttack.SPECIAL_ATTACK_NONE
                 && grng.random(100) < actor.monsterInfo.level * actor.monsterInfo.specialAttackLevel)
-            ReceiveSpecialAttackEffect(actor.monsterInfo.specialAttackType, actor);
+            receiveSpecialAttackEffect(actor.monsterInfo.specialAttackType, actor);
     }
 
     private void recoverFromHit() {
         if (pParty.bTurnBasedModeOn)
             return;
 
-        int ticks = 20 - GetParameterBonus(GetActualEndurance());
-        SetRecoveryTime(Duration.fromTicks((long) (ticks * debug_non_combat_recovery_mul * flt_debugrecmod3)));
+        int ticks = 20 - getParameterBonus(getActualEndurance());
+        setRecoveryTime(Duration.fromTicks((long) (ticks * debug_non_combat_recovery_mul * flt_debugrecmod3)));
     }
 
     //----- (0043ED6F) --------------------------------------------------------
-    public static boolean IsDwarfPresentInParty(boolean a1) {
+    public static boolean isDwarfPresentInParty(boolean a1) {
         for (OeCharacter character : pParty.pCharacters) {
-            Race race = character.GetRace();
+            Race race = character.getRace();
 
             if (race == RACE_DWARF && a1) {
                 return true;
@@ -4092,11 +4092,11 @@ public class OeCharacter {
     }
 
     //----- (00490913) --------------------------------------------------------
-    public static int CharacterCreation_GetUnspentAttributePointCount() {
+    public static int characterCreationGetUnspentAttributePointCount() {
         int RemainingStatPoints = 50;
 
         for (OeCharacter character : pParty.pCharacters) {
-            Race raceId = character.GetRace();
+            Race raceId = character.getRace();
 
             for (Attribute statNum : CharacterEnumFunctions.allStatAttributes()) {
                 int CurrentStatValue = character._stats.get(statNum);

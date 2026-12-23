@@ -61,7 +61,7 @@ public interface KeyboardInputHandlerDeps {
     }
 
     default void applyPlayerAction() {
-        pTurnEngine.ApplyPlayerAction();
+        pTurnEngine.applyPlayerAction();
     }
 
     default boolean isCharacterFirstInTurnQueue() {
@@ -69,11 +69,11 @@ public interface KeyboardInputHandlerDeps {
     }
 
     default void startTurnEngine() {
-        pTurnEngine.Start();
+        pTurnEngine.start();
     }
 
     default void endTurnEngine() {
-        pTurnEngine.End(true);
+        pTurnEngine.end(true);
     }
 
     default void cancelSpellCastInProgress() {
@@ -85,6 +85,6 @@ public interface KeyboardInputHandlerDeps {
     }
 
     default void turnSnow(int delta) {
-        pWeather.OnPlayerTurn(delta);
+        pWeather.onPlayerTurn(delta);
     }
 }

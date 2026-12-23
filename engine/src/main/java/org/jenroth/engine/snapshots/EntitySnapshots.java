@@ -2,8 +2,7 @@ package org.jenroth.engine.snapshots;
 
 import static org.jenroth.engine.tables.ChestTable.chestTable;
 import static org.jenroth.library.color.ColorTable.colorTable;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
-import static org.jenroth.utility.math.TrigTableLookup.TrigLUT;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,7 +15,7 @@ import org.jenroth.engine.LocationInfo;
 import org.jenroth.engine.MapId;
 import org.jenroth.engine.MapWeatherFlag;
 import org.jenroth.engine.ObjectType;
-import org.jenroth.engine.PARTY_FLAG_2;
+import org.jenroth.engine.PartyFlag2;
 import org.jenroth.engine.Party;
 import org.jenroth.engine.PartyAlignment;
 import org.jenroth.engine.PartyFlag;
@@ -66,11 +65,9 @@ import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.ActorAbility;
 import org.jenroth.engine.objects.ActorAnimation;
 import org.jenroth.engine.objects.ActorAttribute;
-import org.jenroth.engine.objects.ActorBuff;
 import org.jenroth.engine.objects.ActorJob;
 import org.jenroth.engine.objects.ActorSound;
 import org.jenroth.engine.objects.Attribute;
-import org.jenroth.engine.objects.CharacterBuff;
 import org.jenroth.engine.objects.CharacterClass;
 import org.jenroth.engine.objects.CharacterConditions;
 import org.jenroth.engine.objects.CharacterEnumFunctions;
@@ -81,7 +78,6 @@ import org.jenroth.engine.objects.ChestInventory;
 import org.jenroth.engine.objects.CombinedSkillValue;
 import org.jenroth.engine.objects.Condition;
 import org.jenroth.engine.objects.DamageType;
-import org.jenroth.engine.objects.Inventory;
 import org.jenroth.engine.objects.InventoryEntry;
 import org.jenroth.engine.objects.Item;
 import org.jenroth.engine.objects.ItemEnchantment;
@@ -235,7 +231,7 @@ public final class EntitySnapshots {
         return new Vec3f(src.x(), src.y(), src.z());
     }
 
-    public static void snapshot(BBoxi src, BBoxs_MM7 dst) {
+    public static void snapshot(BBoxi src, BBoxsMm7 dst) {
         // TODO(captainurist): do we need to check for overflows here?
         dst.x1 = (short) src.x1();
         dst.x2 = (short) src.x2();
@@ -245,7 +241,7 @@ public final class EntitySnapshots {
         dst.z2 = (short) src.z2();
     }
 
-    public static void snapshot(BBoxf src, BBoxs_MM7 dst) {
+    public static void snapshot(BBoxf src, BBoxsMm7 dst) {
         // TODO(captainurist): do we need to check for overflows here?
         dst.x1 = (short) src.x1();
         dst.x2 = (short) src.x2();
@@ -255,19 +251,19 @@ public final class EntitySnapshots {
         dst.z2 = (short) src.z2();
     }
 
-    public static BBoxi reconstructBBoxi(BBoxs_MM7 src) {
+    public static BBoxi reconstructBBoxi(BBoxsMm7 src) {
         return new BBoxi(src.x1, src.x2, src.y1, src.y2, src.z1, src.z2);
     }
 
-    public static BBoxf reconstructBBoxf(BBoxs_MM7 src) {
+    public static BBoxf reconstructBBoxf(BBoxsMm7 src) {
         return new BBoxf(src.x1, src.x2, src.y1, src.y2, src.z1, src.z2);
     }
 
-    public static Planef reconstructPlane(Planef_MM7 src) {
+    public static Planef reconstructPlane(PlanefMm7 src) {
         return new Planef(src.normal, src.dist);
     }
 
-    public static Planef reconstructPlane(Planei_MM7 src) {
+    public static Planef reconstructPlane(PlaneiMm7 src) {
         return new Planef(new Vec3f(src.normal.x() / 65536.0f, src.normal.y() / 65536.0f, src.normal.z() / 65536.0f),
                 src.dist / 65536.0f);
     }
@@ -276,7 +272,7 @@ public final class EntitySnapshots {
     // Frame tables, tiles and other game data.
     //
 
-    public static void reconstruct(SpriteFrame_MM7 src, SpriteFrame dst) {
+    public static void reconstruct(SpriteFrameMm7 src, SpriteFrame dst) {
         dst.spriteName = Ascii.toLower(CommonSnapshots.reconstruct(src.spriteName));
         dst.textureName = Ascii.toLower(CommonSnapshots.reconstruct(src.textureName));
 
@@ -291,7 +287,7 @@ public final class EntitySnapshots {
         dst.animationLength = Duration.fromTicks(src.animationLength * 8);
     }
 
-    public static void reconstruct(BLVFace_MM7 src, BLVFace dst) {
+    public static void reconstruct(BLVFaceMm7 src, BLVFace dst) {
         dst.facePlane = reconstructPlane(src.facePlane);
         dst.zCalc = PlaneZCalcf.of(dst.facePlane);
         dst.attributes = Flags.<FaceAttribute>fromValue(src.attributes);
@@ -313,7 +309,7 @@ public final class EntitySnapshots {
      * @param dst                       Face to fill.
      * @param faceIndex                 Index of the face in its outdoor model.
      */
-    public static void reconstruct(ODMFace_MM7 src, BLVFace dst, int faceIndex) {
+    public static void reconstruct(ODMFaceMm7 src, BLVFace dst, int faceIndex) {
         dst.facePlane = reconstructPlane(src.facePlane);
         dst.zCalc = PlaneZCalcf.of(dst.facePlane);
         dst.attributes = Flags.<FaceAttribute>fromValue(src.attributes);
@@ -333,7 +329,7 @@ public final class EntitySnapshots {
         dst.faceId = faceIndex;
     }
 
-    public static void reconstruct(TileData_MM7 src, TileData dst) {
+    public static void reconstruct(TileDataMm7 src, TileData dst) {
         dst.textureName = Ascii.toLower(CommonSnapshots.reconstruct(src.textureName));
 
         if (Ascii.noCaseStartsWith(dst.textureName, "wtrdr"))
@@ -346,7 +342,7 @@ public final class EntitySnapshots {
         dst.flags = Flags.<TileFlag>fromValue(src.flags);
     }
 
-    public static void reconstruct(TextureFrameData_MM7 src, TextureFrameData dst) {
+    public static void reconstruct(TextureFrameDataMm7 src, TextureFrameData dst) {
         dst.textureName = CommonSnapshots.reconstruct(src.textureName);
 
         dst.animationLength = Duration.fromTicks(src.animationLength * 8);
@@ -362,7 +358,7 @@ public final class EntitySnapshots {
         dst.flags = flags;
     }
 
-    public static void snapshot(IconFrameData src, IconFrameData_MM7 dst) {
+    public static void snapshot(IconFrameData src, IconFrameDataMm7 dst) {
         CommonSnapshots.snapshot(src.animationName, dst.animationName);
         dst.animationLength = (short) (src.animationLength.ticks() / 8);
         CommonSnapshots.snapshot(src.textureName, dst.textureName);
@@ -370,7 +366,7 @@ public final class EntitySnapshots {
         dst.flags = (short) src.flags.value();
     }
 
-    public static void reconstruct(IconFrameData_MM7 src, IconFrameData dst) {
+    public static void reconstruct(IconFrameDataMm7 src, IconFrameData dst) {
         dst.animationName = CommonSnapshots.reconstruct(src.animationName);
         dst.animationLength = Duration.fromTicks(8 * src.animationLength);
         dst.textureName = CommonSnapshots.reconstruct(src.textureName);
@@ -378,7 +374,7 @@ public final class EntitySnapshots {
         dst.flags = Flags.<FrameFlag>fromValue(src.flags);
     }
 
-    public static void reconstruct(MonsterData_MM6 src, MonsterData dst) {
+    public static void reconstruct(MonsterDataMm6 src, MonsterData dst) {
         dst.monsterHeight = src.monsterHeight;
         dst.monsterRadius = src.monsterRadius;
         dst.movementSpeed = src.movementSpeed;
@@ -389,7 +385,7 @@ public final class EntitySnapshots {
         reconstructStrings(src.spriteNames, dst.spriteNames);
     }
 
-    public static void snapshot(MonsterData src, MonsterData_MM7 dst) {
+    public static void snapshot(MonsterData src, MonsterDataMm7 dst) {
         dst.monsterHeight = src.monsterHeight;
         dst.monsterRadius = src.monsterRadius;
         dst.movementSpeed = src.movementSpeed;
@@ -402,7 +398,7 @@ public final class EntitySnapshots {
             Arrays.fill(name, (byte) 0);
     }
 
-    public static void reconstruct(MonsterData_MM7 src, MonsterData dst) {
+    public static void reconstruct(MonsterDataMm7 src, MonsterData dst) {
         dst.monsterHeight = src.monsterHeight;
         dst.monsterRadius = src.monsterRadius;
         dst.movementSpeed = src.movementSpeed;
@@ -413,7 +409,7 @@ public final class EntitySnapshots {
         reconstructStrings(src.spriteNames, dst.spriteNames);
     }
 
-    public static void reconstruct(DecorationData_MM6 src, DecorationData dst) {
+    public static void reconstruct(DecorationDataMm6 src, DecorationData dst) {
         dst.internalName = CommonSnapshots.reconstruct(src.internalName);
         dst.hint = CommonSnapshots.reconstruct(src.hint);
         dst.uType = src.uType;
@@ -427,19 +423,19 @@ public final class EntitySnapshots {
         dst.uColoredLight = new Color(255, 255, 255, 255);
     }
 
-    public static void reconstruct(DecorationData_MM7 src, DecorationData dst) {
-        reconstruct((DecorationData_MM6) src, dst);
+    public static void reconstruct(DecorationDataMm7 src, DecorationData dst) {
+        reconstruct((DecorationDataMm6) src, dst);
 
         dst.uColoredLight = new Color(src.uColoredLightRed, src.uColoredLightGreen, src.uColoredLightBlue, 255);
     }
 
-    public static void reconstruct(OverlayData_MM7 src, OverlayData dst) {
+    public static void reconstruct(OverlayDataMm7 src, OverlayData dst) {
         dst.uOverlayID = src.uOverlayID;
         dst.uOverlayType = src.uOverlayType;
         dst.uSpriteFramesetID = src.uSpriteFramesetID;
     }
 
-    public static void reconstruct(PortraitFrameData_MM7 src, PortraitFrameData dst) {
+    public static void reconstruct(PortraitFrameDataMm7 src, PortraitFrameData dst) {
         dst.portrait = PortraitId.of(src.portrait);
         dst.textureIndex = src.textureIndex;
         dst.frameLength = Duration.fromTicks(src.frameLength * 8);
@@ -447,7 +443,7 @@ public final class EntitySnapshots {
         dst.flags = Flags.<FrameFlag>fromValue(src.flags);
     }
 
-    public static void reconstruct(ObjectData_MM6 src, ObjectData dst) {
+    public static void reconstruct(ObjectDataMm6 src, ObjectData dst) {
         dst.uObjectID = SpriteId.of(src.uObjectID);
         dst.uRadius = src.uRadius;
         dst.uHeight = src.uHeight;
@@ -460,7 +456,7 @@ public final class EntitySnapshots {
         dst.uSpeed = src.uSpeed;
     }
 
-    public static void reconstruct(ObjectData_MM7 src, ObjectData dst) {
+    public static void reconstruct(ObjectDataMm7 src, ObjectData dst) {
         dst.uObjectID = SpriteId.of(src.uObjectID);
         dst.uRadius = src.uRadius;
         dst.uHeight = src.uHeight;
@@ -473,22 +469,22 @@ public final class EntitySnapshots {
         dst.uSpeed = src.uSpeed;
     }
 
-    public static void reconstruct(SoundInfo_MM6 src, SoundInfo dst) {
+    public static void reconstruct(SoundInfoMm6 src, SoundInfo dst) {
         dst.name = CommonSnapshots.reconstruct(src.name);
         dst.soundId = SoundId.of(src.soundId);
         dst.type = SoundType.of(src.type);
         dst.flags = Flags.<SoundFlag>fromValue(src.flags);
     }
 
-    public static void reconstruct(SoundInfo_MM7 src, SoundInfo dst) {
-        reconstruct((SoundInfo_MM6) src, dst);
+    public static void reconstruct(SoundInfoMm7 src, SoundInfo dst) {
+        reconstruct((SoundInfoMm6) src, dst);
     }
 
     //
     // Timer, NPCs, buffs and items.
     //
 
-    public static void snapshot(Timer src, Timer_MM7 dst) {
+    public static void snapshot(Timer src, TimerMm7 dst) {
         dst.ready = 1;
         dst.paused = src.isPaused() ? 1 : 0;
         dst.turnBased = src.isTurnBased() ? 1 : 0;
@@ -500,12 +496,12 @@ public final class EntitySnapshots {
         dst.totalGameTimeElapsed = src.time().ticks();
     }
 
-    public static void reconstruct(Timer_MM7 src, Timer dst) {
+    public static void reconstruct(TimerMm7 src, Timer dst) {
         dst.restore(src.paused != 0, src.turnBased != 0, Duration.fromTicks(src.lastFrameTime),
                 Duration.fromTicks(src.timeElapsed), Duration.fromTicks(src.totalGameTimeElapsed));
     }
 
-    public static void snapshot(NPCData src, NPCData_MM7 dst) {
+    public static void snapshot(NPCData src, NPCDataMm7 dst) {
         dst.name.value = src.name.isEmpty() ? 0 : 1; // TODO(captainurist): Can drop? Need to check that vanilla
                                                      // doesn't choke here.
         dst.portraitId = src.portraitId;
@@ -528,7 +524,7 @@ public final class EntitySnapshots {
         dst.newsTopic = src.newsTopic;
     }
 
-    public static void reconstruct(NPCData_MM7 src, NPCData dst) {
+    public static void reconstruct(NPCDataMm7 src, NPCData dst) {
         dst.name = src.name.value != 0 ? "Dummy" : ""; // TODO(captainurist): can drop?
         dst.portraitId = src.portraitId;
         dst.flags = Flags.<NpcFlag>fromValue(src.flags);
@@ -550,7 +546,7 @@ public final class EntitySnapshots {
         dst.newsTopic = src.newsTopic;
     }
 
-    public static void snapshot(ActiveOverlay src, ActiveOverlay_MM7 dst) {
+    public static void snapshot(ActiveOverlay src, ActiveOverlayMm7 dst) {
         dst.indexToOverlayTable = src.indexToOverlayTable;
         dst.spriteFrameTime = src.spriteFrameTime;
         dst.animLength = src.animLength;
@@ -561,7 +557,7 @@ public final class EntitySnapshots {
         dst.fpDamageMod = src.fpDamageMod;
     }
 
-    public static void reconstruct(ActiveOverlay_MM7 src, ActiveOverlay dst) {
+    public static void reconstruct(ActiveOverlayMm7 src, ActiveOverlay dst) {
         dst.indexToOverlayTable = src.indexToOverlayTable;
         dst.spriteFrameTime = src.spriteFrameTime;
         dst.animLength = src.animLength;
@@ -572,18 +568,18 @@ public final class EntitySnapshots {
         dst.fpDamageMod = src.fpDamageMod;
     }
 
-    public static void snapshot(ActiveOverlayList src, ActiveOverlayList_MM7 dst) {
+    public static void snapshot(ActiveOverlayList src, ActiveOverlayListMm7 dst) {
         dst.redraw = 1;
         for (int i = 0; i < src.pOverlays.length; i++)
             snapshot(src.pOverlays[i], dst.overlays[i]);
     }
 
-    public static void reconstruct(ActiveOverlayList_MM7 src, ActiveOverlayList dst) {
+    public static void reconstruct(ActiveOverlayListMm7 src, ActiveOverlayList dst) {
         for (int i = 0; i < dst.pOverlays.length; i++)
             reconstruct(src.overlays[i], dst.pOverlays[i]);
     }
 
-    public static void snapshot(SpellBuff src, SpellBuff_MM7 dst) {
+    public static void snapshot(SpellBuff src, SpellBuffMm7 dst) {
         dst.expireTime = src.expireTime.ticks();
         dst.power = src.power;
         dst.skillMastery = src.skillMastery.value();
@@ -592,9 +588,9 @@ public final class EntitySnapshots {
         dst.isGM = src.isGM ? 1 : 0;
     }
 
-    public static void reconstruct(SpellBuff_MM7 src, SpellBuff dst) {
+    public static void reconstruct(SpellBuffMm7 src, SpellBuff dst) {
         if (src.expireTime < 0) { // Old Jenroth saves can hold -1 in buffs that ran out.
-            dst.Reset();
+            dst.reset();
             return;
         }
 
@@ -612,7 +608,7 @@ public final class EntitySnapshots {
      * @param slot                      Equipment slot that the item is in, {@code ITEM_SLOT_INVALID} if it's not
      *                                  equipped.
      */
-    public static void snapshot(Item src, Item_MM7 dst, ItemSlot slot) {
+    public static void snapshot(Item src, ItemMm7 dst, ItemSlot slot) {
         dst.itemId = src.itemId.value();
         if (ItemEnumFunctions.isPotion(src.itemId)) {
             dst.standardEnchantmentOrPotionPower = src.potionPower;
@@ -636,7 +632,7 @@ public final class EntitySnapshots {
     }
 
     /** Reconstructs an item. {@code equippedSlot} is ignored, the inventory conversions handle it. */
-    public static void reconstruct(Item_MM7 src, Item dst) {
+    public static void reconstruct(ItemMm7 src, Item dst) {
         dst.itemId = ItemId.of(src.itemId);
         if (ItemEnumFunctions.isPotion(dst.itemId)) {
             dst.potionPower = src.standardEnchantmentOrPotionPower;
@@ -676,7 +672,7 @@ public final class EntitySnapshots {
     // Party.
     //
 
-    public static void snapshot(Party src, Party_MM7 dst) {
+    public static void snapshot(Party src, PartyMm7 dst) {
         dst.field_0 = 25; // Vanilla set this to 25, so we're doing the same just in case.
         dst.partyHeight = src.height;
         dst.defaultPartyHeight = src.height;
@@ -726,8 +722,8 @@ public final class EntitySnapshots {
         dst.currentHour = src.uCurrentHour;
         dst.currentMinute = src.uCurrentMinute;
         dst.currentTimeSecond = src.uCurrentTimeSecond;
-        dst.numFoodRations = src.GetFood();
-        dst.numGold = src.GetGold();
+        dst.numFoodRations = src.getFood();
+        dst.numGold = src.getGold();
         dst.numGoldInBank = src.uNumGoldInBank;
         dst.numDeaths = src.uNumDeaths;
         dst.numPrisonTerms = src.uNumPrisonTerms;
@@ -793,10 +789,10 @@ public final class EntitySnapshots {
         dst.flags = src.uFlags.value();
 
         for (i = 0; i < dst.standartItemsInShop0.length; i++)
-            dst.standartItemsInShop0[i] = new Item_MM7();
+            dst.standartItemsInShop0[i] = new ItemMm7();
         snapshotHouseItems(src.standartItemsInShops, dst.standartItemsInShops);
         for (i = 0; i < dst.specialItemsInShop0.length; i++)
-            dst.specialItemsInShop0[i] = new Item_MM7();
+            dst.specialItemsInShop0[i] = new ItemMm7();
         snapshotHouseItems(src.specialItemsInShops, dst.specialItemsInShops);
         snapshotHouseItems(src.spellBooksInGuilds, dst.spellBooksInGuilds);
 
@@ -815,7 +811,7 @@ public final class EntitySnapshots {
         dst.fine = src.uFine;
     }
 
-    public static void reconstruct(Party_MM7 src, Party dst) {
+    public static void reconstruct(PartyMm7 src, Party dst) {
         dst.zeroState();
 
         dst.height = src.partyHeight;
@@ -828,7 +824,7 @@ public final class EntitySnapshots {
         dst.playing_time = Time.fromTicks(src.timePlayed);
         dst.last_regenerated = Time.fromTicks(src.lastRegenerationTime);
 
-        PartyTimeStruct_MM7 times = src.partyTimes;
+        PartyTimeStructMm7 times = src.partyTimes;
         reconstructTimes(times.bountyHuntingNextGenerationTime, dst.PartyTimes.bountyHuntNextGenTime.values());
         reconstructTimes(times.shopsNextGenerationTime, dst.PartyTimes.shopNextRefreshTime.values());
         reconstructTimes(times.guildsNextGenerationTime, dst.PartyTimes.guildNextRefreshTime.values());
@@ -896,7 +892,7 @@ public final class EntitySnapshots {
         dst.uNumArcomageWins = src.numArcomageWins;
         dst.uNumArcomageLoses = src.numArcomageLoses;
         dst.bTurnBasedModeOn = src.turnBasedModeOn != 0;
-        dst.uFlags2 = Flags.<PARTY_FLAG_2>fromValue(src.flags2);
+        dst.uFlags2 = Flags.<PartyFlag2>fromValue(src.flags2);
 
         switch (src.alignment) {
             case 0 -> dst.alignment = PartyAlignment.PartyAlignment_Good;
@@ -953,19 +949,19 @@ public final class EntitySnapshots {
     // Characters.
     //
 
-    public static void snapshot(CharacterConditions src, CharacterConditions_MM7 dst) {
+    public static void snapshot(CharacterConditions src, CharacterConditionsMm7 dst) {
         int i = 0;
         for (Condition condition : CONDITIONS)
             dst.times[i++] = src.get(condition).ticks();
     }
 
-    public static void reconstruct(CharacterConditions_MM7 src, CharacterConditions dst) {
+    public static void reconstruct(CharacterConditionsMm7 src, CharacterConditions dst) {
         int i = 0;
         for (Condition condition : CONDITIONS)
             dst.set(condition, Time.fromTicks(src.times[i++]));
     }
 
-    public static void snapshot(OeCharacter src, Character_MM7 dst) {
+    public static void snapshot(OeCharacter src, CharacterMm7 dst) {
         snapshot(src.conditions, dst.conditions);
 
         dst.experience = src.experience;
@@ -1068,7 +1064,7 @@ public final class EntitySnapshots {
             LloydBeacon beacon = src.vBeacons[i];
             if (beacon == null)
                 continue;
-            LloydBeacon_MM7 installed = dst.installedBeacons[i];
+            LloydBeaconMm7 installed = dst.installedBeacons[i];
             installed.beaconTime = beacon.uBeaconTime.ticks();
             installed.partyPosX = (int) beacon._partyPos.x();
             installed.partyPosY = (int) beacon._partyPos.y();
@@ -1088,8 +1084,8 @@ public final class EntitySnapshots {
      * @param dst                       Character to fill.
      * @param characterIndex            Index of the character in the party, only used in warnings.
      */
-    public static void reconstruct(Character_MM7 src, OeCharacter dst, int characterIndex) {
-        dst.Zero();
+    public static void reconstruct(CharacterMm7 src, OeCharacter dst, int characterIndex) {
+        dst.zero();
         reconstruct(src.conditions, dst.conditions);
 
         dst.experience = src.experience;
@@ -1202,7 +1198,7 @@ public final class EntitySnapshots {
         Arrays.fill(dst.vBeacons, null);
 
         for (i = 0; i < 5; ++i) {
-            LloydBeacon_MM7 installed = src.installedBeacons[i];
+            LloydBeaconMm7 installed = src.installedBeacons[i];
             if (installed.beaconTime != 0) {
                 LloydBeacon beacon = new LloydBeacon();
                 beacon.uBeaconTime = Time.fromTicks(installed.beaconTime);
@@ -1219,7 +1215,7 @@ public final class EntitySnapshots {
         dst.uNumFireSpikeCasts = src.numFireSpikeCasts;
     }
 
-    public static void snapshot(CharacterInventory src, Character_MM7 dst) {
+    public static void snapshot(CharacterInventory src, CharacterMm7 dst) {
         for (int i = 0; i < dst.inventoryItems.length; i++)
             snapshot(src.recordItem(i), dst.inventoryItems[i], src.recordSlot(i));
         for (int i = 0; i < dst.inventoryMatrix.length; i++)
@@ -1234,7 +1230,7 @@ public final class EntitySnapshots {
         }
     }
 
-    public static void reconstruct(Character_MM7 src, CharacterInventory dst, int characterIndex) {
+    public static void reconstruct(CharacterMm7 src, CharacterInventory dst, int characterIndex) {
         dst.clear();
 
         Item[] items = reconstructItems(src.inventoryItems);
@@ -1253,19 +1249,19 @@ public final class EntitySnapshots {
                 index--;
 
                 if (index >= items.length) {
-                    MM_WARNING("Invalid item reference in backpack for character #{}, itemId={}, index={}, "
+                    mmWarning("Invalid item reference in backpack for character #{}, itemId={}, index={}, "
                             + "pos=({},{})", characterIndex, 0, index, x, y);
                     continue;
                 }
 
                 if (items[index].itemId == ItemId.ITEM_NULL) {
-                    MM_WARNING("Null item in backpack for character #{}, itemId={}, index={}, pos=({},{})",
+                    mmWarning("Null item in backpack for character #{}, itemId={}, index={}, pos=({},{})",
                             characterIndex, items[index].itemId.value(), index, x, y);
                     continue;
                 }
 
                 if (processed[index]) {
-                    MM_WARNING("Duplicate item in backpack for character #{}, itemId={}, index={}, pos=({},{})",
+                    mmWarning("Duplicate item in backpack for character #{}, itemId={}, index={}, pos=({},{})",
                             characterIndex, items[index].itemId.value(), index, x, y);
                     continue;
                 }
@@ -1276,7 +1272,7 @@ public final class EntitySnapshots {
                     dst.addAt(pos, items[index], index); // We need to preserve item indices.
                 } else {
                     pending[index] = true;
-                    MM_WARNING("Overlapping item in backpack for character #{}, itemId={}, index={}, pos=({},{})",
+                    mmWarning("Overlapping item in backpack for character #{}, itemId={}, index={}, pos=({},{})",
                             characterIndex, items[index].itemId.value(), index, x, y);
                 }
             }
@@ -1289,19 +1285,19 @@ public final class EntitySnapshots {
             index--;
 
             if (index >= items.length) {
-                MM_WARNING("Invalid item reference in equipment for character #{}, itemId={}, index={}, slot={}",
+                mmWarning("Invalid item reference in equipment for character #{}, itemId={}, index={}, slot={}",
                         characterIndex, 0, index, slot.value());
                 continue;
             }
 
             if (items[index].itemId == ItemId.ITEM_NULL) {
-                MM_WARNING("Null item in equipment for character #{}, itemId={}, index={}, slot={}",
+                mmWarning("Null item in equipment for character #{}, itemId={}, index={}, slot={}",
                         characterIndex, items[index].itemId.value(), index, slot.value());
                 continue;
             }
 
             if (processed[index]) {
-                MM_WARNING("Duplicate item in equipment for character #{}, itemId={}, index={}, slot={}",
+                mmWarning("Duplicate item in equipment for character #{}, itemId={}, index={}, slot={}",
                         characterIndex, items[index].itemId.value(), index, slot.value());
                 continue;
             }
@@ -1311,7 +1307,7 @@ public final class EntitySnapshots {
                 dst.equipAt(slot, items[index], index); // We need to preserve item indices.
             } else {
                 pending[index] = true;
-                MM_WARNING("Overlapping items in equipment for character #{}, itemId={}, index={}, slot={}",
+                mmWarning("Overlapping items in equipment for character #{}, itemId={}, index={}, slot={}",
                         characterIndex, items[index].itemId.value(), index, slot.value());
             }
         }
@@ -1321,7 +1317,7 @@ public final class EntitySnapshots {
                 continue;
 
             if (!pending[index]) {
-                MM_WARNING("Invisible item was dropped from inventory for character #{}, itemId={}, index={}",
+                mmWarning("Invisible item was dropped from inventory for character #{}, itemId={}, index={}",
                         characterIndex, items[index].itemId.value(), index);
                 continue;
             }
@@ -1330,7 +1326,7 @@ public final class EntitySnapshots {
             if (pos.isPresent()) {
                 dst.addAt(pos.get(), items[index], index);
             } else {
-                MM_WARNING("Overlapping item was dropped from inventory for character #{}, itemId={}, index={}",
+                mmWarning("Overlapping item was dropped from inventory for character #{}, itemId={}, index={}",
                         characterIndex, items[index].itemId.value(), index);
             }
         }
@@ -1340,7 +1336,7 @@ public final class EntitySnapshots {
     // Actors and sprite objects.
     //
 
-    public static void snapshot(ActorJob src, ActorJob_MM7 dst) {
+    public static void snapshot(ActorJob src, ActorJobMm7 dst) {
         dst.pos = snapshotVec3s(src.vPos);
         dst.attributes = src.uAttributes;
         dst.action = src.uAction;
@@ -1349,7 +1345,7 @@ public final class EntitySnapshots {
         dst.month = src.uMonth;
     }
 
-    public static void reconstruct(ActorJob_MM7 src, ActorJob dst) {
+    public static void reconstruct(ActorJobMm7 src, ActorJob dst) {
         dst.vPos = reconstructVec3f(src.pos);
         dst.uAttributes = src.attributes;
         dst.uAction = src.action;
@@ -1358,17 +1354,17 @@ public final class EntitySnapshots {
         dst.uMonth = src.month;
     }
 
-    public static void snapshot(Actor src, Actor_MM7 dst) {
+    public static void snapshot(Actor src, ActorMm7 dst) {
         // Need to fill actor name, even though in OE we don't have this field. This is for vanilla savegame
         // compatibility.
-        CommonSnapshots.snapshot(src.GetDisplayName(), dst.name);
+        CommonSnapshots.snapshot(src.getDisplayName(), dst.name);
 
         dst.npcId = src.npcId;
         dst.attributes = src.attributes.value();
         dst.hp = src.hp;
 
         MonsterInfo info = src.monsterInfo;
-        MonsterInfo_MM7 out = dst.monsterInfo;
+        MonsterInfoMm7 out = dst.monsterInfo;
         out.level = info.level;
         out.treasureDropChance = info.treasureDropChance;
         out.goldDiceRolls = info.goldDiceRolls;
@@ -1462,12 +1458,12 @@ public final class EntitySnapshots {
         dst.uniqueNameIndex = src.uniqueNameIndex;
     }
 
-    public static void reconstruct(Actor_MM7 src, Actor dst) {
+    public static void reconstruct(ActorMm7 src, Actor dst) {
         dst.npcId = src.npcId;
         dst.attributes = Flags.<ActorAttribute>fromValue(src.attributes);
         dst.hp = src.hp;
 
-        MonsterInfo_MM7 info = src.monsterInfo;
+        MonsterInfoMm7 info = src.monsterInfo;
         MonsterInfo out = dst.monsterInfo;
         out.name = "";
         out.internalName = "";
@@ -1569,7 +1565,7 @@ public final class EntitySnapshots {
         dst.uniqueNameIndex = src.uniqueNameIndex;
     }
 
-    public static void snapshot(SpriteObject src, SpriteObject_MM7 dst) {
+    public static void snapshot(SpriteObject src, SpriteObjectMm7 dst) {
         dst.spriteId = src.spriteId.value();
         dst.objectDescId = src.uObjectDescID;
         dst.position = src.vPosition.toInt();
@@ -1592,7 +1588,7 @@ public final class EntitySnapshots {
         dst.initialPosition = src.initialPosition.toInt();
     }
 
-    public static void reconstruct(SpriteObject_MM7 src, SpriteObject dst) {
+    public static void reconstruct(SpriteObjectMm7 src, SpriteObject dst) {
         // Savegames can hold slots that are freed memory, filled with 0xDD bytes. They are loaded as free slots.
         if (IntEnum.ofOrNull(ItemId.class, src.containing_item.itemId) == null)
             return;
@@ -1623,7 +1619,7 @@ public final class EntitySnapshots {
     // Chests.
     //
 
-    public static void snapshot(Chest src, Chest_MM7 dst) {
+    public static void snapshot(Chest src, ChestMm7 dst) {
         dst.chestTypeId = src.chestTypeId;
         dst.flags = src.flags.value();
         snapshot(src.inventory, dst);
@@ -1634,20 +1630,20 @@ public final class EntitySnapshots {
      * @param dst                       Chest to fill.
      * @param chestId                   Index of the chest, only used in warnings.
      */
-    public static void reconstruct(Chest_MM7 src, Chest dst, int chestId) {
+    public static void reconstruct(ChestMm7 src, Chest dst, int chestId) {
         dst.chestTypeId = src.chestTypeId;
         dst.flags = Flags.<ChestFlag>fromValue(src.flags);
         dst.inventory = reconstructInventory(src, chestId);
     }
 
-    public static void snapshot(ChestInventory src, Chest_MM7 dst) {
+    public static void snapshot(ChestInventory src, ChestMm7 dst) {
         for (int i = 0; i < dst.items.length; i++)
             snapshot(src.recordItem(i), dst.items[i], ItemSlot.ITEM_SLOT_INVALID);
         for (int i = 0; i < dst.inventoryMatrix.length; i++)
             dst.inventoryMatrix[i] = (short) src.gridValue(i);
     }
 
-    private static ChestInventory reconstructInventory(Chest_MM7 src, int chestId) {
+    private static ChestInventory reconstructInventory(ChestMm7 src, int chestId) {
         ChestData data = chestTable[src.chestTypeId];
         Sizei size = data.size;
         ChestInventory dst = new ChestInventory(size);
@@ -1667,19 +1663,19 @@ public final class EntitySnapshots {
                 index--;
 
                 if (index > maxIndex) {
-                    MM_WARNING("Invalid item reference in chest #{} item grid, itemId={}, index={}, pos=({},{})",
+                    mmWarning("Invalid item reference in chest #{} item grid, itemId={}, index={}, pos=({},{})",
                             chestId, index < items.length ? items[index].itemId.value() : 0, index, x, y);
                     continue;
                 }
 
                 if (items[index].itemId == ItemId.ITEM_NULL) {
-                    MM_WARNING("Null item in chest #{}, itemId={}, index={}, pos=({},{})",
+                    mmWarning("Null item in chest #{}, itemId={}, index={}, pos=({},{})",
                             chestId, items[index].itemId.value(), index, x, y);
                     continue;
                 }
 
                 if (processed[index]) {
-                    MM_WARNING("Duplicate item in chest #{}, itemId={}, index={}, pos=({},{})",
+                    mmWarning("Duplicate item in chest #{}, itemId={}, index={}, pos=({},{})",
                             chestId, items[index].itemId.value(), index, x, y);
                     continue;
                 }
@@ -1703,7 +1699,7 @@ public final class EntitySnapshots {
     // Level geometry.
     //
 
-    public static void snapshot(BLVDoor src, BLVDoor_MM7 dst) {
+    public static void snapshot(BLVDoor src, BLVDoorMm7 dst) {
         dst.attributes = src.attributes.value();
         dst.doorId = src.doorId;
         dst.timeSinceTriggered = (int) src.timeSinceTriggered.ticks();
@@ -1719,7 +1715,7 @@ public final class EntitySnapshots {
     }
 
     /** Reconstructs a door. The door's data spans are set up together with the door data, not here. */
-    public static void reconstruct(BLVDoor_MM7 src, BLVDoor dst) {
+    public static void reconstruct(BLVDoorMm7 src, BLVDoor dst) {
         dst.attributes = Flags.<DoorAttribute>fromValue(src.attributes);
         dst.doorId = src.doorId;
         dst.timeSinceTriggered = Duration.fromTicks(src.timeSinceTriggered);
@@ -1734,7 +1730,7 @@ public final class EntitySnapshots {
         dst.state = DoorState.of(src.state);
     }
 
-    public static void snapshot(BLVSector src, BLVSector_MM7 dst) {
+    public static void snapshot(BLVSector src, BLVSectorMm7 dst) {
         dst.flags = src.flags.value();
         dst.numFloors = src.floorIds.remaining();
         dst.numWalls = src.wallIds.remaining();
@@ -1750,14 +1746,14 @@ public final class EntitySnapshots {
     }
 
     /** Reconstructs a sector. The sector's data spans are set up together with the sector data, not here. */
-    public static void reconstruct(BLVSector_MM7 src, BLVSector dst) {
+    public static void reconstruct(BLVSectorMm7 src, BLVSector dst) {
         dst.flags = Flags.<SectorFlag>fromValue(src.flags);
         dst.minAmbientLightLevel = src.minAmbientLightLevel;
         dst.firstBspNode = src.firstBspNode;
         dst.boundingBox = reconstructBBoxf(src.boundingBox);
     }
 
-    public static void reconstruct(SpawnPoint_MM7 src, SpawnPoint dst) {
+    public static void reconstruct(SpawnPointMm7 src, SpawnPoint dst) {
         dst.position = src.position.toFloat();
         dst.type = ObjectType.of(src.type);
 
@@ -1777,7 +1773,7 @@ public final class EntitySnapshots {
         dst.group = src.group;
     }
 
-    public static void reconstruct(BLVLight_MM7 src, BLVLight dst) {
+    public static void reconstruct(BLVLightMm7 src, BLVLight dst) {
         dst.vPosition = reconstructVec3f(src.vPosition);
         dst.uRadius = src.uRadius;
         dst.uRed = src.uRed;
@@ -1788,7 +1784,7 @@ public final class EntitySnapshots {
         dst.uBrightness = src.uBrightness;
     }
 
-    public static void reconstruct(LevelDecoration_MM7 src, LevelDecoration dst) {
+    public static void reconstruct(LevelDecorationMm7 src, LevelDecoration dst) {
         dst.uDecorationDescID = DecorationId.of(src.uDecorationDescID);
         dst.uFlags = Flags.<LevelDecorationFlag>fromValue(src.uFlags);
         dst.vPosition = src.vPosition.toFloat();
@@ -1803,7 +1799,7 @@ public final class EntitySnapshots {
                                                         // shift
     }
 
-    public static void reconstruct(BLVFaceExtra_MM7 src, BLVFaceExtra dst) {
+    public static void reconstruct(BLVFaceExtraMm7 src, BLVFaceExtra dst) {
         dst.faceId = src.face_id;
         dst.additionalBitmapId = src.uAdditionalBitmapID;
         dst.textureDeltaU = src.sTextureDeltaU;
@@ -1812,14 +1808,14 @@ public final class EntitySnapshots {
         dst.eventId = src.uEventID;
     }
 
-    public static void reconstruct(BSPNode_MM7 src, BSPNode dst) {
+    public static void reconstruct(BSPNodeMm7 src, BSPNode dst) {
         dst.uFront = src.uFront;
         dst.uBack = src.uBack;
         dst.uBSPFaceIDOffset = src.uBSPFaceIDOffset;
         dst.uNumBSPFaces = src.uNumBSPFaces;
     }
 
-    public static void reconstruct(BLVMapOutline_MM7 src, BLVMapOutline dst) {
+    public static void reconstruct(BLVMapOutlineMm7 src, BLVMapOutline dst) {
         dst.uVertex1ID = src.uVertex1ID;
         dst.uVertex2ID = src.uVertex2ID;
         dst.uFace1ID = src.uFace1ID;
@@ -1832,55 +1828,55 @@ public final class EntitySnapshots {
     // Map state and save header.
     //
 
-    public static void snapshot(MapWeather src, MapWeather_MM7 dst) {
+    public static void snapshot(MapWeather src, MapWeatherMm7 dst) {
         CommonSnapshots.snapshot(src.skyTextureName, dst.skyTextureName);
         dst.weatherFlags = src.flags.value();
         dst.fogWeakDistance = src.fogWeakDistance;
         dst.fogStrongDistance = src.fogStrongDistance;
     }
 
-    public static void reconstruct(MapWeather_MM7 src, MapWeather dst) {
+    public static void reconstruct(MapWeatherMm7 src, MapWeather dst) {
         dst.skyTextureName = CommonSnapshots.reconstruct(src.skyTextureName);
         dst.flags = Flags.<MapWeatherFlag>fromValue(src.weatherFlags);
         dst.fogWeakDistance = src.fogWeakDistance;
         dst.fogStrongDistance = src.fogStrongDistance;
     }
 
-    public static void snapshot(LocationInfo src, LocationInfo_MM7 dst) {
+    public static void snapshot(LocationInfo src, LocationInfoMm7 dst) {
         dst.respawnCount = src.respawnCount;
         dst.lastRespawnDay = src.lastRespawnDay;
         dst.reputation = src.reputation;
         dst.alertStatus = src.alertStatus ? 1 : 0;
     }
 
-    public static void reconstruct(LocationInfo_MM7 src, LocationInfo dst) {
+    public static void reconstruct(LocationInfoMm7 src, LocationInfo dst) {
         dst.respawnCount = src.respawnCount;
         dst.lastRespawnDay = src.lastRespawnDay;
         dst.reputation = src.reputation;
         dst.alertStatus = src.alertStatus != 0;
     }
 
-    public static void snapshot(PersistentVariables src, PersistentVariables_MM7 dst) {
+    public static void snapshot(PersistentVariables src, PersistentVariablesMm7 dst) {
         for (int i = 0; i < dst.mapVars.length; i++)
             dst.mapVars[i] = src.mapVars[i] & 0xFF;
         for (int i = 0; i < dst.decorVars.length; i++)
             dst.decorVars[i] = src.decorVars[i] & 0xFF;
     }
 
-    public static void reconstruct(PersistentVariables_MM7 src, PersistentVariables dst) {
+    public static void reconstruct(PersistentVariablesMm7 src, PersistentVariables dst) {
         for (int i = 0; i < dst.mapVars.length; i++)
             dst.mapVars[i] = (byte) src.mapVars[i];
         for (int i = 0; i < dst.decorVars.length; i++)
             dst.decorVars[i] = (byte) src.decorVars[i];
     }
 
-    public static void snapshot(SaveGameHeader src, SaveGameHeader_MM7 dst) {
+    public static void snapshot(SaveGameHeader src, SaveGameHeaderMm7 dst) {
         CommonSnapshots.snapshot(src.name, dst.name);
         CommonSnapshots.snapshot(src.locationName, dst.locationName);
         dst.playingTime = src.playingTime.ticks();
     }
 
-    public static void reconstruct(SaveGameHeader_MM7 src, SaveGameHeader dst) {
+    public static void reconstruct(SaveGameHeaderMm7 src, SaveGameHeader dst) {
         dst.name = CommonSnapshots.reconstruct(src.name);
         dst.locationName = CommonSnapshots.reconstruct(src.locationName);
         dst.playingTime = Time.fromTicks(src.playingTime);
@@ -1959,7 +1955,7 @@ public final class EntitySnapshots {
             dst.set(index, CommonSnapshots.reconstruct(src[i++]));
     }
 
-    private static <K> void snapshotHouseItems(IndexedArray<K, Item[]> src, Item_MM7[][] dst) {
+    private static <K> void snapshotHouseItems(IndexedArray<K, Item[]> src, ItemMm7[][] dst) {
         assert src.size() == dst.length;
         int i = 0;
         for (K index : src.indices()) {
@@ -1970,7 +1966,7 @@ public final class EntitySnapshots {
         }
     }
 
-    private static <K> void reconstructHouseItems(Item_MM7[][] src, IndexedArray<K, Item[]> dst) {
+    private static <K> void reconstructHouseItems(ItemMm7[][] src, IndexedArray<K, Item[]> dst) {
         assert src.length == dst.size();
         int i = 0;
         for (K index : dst.indices()) {
@@ -1981,9 +1977,9 @@ public final class EntitySnapshots {
         }
     }
 
-    private static Item[] reconstructItems(Item_MM7[] src) {
+    private static Item[] reconstructItems(ItemMm7[] src) {
         List<Item> result = new ArrayList<>(src.length);
-        for (Item_MM7 data : src) {
+        for (ItemMm7 data : src) {
             Item item = new Item();
             reconstruct(data, item);
             result.add(item);

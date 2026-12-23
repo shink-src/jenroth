@@ -9,15 +9,15 @@ public enum ActorAbility implements IntEnum {
     ABILITY_SPELL2(3),
     ABILITY_SPECIAL(4); // E.g. gogs exploding on death
 
-    private final int _value;
+    private final int value;
 
     ActorAbility(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ActorAbility of(int value) {

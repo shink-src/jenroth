@@ -25,9 +25,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * @param <T>                               Serialized struct.
  */
 public final class JsonStructSerializer<T> implements JsonSerializer<T> {
-    private final String _typeName;
-    private final Supplier<T> _constructor;
-    private final List<Member<T, ?>> _members;
+    private final String typeName;
+    private final Supplier<T> constructor;
+    private final List<Member<T, ?>> members;
 
     private record Member<T, V>(String name, Function<T, V> getter, BiFunction<T, V, T> setter,
                                 JsonSerializer<V> serializer) {
@@ -47,9 +47,9 @@ public final class JsonStructSerializer<T> implements JsonSerializer<T> {
     }
 
     private JsonStructSerializer(String typeName, Supplier<T> constructor, List<Member<T, ?>> members) {
-        _typeName = typeName;
-        _constructor = constructor;
-        _members = members;
+        this.typeName = typeName;
+        this.constructor = constructor;
+        this.members = members;
     }
 
     /**
@@ -63,14 +63,14 @@ public final class JsonStructSerializer<T> implements JsonSerializer<T> {
     @Override
     public JsonNode toJson(T value) {
         ObjectNode result = JsonNodeFactory.instance.objectNode();
-        for (Member<T, ?> member : _members)
+        for (Member<T, ?> member : members)
             result.set(member.name(), member.toJson(value));
         return result;
     }
 
     @Override
     public T fromJson(JsonNode json) {
-        return fromJson(json, _constructor.get());
+        return fromJson(json, constructor.get());
     }
 
     /**
@@ -82,22 +82,22 @@ public final class JsonStructSerializer<T> implements JsonSerializer<T> {
      */
     public T fromJson(JsonNode json, T target) {
         if (!json.isObject())
-            throw JsonExceptions.jsonDeserializationError(json, _typeName);
+            throw JsonExceptions.jsonDeserializationError(json, typeName);
         T result = target;
-        for (Member<T, ?> member : _members)
+        for (Member<T, ?> member : members)
             if (json.has(member.name()))
                 result = member.fromJson(result, json.get(member.name()));
         return result;
     }
 
     public static final class Builder<T> {
-        private final Class<T> _type;
-        private final Supplier<T> _constructor;
-        private final List<Member<T, ?>> _members = new ArrayList<>();
+        private final Class<T> type;
+        private final Supplier<T> constructor;
+        private final List<Member<T, ?>> members = new ArrayList<>();
 
         private Builder(Class<T> type, Supplier<T> constructor) {
-            _type = type;
-            _constructor = constructor;
+            this.type = type;
+            this.constructor = constructor;
         }
 
         /** Adds a member of a mutable struct. */
@@ -112,7 +112,7 @@ public final class JsonStructSerializer<T> implements JsonSerializer<T> {
         /** Adds a member of an immutable struct, like a record. */
         public <V> Builder<T> wither(String name, Function<T, V> getter, BiFunction<T, V, T> wither,
                                      JsonSerializer<V> serializer) {
-            _members.add(new Member<>(name, getter, wither, serializer));
+            members.add(new Member<>(name, getter, wither, serializer));
             return this;
         }
 
@@ -120,7 +120,7 @@ public final class JsonStructSerializer<T> implements JsonSerializer<T> {
          * @return                          Serializer that isn't known to {@link Json}.
          */
         public JsonStructSerializer<T> build() {
-            return new JsonStructSerializer<>(_type.getSimpleName(), _constructor, List.copyOf(_members));
+            return new JsonStructSerializer<>(type.getSimpleName(), constructor, List.copyOf(members));
         }
 
         /**
@@ -128,7 +128,7 @@ public final class JsonStructSerializer<T> implements JsonSerializer<T> {
          */
         public JsonStructSerializer<T> register() {
             JsonStructSerializer<T> result = build();
-            Json.register(_type, result);
+            Json.register(type, result);
             return result;
         }
     }

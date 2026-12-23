@@ -38,11 +38,11 @@ public class GUIProgressBar {
     protected GraphicsImage loading_bg;
     protected int turnHourIconId = 0;
 
-    public boolean Initialize(Type type) {
+    public boolean initialize(Type type) {
         if (loading_bg != null)
             return false;
 
-        Release();
+        release();
 
         if (type == Type.TYPE_None)
             return true;
@@ -61,7 +61,7 @@ public class GUIProgressBar {
             uProgressMax = 8;
 
             progressbar_loading = assets.getIcon("loadprog");
-            Draw();
+            draw();
             return true;
         } else {
             progressbar_dungeon = assets.getIcon(progressBarResource(pParty.alignment));
@@ -69,21 +69,21 @@ public class GUIProgressBar {
 
         uProgressCurrent = 0;
         uProgressMax = 8;
-        Draw();
+        draw();
         return true;
     }
 
-    public void Reset(int maxProgress) {
+    public void reset(int maxProgress) {
         uProgressCurrent = 0;
         uProgressMax = maxProgress;
     }
 
-    public void Progress() {
+    public void progress() {
         uProgressCurrent = Math.min(uProgressCurrent + 1, uProgressMax);
-        Draw();
+        draw();
     }
 
-    public void Release() {
+    public void release() {
         if (loading_bg != null) {
             assets.evict(loading_bg);
             loading_bg = null;
@@ -92,31 +92,31 @@ public class GUIProgressBar {
         uType = Type.TYPE_None;
     }
 
-    public void Draw() {
-        render.BeginScene2D();
+    public void draw() {
+        render.beginScene2D();
 
         if (uType != Type.TYPE_Fullscreen) {
-            deps.DrawGUI();
-            GUIWindow.GUI_UpdateWindows();
+            deps.drawGUI();
+            GUIWindow.guiUpdateWindows();
             pParty.updateCharactersAndHirelingsEmotions();
 
-            render.DrawQuad2D(progressbar_dungeon, new Vec2i(80, 122));
-            render.DrawQuad2D(pIconsFrameTable.animationFrame(turnHourIconId, Duration.fromTicks(0)), new Vec2i(100, 146));
-            render.FillRect(new Recti(174, 164,
+            render.drawQuad2D(progressbar_dungeon, new Vec2i(80, 122));
+            render.drawQuad2D(pIconsFrameTable.animationFrame(turnHourIconId, Duration.fromTicks(0)), new Vec2i(100, 146));
+            render.fillRect(new Recti(174, 164,
                     (int) Math.floor((double) (113 * uProgressCurrent) / uProgressMax + 0.5f), 16), colorTable.Red);
         } else {
             if (loading_bg != null)
-                render.DrawQuad2D(loading_bg, new Vec2i(0, 0));
-            render.SetUIClipRect(new Recti(172, 459,
+                render.drawQuad2D(loading_bg, new Vec2i(0, 0));
+            render.setUIClipRect(new Recti(172, 459,
                     (int) ((double) (300 * uProgressCurrent) / uProgressMax), 12));
-            render.DrawQuad2D(progressbar_loading, new Vec2i(172, 459));
-            render.ResetUIClipRect();
+            render.drawQuad2D(progressbar_loading, new Vec2i(172, 459));
+            render.resetUIClipRect();
         }
 
-        render.Present();
+        render.present();
     }
 
-    public boolean IsActive() {
+    public boolean isActive() {
         return uType != Type.TYPE_None;
     }
 

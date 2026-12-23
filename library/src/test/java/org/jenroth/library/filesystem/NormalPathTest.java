@@ -7,7 +7,7 @@ import org.jenroth.utility.system.OePath;
 
 class NormalPathTest {
     @Test
-    void Normalizes() {
+    void normalizes() {
         // NormalPath brings a path to normal form, with a backslash as a separator on every platform.
         testNormalizes("", "");
         testNormalizes(".", "");
@@ -20,7 +20,7 @@ class NormalPathTest {
     }
 
     @Test
-    void DotDotStopsAtRoot() {
+    void dotDotStopsAtRoot() {
         // ".." with nothing left to climb out of stays at the root.
         testNormalizes("..", "");
         testNormalizes("../..", "");
@@ -35,7 +35,7 @@ class NormalPathTest {
     }
 
     @Test
-    void IsAccessible() {
+    void isAccessible() {
         // A file system can act on a path that has no root, and on Windows has no segment starting with a drive.
         testAccessible("", true);
         testAccessible("a", true);
@@ -62,7 +62,7 @@ class NormalPathTest {
     }
 
     @Test
-    void Join() {
+    void join() {
         // Joining accessible paths gives a normal path, and an empty side adds no separator.
         testJoin("", "", "");
         testJoin("", "b", "b");

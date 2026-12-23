@@ -41,7 +41,7 @@ class TurnEngineTest {
         queue(Pid.actor(0), 3);
         queue(Pid.character(0), 5);
 
-        engine.SortTurnQueue();
+        engine.sortTurnQueue();
 
         assertEquals(List.of(Pid.character(2), Pid.actor(0), Pid.actor(1), Pid.character(0)), queuedPids());
         assertEquals(2, Party.pParty.activeCharacterIndex());
@@ -56,7 +56,7 @@ class TurnEngineTest {
         queue(Pid.actor(0), 3);
         queue(Pid.actor(1), 7);
 
-        engine.StepTurnQueue();
+        engine.stepTurnQueue();
 
         assertEquals(97, engine.turn_initiative);
         assertEquals(0, engine.pQueue.get(0).actor_initiative);
@@ -70,7 +70,7 @@ class TurnEngineTest {
         queue(Pid.character(0), 0);
         queue(Pid.actor(0), 10);
 
-        engine._406457(0);
+        engine.fn406457(0);
 
         assertEquals(List.of(Pid.actor(0), Pid.character(0)), queuedPids());
         assertEquals(90, engine.turn_initiative);
@@ -79,7 +79,7 @@ class TurnEngineTest {
     }
 
     private void queue(Pid pid, int initiative) {
-        TurnBased_QueueElem element = new TurnBased_QueueElem();
+        TurnBasedQueueElem element = new TurnBasedQueueElem();
         element.uPackedID = pid;
         element.actor_initiative = initiative;
         engine.pQueue.add(element);

@@ -34,8 +34,8 @@ class ParticleEngineTest {
         Timer.animTimer = animTimer;
     }
 
-    private static Particle_sw fallingParticle() {
-        Particle_sw result = new Particle_sw();
+    private static ParticleSw fallingParticle() {
+        ParticleSw result = new ParticleSw();
         result.type = Flags.of(ParticleType_Diffuse, ParticleType_Dropping);
         result.shiftX = 100;
         result.uDiffuse = new Color(255, 255, 255);
@@ -46,16 +46,16 @@ class ParticleEngineTest {
     @Test
     void particleMovesFallsFadesAndExpires() {
         ParticleEngine engine = new ParticleEngine();
-        engine.AddParticle(fallingParticle());
+        engine.addParticle(fallingParticle());
         Particle particle = engine.pParticles[0];
 
-        engine.UpdateParticles();
+        engine.updateParticles();
 
         assertEquals(50, particle.x);
         assertEquals(-160, particle.z);
         assertEquals(new Color(128, 128, 128), particle.fadedColor);
 
-        engine.UpdateParticles();
+        engine.updateParticles();
 
         assertTrue(particle.type.isEmpty());
     }
@@ -65,7 +65,7 @@ class ParticleEngineTest {
         Timer.animTimer.restore(true, false, new Duration(), new Duration(), new Duration());
 
         ParticleEngine engine = new ParticleEngine();
-        engine.AddParticle(fallingParticle());
+        engine.addParticle(fallingParticle());
 
         assertTrue(engine.pParticles[0].type.isEmpty());
     }

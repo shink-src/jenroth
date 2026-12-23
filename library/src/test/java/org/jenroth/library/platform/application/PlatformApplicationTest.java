@@ -20,29 +20,29 @@ import org.jenroth.library.platform.proxy.ProxyOpenGLContext;
 public class PlatformApplicationTest {
     private static class Component implements ProxyOpenGLContext, PlatformEventFilter, PlatformApplicationAware,
             AutoCloseable {
-        private final ProxyBase<PlatformOpenGLContext> _proxy = new ProxyBase<>();
-        private final Installation _installation = new Installation();
-        private final String _name;
-        private final List<String> _log;
+        private final ProxyBase<PlatformOpenGLContext> proxy = new ProxyBase<>();
+        private final Installation installation = new Installation();
+        private final String name;
+        private final List<String> log;
 
         Component(String name, List<String> log) {
-            _name = name;
-            _log = log;
+            this.name = name;
+            this.log = log;
         }
 
         @Override
         public ProxyBase<PlatformOpenGLContext> openGLContextProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
         public Installation platformInstallation() {
-            return _installation;
+            return installation;
         }
 
         @Override
         public void swapBuffers() {
-            _log.add("swap " + _name);
+            log.add("swap " + name);
             ProxyOpenGLContext.super.swapBuffers();
         }
 
@@ -53,18 +53,18 @@ public class PlatformApplicationTest {
 
         @Override
         public boolean keyPressEvent(PlatformKeyEvent event) {
-            _log.add("key " + _name);
+            log.add("key " + name);
             return false;
         }
 
         @Override
         public void removeNotify() {
-            _log.add("remove " + _name);
+            log.add("remove " + name);
         }
 
         @Override
         public void close() {
-            _log.add("close " + _name);
+            log.add("close " + name);
         }
     }
 

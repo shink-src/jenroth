@@ -22,14 +22,14 @@ public enum MaskMode implements IntEnum {
                 .add(MASK_COLOR, "color")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     MaskMode(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

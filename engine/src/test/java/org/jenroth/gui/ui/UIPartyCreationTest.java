@@ -38,15 +38,15 @@ class UIPartyCreationTest {
             for (Skill skill : List.of(Skill.SKILL_STAFF, Skill.SKILL_SWORD, Skill.SKILL_DAGGER, Skill.SKILL_AXE))
                 character.pActiveSkills.set(skill, CombinedSkillValue.novice());
         }
-        assertTrue(UIPartyCreation.PlayerCreation_Choose4Skills());
+        assertTrue(UIPartyCreation.playerCreationChoose4Skills());
 
         OeCharacter last = Party.pParty.pCharacters[3];
         last.pActiveSkills.set(Skill.SKILL_BOW, CombinedSkillValue.novice());
-        assertFalse(UIPartyCreation.PlayerCreation_Choose4Skills());
+        assertFalse(UIPartyCreation.playerCreationChoose4Skills());
 
         last.pActiveSkills.set(Skill.SKILL_BOW, CombinedSkillValue.none());
         last.pActiveSkills.set(Skill.SKILL_AXE, CombinedSkillValue.none());
-        assertFalse(UIPartyCreation.PlayerCreation_Choose4Skills());
+        assertFalse(UIPartyCreation.playerCreationChoose4Skills());
     }
 
     @Test
@@ -55,17 +55,17 @@ class UIPartyCreationTest {
         OeCharacter dwarf = Party.pParty.pCharacters[1];
         dwarf.uCurrentFace = 12;
         for (OeCharacter character : Party.pParty.pCharacters)
-            character.SetInitialStats();
-        assertEquals(50, OeCharacter.CharacterCreation_GetUnspentAttributePointCount());
+            character.setInitialStats();
+        assertEquals(50, OeCharacter.characterCreationGetUnspentAttributePointCount());
 
-        human.IncreaseAttribute(Attribute.ATTRIBUTE_MIGHT);
-        assertEquals(49, OeCharacter.CharacterCreation_GetUnspentAttributePointCount());
+        human.increaseAttribute(Attribute.ATTRIBUTE_MIGHT);
+        assertEquals(49, OeCharacter.characterCreationGetUnspentAttributePointCount());
 
-        dwarf.IncreaseAttribute(Attribute.ATTRIBUTE_SPEED); // Costs double for dwarves.
-        assertEquals(47, OeCharacter.CharacterCreation_GetUnspentAttributePointCount());
+        dwarf.increaseAttribute(Attribute.ATTRIBUTE_SPEED); // Costs double for dwarves.
+        assertEquals(47, OeCharacter.characterCreationGetUnspentAttributePointCount());
 
-        human.DecreaseAttribute(Attribute.ATTRIBUTE_MIGHT);
-        human.DecreaseAttribute(Attribute.ATTRIBUTE_MIGHT);
-        assertEquals(49, OeCharacter.CharacterCreation_GetUnspentAttributePointCount());
+        human.decreaseAttribute(Attribute.ATTRIBUTE_MIGHT);
+        human.decreaseAttribute(Attribute.ATTRIBUTE_MIGHT);
+        assertEquals(49, OeCharacter.characterCreationGetUnspentAttributePointCount());
     }
 }

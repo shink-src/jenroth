@@ -18,19 +18,19 @@ class GUIWindowTest {
     void buttonsBelongToTheirWindow() {
         GUIWindow window = new GUIWindow(WindowType.WINDOW_GAME_MENU, new Vec2i(10, 20), new Sizei(100, 100));
         try {
-            GUIButton first = window.CreateButton(new Vec2i(5, 5), new Sizei(10, 8), ButtonType.BUTTON_TYPE_NORMAL, 0,
+            GUIButton first = window.createButton(new Vec2i(5, 5), new Sizei(10, 8), ButtonType.BUTTON_TYPE_NORMAL, 0,
                     UIMessageType.UIMSG_Escape, 0);
-            GUIButton second = window.CreateButton("Second", new Vec2i(30, 5), new Sizei(10, 8),
+            GUIButton second = window.createButton("Second", new Vec2i(30, 5), new Sizei(10, 8),
                     ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_Escape, 0);
 
             assertEquals(new Recti(15, 25, 11, 9), first.rect);
-            assertTrue(first.Contains(25, 33));
-            assertFalse(first.Contains(26, 33));
-            assertEquals("Second", window.GetControl(1).id);
+            assertTrue(first.contains(25, 33));
+            assertFalse(first.contains(26, 33));
+            assertEquals("Second", window.getControl(1).id);
 
-            first.Release();
+            first.release();
             assertEquals(List.of(second), window.vButtons);
-            assertEquals(null, window.GetControl(1));
+            assertEquals(null, window.getControl(1));
         } finally {
             GUIWindow.release(window);
         }
@@ -42,7 +42,7 @@ class GUIWindowTest {
     void characterButtonsAreOvals() {
         GUIWindow window = new GUIWindow(WindowType.WINDOW_GAME_MENU, new Vec2i(0, 0), new Sizei(100, 100));
         try {
-            GUIButton button = window.CreateButton(new Vec2i(0, 0), new Sizei(20, 40),
+            GUIButton button = window.createButton(new Vec2i(0, 0), new Sizei(20, 40),
                     ButtonType.BUTTON_TYPE_CHARACTER, 0, UIMessageType.UIMSG_Escape, 0);
 
             assertTrue(button.containsOval(button.rect.center()));

@@ -8,15 +8,15 @@ public enum MonsterAiType implements IntEnum {
     MONSTER_AI_NORMAL(2), // Runs at 20% HP.
     MONSTER_AI_AGGRESSIVE(3); // Runs at 10% HP.
 
-    private final int _value;
+    private final int value;
 
     MonsterAiType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterAiType of(int value) {

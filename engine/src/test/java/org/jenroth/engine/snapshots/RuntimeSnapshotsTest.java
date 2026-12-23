@@ -89,10 +89,10 @@ class RuntimeSnapshotsTest {
         int indoor = 0;
         int outdoor = 0;
         for (Path path : CompositeSnapshotsTest.savegames()) {
-            for (Map.Entry<String, Blob> entry : SaveGame_MM7.deserialize(Blob.fromFile(path.toString()))
+            for (Map.Entry<String, Blob> entry : SaveGameMm7.deserialize(Blob.fromFile(path.toString()))
                     .mapDeltas.entrySet()) {
                 Blob delta = LodFormats.decodeMaybeCompressed(entry.getValue());
-                LocationHeader_MM7 header = LocationHeader_MM7.read(BinaryReader.of(delta));
+                LocationHeaderMm7 header = LocationHeaderMm7.read(BinaryReader.of(delta));
                 if (header.totalFacesCount == 0 || header.decorationCount == 0)
                     continue;
 
@@ -102,13 +102,13 @@ class RuntimeSnapshotsTest {
                     pLevelDecorations.add(new LevelDecoration());
 
                 if (entry.getKey().endsWith(".dlv")) {
-                    IndoorLocation_MM7 context = CompositeSnapshotsTest.indoorContext(header, delta);
-                    checkIndoorDelta(BlobSerialization.deserialize(delta, r -> IndoorDelta_MM7.read(r, context)),
+                    IndoorLocationMm7 context = CompositeSnapshotsTest.indoorContext(header, delta);
+                    checkIndoorDelta(BlobSerialization.deserialize(delta, r -> IndoorDeltaMm7.read(r, context)),
                             message);
                     indoor++;
                 } else {
-                    OutdoorLocation_MM7 context = CompositeSnapshotsTest.outdoorContext(header);
-                    checkOutdoorDelta(BlobSerialization.deserialize(delta, r -> OutdoorDelta_MM7.read(r, context)),
+                    OutdoorLocationMm7 context = CompositeSnapshotsTest.outdoorContext(header);
+                    checkOutdoorDelta(BlobSerialization.deserialize(delta, r -> OutdoorDeltaMm7.read(r, context)),
                             message);
                     outdoor++;
                 }
@@ -117,7 +117,7 @@ class RuntimeSnapshotsTest {
         assertTrue(indoor > 100 && outdoor > 100, indoor + " indoor, " + outdoor + " outdoor");
     }
 
-    private static void checkIndoorDelta(IndoorDelta_MM7 original, String message) {
+    private static void checkIndoorDelta(IndoorDeltaMm7 original, String message) {
         fillTables(original.actors, original.spriteObjects, original.chests);
 
         IndoorLocation location = new IndoorLocation();
@@ -128,13 +128,13 @@ class RuntimeSnapshotsTest {
         location.vertices = new ArrayList<>(java.util.Collections.nCopies(32768, new Vec3f()));
 
         PersistentVariables variables = new PersistentVariables();
-        for (Actor_MM7 actor : original.actors) {
+        for (ActorMm7 actor : original.actors) {
             // issue_403.mm7 has monsters with a spell mastery but no level, which C++ asserts on too.
             if ((actor.monsterInfo.spell1SkillMastery & 0x3F) == 0)
                 actor.monsterInfo.spell1SkillMastery = 0;
         }
         CompositeSnapshots.reconstruct(original, location, variables);
-        IndoorDelta_MM7 written = new IndoorDelta_MM7();
+        IndoorDeltaMm7 written = new IndoorDeltaMm7();
         nameActors(original.actors);
         CompositeSnapshots.snapshot(location, written, variables);
         restoreNames(original.actors, written.actors);
@@ -146,9 +146,9 @@ class RuntimeSnapshotsTest {
         normalizeFreedSprites(original.spriteObjects, written.spriteObjects);
         normalizeSprites(original.spriteObjects);
         normalizeChests(original.chests);
-        original.weather = new MapWeather_MM7();
+        original.weather = new MapWeatherMm7();
         normalizeDoors(original.doors);
-        for (IndoorDelta_MM7 delta : List.of(original, written))
+        for (IndoorDeltaMm7 delta : List.of(original, written))
             clearDoorTextureDeltas(delta);
 
         assertSame(original.header, written.header, message + " header");
@@ -165,7 +165,7 @@ class RuntimeSnapshotsTest {
         assertSame(original.weather, written.weather, message + " weather");
     }
 
-    private static void checkOutdoorDelta(OutdoorDelta_MM7 original, String message) {
+    private static void checkOutdoorDelta(OutdoorDeltaMm7 original, String message) {
         fillTables(original.actors, original.spriteObjects, original.chests);
 
         OutdoorLocation location = new OutdoorLocation();
@@ -176,7 +176,7 @@ class RuntimeSnapshotsTest {
 
         PersistentVariables variables = new PersistentVariables();
         CompositeSnapshots.reconstruct(original, location, variables);
-        OutdoorDelta_MM7 written = new OutdoorDelta_MM7();
+        OutdoorDeltaMm7 written = new OutdoorDeltaMm7();
         nameActors(original.actors);
         CompositeSnapshots.snapshot(location, written, variables);
         restoreNames(original.actors, written.actors);
@@ -204,21 +204,21 @@ class RuntimeSnapshotsTest {
     @Test
     void repositorySavegamesSurviveTheRuntimeStructures() throws IOException {
         for (Path path : CompositeSnapshotsTest.savegames()) {
-            SaveGame_MM7 original = SaveGame_MM7.deserialize(Blob.fromFile(path.toString()));
-            for (Character_MM7 character : original.party.characters)
+            SaveGameMm7 original = SaveGameMm7.deserialize(Blob.fromFile(path.toString()));
+            for (CharacterMm7 character : original.party.characters)
                 fillItemSizes(character.inventoryMatrix, CHARACTER_GRID_WIDTH, character.inventoryItems);
 
             // Beacon images become textures, and there's no renderer here.
-            for (Character_MM7 character : original.party.characters)
-                Arrays.setAll(character.installedBeacons, i -> new LloydBeacon_MM7());
+            for (CharacterMm7 character : original.party.characters)
+                Arrays.setAll(character.installedBeacons, i -> new LloydBeaconMm7());
             original.lloydImages.clear();
 
             SaveGame save = new SaveGame();
             CompositeSnapshots.reconstruct(original, save);
-            SaveGame_MM7 written = new SaveGame_MM7();
+            SaveGameMm7 written = new SaveGameMm7();
             CompositeSnapshots.snapshot(save, written);
 
-            for (Character_MM7 character : original.party.characters)
+            for (CharacterMm7 character : original.party.characters)
                 normalize(character);
             normalizeBuffs(original.party.partyBuffs);
             // Vanilla leaves bytes of longer names behind the terminator.
@@ -226,7 +226,7 @@ class RuntimeSnapshotsTest {
             CommonSnapshots.snapshot(CommonSnapshots.reconstruct(original.header.locationName),
                     original.header.locationName);
             // Unused fields are written as zeros.
-            Party_MM7 party = original.party;
+            PartyMm7 party = original.party;
             party.field_6E0 = party.field_6E4 = party.field_6EC = party.field_880 = party.inTheShopFlag0 = 0;
             party.field_72C = party.field_730 = party.field_740 = party.field_74C = 0;
             party.field_70B = 0;
@@ -238,9 +238,9 @@ class RuntimeSnapshotsTest {
             Arrays.fill(party.torchLightColorRgbUnused, 0);
             party.walkSoundTimerUnused = 0;
             // HOUSE_INVALID has no stock.
-            Arrays.setAll(party.standartItemsInShop0, i -> new Item_MM7());
-            Arrays.setAll(party.specialItemsInShop0, i -> new Item_MM7());
-            normalizeItems(new Item_MM7[] {party.pickedItem});
+            Arrays.setAll(party.standartItemsInShop0, i -> new ItemMm7());
+            Arrays.setAll(party.specialItemsInShop0, i -> new ItemMm7());
+            normalizeItems(new ItemMm7[] {party.pickedItem});
             normalizeItems(party.standartItemsInShops);
             normalizeItems(party.specialItemsInShops);
             normalizeItems(party.spellBooksInGuilds);
@@ -258,7 +258,7 @@ class RuntimeSnapshotsTest {
             // Overlays are always redrawn.
             original.overlays.redraw = 1;
             original.overlays.field_3E8 = 0;
-            for (ActiveOverlay_MM7 overlay : original.overlays.overlays)
+            for (ActiveOverlayMm7 overlay : original.overlays.overlays)
                 overlay.field_0 = 0;
             assertSame(original.overlays, written.overlays, path + " overlays");
             for (int i = 0; i < original.npcData.length; i++)
@@ -273,7 +273,7 @@ class RuntimeSnapshotsTest {
     void beaconImagesAreStoredAsPcx() throws IOException {
         int images = 0;
         for (Path path : CompositeSnapshotsTest.savegames()) {
-            for (Blob image : SaveGame_MM7.deserialize(Blob.fromFile(path.toString())).lloydImages.values()) {
+            for (Blob image : SaveGameMm7.deserialize(Blob.fromFile(path.toString())).lloydImages.values()) {
                 assertEquals(Pcx.decode(image).size(), Pcx.decode(Pcx.encode(Pcx.decode(image))).size());
                 images++;
             }
@@ -285,11 +285,11 @@ class RuntimeSnapshotsTest {
     // Game data stand-ins, filled from what a savegame says about it.
     //
 
-    private static void fillTables(List<Actor_MM7> actors, List<SpriteObject_MM7> sprites, List<Chest_MM7> chests) {
+    private static void fillTables(List<ActorMm7> actors, List<SpriteObjectMm7> sprites, List<ChestMm7> chests) {
         List<ObjectData> objects = new ArrayList<>();
         for (int i = 0; i < 1000; i++)
             objects.add(new ObjectData());
-        for (SpriteObject_MM7 sprite : sprites) {
+        for (SpriteObjectMm7 sprite : sprites) {
             if (sprite.containing_item.itemId == ItemId.ITEM_NULL.value()
                     || Flags.<SpriteAttribute>fromValue(sprite.uAttributes).has(SpriteAttribute.SPRITE_MISSILE))
                 continue;
@@ -299,14 +299,14 @@ class RuntimeSnapshotsTest {
         }
         ObjectTable.pObjectTable.pObjects = objects;
 
-        for (Chest_MM7 chest : chests) {
+        for (ChestMm7 chest : chests) {
             int width = ChestTable.chestTable[chest.chestTypeId].size.w();
             fillItemSizes(toInts(chest.inventoryMatrix), width, chest.items);
         }
     }
 
     // Item sizes come from the game data, the inventory grids of the savegames tell them too.
-    private static void fillItemSizes(int[] matrix, int width, Item_MM7[] items) {
+    private static void fillItemSizes(int[] matrix, int width, ItemMm7[] items) {
         for (int corner = 0; corner < matrix.length; corner++) {
             int value = matrix[corner];
             if (value <= 0 || value > items.length || items[value - 1].itemId == ItemId.ITEM_NULL.value())
@@ -323,7 +323,7 @@ class RuntimeSnapshotsTest {
     }
 
     // Actor names come from the monster and npc tables, so here they are passed through the unique name table.
-    private static void nameActors(List<Actor_MM7> original) {
+    private static void nameActors(List<ActorMm7> original) {
         String[] names = new String[original.size() + 1];
         for (int i = 0; i < original.size(); i++) {
             names[i + 1] = CommonSnapshots.reconstruct(original.get(i).name);
@@ -332,26 +332,26 @@ class RuntimeSnapshotsTest {
         MonsterStats.pMonsterStats.uniqueNames = names;
     }
 
-    private static void restoreNames(List<Actor_MM7> original, List<Actor_MM7> written) {
+    private static void restoreNames(List<ActorMm7> original, List<ActorMm7> written) {
         assertEquals(original.size(), written.size());
         for (int i = 0; i < original.size(); i++)
             written.get(i).uniqueNameIndex = original.get(i).uniqueNameIndex;
     }
 
-    private static void normalize(LocationHeader_MM7 header) {
-        LocationHeader_MM7 zero = new LocationHeader_MM7();
+    private static void normalize(LocationHeaderMm7 header) {
+        LocationHeaderMm7 zero = new LocationHeaderMm7();
         header.field_1C = zero.field_1C;
         header.field_20 = zero.field_20;
         header.field_24 = zero.field_24;
     }
 
-    private static void normalize(List<Actor_MM7> actors) {
-        for (Actor_MM7 actor : actors) {
+    private static void normalize(List<ActorMm7> actors) {
+        for (ActorMm7 actor : actors) {
             // Vanilla leaves bytes of longer names behind the terminator, and pointers of its own.
             CommonSnapshots.snapshot(CommonSnapshots.reconstruct(actor.name), actor.name);
-            actor.monsterInfo.name = new Pointer_MM7();
-            actor.monsterInfo.internalName = new Pointer_MM7();
-            actor.actorBuffZeroUnused = new SpellBuff_MM7();
+            actor.monsterInfo.name = new PointerMm7();
+            actor.monsterInfo.internalName = new PointerMm7();
+            actor.actorBuffZeroUnused = new SpellBuffMm7();
             normalizeBuffs(actor.buffs);
             normalizeItems(actor.items);
             // Zero stands for the group of the monster's own type.
@@ -361,8 +361,8 @@ class RuntimeSnapshotsTest {
         }
     }
 
-    private static void normalizeSprites(List<SpriteObject_MM7> sprites) {
-        for (SpriteObject_MM7 sprite : sprites) {
+    private static void normalizeSprites(List<SpriteObjectMm7> sprites) {
+        for (SpriteObjectMm7 sprite : sprites) {
             // Only the low 16 bits of a packed pid are kept.
             sprite.spell_caster_pid &= 0xFFFF;
             sprite.spell_target_pid &= 0xFFFF;
@@ -375,7 +375,7 @@ class RuntimeSnapshotsTest {
     }
 
     // Sprite object slots that are freed memory are loaded as free slots.
-    private static void normalizeFreedSprites(List<SpriteObject_MM7> original, List<SpriteObject_MM7> written) {
+    private static void normalizeFreedSprites(List<SpriteObjectMm7> original, List<SpriteObjectMm7> written) {
         for (int i = 0; i < original.size(); i++) {
             if (original.get(i).containing_item.itemId == 0xDDDDDDDD) {
                 assertEquals(0, written.get(i).objectDescId);
@@ -385,26 +385,26 @@ class RuntimeSnapshotsTest {
     }
 
     // Vanilla leaves pointers of its own in the doors.
-    private static void normalizeDoors(List<BLVDoor_MM7> doors) {
-        for (BLVDoor_MM7 door : doors) {
-            door.vertexIds = new Pointer_MM7();
-            door.faceIds = new Pointer_MM7();
-            door.sectorIds = new Pointer_MM7();
-            door.deltaUs = new Pointer_MM7();
-            door.deltaVs = new Pointer_MM7();
-            door.xOffsets = new Pointer_MM7();
-            door.yOffsets = new Pointer_MM7();
-            door.zOffsets = new Pointer_MM7();
+    private static void normalizeDoors(List<BLVDoorMm7> doors) {
+        for (BLVDoorMm7 door : doors) {
+            door.vertexIds = new PointerMm7();
+            door.faceIds = new PointerMm7();
+            door.sectorIds = new PointerMm7();
+            door.deltaUs = new PointerMm7();
+            door.deltaVs = new PointerMm7();
+            door.xOffsets = new PointerMm7();
+            door.yOffsets = new PointerMm7();
+            door.zOffsets = new PointerMm7();
             door._pad = 0;
         }
     }
 
     // Items that neither the backpack nor the equipment refer to are dropped on load.
-    private static void normalize(Character_MM7 character) {
+    private static void normalize(CharacterMm7 character) {
         // Talk animations don't survive a save.
         character.talkAnimTime = 0;
         character.talkFrameSet = 0;
-        Arrays.setAll(character.unusedItems, i -> new Item_MM7());
+        Arrays.setAll(character.unusedItems, i -> new ItemMm7());
         // Unnamed fields are written as zeros.
         character._pad = 0;
         Arrays.fill(character._pad2, (byte) 0);
@@ -422,9 +422,9 @@ class RuntimeSnapshotsTest {
                 if (reference > 0 && reference <= visible.length)
                     visible[reference - 1] = true;
         for (int i = 0; i < visible.length; i++) {
-            Item_MM7 item = character.inventoryItems[i];
+            ItemMm7 item = character.inventoryItems[i];
             if (!visible[i] || item.itemId == ItemId.ITEM_NULL.value()) {
-                character.inventoryItems[i] = new Item_MM7();
+                character.inventoryItems[i] = new ItemMm7();
                 continue;
             }
             // The equipped slot is written from the equipment.
@@ -437,14 +437,14 @@ class RuntimeSnapshotsTest {
     }
 
     // Old Jenroth saves hold -1 in buffs that ran out.
-    private static void normalizeBuffs(SpellBuff_MM7[] buffs) {
+    private static void normalizeBuffs(SpellBuffMm7[] buffs) {
         for (int i = 0; i < buffs.length; i++)
             if (buffs[i].expireTime < 0)
-                buffs[i] = new SpellBuff_MM7();
+                buffs[i] = new SpellBuffMm7();
     }
 
     // Only the first reference to an item counts, and references to empty slots don't. Grids are read column by column.
-    private static void dropBrokenReferences(int[] matrix, int width, Item_MM7[] items) {
+    private static void dropBrokenReferences(int[] matrix, int width, ItemMm7[] items) {
         boolean[] seen = new boolean[items.length];
         for (int x = 0; x < width; x++) {
             for (int cell = x; cell < matrix.length; cell += width) {
@@ -463,8 +463,8 @@ class RuntimeSnapshotsTest {
                 matrix[cell] = 0;
     }
 
-    private static void normalizeChests(List<Chest_MM7> chests) {
-        for (Chest_MM7 chest : chests) {
+    private static void normalizeChests(List<ChestMm7> chests) {
+        for (ChestMm7 chest : chests) {
             int[] matrix = toInts(chest.inventoryMatrix);
             dropBrokenReferences(matrix, ChestTable.chestTable[chest.chestTypeId].size.w(), chest.items);
             for (int cell = 0; cell < matrix.length; cell++)
@@ -473,7 +473,7 @@ class RuntimeSnapshotsTest {
             // Empty slots are dropped on load, along with whatever is left in them.
             for (int i = 0; i < chest.items.length; i++) {
                 if (chest.items[i].itemId == ItemId.ITEM_NULL.value())
-                    chest.items[i] = new Item_MM7();
+                    chest.items[i] = new ItemMm7();
                 chest.items[i]._pad = 0;
                 chest.items[i].equippedSlot = 0;
                 normalize(chest.items[i]);
@@ -488,14 +488,14 @@ class RuntimeSnapshotsTest {
         return result;
     }
 
-    private static void normalizeItems(Item_MM7[]... items) {
-        for (Item_MM7[] array : items)
-            for (Item_MM7 item : array)
+    private static void normalizeItems(ItemMm7[]... items) {
+        for (ItemMm7[] array : items)
+            for (ItemMm7 item : array)
                 normalize(item);
     }
 
     // Enchantments with attributes that can't be enchanted are dropped on load.
-    private static void normalize(Item_MM7 item) {
+    private static void normalize(ItemMm7 item) {
         item._pad = 0;
         boolean isEnchanted = item.standardEnchantmentOrPotionPower > 0 && !isPotion(ItemId.of(item.itemId));
         if (isEnchanted && item.standardEnchantmentOrPotionPower - 1 > ATTRIBUTE_LAST_ENCHANTABLE.value())
@@ -509,9 +509,9 @@ class RuntimeSnapshotsTest {
     }
 
     // These are recomputed from the faces of the level on load.
-    private static void clearDoorTextureDeltas(IndoorDelta_MM7 delta) {
+    private static void clearDoorTextureDeltas(IndoorDeltaMm7 delta) {
         int j = 0;
-        for (BLVDoor_MM7 door : delta.doors) {
+        for (BLVDoorMm7 door : delta.doors) {
             j += door.numVertices + door.numFaces + door.numSectors;
             Arrays.fill(delta.doorsData, j, j + 2 * door.numFaces, (short) 0);
             j += 2 * door.numFaces + 3 * door.numOffsets;

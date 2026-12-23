@@ -26,8 +26,8 @@ import static org.jenroth.engine.objects.LevelDecorationFlag.LEVEL_DECORATION_TR
 import static org.jenroth.engine.objects.LevelDecorationFlag.LEVEL_DECORATION_TRIGGERED_BY_TOUCH;
 import static org.jenroth.engine.objects.SpriteObject.pSpriteObjects;
 import static org.jenroth.engine.tables.DecorationTable.pDecorationTable;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -127,12 +127,12 @@ public final class Processor {
         }
 
         EvtInterpreter interpreter = new EvtInterpreter();
-        MM_TRACE("Executing event starting from step {}", startStep);
+        mmTrace("Executing event starting from step {}", startStep);
         interpreter.prepare(context,
                 context.source() == EVT_SOURCE_GLOBAL ? deps.globalEventMap() : deps.localEventMap());
 
         if (!interpreter.isValid()) {
-            MM_WARNING("Face has invalid event ID");
+            mmWarning("Face has invalid event ID");
             deps.nothingHere();
             return EVT_TRANSITION_NONE;
         }
@@ -175,7 +175,7 @@ public final class Processor {
     public static void onMapLoad() {
         registerEventTriggers();
 
-        timerGuard = pParty.GetPlayingTime();
+        timerGuard = pParty.getPlayingTime();
 
         for (EventTrigger trigger : onMapLoadTriggers)
             runEvent(new EvtContext(EVT_SOURCE_MAP, trigger.eventId(), new Pid(), true), trigger.eventStep() + 1);
@@ -194,10 +194,10 @@ public final class Processor {
             return;
 
         // 30 game seconds = 1 realtime second.
-        if (pParty.GetPlayingTime().minus(timerGuard).compareTo(Duration.fromSeconds(30)) < 0)
+        if (pParty.getPlayingTime().minus(timerGuard).compareTo(Duration.fromSeconds(30)) < 0)
             return;
 
-        timerGuard = pParty.GetPlayingTime();
+        timerGuard = pParty.getPlayingTime();
 
         checkTimers();
     }
@@ -213,7 +213,7 @@ public final class Processor {
     private static void registerTimers(EvtProgram localEventMap) {
         // TODO(Nik-RE-dev): using time of last visit will help timers only slightly because each map leaving resets it.
         //                   To support fair timers they need to be saved directly.
-        Time levelEnterTime = pParty.GetPlayingTime();
+        Time levelEnterTime = pParty.getPlayingTime();
         Time levelLastVisit = uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR
                 ? pIndoor.lastVisitTime
                 : pOutdoor.lastVisitTime;
@@ -234,14 +234,14 @@ public final class Processor {
      */
     private static void checkTimers() {
         for (MapTimer timer : mapTimers) {
-            if (pParty.GetPlayingTime().compareTo(timer.alarmTime) < 0)
+            if (pParty.getPlayingTime().compareTo(timer.alarmTime) < 0)
                 continue;
 
             EvtContext context = new EvtContext(EVT_SOURCE_MAP, timer.eventId);
             if (runEvent(context, timer.eventStep + 1) == EVT_TRANSITION_STARTED)
                 return; // Leaving the map cleared the timers.
 
-            timer.alarmTime = nextAlarm(timer.schedule, timer.alarmTime, pParty.GetPlayingTime());
+            timer.alarmTime = nextAlarm(timer.schedule, timer.alarmTime, pParty.getPlayingTime());
         }
     }
 

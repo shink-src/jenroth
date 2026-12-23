@@ -13,19 +13,19 @@ import org.jenroth.engine.objects.ActorBuff;
  * Makes tapes of the state of the actors on the current map.
  */
 public final class ActorTapeRecorder {
-    private final TestController _controller;
+    private final TestController controller;
 
     public ActorTapeRecorder(TestController controller) {
         assert controller != null;
-        _controller = controller;
+        this.controller = controller;
     }
 
     public <T> TestTape<T> custom(int actorIndex, Function<Actor, ? extends T> callback) {
-        return _controller.recordTape(() -> callback.apply(pActors.get(actorIndex)));
+        return controller.recordTape(() -> callback.apply(pActors.get(actorIndex)));
     }
 
     public <T> TestTape<AccessibleVector<T>> custom(int[] actorIndices, Function<Actor, ? extends T> callback) {
-        return _controller.recordTape(() -> {
+        return controller.recordTape(() -> {
             AccessibleVector<T> result = new AccessibleVector<>();
             for (int actorIndex : actorIndices)
                 result.add(callback.apply(pActors.get(actorIndex)));
@@ -34,7 +34,7 @@ public final class ActorTapeRecorder {
     }
 
     public TestTape<Integer> totalHp() {
-        return _controller.recordTape(() -> {
+        return controller.recordTape(() -> {
             int result = 0;
             for (Actor actor : pActors)
                 result += Math.max(0, actor.hp);
@@ -51,11 +51,11 @@ public final class ActorTapeRecorder {
     }
 
     public TestTape<Integer> countByBuff(ActorBuff buff) {
-        return count(actor -> actor.buffs.get(buff).Active());
+        return count(actor -> actor.buffs.get(buff).active());
     }
 
     public TestTape<AccessibleVector<Integer>> indicesByState(AIState state) {
-        return _controller.recordTape(() -> {
+        return controller.recordTape(() -> {
             AccessibleVector<Integer> result = new AccessibleVector<>();
             for (int i = 0; i < pActors.size(); i++)
                 if (pActors.get(i).aiState == state)
@@ -81,14 +81,14 @@ public final class ActorTapeRecorder {
     }
 
     public TestTape<Boolean> hasBuff(int actorIndex, ActorBuff buff) {
-        return custom(actorIndex, actor -> actor.buffs.get(buff).Active());
+        return custom(actorIndex, actor -> actor.buffs.get(buff).active());
     }
 
     public TestTape<AccessibleVector<Boolean>> haveBuffs(int[] actorIndices, ActorBuff buff) {
-        return custom(actorIndices, actor -> actor.buffs.get(buff).Active());
+        return custom(actorIndices, actor -> actor.buffs.get(buff).active());
     }
 
     private TestTape<Integer> count(Predicate<Actor> predicate) {
-        return _controller.recordTape(() -> (int) pActors.stream().filter(predicate).count());
+        return controller.recordTape(() -> (int) pActors.stream().filter(predicate).count());
     }
 }

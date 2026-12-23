@@ -13,28 +13,28 @@ import org.jenroth.utility.streams.BlobOutputStream;
  * far each time.
  */
 final class MemoryFileSystemOutputStream extends BlobOutputStream {
-    private MemoryFileSystem.MemoryFileData _data;
+    private MemoryFileSystem.MemoryFileData data;
 
     MemoryFileSystemOutputStream(MemoryFileSystem.MemoryFileData data, String displayPath) {
         assert data.readerCount == 0;
         assert data.writerCount == 0;
 
-        _data = data;
-        _data.writerCount++;
-        _data.blob = new Blob();
-        _data.flushedSize = 0;
+        this.data = data;
+        this.data.writerCount++;
+        this.data.blob = new Blob();
+        this.data.flushedSize = 0;
         open((Blob blob) -> data.blob = blob, displayPath);
     }
 
     @Override
-    protected void _flush() {
-        _data.flushedSize = position();
+    protected void doFlush() {
+        data.flushedSize = position();
     }
 
     @Override
-    protected void _close() {
-        super._close(); // Moves the written data into `_data.blob`.
-        _data.writerCount--;
-        _data = null;
+    protected void doClose() {
+        super.doClose(); // Moves the written data into `_data.blob`.
+        data.writerCount--;
+        data = null;
     }
 }

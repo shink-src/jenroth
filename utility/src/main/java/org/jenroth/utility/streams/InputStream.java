@@ -13,18 +13,18 @@ import org.jenroth.utility.OeException;
  * Base class for all data input streams.
  * <p>
  * Manages an internal buffer window and implements all read operations on top of it. Subclasses either set the window
- * directly (memory backed streams) or override {@link #_underflow}.
+ * directly (memory backed streams) or override {@link #underflow}.
  */
 public abstract class InputStream implements AutoCloseable {
     private static final MemorySegment EMPTY = MemorySegment.ofArray(new byte[0]);
     private static final int CHUNK_SIZE = 64 * 1024;
 
-    private MemorySegment _buffer = EMPTY;
-    private long _bufferPos = 0; // Position in the buffer window.
-    private long _bufferBase = 0; // Stream position of the start of the buffer window.
-    private long _size = -1;
-    private boolean _isOpen = false;
-    private String _displayPath = "";
+    private MemorySegment buffer = EMPTY;
+    private long bufferPos = 0; // Position in the buffer window.
+    private long bufferBase = 0; // Stream position of the start of the buffer window.
+    private long size = -1;
+    private boolean isOpen = false;
+    private String displayPath = "";
 
     /** Reads straight from a stream's buffer, returns the number of bytes consumed. */
     @FunctionalInterface
@@ -76,7 +76,7 @@ public abstract class InputStream implements AutoCloseable {
         assert isOpen();
 
         // The size is only a hint, so read one byte past it to see whether the stream goes on.
-        long sizeHint = _size != -1 && _size > position() ? _size - position() : 0;
+        long sizeHint = size != -1 && size > position() ? size - position() : 0;
         byte[] first = new byte[Math.toIntExact(sizeHint + 1)];
         int firstRead = read(first);
         if (firstRead <= sizeHint)
@@ -106,7 +106,7 @@ public abstract class InputStream implements AutoCloseable {
         assert isOpen();
         assert size >= 0;
         if (size <= remaining()) {
-            _bufferPos += size;
+            bufferPos += size;
             return size;
         }
         return underflowSlow(null, 0, size);
@@ -137,17 +137,17 @@ public abstract class InputStream implements AutoCloseable {
                     return bytesRead;
             }
 
-            long end = _bufferPos;
-            while (end < _buffer.byteSize() && _buffer.get(ValueLayout.JAVA_BYTE, end) != delimiter)
+            long end = bufferPos;
+            while (end < buffer.byteSize() && buffer.get(ValueLayout.JAVA_BYTE, end) != delimiter)
                 end++;
 
-            byte[] chunk = _buffer.asSlice(_bufferPos, end - _bufferPos).toArray(ValueLayout.JAVA_BYTE);
+            byte[] chunk = buffer.asSlice(bufferPos, end - bufferPos).toArray(ValueLayout.JAVA_BYTE);
             dst.write(chunk, 0, chunk.length);
             bytesRead += chunk.length;
-            _bufferPos = end;
+            bufferPos = end;
 
-            if (end < _buffer.byteSize()) {
-                _bufferPos++;
+            if (end < buffer.byteSize()) {
+                bufferPos++;
                 return bytesRead + 1;
             }
         }
@@ -172,10 +172,10 @@ public abstract class InputStream implements AutoCloseable {
         if (remaining() == 0)
             underflowSlow(null, 0, 0);
 
-        MemorySegment data = _buffer.asSlice(_bufferPos).asReadOnly();
+        MemorySegment data = buffer.asSlice(bufferPos).asReadOnly();
         long bytesConsumed = callback.read(data);
         assert bytesConsumed >= 0 && bytesConsumed <= data.byteSize();
-        _bufferPos += bytesConsumed;
+        bufferPos += bytesConsumed;
         return bytesConsumed;
     }
 
@@ -185,24 +185,24 @@ public abstract class InputStream implements AutoCloseable {
         if (!isOpen())
             return;
         try {
-            _close();
+            doClose();
         } finally {
-            _buffer = EMPTY;
-            _bufferPos = 0;
-            _bufferBase = 0;
-            _size = -1;
-            _isOpen = false;
-            _displayPath = "";
+            buffer = EMPTY;
+            bufferPos = 0;
+            bufferBase = 0;
+            size = -1;
+            isOpen = false;
+            displayPath = "";
         }
     }
 
     public final boolean isOpen() {
-        return _isOpen;
+        return isOpen;
     }
 
     /** Current position in the stream, in bytes from the beginning. */
     public final long position() {
-        return _bufferBase + _bufferPos;
+        return bufferBase + bufferPos;
     }
 
     /**
@@ -210,12 +210,12 @@ public abstract class InputStream implements AutoCloseable {
      * only a hint.
      */
     public final long size() {
-        return _size;
+        return size;
     }
 
     /** Path to the file or resource being read, for error reporting. */
     public final String displayPath() {
-        return _displayPath;
+        return displayPath;
     }
 
     /** Adapter for APIs that need a {@link java.io.InputStream}. Closing the adapter doesn't close this stream. */
@@ -243,18 +243,18 @@ public abstract class InputStream implements AutoCloseable {
     }
 
     protected final void open(MemorySegment buffer, long size, String displayPath) {
-        _buffer = buffer;
-        _bufferPos = 0;
-        _bufferBase = 0;
-        _size = size;
-        _isOpen = true;
-        _displayPath = displayPath;
+        this.buffer = buffer;
+        bufferPos = 0;
+        bufferBase = 0;
+        this.size = size;
+        isOpen = true;
+        this.displayPath = displayPath;
     }
 
     /** Replaces the buffer window, the read position is at {@code pos} inside it. */
     protected final void setBuffer(MemorySegment buffer, long pos) {
-        _buffer = buffer;
-        _bufferPos = pos;
+        this.buffer = buffer;
+        bufferPos = pos;
     }
 
     protected final void resetBuffer() {
@@ -274,31 +274,31 @@ public abstract class InputStream implements AutoCloseable {
      * @param size                          Number of bytes to read or skip.
      * @return                              Number of bytes read or skipped.
      */
-    protected long _underflow(byte[] data, int offset, long size) {
+    protected long underflow(byte[] data, int offset, long size) {
         return 0;
     }
 
     /** Releases the resources held by a subclass. */
-    protected void _close() {}
+    protected void doClose() {}
 
     protected final void throwReadError(long requested, long actual) {
         throw new OeException("Failed to read the requested number of bytes from stream '{}', requested {}, got {}",
-                _displayPath, requested, actual);
+                displayPath, requested, actual);
     }
 
     protected final void throwSkipError(long requested, long actual) {
         throw new OeException("Failed to skip the requested number of bytes in stream '{}', requested {}, got {}",
-                _displayPath, requested, actual);
+                displayPath, requested, actual);
     }
 
     private long remaining() {
-        return _buffer.byteSize() - _bufferPos;
+        return buffer.byteSize() - bufferPos;
     }
 
     private long drain(byte[] data, int offset, long size) {
         if (data != null)
-            MemorySegment.copy(_buffer, ValueLayout.JAVA_BYTE, _bufferPos, data, offset, (int) size);
-        _bufferPos += size;
+            MemorySegment.copy(buffer, ValueLayout.JAVA_BYTE, bufferPos, data, offset, (int) size);
+        bufferPos += size;
         return size;
     }
 
@@ -307,8 +307,8 @@ public abstract class InputStream implements AutoCloseable {
 
         long pos = position();
         long head = drain(data, offset, remaining());
-        long tail = _underflow(data, offset + (int) (data != null ? head : 0), size - head);
-        _bufferBase = pos + head + tail - _bufferPos;
+        long tail = underflow(data, offset + (int) (data != null ? head : 0), size - head);
+        bufferBase = pos + head + tail - bufferPos;
         return head + tail;
     }
 }

@@ -15,8 +15,8 @@ import org.jenroth.utility.system.OePath;
 
 /** A file system that exposes a folder of another file system as its root. */
 public class SubFileSystem extends FileSystem {
-    private final FileSystem _base;
-    private final NormalPath _basePath;
+    private final FileSystem base;
+    private final NormalPath basePath;
 
     public SubFileSystem(OePath basePath, FileSystem base) {
         this(new NormalPath(basePath), base);
@@ -29,60 +29,60 @@ public class SubFileSystem extends FileSystem {
     private SubFileSystem(NormalPath basePath, FileSystem base) {
         assert base != null;
         assert basePath.isAccessible();
-        _base = base;
-        _basePath = basePath;
+        this.base = base;
+        this.basePath = basePath;
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
-        return _base.exists(makeBasePath(path));
+    protected boolean doExists(NormalPathView path) {
+        return base.exists(makeBasePath(path));
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
-        return _base.stat(makeBasePath(path));
+    protected FileStat doStat(NormalPathView path) {
+        return base.stat(makeBasePath(path));
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         // A root always exists, so ls("") has to work even if the base path doesn't, or isn't a directory.
-        if (path.isEmpty() && _base.stat(_basePath).type() != FileType.FILE_DIRECTORY)
+        if (path.isEmpty() && base.stat(basePath).type() != FileType.FILE_DIRECTORY)
             return;
 
-        _base.ls(makeBasePath(path), entries);
+        base.ls(makeBasePath(path), entries);
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
-        return _base.read(makeBasePath(path));
+    protected Blob doRead(NormalPathView path) {
+        return base.read(makeBasePath(path));
     }
 
     @Override
-    protected void _write(NormalPathView path, Blob data) {
-        _base.write(makeBasePath(path), data);
+    protected void doWrite(NormalPathView path, Blob data) {
+        base.write(makeBasePath(path), data);
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
-        return _base.openForReading(makeBasePath(path));
+    protected InputStream doOpenForReading(NormalPathView path) {
+        return base.openForReading(makeBasePath(path));
     }
 
     @Override
-    protected OutputStream _openForWriting(NormalPathView path) {
-        return _base.openForWriting(makeBasePath(path));
+    protected OutputStream doOpenForWriting(NormalPathView path) {
+        return base.openForWriting(makeBasePath(path));
     }
 
     @Override
-    protected boolean _remove(NormalPathView path) {
-        return _base.remove(makeBasePath(path));
+    protected boolean doRemove(NormalPathView path) {
+        return base.remove(makeBasePath(path));
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
-        return _base.displayPath(makeBasePath(path));
+    protected String doDisplayPath(NormalPathView path) {
+        return base.displayPath(makeBasePath(path));
     }
 
     private NormalPath makeBasePath(NormalPathView path) {
-        return _basePath.resolve(path);
+        return basePath.resolve(path);
     }
 }

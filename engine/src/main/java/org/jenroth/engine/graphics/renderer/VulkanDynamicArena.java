@@ -30,108 +30,108 @@ final class VulkanDynamicArena implements AutoCloseable {
     private static final int MAX_ACCEL_DESCRIPTORS = 4096;
     private static final int MAX_STORAGE_DESCRIPTORS = 4096;
 
-    private final VulkanContext _ctx;
-    private final long _uboAlign;
+    private final VulkanContext ctx;
+    private final long uboAlign;
 
-    private VulkanContext.AllocatedBuffer _vertexBuffer;
-    private ByteBuffer _vertexMapped;
-    private long _vertexOffset = 0;
+    private VulkanContext.AllocatedBuffer vertexBuffer;
+    private ByteBuffer vertexMapped;
+    private long vertexOffset = 0;
 
-    private VulkanContext.AllocatedBuffer _uniformBuffer;
-    private ByteBuffer _uniformMapped;
-    private long _uniformOffset = 0;
+    private VulkanContext.AllocatedBuffer uniformBuffer;
+    private ByteBuffer uniformMapped;
+    private long uniformOffset = 0;
 
-    private long _descriptorPool = VK_NULL_HANDLE;
-    private final List<VulkanContext.AllocatedBuffer> _retiredBuffers = new ArrayList<>();
+    private long descriptorPool = VK_NULL_HANDLE;
+    private final List<VulkanContext.AllocatedBuffer> retiredBuffers = new ArrayList<>();
 
     VulkanDynamicArena(VulkanContext ctx) {
-        _ctx = ctx;
-        _uboAlign = Math.max(1L, ctx.minUniformBufferOffsetAlignment());
-        _vertexBuffer = createMappedVertexBuffer(INITIAL_VERTEX_BYTES);
-        _vertexMapped = memByteBuffer(_vertexBuffer.mappedAddress(), (int) _vertexBuffer.size());
-        _uniformBuffer = createMappedUniformBuffer(INITIAL_UNIFORM_BYTES);
-        _uniformMapped = memByteBuffer(_uniformBuffer.mappedAddress(), (int) _uniformBuffer.size());
-        _descriptorPool = createDescriptorPool();
+        this.ctx = ctx;
+        uboAlign = Math.max(1L, ctx.minUniformBufferOffsetAlignment());
+        vertexBuffer = createMappedVertexBuffer(INITIAL_VERTEX_BYTES);
+        vertexMapped = memByteBuffer(vertexBuffer.mappedAddress(), (int) vertexBuffer.size());
+        uniformBuffer = createMappedUniformBuffer(INITIAL_UNIFORM_BYTES);
+        uniformMapped = memByteBuffer(uniformBuffer.mappedAddress(), (int) uniformBuffer.size());
+        descriptorPool = createDescriptorPool();
     }
 
     @Override
     public void close() {
         retireCleanup();
-        if (_vertexBuffer != null) {
-            _ctx.destroyBuffer(_vertexBuffer);
-            _vertexBuffer = null;
+        if (vertexBuffer != null) {
+            ctx.destroyBuffer(vertexBuffer);
+            vertexBuffer = null;
         }
-        if (_uniformBuffer != null) {
-            _ctx.destroyBuffer(_uniformBuffer);
-            _uniformBuffer = null;
+        if (uniformBuffer != null) {
+            ctx.destroyBuffer(uniformBuffer);
+            uniformBuffer = null;
         }
-        if (_descriptorPool != VK_NULL_HANDLE) {
-            vkDestroyDescriptorPool(_ctx.device(), _descriptorPool, null);
-            _descriptorPool = VK_NULL_HANDLE;
+        if (descriptorPool != VK_NULL_HANDLE) {
+            vkDestroyDescriptorPool(ctx.device(), descriptorPool, null);
+            descriptorPool = VK_NULL_HANDLE;
         }
     }
 
     void reset() {
         retireCleanup();
-        _vertexOffset = 0;
-        _uniformOffset = 0;
-        vkCheck(vkResetDescriptorPool(_ctx.device(), _descriptorPool, 0), "vkResetDescriptorPool");
+        vertexOffset = 0;
+        uniformOffset = 0;
+        vkCheck(vkResetDescriptorPool(ctx.device(), descriptorPool, 0), "vkResetDescriptorPool");
     }
 
     Allocation allocateVertices(int sizeBytes) {
-        long aligned = alignUp(_vertexOffset, 16);
-        if (aligned + sizeBytes > _vertexBuffer.size()) {
-            long nextSize = Math.max(_vertexBuffer.size() * 2, alignUp(sizeBytes, 1024 * 1024));
-            _retiredBuffers.add(_vertexBuffer);
-            _vertexBuffer = createMappedVertexBuffer(nextSize);
-            _vertexMapped = memByteBuffer(_vertexBuffer.mappedAddress(), (int) _vertexBuffer.size());
+        long aligned = alignUp(vertexOffset, 16);
+        if (aligned + sizeBytes > vertexBuffer.size()) {
+            long nextSize = Math.max(vertexBuffer.size() * 2, alignUp(sizeBytes, 1024 * 1024));
+            retiredBuffers.add(vertexBuffer);
+            vertexBuffer = createMappedVertexBuffer(nextSize);
+            vertexMapped = memByteBuffer(vertexBuffer.mappedAddress(), (int) vertexBuffer.size());
             aligned = 0;
         }
-        _vertexOffset = aligned + sizeBytes;
-        return new Allocation(_vertexBuffer.buffer(), aligned, _vertexMapped);
+        vertexOffset = aligned + sizeBytes;
+        return new Allocation(vertexBuffer.buffer(), aligned, vertexMapped);
     }
 
     Allocation allocateUniform(int sizeBytes) {
-        long aligned = alignUp(_uniformOffset, _uboAlign);
-        if (aligned + sizeBytes > _uniformBuffer.size()) {
-            long nextSize = Math.max(_uniformBuffer.size() * 2, alignUp(sizeBytes, 1024 * 1024));
-            _retiredBuffers.add(_uniformBuffer);
-            _uniformBuffer = createMappedUniformBuffer(nextSize);
-            _uniformMapped = memByteBuffer(_uniformBuffer.mappedAddress(), (int) _uniformBuffer.size());
+        long aligned = alignUp(uniformOffset, uboAlign);
+        if (aligned + sizeBytes > uniformBuffer.size()) {
+            long nextSize = Math.max(uniformBuffer.size() * 2, alignUp(sizeBytes, 1024 * 1024));
+            retiredBuffers.add(uniformBuffer);
+            uniformBuffer = createMappedUniformBuffer(nextSize);
+            uniformMapped = memByteBuffer(uniformBuffer.mappedAddress(), (int) uniformBuffer.size());
             aligned = 0;
         }
-        _uniformOffset = aligned + sizeBytes;
-        return new Allocation(_uniformBuffer.buffer(), aligned, _uniformMapped);
+        uniformOffset = aligned + sizeBytes;
+        return new Allocation(uniformBuffer.buffer(), aligned, uniformMapped);
     }
 
     long allocateDescriptorSet(long layout) {
         try (MemoryStack stack = stackPush()) {
             VkDescriptorSetAllocateInfo info = VkDescriptorSetAllocateInfo.calloc(stack)
                     .sType$Default()
-                    .descriptorPool(_descriptorPool)
+                    .descriptorPool(descriptorPool)
                     .pSetLayouts(stack.longs(layout));
             LongBuffer pSet = stack.mallocLong(1);
-            int res = vkAllocateDescriptorSets(_ctx.device(), info, pSet);
+            int res = vkAllocateDescriptorSets(ctx.device(), info, pSet);
             vkCheck(res, "vkAllocateDescriptorSets");
             return pSet.get(0);
         }
     }
 
     private void retireCleanup() {
-        for (VulkanContext.AllocatedBuffer buffer : _retiredBuffers)
-            _ctx.destroyBuffer(buffer);
-        _retiredBuffers.clear();
+        for (VulkanContext.AllocatedBuffer buffer : retiredBuffers)
+            ctx.destroyBuffer(buffer);
+        retiredBuffers.clear();
     }
 
     private VulkanContext.AllocatedBuffer createMappedVertexBuffer(long size) {
-        return _ctx.createBuffer(size,
+        return ctx.createBuffer(size,
                 VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
                 true);
     }
 
     private VulkanContext.AllocatedBuffer createMappedUniformBuffer(long size) {
-        return _ctx.createBuffer(size,
+        return ctx.createBuffer(size,
                 VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
                 true);
@@ -140,7 +140,7 @@ final class VulkanDynamicArena implements AutoCloseable {
     private long createDescriptorPool() {
         try (MemoryStack stack = stackPush()) {
             VkDescriptorPoolSize.Buffer sizes;
-            if (_ctx.supportsRayTracing()) {
+            if (ctx.supportsRayTracing()) {
                 sizes = VkDescriptorPoolSize.calloc(4, stack);
                 sizes.get(0).type(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).descriptorCount(MAX_UNIFORM_DESCRIPTORS);
                 sizes.get(1).type(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptorCount(MAX_SAMPLER_DESCRIPTORS);
@@ -158,7 +158,7 @@ final class VulkanDynamicArena implements AutoCloseable {
                     .maxSets(MAX_DESCRIPTOR_SETS)
                     .pPoolSizes(sizes);
             LongBuffer pPool = stack.mallocLong(1);
-            vkCheck(vkCreateDescriptorPool(_ctx.device(), info, null, pPool), "vkCreateDescriptorPool");
+            vkCheck(vkCreateDescriptorPool(ctx.device(), info, null, pPool), "vkCreateDescriptorPool");
             return pPool.get(0);
         }
     }

@@ -15,15 +15,15 @@ public enum DecorationDataFlag implements IntEnum {
     DECORATION_DATA_SOUND_ON_DUSK(512),
     DECORATION_DATA_EMITS_SMOKE(1024);
 
-    private final int _value;
+    private final int value;
 
     DecorationDataFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static DecorationDataFlag of(int value) {

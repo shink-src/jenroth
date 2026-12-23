@@ -12,15 +12,15 @@ public enum EvtTimerType implements IntEnum {
     EVT_TIMER_MONTHLY(3), // Fires every 28 days, counted from the last visit to the map. Has no `duration`.
     EVT_TIMER_YEARLY(4); // Fires every year, counted from the last visit to the map. Has no `duration`.
 
-    private final int _value;
+    private final int value;
 
     EvtTimerType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static EvtTimerType of(int value) {

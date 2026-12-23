@@ -8,13 +8,13 @@ import static org.jenroth.engine.objects.LevelDecoration.pLevelDecorations;
 import static org.jenroth.engine.objects.SpriteObject.pSpriteObjects;
 import static org.jenroth.engine.resources.EngineFileSystem.dfs;
 import static org.jenroth.engine.tables.MapTable.pMapTable;
-import static org.jenroth.library.logger.Logger.MM_TRACE;
-import static org.jenroth.library.logger.Logger.MM_WARNING;
-import static org.jenroth.media.AudioBufferDataSource.CreateAudioBufferDataSource;
-import static org.jenroth.media.audio.AudioSample16.CreateAudioSample;
-import static org.jenroth.media.audio.OpenALAudioDataSource.PlatformDataSourceInitialize;
+import static org.jenroth.library.logger.Logger.mmTrace;
+import static org.jenroth.library.logger.Logger.mmWarning;
+import static org.jenroth.media.AudioBufferDataSource.createAudioBufferDataSource;
+import static org.jenroth.media.audio.AudioSample16.createAudioSample;
+import static org.jenroth.media.audio.OpenALAudioDataSource.platformDataSourceInitialize;
 import static org.jenroth.media.audio.OpenALSoundProvider.MAX_SOUND_DIST;
-import static org.jenroth.media.audio.OpenALTrack16.CreateAudioTrack;
+import static org.jenroth.media.audio.OpenALTrack16.createAudioTrack;
 import static org.jenroth.media.audio.SoundList.pSoundList;
 
 import org.jenroth.application.GameConfig;
@@ -60,76 +60,76 @@ public class AudioPlayer implements AutoCloseable {
     protected IAudioSample _currentWalkingSample;
     protected final SndReader _sndReader = new SndReader();
 
-    public void Initialize() {
+    public void initialize() {
         currentMusicTrack = MusicId.MUSIC_INVALID;
         uMasterVolume = 127;
 
-        UpdateVolumeFromConfig();
+        updateVolumeFromConfig();
         _sndReader.open(dfs.read("sounds/audio.snd"));
 
         bPlayerReady = true;
     }
 
-    public void UpdateVolumeFromConfig() {
+    public void updateVolumeFromConfig() {
         GameConfig config = deps.config();
-        SetMasterVolume(config.settings.SoundLevel.value());
-        SetVoiceVolume(config.settings.VoiceLevel.value());
-        SetMusicVolume(config.settings.MusicLevel.value());
+        setMasterVolume(config.settings.SoundLevel.value());
+        setVoiceVolume(config.settings.VoiceLevel.value());
+        setMusicVolume(config.settings.MusicLevel.value());
     }
 
-    public Blob LoadSound(String pSoundName) {
+    public Blob loadSound(String pSoundName) {
         if (!_sndReader.exists(pSoundName)) {
-            MM_WARNING("AudioPlayer: {} can't load sound header!", pSoundName);
+            mmWarning("AudioPlayer: {} can't load sound header!", pSoundName);
             return new Blob();
         }
 
         return _sndReader.read(pSoundName);
     }
 
-    public void SetMasterVolume(int level) {
+    public void setMasterVolume(int level) {
         level = Math.clamp(level, 0, 9);
         uMasterVolume = pSoundVolumeLevels[level];
 
         _regularSoundPool.setVolume(uMasterVolume);
         _loopingSoundPool.setVolume(uMasterVolume);
         if (_currentWalkingSample != null)
-            _currentWalkingSample.SetVolume(uMasterVolume);
+            _currentWalkingSample.setVolume(uMasterVolume);
     }
 
-    public void SetVoiceVolume(int level) {
+    public void setVoiceVolume(int level) {
         level = Math.clamp(level, 0, 9);
         uVoiceVolume = pSoundVolumeLevels[level];
 
         _voiceSoundPool.setVolume(uVoiceVolume);
     }
 
-    public void SetMusicVolume(int level) {
+    public void setMusicVolume(int level) {
         level = Math.clamp(level, 0, 9);
         uMusicVolume = pSoundVolumeLevels[level];
 
         if (pCurrentMusicTrack == null)
             return;
 
-        pCurrentMusicTrack.SetVolume(uMusicVolume);
+        pCurrentMusicTrack.setVolume(uMusicVolume);
         if (level == 0) {
-            MusicPause();
+            musicPause();
         } else {
-            MusicResume();
+            musicResume();
         }
     }
 
-    public void MusicPlayTrack(MusicId eTrack) {
+    public void musicPlayTrack(MusicId eTrack) {
         if (currentMusicTrack == eTrack)
             return;
 
         if (bPlayerReady && !deps.config().debug.NoSound.value()) {
             if (pCurrentMusicTrack != null)
-                pCurrentMusicTrack.Stop();
+                pCurrentMusicTrack.stop();
             currentMusicTrack = MusicId.MUSIC_INVALID;
 
             String file_path = "music/" + eTrack.value() + ".mp3";
             if (!dfs.exists(file_path)) {
-                MM_WARNING("AudioPlayer: {} not found", file_path);
+                mmWarning("AudioPlayer: {} not found", file_path);
                 return;
             }
 
@@ -139,52 +139,52 @@ public class AudioPlayer implements AutoCloseable {
             if (pCurrentMusicTrack != null) {
                 currentMusicTrack = eTrack;
 
-                pCurrentMusicTrack.SetVolume(uMusicVolume);
-                pCurrentMusicTrack.Play();
+                pCurrentMusicTrack.setVolume(uMusicVolume);
+                pCurrentMusicTrack.play();
                 if (uMusicVolume == 0.0f)
-                    pCurrentMusicTrack.Pause();
+                    pCurrentMusicTrack.pause();
             }
         }
     }
 
-    public void MusicStart() {}
+    public void musicStart() {}
 
-    public void MusicStop() {
+    public void musicStop() {
         if (pCurrentMusicTrack == null)
             return;
 
-        pCurrentMusicTrack.Stop();
+        pCurrentMusicTrack.stop();
         pCurrentMusicTrack.close();
         pCurrentMusicTrack = null;
         currentMusicTrack = MusicId.MUSIC_INVALID;
     }
 
-    public void MusicPause() {
+    public void musicPause() {
         if (pCurrentMusicTrack == null)
             return;
 
-        pCurrentMusicTrack.Pause();
+        pCurrentMusicTrack.pause();
     }
 
-    public void MusicResume() {
+    public void musicResume() {
         if (pCurrentMusicTrack == null)
             return;
 
-        if (!pCurrentMusicTrack.Resume()) {
+        if (!pCurrentMusicTrack.resume()) {
             MusicId playedMusicTrack = currentMusicTrack;
             if (currentMusicTrack != MusicId.MUSIC_INVALID) {
-                MusicStop();
-                MusicPlayTrack(playedMusicTrack);
+                musicStop();
+                musicPlayTrack(playedMusicTrack);
             }
         }
     }
 
-    public void UpdateSounds() {
+    public void updateSounds() {
         float pitch = (float) (Math.PI * pParty._viewPitch / 1024.0);
         float yaw = (float) (Math.PI * pParty._viewYaw / 1024.0);
 
-        MPlayer.provider.SetOrientation(yaw, pitch);
-        MPlayer.provider.SetListenerPosition(pParty.pos.x(), pParty.pos.y(), pParty.pos.z());
+        MPlayer.provider.setOrientation(yaw, pitch);
+        MPlayer.provider.setListenerPosition(pParty.pos.x(), pParty.pos.y(), pParty.pos.z());
 
         _voiceSoundPool.update();
         _regularSoundPool.update();
@@ -192,7 +192,7 @@ public class AudioPlayer implements AutoCloseable {
 
         if (deps.currentScreenType() != ScreenType.SCREEN_GAME)
             stopWalkingSounds();
-        if (_currentWalkingSample != null && _currentWalkingSample.IsStopped())
+        if (_currentWalkingSample != null && _currentWalkingSample.isStopped())
             releaseWalkingSample();
     }
 
@@ -201,7 +201,7 @@ public class AudioPlayer implements AutoCloseable {
         _regularSoundPool.pause();
         _loopingSoundPool.pause();
         if (_currentWalkingSample != null)
-            _currentWalkingSample.Pause();
+            _currentWalkingSample.pause();
     }
 
     public void pauseLooping() {
@@ -213,7 +213,7 @@ public class AudioPlayer implements AutoCloseable {
         _regularSoundPool.resume();
         _loopingSoundPool.resume();
         if (_currentWalkingSample != null)
-            _currentWalkingSample.Resume();
+            _currentWalkingSample.resume();
     }
 
     public void stopSounds() {
@@ -242,7 +242,7 @@ public class AudioPlayer implements AutoCloseable {
 
     public boolean isWalkingSoundPlays() {
         if (_currentWalkingSample != null)
-            return !_currentWalkingSample.IsStopped();
+            return !_currentWalkingSample.isStopped();
         return false;
     }
 
@@ -254,7 +254,7 @@ public class AudioPlayer implements AutoCloseable {
     public float getSoundLength(SoundId eSoundID) {
         SoundInfo si = pSoundList.soundInfo(eSoundID);
         if (si == null) {
-            MM_WARNING("AudioPlayer: sound id {} not found", eSoundID.value());
+            mmWarning("AudioPlayer: sound id {} not found", eSoundID.value());
             return 0.0f;
         }
 
@@ -265,11 +265,11 @@ public class AudioPlayer implements AutoCloseable {
 
             // then force the sample to load/play to save codec info
             IAudioSample sample = createSample();
-            sample.SetVolume(0);
+            sample.setVolume(0);
             _regularSoundPool.playNew(sample, si.dataSource);
         }
 
-        return si.dataSource.GetDuration();
+        return si.dataSource.getDuration();
     }
 
     public void playSound(SoundId eSoundID, SoundPlaybackMode mode) {
@@ -293,7 +293,7 @@ public class AudioPlayer implements AutoCloseable {
 
         SoundInfo si = pSoundList.soundInfo(eSoundID);
         if (si == null) {
-            MM_WARNING("AudioPlayer: sound id {} not found", eSoundID.value());
+            mmWarning("AudioPlayer: sound id {} not found", eSoundID.value());
             return;
         }
 
@@ -303,7 +303,7 @@ public class AudioPlayer implements AutoCloseable {
         IAudioSample sample = createSample();
 
         SoundPlaybackResult result = SoundPlaybackResult.SOUND_PLAYBACK_INVALID;
-        sample.SetVolume(uMasterVolume);
+        sample.setVolume(uMasterVolume);
 
         if (mode == SoundPlaybackMode.SOUND_MODE_UI) {
             result = _regularSoundPool.playNew(sample, si.dataSource);
@@ -314,18 +314,18 @@ public class AudioPlayer implements AutoCloseable {
             result = _regularSoundPool.playUniqueSoundId(sample, si.dataSource, eSoundID);
         } else if (mode == SoundPlaybackMode.SOUND_MODE_WALKING) {
             stopWalkingSounds();
-            if (sample.Open(si.dataSource)) {
+            if (sample.open(si.dataSource)) {
                 _currentWalkingSample = sample;
-                _currentWalkingSample.Play();
+                _currentWalkingSample.play();
             } else {
                 sample.close();
             }
         } else if (mode == SoundPlaybackMode.SOUND_MODE_MUSIC) {
-            sample.SetVolume(uMusicVolume);
+            sample.setVolume(uMusicVolume);
             _regularSoundPool.stopSoundId(eSoundID);
             result = _regularSoundPool.playUniqueSoundId(sample, si.dataSource, eSoundID);
         } else if (mode == SoundPlaybackMode.SOUND_MODE_SPEECH) {
-            sample.SetVolume(uVoiceVolume);
+            sample.setVolume(uVoiceVolume);
             _regularSoundPool.stopSoundId(eSoundID);
             result = _regularSoundPool.playUniqueSoundId(sample, si.dataSource, eSoundID);
         } else if (mode == SoundPlaybackMode.SOUND_MODE_HOUSE_DOOR
@@ -345,7 +345,7 @@ public class AudioPlayer implements AutoCloseable {
                     result = _regularSoundPool.playUniquePid(sample, si.dataSource, pid, true);
                 }
                 case OBJECT_Character -> {
-                    sample.SetVolume(uVoiceVolume);
+                    sample.setVolume(uVoiceVolume);
                     result = _voiceSoundPool.playUniquePid(sample, si.dataSource, pid);
                 }
                 case OBJECT_Actor -> {
@@ -366,7 +366,7 @@ public class AudioPlayer implements AutoCloseable {
                 case OBJECT_Face -> result = _regularSoundPool.playUniquePid(sample, si.dataSource, pid);
                 default -> {
                     result = _regularSoundPool.playNew(sample, si.dataSource);
-                    MM_WARNING("Unexpected object type from Pid in playSound");
+                    mmWarning("Unexpected object type from Pid in playSound");
                 }
             }
         }
@@ -378,23 +378,23 @@ public class AudioPlayer implements AutoCloseable {
         switch (result) {
             case SOUND_PLAYBACK_FAILED -> {
                 if (si.name.isEmpty()) {
-                    MM_WARNING("AudioPlayer: failed to play audio {}", eSoundID.value());
+                    mmWarning("AudioPlayer: failed to play audio {}", eSoundID.value());
                 } else {
-                    MM_WARNING("AudioPlayer: failed to play audio {} with name '{}'", eSoundID.value(), si.name);
+                    mmWarning("AudioPlayer: failed to play audio {} with name '{}'", eSoundID.value(), si.name);
                 }
             }
             case SOUND_PLAYBACK_SKIPPED -> {
                 if (si.name.isEmpty()) {
-                    MM_TRACE("AudioPlayer: skipped playing sound {}", eSoundID.value());
+                    mmTrace("AudioPlayer: skipped playing sound {}", eSoundID.value());
                 } else {
-                    MM_TRACE("AudioPlayer: skipped playing sound {} with name '{}'", eSoundID.value(), si.name);
+                    mmTrace("AudioPlayer: skipped playing sound {} with name '{}'", eSoundID.value(), si.name);
                 }
             }
             case SOUND_PLAYBACK_SUCCEEDED -> {
                 if (si.name.isEmpty()) {
-                    MM_TRACE("AudioPlayer: playing sound {}", eSoundID.value());
+                    mmTrace("AudioPlayer: playing sound {}", eSoundID.value());
                 } else {
-                    MM_TRACE("AudioPlayer: playing sound {} with name '{}'", eSoundID.value(), si.name);
+                    mmTrace("AudioPlayer: playing sound {} with name '{}'", eSoundID.value(), si.name);
                 }
             }
             default -> {}
@@ -414,21 +414,21 @@ public class AudioPlayer implements AutoCloseable {
                 //logger->Info("AudioPlayer: trying to load bonus sound {}", eSoundID);
                 //buffer = LoadSound(int(eSoundID));
             } else {
-                buffer = LoadSound(si.name);
+                buffer = loadSound(si.name);
             }
 
             if (buffer.isEmpty()) {
-                MM_WARNING("AudioPlayer: failed to load sound {} ({})", si.soundId.value(), si.name);
+                mmWarning("AudioPlayer: failed to load sound {} ({})", si.soundId.value(), si.name);
                 return false;
             }
 
-            si.dataSource = CreateAudioBufferDataSource(buffer);
+            si.dataSource = createAudioBufferDataSource(buffer);
             if (si.dataSource == null) {
-                MM_WARNING("AudioPlayer: failed to create sound data source {} ({})", si.soundId.value(), si.name);
+                mmWarning("AudioPlayer: failed to create sound data source {} ({})", si.soundId.value(), si.name);
                 return false;
             }
 
-            si.dataSource = PlatformDataSourceInitialize(si.dataSource);
+            si.dataSource = platformDataSourceInitialize(si.dataSource);
         }
         return true;
     }
@@ -503,10 +503,10 @@ public class AudioPlayer implements AutoCloseable {
         playSound(id, isSpeech ? SoundPlaybackMode.SOUND_MODE_HOUSE_SPEECH : SoundPlaybackMode.SOUND_MODE_HOUSE_DOOR);
     }
 
-    public static void PlayLevelMusic() {
+    public static void playLevelMusic() {
         MapId mapId = deps.currentLoadedMapId();
         if (mapId != MapId.MAP_INVALID)
-            pAudioPlayer.MusicPlayTrack(pMapTable.pInfos.get(mapId).musicId);
+            pAudioPlayer.musicPlayTrack(pMapTable.pInfos.get(mapId).musicId);
     }
 
     @Override
@@ -515,25 +515,25 @@ public class AudioPlayer implements AutoCloseable {
         _regularSoundPool.stop();
         _loopingSoundPool.stop();
         releaseWalkingSample();
-        MusicStop();
+        musicStop();
         _sndReader.close();
     }
 
     protected IAudioSample createSample() {
-        return CreateAudioSample();
+        return createAudioSample();
     }
 
     protected IAudioTrack createTrack(Blob data) {
-        return CreateAudioTrack(data);
+        return createAudioTrack(data);
     }
 
     private static void setSamplePosition(IAudioSample sample, Vec3f pos) {
-        sample.SetPosition(pos.x(), pos.y(), pos.z(), MAX_SOUND_DIST);
+        sample.setPosition(pos.x(), pos.y(), pos.z(), MAX_SOUND_DIST);
     }
 
     private void releaseWalkingSample() {
         if (_currentWalkingSample != null) {
-            _currentWalkingSample.Stop();
+            _currentWalkingSample.stop();
             _currentWalkingSample.close();
             _currentWalkingSample = null;
         }

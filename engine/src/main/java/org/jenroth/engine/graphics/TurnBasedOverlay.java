@@ -31,59 +31,59 @@ public class TurnBasedOverlay {
         TURN_BASED_OVERLAY_WAIT, // Monster turn - animated hourglass.
     }
 
-    private TurnBasedOverlayState _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE;
-    private Duration _currentTime = new Duration(); // Current animation progress.
+    private TurnBasedOverlayState state = TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE;
+    private Duration currentTime = new Duration(); // Current animation progress.
 
-    private int _initialIconId = 0; // Opening hand animation.
-    private Duration _initialAnimationLength = new Duration(); // Duration of the opening hand animation.
-    private int _attackIconId = 0; // Open hand.
-    private final int[] _movementIconIds = new int[5]; // Fingers.
-    private int _waitIconId = 0; // Hourglass animation.
+    private int initialIconId = 0; // Opening hand animation.
+    private Duration initialAnimationLength = new Duration(); // Duration of the opening hand animation.
+    private int attackIconId = 0; // Open hand.
+    private final int[] movementIconIds = new int[5]; // Fingers.
+    private int waitIconId = 0; // Hourglass animation.
 
     public void loadIcons() {
-        _initialIconId = pIconsFrameTable.animationId("turnstart");
-        _initialAnimationLength = pIconsFrameTable.animationLength(_initialIconId);
-        _attackIconId = pIconsFrameTable.animationId("turnstop");
-        _waitIconId = pIconsFrameTable.animationId("turnhour");
+        initialIconId = pIconsFrameTable.animationId("turnstart");
+        initialAnimationLength = pIconsFrameTable.animationLength(initialIconId);
+        attackIconId = pIconsFrameTable.animationId("turnstop");
+        waitIconId = pIconsFrameTable.animationId("turnhour");
 
-        for (int i = 0; i < _movementIconIds.length; ++i)
-            _movementIconIds[i] = pIconsFrameTable.animationId(Format.format("turn{}", i));
+        for (int i = 0; i < movementIconIds.length; ++i)
+            movementIconIds[i] = pIconsFrameTable.animationId(Format.format("turn{}", i));
     }
 
     public void reset() {
-        _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE;
+        state = TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE;
     }
 
     public void update(Duration dt, TurnEngineStep newStep) {
         if (newStep == TE_NONE) {
-            _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE;
+            state = TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE;
             return;
         }
 
-        if (_state == TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE) {
+        if (state == TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE) {
             assert newStep == TE_WAIT;
-            _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_INITIAL;
-            _currentTime = new Duration();
+            state = TurnBasedOverlayState.TURN_BASED_OVERLAY_INITIAL;
+            currentTime = new Duration();
             return;
         }
 
-        if (_state == TurnBasedOverlayState.TURN_BASED_OVERLAY_INITIAL) {
-            _currentTime = _currentTime.plus(dt.times(TURN_BASED_INITIAL_ACCELERATION));
-            if (_currentTime.compareTo(_initialAnimationLength) < 0)
+        if (state == TurnBasedOverlayState.TURN_BASED_OVERLAY_INITIAL) {
+            currentTime = currentTime.plus(dt.times(TURN_BASED_INITIAL_ACCELERATION));
+            if (currentTime.compareTo(initialAnimationLength) < 0)
                 return;
         }
 
         switch (newStep) {
             case TE_WAIT -> {
-                if (_state != TurnBasedOverlayState.TURN_BASED_OVERLAY_WAIT) {
-                    _currentTime = new Duration();
+                if (state != TurnBasedOverlayState.TURN_BASED_OVERLAY_WAIT) {
+                    currentTime = new Duration();
                 } else {
-                    _currentTime = _currentTime.plus(dt);
+                    currentTime = currentTime.plus(dt);
                 }
-                _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_WAIT;
+                state = TurnBasedOverlayState.TURN_BASED_OVERLAY_WAIT;
             }
-            case TE_MOVEMENT -> _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_MOVEMENT;
-            case TE_ATTACK -> _state = TurnBasedOverlayState.TURN_BASED_OVERLAY_ATTACK;
+            case TE_MOVEMENT -> state = TurnBasedOverlayState.TURN_BASED_OVERLAY_MOVEMENT;
+            case TE_ATTACK -> state = TurnBasedOverlayState.TURN_BASED_OVERLAY_ATTACK;
             default -> {
                 assert false;
             }
@@ -92,23 +92,23 @@ public class TurnBasedOverlay {
 
     //----- (00441964) --------------------------------------------------------
     public void draw() {
-        if (_state == TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE)
+        if (state == TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE)
             return;
 
-        render.DrawQuad2D(currentIcon(), new Vec2i(394, 288));
+        render.drawQuad2D(currentIcon(), new Vec2i(394, 288));
     }
 
     private GraphicsImage currentIcon() {
-        return switch (_state) {
+        return switch (state) {
             case TURN_BASED_OVERLAY_NONE -> {
                 assert false; // TURN_BASED_OVERLAY_NONE is expected to be checked up the stack.
                 yield null;
             }
-            case TURN_BASED_OVERLAY_INITIAL -> pIconsFrameTable.animationFrame(_initialIconId, _currentTime);
-            case TURN_BASED_OVERLAY_ATTACK -> pIconsFrameTable.animationFrame(_attackIconId, new Duration());
+            case TURN_BASED_OVERLAY_INITIAL -> pIconsFrameTable.animationFrame(initialIconId, currentTime);
+            case TURN_BASED_OVERLAY_ATTACK -> pIconsFrameTable.animationFrame(attackIconId, new Duration());
             case TURN_BASED_OVERLAY_MOVEMENT -> pIconsFrameTable.animationFrame(
-                    _movementIconIds[5 - pTurnEngine.uActionPointsLeft / 26], new Duration());
-            case TURN_BASED_OVERLAY_WAIT -> pIconsFrameTable.animationFrame(_waitIconId, _currentTime);
+                    movementIconIds[5 - pTurnEngine.uActionPointsLeft / 26], new Duration());
+            case TURN_BASED_OVERLAY_WAIT -> pIconsFrameTable.animationFrame(waitIconId, currentTime);
         };
     }
 }

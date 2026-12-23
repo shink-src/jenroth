@@ -20,24 +20,24 @@ import org.jenroth.utility.system.FileType;
  * provided file systems is used. When listing a directory, entries from all of them are merged.
  */
 public class MergingFileSystem extends ReadOnlyFileSystem {
-    private final List<FileSystem> _bases;
+    private final List<FileSystem> bases;
 
     public MergingFileSystem(List<? extends FileSystem> bases) {
-        _bases = new ArrayList<>(bases);
+        this.bases = new ArrayList<>(bases);
     }
 
     @Override
-    protected boolean _exists(NormalPathView path) {
-        for (FileSystem base : _bases)
+    protected boolean doExists(NormalPathView path) {
+        for (FileSystem base : bases)
             if (base.exists(path))
                 return true;
         return false;
     }
 
     @Override
-    protected FileStat _stat(NormalPathView path) {
+    protected FileStat doStat(NormalPathView path) {
         boolean dirFound = false;
-        for (FileSystem base : _bases) {
+        for (FileSystem base : bases) {
             FileStat stat = base.stat(path);
             if (stat.type() == FileType.FILE_REGULAR)
                 return stat; // Return the first file found, if any.
@@ -48,9 +48,9 @@ public class MergingFileSystem extends ReadOnlyFileSystem {
     }
 
     @Override
-    protected void _ls(NormalPathView path, List<DirectoryEntry> entries) {
+    protected void doLs(NormalPathView path, List<DirectoryEntry> entries) {
         boolean hasOne = false;
-        for (FileSystem base : _bases) {
+        for (FileSystem base : bases) {
             if (base.stat(path).type() != FileType.FILE_DIRECTORY)
                 continue;
 
@@ -70,27 +70,27 @@ public class MergingFileSystem extends ReadOnlyFileSystem {
     }
 
     @Override
-    protected Blob _read(NormalPathView path) {
+    protected Blob doRead(NormalPathView path) {
         return locateForReading(path).read(path);
     }
 
     @Override
-    protected InputStream _openForReading(NormalPathView path) {
+    protected InputStream doOpenForReading(NormalPathView path) {
         return locateForReading(path).openForReading(path);
     }
 
     @Override
-    protected String _displayPath(NormalPathView path) {
-        if (_bases.isEmpty())
+    protected String doDisplayPath(NormalPathView path) {
+        if (bases.isEmpty())
             return new NullFileSystem().displayPath(path); // Empty merging FS is basically a NullFileSystem.
 
         // TODO(captainurist): This is not ideal, we might want to know ALL merged paths, e.g. see
         //                     ScriptingSystem::_initPackageTable. But the API that we have here doesn't allow that.
-        for (FileSystem base : _bases)
+        for (FileSystem base : bases)
             if (base.stat(path).isValid())
                 return base.displayPath(path);
 
-        return _bases.get(0).displayPath(path);
+        return bases.get(0).displayPath(path);
     }
 
     private FileSystem locateForReading(NormalPathView path) {
@@ -101,7 +101,7 @@ public class MergingFileSystem extends ReadOnlyFileSystem {
     }
 
     private FileSystem locateForReadingOrNull(NormalPathView path) {
-        for (FileSystem base : _bases)
+        for (FileSystem base : bases)
             if (base.stat(path).type() == FileType.FILE_REGULAR)
                 return base;
 

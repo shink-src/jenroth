@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.jenroth.engine.objects.DamageType.*;
 import static org.jenroth.engine.objects.Mastery.*;
 import static org.jenroth.engine.spells.SpellId.*;
-import static org.jenroth.engine.spells.Spells.CalcSpellDamage;
-import static org.jenroth.engine.spells.Spells.IsSpellQuickCastableOnShiftClick;
+import static org.jenroth.engine.spells.Spells.calcSpellDamage;
+import static org.jenroth.engine.spells.Spells.isSpellQuickCastableOnShiftClick;
 import static org.jenroth.engine.spells.Spells.SpellSoundIds;
 import static org.jenroth.engine.spells.Spells.pSpellDatas;
 
@@ -24,43 +24,43 @@ import org.jenroth.utility.Flags;
 import org.jenroth.utility.memory.Blob;
 
 class SpellsTest {
-    private RandomEngine _savedGrng;
-    private final List<Flags<SpellFlag>> _savedFlags = new ArrayList<>();
+    private RandomEngine savedGrng;
+    private final List<Flags<SpellFlag>> savedFlags = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
-        _savedGrng = EngineRandom.grng;
+        savedGrng = EngineRandom.grng;
         EngineRandom.grng = new MersenneTwisterRandomEngine();
-        _savedFlags.clear();
+        savedFlags.clear();
         for (SpellData data : pSpellDatas)
-            _savedFlags.add(data.flags);
+            savedFlags.add(data.flags);
     }
 
     @AfterEach
     void tearDown() {
-        EngineRandom.grng = _savedGrng;
+        EngineRandom.grng = savedGrng;
         int i = 0;
         for (SpellData data : pSpellDatas)
-            data.flags = _savedFlags.get(i++);
+            data.flags = savedFlags.get(i++);
     }
 
     @Test
     void spellDamageStaysInFormulaRange() {
         // Damage formulas of MM7 v1.1, see issue #2055.
         for (int i = 0; i < 100; i++) {
-            assertInRange(20, 50, CalcSpellDamage(SPELL_SPIRIT_SPIRIT_LASH, 5, MASTERY_NOVICE, 0));
-            assertInRange(5, 40, CalcSpellDamage(SPELL_FIRE_METEOR_SHOWER, 5, MASTERY_MASTER, 0));
-            assertInRange(17, 72, CalcSpellDamage(SPELL_MIND_PSYCHIC_SHOCK, 5, MASTERY_NOVICE, 0));
-            assertInRange(5, 30, CalcSpellDamage(SPELL_FIRE_FIRE_SPIKE, 5, MASTERY_EXPERT, 0));
+            assertInRange(20, 50, calcSpellDamage(SPELL_SPIRIT_SPIRIT_LASH, 5, MASTERY_NOVICE, 0));
+            assertInRange(5, 40, calcSpellDamage(SPELL_FIRE_METEOR_SHOWER, 5, MASTERY_MASTER, 0));
+            assertInRange(17, 72, calcSpellDamage(SPELL_MIND_PSYCHIC_SHOCK, 5, MASTERY_NOVICE, 0));
+            assertInRange(5, 30, calcSpellDamage(SPELL_FIRE_FIRE_SPIKE, 5, MASTERY_EXPERT, 0));
         }
     }
 
     @Test
     void deterministicSpellDamage() {
-        assertEquals(30, CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 5, MASTERY_GRANDMASTER, 0));
-        assertEquals(40, CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 10, MASTERY_GRANDMASTER, 0));
-        assertEquals(22, CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 1, MASTERY_GRANDMASTER, 0));
-        assertEquals(350, CalcSpellDamage(SPELL_EARTH_MASS_DISTORTION, 5, MASTERY_GRANDMASTER, 1000));
+        assertEquals(30, calcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 5, MASTERY_GRANDMASTER, 0));
+        assertEquals(40, calcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 10, MASTERY_GRANDMASTER, 0));
+        assertEquals(22, calcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 1, MASTERY_GRANDMASTER, 0));
+        assertEquals(350, calcSpellDamage(SPELL_EARTH_MASS_DISTORTION, 5, MASTERY_GRANDMASTER, 1000));
     }
 
     @Test
@@ -75,7 +75,7 @@ class SpellsTest {
     @Test
     void initializeReadsSpellsTable() {
         SpellStats stats = new SpellStats();
-        stats.Initialize(Blob.fromString("Spells\r\nheader\r\n"
+        stats.initialize(Blob.fromString("Spells\r\nheader\r\n"
                 + "\tFire Magic\r\n"
                 + line(SPELL_FIRE_TORCH_LIGHT, "\"Torch Light\"", "FIRE", "Short", "Desc", "")
                 + "\r\n"
@@ -97,13 +97,13 @@ class SpellsTest {
         StringBuilder table = new StringBuilder("Spells\r\nheader\r\n");
         for (SpellId spell : notCastable)
             table.append(line(spell, "name", "magic", "short", "desc", "x"));
-        new SpellStats().Initialize(Blob.fromString(table.toString()));
+        new SpellStats().initialize(Blob.fromString(table.toString()));
 
         for (SpellId spell : List.of(SPELL_WATER_POISON_SPRAY, SPELL_LIGHT_LIGHT_BOLT, SPELL_LIGHT_DESTROY_UNDEAD,
                 SPELL_LIGHT_PARALYZE))
-            assertTrue(IsSpellQuickCastableOnShiftClick(spell), spell.name());
+            assertTrue(isSpellQuickCastableOnShiftClick(spell), spell.name());
         for (SpellId spell : notCastable)
-            assertFalse(IsSpellQuickCastableOnShiftClick(spell), spell.name());
+            assertFalse(isSpellQuickCastableOnShiftClick(spell), spell.name());
     }
 
     private static String line(SpellId spell, String name, String school, String shortName, String description,

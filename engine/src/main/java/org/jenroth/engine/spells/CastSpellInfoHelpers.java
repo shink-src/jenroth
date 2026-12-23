@@ -8,9 +8,9 @@ import static org.jenroth.core.time.Duration.fromTicks;
 import static org.jenroth.core.time.Duration.fromYears;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.random.EngineRandom.grng;
-import static org.jenroth.engine.Mm7_data.debug_combat_recovery_mul;
-import static org.jenroth.engine.Mm7_data.flt_debugrecmod3;
-import static org.jenroth.engine.Mm7_data.meleeRange;
+import static org.jenroth.engine.Mm7Data.debug_combat_recovery_mul;
+import static org.jenroth.engine.Mm7Data.flt_debugrecmod3;
+import static org.jenroth.engine.Mm7Data.meleeRange;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.objects.Actor.pActors;
 import static org.jenroth.engine.objects.Mastery.MASTERY_EXPERT;
@@ -18,7 +18,7 @@ import static org.jenroth.engine.objects.Mastery.MASTERY_GRANDMASTER;
 import static org.jenroth.engine.objects.Mastery.MASTERY_MASTER;
 import static org.jenroth.engine.objects.Mastery.MASTERY_NOVICE;
 import static org.jenroth.engine.objects.SpriteObject.pSpriteObjects;
-import static org.jenroth.engine.objects.stru319.stru_50C198;
+import static org.jenroth.engine.objects.Stru319.stru_50C198;
 import static org.jenroth.engine.spells.CastSpellInfo.pCastSpellInfo;
 import static org.jenroth.engine.spells.SpellCastFlag.ON_CAST_CastViaScroll;
 import static org.jenroth.engine.spells.SpellCastFlag.ON_CAST_CastingInProgress;
@@ -35,7 +35,7 @@ import org.jenroth.engine.LstrId;
 import org.jenroth.engine.SpellFxRenderer;
 import org.jenroth.engine.MapEnumFunctions;
 import org.jenroth.engine.MapId;
-import org.jenroth.engine.Mm7_data;
+import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.ObjectType;
 import org.jenroth.engine.PartyBuff;
 import org.jenroth.engine.PartyFlag;
@@ -134,11 +134,11 @@ public final class CastSpellInfoHelpers {
             if (info.uSpellID == SpellId.SPELL_NONE)
                 continue;
 
-            if (pParty.Invisible())
-                pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).Reset(); // Casting a spell breaks invisibility.
+            if (pParty.invisible())
+                pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).reset(); // Casting a spell breaks invisibility.
 
             if (info.flags.hasAny(ON_CAST_CastingInProgress)) {
-                if (!pParty.pCharacters[info.casterCharacterIndex].CanAct())
+                if (!pParty.pCharacters[info.casterCharacterIndex].canAct())
                     cancelSpellCastInProgress();
                 continue;
             }
@@ -148,16 +148,16 @@ public final class CastSpellInfoHelpers {
             readSkill(c);
 
             boolean regular = SpellEnumFunctions.isRegularSpell(info.uSpellID);
-            if (regular && !c.player.CanCastSpell(c.mana)) {
+            if (regular && !c.player.canCastSpell(c.mana)) {
                 spellFailed(info, LstrId.LSTR_NOT_ENOUGH_SPELL_POINTS);
                 continue;
             }
 
             // Temple and NPC spells don't fail because of a curse.
-            if (!info.overrideSkillValue.exists() && c.player.IsCursed() && regular && grng.random(100) < 50) {
+            if (!info.overrideSkillValue.exists() && c.player.isCursed() && regular && grng.random(100) < 50) {
                 setSpellRecovery(info, SPELL_FAILURE_RECOVERY_TIME_ON_CURSE);
                 spellFailed(info, LstrId.LSTR_SPELL_FAILED);
-                c.player.SpendMana(c.mana);
+                c.player.spendMana(c.mana);
                 return;
             }
 
@@ -172,7 +172,7 @@ public final class CastSpellInfoHelpers {
                 default -> {
                     if (!applySpell(c))
                         continue;
-                    c.player.SpendMana(c.mana);
+                    c.player.spendMana(c.mana);
                     setSpellRecovery(info, c.recovery);
                     AudioPlayer.pAudioPlayer.playSpellSound(info.uSpellID, false,
                             SoundPlaybackMode.SOUND_MODE_EXCLUSIVE);
@@ -193,11 +193,11 @@ public final class CastSpellInfoHelpers {
             cancelled = true;
             info.uSpellID = SpellId.SPELL_NONE;
             GUIWindow.pGUIWindow_CastTargetedSpell = GUIWindow.release(GUIWindow.pGUIWindow_CastTargetedSpell);
-            Mouse.mouse.SetCursorImage("MICON1");
+            Mouse.mouse.setCursorImage("MICON1");
             engine._statusBar.clearEvent();
-            Mm7_data.IsEnchantingInProgress = false;
-            Mm7_data.enchantingActiveCharacter = -1;
-            Engine.back_to_game();
+            Mm7Data.IsEnchantingInProgress = false;
+            Mm7Data.enchantingActiveCharacter = -1;
+            Engine.backToGame();
         }
     }
 
@@ -206,8 +206,8 @@ public final class CastSpellInfoHelpers {
 
         // First try to pick the live actor the mouse is pointing at.
         if (!c.target.isValid()) {
-            Pid pointed = engine.PickMouseForTargeting().pid();
-            if (pointed.type() == ObjectType.OBJECT_Actor && pActors.get(pointed.id()).CanBeDamaged())
+            Pid pointed = engine.pickMouseForTargeting().pid();
+            if (pointed.type() == ObjectType.OBJECT_Actor && pActors.get(pointed.id()).canBeDamaged())
                 c.target = pointed;
         }
 
@@ -216,7 +216,7 @@ public final class CastSpellInfoHelpers {
             boolean targetUndead = c.info.uSpellID == SpellId.SPELL_LIGHT_DESTROY_UNDEAD
                     || c.info.uSpellID == SpellId.SPELL_SPIRIT_TURN_UNDEAD
                     || c.info.uSpellID == SpellId.SPELL_DARK_CONTROL_UNDEAD;
-            c.target = stru_50C198.FindClosestActor(engine.config.gameplay.RangedAttackDepth.value(), 1,
+            c.target = stru_50C198.findClosestActor(engine.config.gameplay.RangedAttackDepth.value(), 1,
                     targetUndead ? 1 : 0);
         }
 
@@ -226,7 +226,7 @@ public final class CastSpellInfoHelpers {
 
         if (c.target.type() == ObjectType.OBJECT_Actor) {
             Pid caster = Pid.character(c.info.casterCharacterIndex + 1);
-            AIDirection direction = Actor.GetDirectionInfo(caster, c.target, 0);
+            AIDirection direction = Actor.getDirectionInfo(caster, c.target, 0);
             c.direction.vDirection = direction.vDirection;
             c.direction.uDistance = direction.uDistance;
             c.direction.uDistanceXZ = direction.uDistanceXZ;
@@ -284,12 +284,12 @@ public final class CastSpellInfoHelpers {
         OeCharacter player = pParty.pCharacters[info.casterCharacterIndex];
         if (pParty.bTurnBasedModeOn) {
             pParty.pTurnBasedCharacterRecoveryTimes[info.casterCharacterIndex] = recoveryTime;
-            player.SetRecoveryTime(recoveryTime);
+            player.setRecoveryTime(recoveryTime);
 
-            if (Mm7_data.enchantingActiveCharacter == -1)
-                TurnEngine.pTurnEngine.ApplyPlayerAction();
+            if (Mm7Data.enchantingActiveCharacter == -1)
+                TurnEngine.pTurnEngine.applyPlayerAction();
         } else {
-            player.SetRecoveryTime(recoveryTime.times(debug_combat_recovery_mul * flt_debugrecmod3));
+            player.setRecoveryTime(recoveryTime.times(debug_combat_recovery_mul * flt_debugrecmod3));
         }
 
         // Sets the portrait emotion, there is no spell speech.
@@ -299,7 +299,7 @@ public final class CastSpellInfoHelpers {
     /** Fails a spell and takes the mana and recovery time for it. Returns false for the caller to pass on. */
     private static boolean failSpell(SpellCast c, LstrId message) {
         spellFailed(c.info, message);
-        c.player.SpendMana(c.mana);
+        c.player.spendMana(c.mana);
         setSpellRecovery(c.info, c.recovery);
         return false;
     }
@@ -313,11 +313,11 @@ public final class CastSpellInfoHelpers {
 
     private static void initSpellSprite(SpellCast c) {
         SpriteObject sprite = c.sprite;
-        sprite.containing_item.Reset();
+        sprite.containing_item.reset();
         sprite.spell_level = c.level;
         sprite.uSpellID = c.info.uSpellID;
         sprite.spell_skill = c.mastery;
-        sprite.uObjectDescID = ObjectTable.pObjectTable.ObjectIDByItemID(sprite.spriteId);
+        sprite.uObjectDescID = ObjectTable.pObjectTable.objectIDByItemID(sprite.spriteId);
         sprite.spell_caster_pid = Pid.character(c.info.casterCharacterIndex);
     }
 
@@ -334,7 +334,7 @@ public final class CastSpellInfoHelpers {
     }
 
     private static int sectorAt(Vec3f pos) {
-        return IndoorLocation.pIndoor.GetSector(pos);
+        return IndoorLocation.pIndoor.getSector(pos);
     }
 
     private static void haltInTurnBased(SpriteObject sprite) {
@@ -344,7 +344,7 @@ public final class CastSpellInfoHelpers {
 
     private static void launch(SpellCast c, int yaw, int pitch, int which_char) {
         int speed = ObjectTable.pObjectTable.pObjects.get(c.sprite.uObjectDescID).uSpeed;
-        if (c.sprite.Create(yaw, pitch, speed, which_char) != -1 && pParty.bTurnBasedModeOn)
+        if (c.sprite.create(yaw, pitch, speed, which_char) != -1 && pParty.bTurnBasedModeOn)
             ++TurnEngine.pTurnEngine.pending_actions;
     }
 
@@ -375,17 +375,17 @@ public final class CastSpellInfoHelpers {
         c.sprite.uSectorID = sectorAt(c.sprite.vPosition);
         aimAtTarget(c);
         c.sprite.uAttributes = c.sprite.uAttributes.with(SpriteAttribute.SPRITE_ATTACHED_TO_HEAD);
-        c.sprite.Create(0, 0, 0, c.info.casterCharacterIndex + 1);
+        c.sprite.create(0, 0, 0, c.info.casterCharacterIndex + 1);
     }
 
     private static int createOnActor(SpellCast c, Actor actor) {
         c.sprite.vPosition = actorCenterPos(actor);
         c.sprite.spell_target_pid = Pid.actor(actor.id);
-        return c.sprite.Create(0, 0, 0, 0);
+        return c.sprite.create(0, 0, 0, 0);
     }
 
     private static void damageActor(int spriteIndex, int actorId) {
-        Actor.DamageMonsterFromParty(Pid.sprite(spriteIndex), actorId, new Vec3f());
+        Actor.damageMonsterFromParty(Pid.sprite(spriteIndex), actorId, new Vec3f());
     }
 
     private static void shootArrows(SpellCast c) {
@@ -393,7 +393,7 @@ public final class CastSpellInfoHelpers {
 
         initSpellSprite(c);
         if (c.player.wearsItem(ItemId.ITEM_ARTIFACT_ULLYSES))
-            c.sprite.uObjectDescID = ObjectTable.pObjectTable.ObjectIDByItemID(SpriteId.SPRITE_SPELL_WATER_ICE_BOLT);
+            c.sprite.uObjectDescID = ObjectTable.pObjectTable.objectIDByItemID(SpriteId.SPRITE_SPELL_WATER_ICE_BOLT);
         c.sprite.vPosition = partyCastPos();
         aimAtTarget(c);
         c.sprite.containing_item.assign(c.player.inventory.entry(ItemSlot.ITEM_SLOT_BOW).get());
@@ -405,7 +405,7 @@ public final class CastSpellInfoHelpers {
             c.sprite.uSectorID = sectorAt(c.sprite.vPosition);
             launchAtTarget(c);
         }
-        setSpellRecovery(c.info, c.player.GetAttackRecoveryTime(true));
+        setSpellRecovery(c.info, c.player.getAttackRecoveryTime(true));
     }
 
     private static void shootBlaster(SpellCast c) {
@@ -415,18 +415,18 @@ public final class CastSpellInfoHelpers {
         c.sprite.uAttributes = c.sprite.uAttributes.with(SpriteAttribute.SPRITE_MISSILE);
         haltInTurnBased(c.sprite);
         launchAtTarget(c);
-        setSpellRecovery(c.info, c.player.GetAttackRecoveryTime(false));
+        setSpellRecovery(c.info, c.player.getAttackRecoveryTime(false));
     }
 
     private static void townPortal(SpellCast c) {
         if (c.mastery != MASTERY_GRANDMASTER) {
-            if (pParty.GetRedOrYellowAlert()) {
+            if (pParty.getRedOrYellowAlert()) {
                 spellFailed(c.info, LstrId.LSTR_SPELL_FAILED);
                 return;
             }
             if (grng.random(100) >= 10 * c.level) {
                 spellFailed(c.info, LstrId.LSTR_SPELL_FAILED);
-                c.player.SpendMana(c.mana); // Mana was not spent before on failure.
+                c.player.spendMana(c.mana); // Mana was not spent before on failure.
                 return;
             }
         }
@@ -552,7 +552,7 @@ public final class CastSpellInfoHelpers {
     }
 
     private static Time playingTime() {
-        return pParty.GetPlayingTime();
+        return pParty.getPlayingTime();
     }
 
     private static OeCharacter targetCharacter(SpellCast c) {
@@ -577,7 +577,7 @@ public final class CastSpellInfoHelpers {
     }
 
     private static void applyPartyBuff(SpellCast c, PartyBuff buff, Duration duration, int power, int caster) {
-        pParty.pPartyBuffs.get(buff).Apply(playingTime().plus(duration), c.mastery, power, 0, caster);
+        pParty.pPartyBuffs.get(buff).apply(playingTime().plus(duration), c.mastery, power, 0, caster);
     }
 
     private static void applyPartyBuff(SpellCast c, PartyBuff buff, Duration duration, int power) {
@@ -586,27 +586,27 @@ public final class CastSpellInfoHelpers {
 
     private static void applyCharacterBuff(SpellCast c, OeCharacter character, CharacterBuff buff, Duration duration,
                                            int power) {
-        character.pCharacterBuffs.get(buff).Apply(playingTime().plus(duration), c.mastery, power, 0, -1);
+        character.pCharacterBuffs.get(buff).apply(playingTime().plus(duration), c.mastery, power, 0, -1);
     }
 
     private static void applyActorBuff(SpellCast c, Actor actor, ActorBuff buff, Duration duration, int power) {
-        actor.buffs.get(buff).Apply(playingTime().plus(duration), c.mastery, power, 0, -1);
+        actor.buffs.get(buff).apply(playingTime().plus(duration), c.mastery, power, 0, -1);
     }
 
     private static SpellFxRenderer spellFxRenderer() {
-        return EngineIocContainer.ResolveSpellFxRenderer();
+        return EngineIocContainer.resolveSpellFxRenderer();
     }
 
     private static void partyAnim(SpellCast c) {
-        spellFxRenderer().SetPartyBuffAnim(c.info.uSpellID);
+        spellFxRenderer().setPartyBuffAnim(c.info.uSpellID);
     }
 
     private static void playerAnim(SpellCast c, int characterIndex) {
-        spellFxRenderer().SetPlayerBuffAnim(c.info.uSpellID, characterIndex);
+        spellFxRenderer().setPlayerBuffAnim(c.info.uSpellID, characterIndex);
     }
 
     private static void fadeScreen(Color color, int ticks) {
-        spellFxRenderer().FadeScreen__like_Turn_Undead_and_mb_Armageddon(color, fromTicks(ticks));
+        spellFxRenderer().fadeScreenLikeTurnUndeadAndMbArmageddon(color, fromTicks(ticks));
     }
 
     private static void provoke(Actor actor) {
@@ -665,7 +665,7 @@ public final class CastSpellInfoHelpers {
         initSpellSprite(c);
         c.sprite.vPosition = actor.pos.plus(new Vec3f(0, 0, actor.height / 2));
         c.sprite.spell_target_pid = c.target;
-        damageActor(c.sprite.Create(0, 0, 0, 0), c.target.id());
+        damageActor(c.sprite.create(0, 0, 0, 0), c.target.id());
         return true;
     }
 
@@ -674,12 +674,12 @@ public final class CastSpellInfoHelpers {
             return failUncast(c, LstrId.LSTR_SPELL_FAILED);
 
         Actor actor = pActors.get(c.target.id());
-        if (actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
+        if (actor.doesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
             actor.massDistortionTime = Timer.animTimer.time();
             initSpellSprite(c);
             c.sprite.vPosition = actor.pos;
             c.sprite.spell_target_pid = c.target;
-            damageActor(c.sprite.Create(0, 0, 0, 0), c.target.id());
+            damageActor(c.sprite.create(0, 0, 0, 0), c.target.id());
         }
         return true;
     }
@@ -694,7 +694,7 @@ public final class CastSpellInfoHelpers {
         c.sprite.uSectorID = sectorAt(c.sprite.vPosition);
         aimAtTarget(c);
         c.sprite.uAttributes = c.sprite.uAttributes.with(SpriteAttribute.SPRITE_ATTACHED_TO_HEAD);
-        int spriteIndex = c.sprite.Create(0, 0, 0, 0);
+        int spriteIndex = c.sprite.create(0, 0, 0, 0);
         if (!isUndead(actor))
             return failSpell(c, LstrId.LSTR_SPELL_FAILED);
         damageActor(spriteIndex, c.target.id());
@@ -725,8 +725,8 @@ public final class CastSpellInfoHelpers {
         if (actor.aiState == AIState.Dead || actor.aiState == AIState.Dying)
             return failUncast(c, LstrId.LSTR_SPELL_FAILED);
 
-        if (actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_LIGHT)) {
-            Actor.AI_Stand(c.target.id(), Pid.character(0), fromTicks(128), null);
+        if (actor.doesDmgTypeDoDamage(DamageType.DAMAGE_LIGHT)) {
+            Actor.aiStand(c.target.id(), Pid.character(0), fromTicks(128), null);
             applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_PARALYZED, fromMinutes(3 * c.level), 0);
             actor.velocity = new Vec3f(0, 0, actor.velocity.z());
             provokeWithSparkles(actor);
@@ -747,7 +747,7 @@ public final class CastSpellInfoHelpers {
         };
 
         Actor actor = pActors.get(c.target.id());
-        if (actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
+        if (actor.doesDmgTypeDoDamage(DamageType.DAMAGE_EARTH)) {
             applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_SLOWED, duration, power);
             provokeWithSparkles(actor);
         }
@@ -759,7 +759,7 @@ public final class CastSpellInfoHelpers {
             return failUncast(c, LstrId.LSTR_SPELL_FAILED);
 
         Actor actor = pActors.get(c.target.id());
-        if (!actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_MIND))
+        if (!actor.doesDmgTypeDoDamage(DamageType.DAMAGE_MIND))
             return true;
 
         Duration duration = switch (c.mastery) {
@@ -772,8 +772,8 @@ public final class CastSpellInfoHelpers {
             case MASTERY_GRANDMASTER -> fromYears(1); // Until the party leaves the map.
             default -> throw new AssertionError(c.mastery);
         };
-        actor.buffs.get(ActorBuff.ACTOR_BUFF_BERSERK).Reset();
-        actor.buffs.get(ActorBuff.ACTOR_BUFF_ENSLAVED).Reset();
+        actor.buffs.get(ActorBuff.ACTOR_BUFF_BERSERK).reset();
+        actor.buffs.get(ActorBuff.ACTOR_BUFF_ENSLAVED).reset();
         applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_CHARM, duration, 0);
         showOnActor(c, actor);
         return true;
@@ -789,15 +789,15 @@ public final class CastSpellInfoHelpers {
     }
 
     private static void closeEnchantScreenSoon() {
-        Mm7_data.AfterEnchClickEventId = UIMessageType.UIMSG_Escape;
-        Mm7_data.AfterEnchClickEventSecondParam = 0;
-        Mm7_data.AfterEnchClickEventTimeout = fromRealtimeSeconds(1); // Long enough for the message to be read.
+        Mm7Data.AfterEnchClickEventId = UIMessageType.UIMSG_Escape;
+        Mm7Data.AfterEnchClickEventSecondParam = 0;
+        Mm7Data.AfterEnchClickEventTimeout = fromRealtimeSeconds(1); // Long enough for the message to be read.
     }
 
     private static boolean enchantWeapon(SpellCast c) {
         Item item = targetCharacter(c).inventory.entry(c.info.targetInventoryIndex).get();
-        item.UpdateTempBonus(playingTime());
-        if (item.itemId == ItemId.ITEM_BLASTER || item.itemId == ItemId.ITEM_BLASTER_RIFLE || item.IsBroken()
+        item.updateTempBonus(playingTime());
+        if (item.itemId == ItemId.ITEM_BLASTER || item.itemId == ItemId.ITEM_BLASTER_RIFLE || item.isBroken()
                 || item.rarity() != ItemRarity.RARITY_COMMON
                 || item.specialEnchantment != ItemEnchantment.ITEM_ENCHANTMENT_NULL
                 || item.standardEnchantment != null || !item.isWeapon()) {
@@ -822,7 +822,7 @@ public final class CastSpellInfoHelpers {
             item.enchantmentExpirationTime = playingTime().plus(fromHours(c.level));
             item.flags = item.flags.with(ItemFlag.ITEM_TEMP_BONUS);
         }
-        Mm7_data.ItemEnchantmentTimer = fromRealtimeSeconds(2);
+        Mm7Data.ItemEnchantmentTimer = fromRealtimeSeconds(2);
         return true;
     }
 
@@ -940,7 +940,7 @@ public final class CastSpellInfoHelpers {
             initSpellSprite(c);
             c.sprite.vPosition = center.plus(new Vec3f(0, 0, originHeight + 2500));
             c.sprite.spell_target_pid = onActor ? c.target : new Pid();
-            c.sprite.field_60_distance_related_prolly_lod = (byte) stru_50C198._427546(originHeight + 2500);
+            c.sprite.field_60_distance_related_prolly_lod = (byte) stru_50C198.fn427546(originHeight + 2500);
             c.sprite.uFacing = yaw;
             haltInTurnBased(c.sprite);
             launch(c, yaw, pitch, 0);
@@ -961,7 +961,7 @@ public final class CastSpellInfoHelpers {
         initSpellSprite(c);
         for (Actor actor : actorsInViewport()) {
             damageActor(createOnActor(c, actor), actor.id);
-            spellFxRenderer().RenderAsSprite(c.sprite);
+            spellFxRenderer().renderAsSprite(c.sprite);
         }
         fadeScreen(colorTable.OrangeyRed, 64);
         return true;
@@ -995,7 +995,7 @@ public final class CastSpellInfoHelpers {
 
     /** Sprays {@code count} sprites in a fan around the target direction. */
     private static void spray(SpellCast c, int count, Vec3f position, boolean randomizeAnimation) {
-        int oneThirdPi = TrigTableLookup.TrigLUT.uIntegerPi / 3;
+        int oneThirdPi = TrigTableLookup.uIntegerPi / 3;
         int angle = oneThirdPi / -2;
         do {
             c.sprite.vPosition = position; // Create() moves the sprite.
@@ -1075,7 +1075,7 @@ public final class CastSpellInfoHelpers {
             default -> throw new AssertionError(c.mastery);
         }
 
-        if (pParty.GetRedOrYellowAlert())
+        if (pParty.getRedOrYellowAlert())
             return failUncast(c, LstrId.LSTR_THERE_ARE_HOSTILE_CREATURES_NEARBY);
 
         partyAnim(c);
@@ -1084,7 +1084,7 @@ public final class CastSpellInfoHelpers {
     }
 
     private static boolean canFlyOrWaterWalk(SpellCast c) {
-        return c.player.GetMaxMana() != 0 || engine.config.debug.AllMagic.value();
+        return c.player.getMaxMana() != 0 || engine.config.debug.AllMagic.value();
     }
 
     private static boolean fly(SpellCast c) {
@@ -1131,7 +1131,7 @@ public final class CastSpellInfoHelpers {
             if (c.mastery == MASTERY_GRANDMASTER) {
                 target.conditions.reset(condition);
             } else {
-                target.DiscardConditionIfLastsLongerThan(condition, playingTime().minus(duration));
+                target.discardConditionIfLastsLongerThan(condition, playingTime().minus(duration));
             }
         }
     }
@@ -1163,7 +1163,7 @@ public final class CastSpellInfoHelpers {
         if (target.conditions.has(Condition.CONDITION_DEAD)) {
             target.health = 1;
             liftConditions(c, target, Condition.CONDITION_DEAD, Condition.CONDITION_UNCONSCIOUS);
-            target.SetCondition(Condition.CONDITION_WEAK, 0);
+            target.setCondition(Condition.CONDITION_WEAK, 0);
         }
         return true;
     }
@@ -1175,7 +1175,7 @@ public final class CastSpellInfoHelpers {
                 target.playReaction(SpeechId.SPEECH_WEAK);
             liftConditions(c, target, Condition.CONDITION_ERADICATED, Condition.CONDITION_DEAD,
                     Condition.CONDITION_UNCONSCIOUS);
-            target.SetCondition(Condition.CONDITION_WEAK, 1);
+            target.setCondition(Condition.CONDITION_WEAK, 1);
             target.health = 1;
             playerAnim(c, c.info.targetCharacterIndex);
         }
@@ -1189,7 +1189,7 @@ public final class CastSpellInfoHelpers {
             if (!target.conditions.has(Condition.CONDITION_WEAK))
                 target.playReaction(SpeechId.SPEECH_WEAK);
             liftConditions(c, target, Condition.CONDITION_INSANE);
-            target.SetCondition(Condition.CONDITION_WEAK, 0);
+            target.setCondition(Condition.CONDITION_WEAK, 0);
         }
         return true;
     }
@@ -1202,7 +1202,7 @@ public final class CastSpellInfoHelpers {
                     character.conditions.reset(Condition.CONDITION_SLEEP);
                     character.playReaction(SpeechId.SPEECH_AWAKEN);
                 }
-            } else if (character.DiscardConditionIfLastsLongerThan(Condition.CONDITION_SLEEP,
+            } else if (character.discardConditionIfLastsLongerThan(Condition.CONDITION_SLEEP,
                     playingTime().minus(duration))) {
                 character.playReaction(SpeechId.SPEECH_AWAKEN);
             }
@@ -1212,7 +1212,7 @@ public final class CastSpellInfoHelpers {
 
     private static boolean rechargeItem(SpellCast c) {
         Item item = targetCharacter(c).inventory.entry(c.info.targetInventoryIndex).get();
-        if (item == null || !item.isWand() || item.IsBroken()) {
+        if (item == null || !item.isWand() || item.isBroken()) {
             closeEnchantScreenSoon();
             return failSpell(c, LstrId.LSTR_SPELL_FAILED);
         }
@@ -1238,13 +1238,13 @@ public final class CastSpellInfoHelpers {
         }
 
         item.flags = item.flags.with(ItemFlag.ITEM_AURA_EFFECT_GREEN);
-        Mm7_data.ItemEnchantmentTimer = fromRealtimeSeconds(2);
+        Mm7Data.ItemEnchantmentTimer = fromRealtimeSeconds(2);
         return true;
     }
 
     private static void breakItem(Item item) {
         if (!item.flags.has(ItemFlag.ITEM_HARDENED))
-            item.SetBroken();
+            item.setBroken();
     }
 
     // See https://www.gog.com/forum/might_and_magic_series/a_little_enchant_item_testing_in_mm7,
@@ -1263,9 +1263,9 @@ public final class CastSpellInfoHelpers {
         if ((c.mastery == MASTERY_MASTER || c.mastery == MASTERY_GRANDMASTER)
                 && ItemEnumFunctions.isRegular(item.itemId)
                 && item.specialEnchantment == ItemEnchantment.ITEM_ENCHANTMENT_NULL
-                && item.standardEnchantment == null && item.standardEnchantmentStrength == 0 && !item.IsBroken()) {
+                && item.standardEnchantment == null && item.standardEnchantmentStrength == 0 && !item.isBroken()) {
             boolean weapon = ItemEnumFunctions.isWeapon(equipType);
-            if ((item.GetValue() < 450 && !weapon) || (item.GetValue() < 250 && weapon)) {
+            if ((item.getValue() < 450 && !weapon) || (item.getValue() < 250 && weapon)) {
                 breakItem(item); // Items of low value break.
                 itemNotBroken = false;
             } else if (rnd >= successChancePercent) {
@@ -1278,7 +1278,7 @@ public final class CastSpellInfoHelpers {
                     addSpecialEnchantment(c, item, equipType);
                 }
                 item.flags = item.flags.with(ItemFlag.ITEM_AURA_EFFECT_BLUE);
-                Mm7_data.ItemEnchantmentTimer = fromRealtimeSeconds(2);
+                Mm7Data.ItemEnchantmentTimer = fromRealtimeSeconds(2);
                 enchanted = true;
             }
         }
@@ -1353,7 +1353,7 @@ public final class CastSpellInfoHelpers {
         c.sprite.spell_target_pid = c.target;
         c.sprite.uFacing = (short) pParty._viewYaw;
         haltInTurnBased(c.sprite);
-        launch(c, pParty._viewYaw, TrigTableLookup.TrigLUT.uIntegerHalfPi / 2, 0);
+        launch(c, pParty._viewYaw, TrigTableLookup.uIntegerHalfPi / 2, 0);
         return true;
     }
 
@@ -1445,7 +1445,7 @@ public final class CastSpellInfoHelpers {
             OeCharacter character = pParty.pCharacters[i];
             if (!canShareLife(character))
                 continue;
-            character.health = Math.min(meanLife, character.GetMaxHealth());
+            character.health = Math.min(meanLife, character.getMaxHealth());
             if (character.health > 0)
                 character.conditions.reset(Condition.CONDITION_UNCONSCIOUS);
             playerAnim(c, i);
@@ -1458,8 +1458,8 @@ public final class CastSpellInfoHelpers {
             return failUncast(c, LstrId.LSTR_SPELL_FAILED);
 
         Actor actor = pActors.get(c.target.id());
-        if (!actor.ActorHasItem())
-            actor.SetRandomGoldIfTheresNoItem();
+        if (!actor.actorHasItem())
+            actor.setRandomGoldIfTheresNoItem();
 
         int gold = actor.items[3].isGold() ? actor.items[3].goldAmount : 0;
 
@@ -1476,10 +1476,10 @@ public final class CastSpellInfoHelpers {
         boolean hasItem = item.itemId != ItemId.ITEM_NULL;
         if (gold > 0) {
             engine._statusBar.setEvent(hasItem
-                    ? "(" + item.GetDisplayName() + "), and " + gold + " gold"
+                    ? "(" + item.getDisplayName() + "), and " + gold + " gold"
                     : gold + " gold");
         } else if (hasItem) {
-            engine._statusBar.setEvent("(" + item.GetDisplayName() + ")");
+            engine._statusBar.setEvent("(" + item.getDisplayName() + ")");
         } else {
             engine._statusBar.nothingHere();
         }
@@ -1501,9 +1501,9 @@ public final class CastSpellInfoHelpers {
         };
 
         Actor actor = pActors.get(c.target.id());
-        if (actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_MIND)) {
-            actor.buffs.get(ActorBuff.ACTOR_BUFF_CHARM).Reset();
-            actor.buffs.get(ActorBuff.ACTOR_BUFF_ENSLAVED).Reset();
+        if (actor.doesDmgTypeDoDamage(DamageType.DAMAGE_MIND)) {
+            actor.buffs.get(ActorBuff.ACTOR_BUFF_CHARM).reset();
+            actor.buffs.get(ActorBuff.ACTOR_BUFF_ENSLAVED).reset();
             applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_BERSERK, duration, 0);
             actor.monsterInfo.hostilityType = MonsterHostility.HOSTILITY_LONG;
         }
@@ -1519,9 +1519,9 @@ public final class CastSpellInfoHelpers {
         if (isUndead(actor))
             return failSpell(c, LstrId.LSTR_SPELL_FAILED);
 
-        if (actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_MIND)) {
-            actor.buffs.get(ActorBuff.ACTOR_BUFF_BERSERK).Reset();
-            actor.buffs.get(ActorBuff.ACTOR_BUFF_CHARM).Reset();
+        if (actor.doesDmgTypeDoDamage(DamageType.DAMAGE_MIND)) {
+            actor.buffs.get(ActorBuff.ACTOR_BUFF_BERSERK).reset();
+            actor.buffs.get(ActorBuff.ACTOR_BUFF_CHARM).reset();
             applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_ENSLAVED, fromMinutes(10 * c.level), 0);
         }
         showOnActor(c, actor);
@@ -1537,7 +1537,7 @@ public final class CastSpellInfoHelpers {
             if (isUndead(actor))
                 continue;
             createOnActor(c, actor);
-            if (actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_MIND))
+            if (actor.doesDmgTypeDoDamage(DamageType.DAMAGE_MIND))
                 applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_AFRAID, duration, 0);
         }
         fadeScreen(colorTable.Night, 192);
@@ -1560,12 +1560,12 @@ public final class CastSpellInfoHelpers {
                     if (!pParty.addItemToParty(item))
                         pParty.setHoldingItem(item);
                 }
-                SpriteObject.Remove(id);
+                SpriteObject.remove(id);
             }
-            case OBJECT_Actor -> pActors.get(id).LootActor();
+            case OBJECT_Actor -> pActors.get(id).lootActor();
             case OBJECT_Decoration -> useDecoration(c.target);
             case OBJECT_Face -> {
-                Mm7_data.OpenedTelekinesis = true;
+                Mm7Data.OpenedTelekinesis = true;
                 int event = isIndoors()
                         ? IndoorLocation.pIndoor.faces.get(id).eventId
                         : OutdoorLocation.pOutdoor.face(c.target).eventId;
@@ -1578,12 +1578,12 @@ public final class CastSpellInfoHelpers {
     }
 
     private static void useDecoration(Pid pid) {
-        Mm7_data.OpenedTelekinesis = true;
+        Mm7Data.OpenedTelekinesis = true;
         LevelDecoration decoration = LevelDecoration.pLevelDecorations.get(pid.id());
         if (decoration.uEventID != 0) {
             Processor.runEvent(new EvtContext(EvtSource.EVT_SOURCE_MAP, decoration.uEventID, pid));
             decoration.uFlags = decoration.uFlags.with(LevelDecorationFlag.LEVEL_DECORATION_VISIBLE_ON_MAP);
-        } else if (decoration.IsInteractive()) {
+        } else if (decoration.isInteractive()) {
             // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
             int eventId = (engine._persistentVariables.decorVars[decoration.eventVarId] & 0xFF) + 380;
             Processor.runEvent(new EvtContext(EvtSource.EVT_SOURCE_GLOBAL, eventId, pid));
@@ -1599,7 +1599,7 @@ public final class CastSpellInfoHelpers {
             default -> throw new AssertionError(c.mastery);
         };
         if (!c.info.targetPid.isValid()) {
-            targetCharacter(c).Heal(heal);
+            targetCharacter(c).heal(heal);
             playerAnim(c, c.info.targetCharacterIndex);
         } else if (c.info.targetPid.type() == ObjectType.OBJECT_Actor) {
             Actor actor = pActors.get(c.info.targetPid.id());
@@ -1632,7 +1632,7 @@ public final class CastSpellInfoHelpers {
 
     private static boolean powerCure(SpellCast c) {
         for (OeCharacter character : pParty.pCharacters)
-            character.Heal(5 * c.level + 10);
+            character.heal(5 * c.level + 10);
         partyAnim(c);
         return true;
     }
@@ -1644,7 +1644,7 @@ public final class CastSpellInfoHelpers {
         for (Actor actor : actorsInViewport()) {
             createOnActor(c, actor);
             for (ActorBuff buff : actor.buffs.indices())
-                actor.buffs.get(buff).Reset();
+                actor.buffs.get(buff).reset();
         }
         fadeScreen(colorTable.VibrantGreen, 192);
         return true;
@@ -1667,7 +1667,7 @@ public final class CastSpellInfoHelpers {
         if (summoned >= maxSummons)
             return failUncast(c, LstrId.LSTR_THIS_CHARACTER_CANT_SUMMON_ANY_MORE);
 
-        Actor.Spawn_Light_Elemental(c.info.casterCharacterIndex, c.mastery, duration);
+        Actor.spawnLightElemental(c.info.casterCharacterIndex, c.mastery, duration);
         return true;
     }
 
@@ -1692,7 +1692,7 @@ public final class CastSpellInfoHelpers {
         initSpellSprite(c);
         for (Actor actor : actorsInViewport())
             damageActor(createOnActor(c, actor), actor.id);
-        spellFxRenderer()._4A8BFC_prismatic_light();
+        spellFxRenderer().prismaticLight();
         return true;
     }
 
@@ -1751,8 +1751,8 @@ public final class CastSpellInfoHelpers {
                 if (condition != Condition.CONDITION_ZOMBIE) // Vanilla MM7 doesn't cure zombies here.
                     character.conditions.reset(condition);
             }
-            character.health = character.GetMaxHealth();
-            character.mana = character.GetMaxMana();
+            character.health = character.getMaxHealth();
+            character.mana = character.getMaxMana();
         }
         partyAnim(c);
         c.player.sAgeModifier = (short) Math.min(c.player.sAgeModifier + 10, 120);
@@ -1799,20 +1799,20 @@ public final class CastSpellInfoHelpers {
     private static void reanimateCharacter(SpellCast c) {
         playerAnim(c, c.info.targetCharacterIndex);
         OeCharacter target = targetCharacter(c);
-        if (!target.IsDead() || target.IsEradicated() || target.IsZombie())
+        if (!target.isDead() || target.isEradicated() || target.isZombie())
             return;
 
         if (target.classType == CharacterClass.CLASS_LICH) {
             // A Lich is already undead and rises as itself, at a zombie's half health cap.
             target.conditions.reset(Condition.CONDITION_DEAD);
             target.conditions.reset(Condition.CONDITION_UNCONSCIOUS);
-            target.health = target.GetMaxHealth() / 2;
+            target.health = target.getMaxHealth() / 2;
         } else {
             // TODO(captainurist): this also cures petrification, disease, insanity and the rest, as vanilla MM7 does.
             // It should clear only death, like the Lich branch.
             target.conditions.resetAll();
-            target.health = target.GetMaxHealth();
-            target.SetCondition(Condition.CONDITION_ZOMBIE, 1);
+            target.health = target.getMaxHealth();
+            target.setCondition(Condition.CONDITION_ZOMBIE, 1);
         }
         target.mana = 0;
     }
@@ -1829,11 +1829,11 @@ public final class CastSpellInfoHelpers {
         };
 
         Actor actor = pActors.get(c.target.id());
-        if (!isUndead(actor) || !actor.DoesDmgTypeDoDamage(DamageType.DAMAGE_DARK))
+        if (!isUndead(actor) || !actor.doesDmgTypeDoDamage(DamageType.DAMAGE_DARK))
             return failSpell(c, LstrId.LSTR_SPELL_FAILED);
 
-        actor.buffs.get(ActorBuff.ACTOR_BUFF_BERSERK).Reset();
-        actor.buffs.get(ActorBuff.ACTOR_BUFF_CHARM).Reset();
+        actor.buffs.get(ActorBuff.ACTOR_BUFF_BERSERK).reset();
+        actor.buffs.get(ActorBuff.ACTOR_BUFF_CHARM).reset();
         applyActorBuff(c, actor, ActorBuff.ACTOR_BUFF_ENSLAVED, duration, 0);
         showOnActor(c, actor);
         return true;
@@ -1844,11 +1844,11 @@ public final class CastSpellInfoHelpers {
             return failSpell(c, LstrId.LSTR_SPELL_FAILED);
 
         FlatHirelings hirelings = new FlatHirelings();
-        hirelings.Prepare();
+        hirelings.prepare();
         // TODO(captainurist): reimplement this in a saner way.
         int flatId = pParty.hirelingScrollPosition + c.info.targetCharacterIndex;
-        NPCSacrificeStatus status = hirelings.GetSacrificeStatus(flatId);
-        if (hirelings.IsFollower(flatId) || (status != null && status.inProgress))
+        NPCSacrificeStatus status = hirelings.getSacrificeStatus(flatId);
+        if (hirelings.isFollower(flatId) || (status != null && status.inProgress))
             return failSpell(c, LstrId.LSTR_SPELL_FAILED);
 
         status.inProgress = true;
@@ -1857,8 +1857,8 @@ public final class CastSpellInfoHelpers {
         status.endTime = icons.animationLength(icons.animationId("spell96"));
 
         for (OeCharacter character : pParty.pCharacters) {
-            character.health = character.GetMaxHealth();
-            character.mana = character.GetMaxMana();
+            character.health = character.getMaxHealth();
+            character.mana = character.getMaxMana();
         }
         var location = LocationFunctions.currentLocationInfo();
         location.reputation = Math.min(location.reputation + 15, 10000);
@@ -1893,14 +1893,14 @@ public final class CastSpellInfoHelpers {
         int drained = actors.size() * (7 * c.level + 25);
         int able = 0;
         for (OeCharacter character : pParty.pCharacters) {
-            if (character.CanAct())
+            if (character.canAct())
                 able++;
         }
         for (int i = 0; i < pParty.pCharacters.length; i++) {
             OeCharacter character = pParty.pCharacters[i];
-            if (!character.CanAct())
+            if (!character.canAct())
                 continue;
-            character.health = Math.min(character.health + drained / able, character.GetMaxHealth());
+            character.health = Math.min(character.health + drained / able, character.getMaxHealth());
             playerAnim(c, i);
         }
         fadeScreen(colorTable.Black, 64);

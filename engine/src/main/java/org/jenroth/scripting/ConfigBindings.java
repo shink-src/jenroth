@@ -23,10 +23,10 @@ import party.iroiro.luajava.Lua;
  * {@code value} is writable.
  */
 public final class ConfigBindings implements IBindings {
-    private final Config _config;
+    private final Config config;
 
     public ConfigBindings(Config config) {
-        _config = config;
+        this.config = config;
     }
 
     @Override
@@ -53,7 +53,7 @@ public final class ConfigBindings implements IBindings {
 
     private AnyConfigEntry entry(String entryName) {
         List<AnyConfigEntry> entries = new ArrayList<>();
-        for (ConfigSection section : _config.sections()) {
+        for (ConfigSection section : config.sections()) {
             AnyConfigEntry entry = section.entry(entryName);
             if (entry != null)
                 entries.add(entry);
@@ -71,7 +71,7 @@ public final class ConfigBindings implements IBindings {
     }
 
     private AnyConfigEntry entry(String sectionName, String entryName) {
-        ConfigSection section = _config.section(sectionName);
+        ConfigSection section = config.section(sectionName);
         if (section == null)
             throw new OeException("Can't find config section '{}'", sectionName);
 
@@ -85,9 +85,9 @@ public final class ConfigBindings implements IBindings {
     private List<AnyConfigEntry> list(String sectionName, String filter) {
         Iterable<ConfigSection> sections;
         if (sectionName.isEmpty()) {
-            sections = _config.sections();
-        } else if (_config.section(sectionName) != null) {
-            sections = List.of(_config.section(sectionName));
+            sections = config.sections();
+        } else if (config.section(sectionName) != null) {
+            sections = List.of(config.section(sectionName));
         } else {
             throw new OeException("Can't find config section '{}'", sectionName);
         }

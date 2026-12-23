@@ -10,9 +10,9 @@ public class RenderBillboardD3D {
         Opaque_3(3),
         NoBlend(0xFFFFFFFF);
 
-        private final int _value;
-        OpacityType(int value) { _value = value; }
-        @Override public int value() { return _value; }
+        private final int value;
+        OpacityType(int value) { this.value = value; }
+        @Override public int value() { return value; }
 
         public static OpacityType of(int value) { return IntEnum.of(OpacityType.class, value); }
     }

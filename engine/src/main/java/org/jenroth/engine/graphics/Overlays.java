@@ -24,11 +24,11 @@ public final class Overlays {
 
         //----- (004584B8) --------------------------------------------------------
         public ActiveOverlay() {
-            Reset();
+            reset();
         }
 
         //----- (0045855F) --------------------------------------------------------
-        public void Reset() {
+        public void reset() {
             indexToOverlayTable = 0;
             spriteFrameTime = 0;
             animLength = 0;
@@ -50,13 +50,13 @@ public final class Overlays {
 
         // inlined
         //----- (mm6c::0045BD50) --------------------------------------------------
-        public void Reset() {
+        public void reset() {
             for (ActiveOverlay overlay : pOverlays)
-                overlay.Reset();
+                overlay.reset();
         }
 
         //----- (004418B6) --------------------------------------------------------
-        public boolean _4418B6(int uOverlayID, Pid pid, Duration animLength, int fpDamageMod, short projSize) {
+        public boolean fn4418b6(int uOverlayID, Pid pid, Duration animLength, int fpDamageMod, short projSize) {
             for (ActiveOverlay overlay : pOverlays) {
                 if (overlay.animLength <= 0) {
                     overlay.screenSpaceY = 0;

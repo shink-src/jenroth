@@ -31,7 +31,7 @@ class FsTest {
     }
 
     @Test
-    void ExistsStat() throws IOException {
+    void existsStat() throws IOException {
         // Files and missing paths.
         write("tmp_fs_test.txt", "lol");
 
@@ -49,7 +49,7 @@ class FsTest {
     }
 
     @Test
-    void Walk() throws IOException {
+    void walk() throws IOException {
         // walk stops at the first segment that doesn't exist, and a file in the middle of the path ends the prefix.
         Fs.mkdirs(tmp("tmp_fs_walk/a"));
         write("tmp_fs_walk/a/b.lod", "lol");
@@ -67,7 +67,7 @@ class FsTest {
     }
 
     @Test
-    void LsRemoveMkdirs() throws IOException {
+    void lsRemoveMkdirs() throws IOException {
         // A directory tree gets created, listed and removed.
         Fs.mkdirs(tmp("tmp_fs_dir/a/b"));
         assertTrue(Fs.exists(tmp("tmp_fs_dir/a/b")));
@@ -85,7 +85,7 @@ class FsTest {
     }
 
     @Test
-    void LsNonAscii() throws IOException {
+    void lsNonAscii() throws IOException {
         // Non-ASCII names have to come back from ls unchanged.
         String name = "\u0444\u0430\u0439\u043b.txt";
         Fs.mkdirs(tmp("tmp_fs_non_ascii"));
@@ -95,7 +95,7 @@ class FsTest {
     }
 
     @Test
-    void LsNotADirectory() throws IOException {
+    void lsNotADirectory() throws IOException {
         // ls throws for a path that isn't a directory.
         OePath file = write("tmp_fs_not_a_dir.txt", "lol");
 
@@ -111,7 +111,7 @@ class FsTest {
     }
 
     @Test
-    void Absolute() {
+    void absolute() {
         // A relative path resolves against the cwd, and an absolute path stays as it is.
         OePath cwd = Fs.cwd();
         // On Windows the OS spells the cwd with backslashes, and joins add "/".
@@ -120,7 +120,7 @@ class FsTest {
     }
 
     @Test
-    void EmptyPath() {
+    void emptyPath() {
         // An empty path is invalid, and behaves as a path that doesn't exist and can't be created.
         assertFalse(Fs.exists(OePath.EMPTY));
         assertEquals(FileStat.INVALID, Fs.stat(OePath.EMPTY));
@@ -131,13 +131,13 @@ class FsTest {
     }
 
     @Test
-    void Tmp() {
+    void tmp() {
         // The temp directory exists.
         assertEquals(FileType.FILE_DIRECTORY, Fs.stat(Fs.tmp()).type());
     }
 
     @Test
-    void RemoveReadOnlyFile() throws IOException {
+    void removeReadOnlyFile() throws IOException {
         // Read-only files are removed too.
         OePath file = write("read_only.txt", "lol");
         assertTrue(file.toNio().toFile().setReadOnly());
@@ -148,7 +148,7 @@ class FsTest {
 
     @Test
     @EnabledOnOs(OS.WINDOWS)
-    void RemoveKeepsJunctionTargets() throws IOException, InterruptedException {
+    void removeKeepsJunctionTargets() throws IOException, InterruptedException {
         // Removing a directory with a junction in it used to delete the files in the junction's target.
         Fs.mkdirs(tmp("target"));
         write("target/keep.txt", "lol");

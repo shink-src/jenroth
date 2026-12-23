@@ -3,30 +3,30 @@ package org.jenroth.media;
 import org.jenroth.utility.memory.Blob;
 
 /**
- * Source of decoded audio. {@link #Close} stops decoding, and {@link #Open} can be called again after it.
+ * Source of decoded audio. {@link #Close} stops decoding, and {@link #open} can be called again after it.
  * {@link #close} releases every resource for good.
  */
 public interface IAudioDataSource extends AutoCloseable {
-    boolean Open();
+    boolean open();
 
-    void Close();
+    void closeSource();
 
-    int GetSampleRate();
+    int getSampleRate();
 
-    int GetChannelCount();
+    int getChannelCount();
 
     /**
      * @return                              Next buffer of signed 16-bit samples, empty at the end of the source.
      */
-    Blob GetNextBuffer();
+    Blob getNextBuffer();
 
     /**
      * @return                              Duration in seconds.
      */
-    float GetDuration();
+    float getDuration();
 
     @Override
     default void close() {
-        Close();
+        closeSource();
     }
 }

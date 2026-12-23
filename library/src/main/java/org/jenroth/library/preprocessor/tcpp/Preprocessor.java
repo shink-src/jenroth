@@ -15,7 +15,7 @@ import org.jenroth.utility.OeException;
 
 /**
  * The class implements main functionality of C preprocessor. To preprocess some source code string, create an
- * instance of this class and call {@link #Process}.
+ * instance of this class and call {@link #process}.
  *
  * <p>Translated from tcpp. Errors are reported through the error callback and processing goes on. Where tcpp never
  * returns or has undefined behavior on malformed input, an error is reported or an exception is thrown instead.
@@ -54,8 +54,8 @@ public class Preprocessor {
     private static final int MAX_MACRO_EXPANSIONS = 1 << 20;
     private static final int MAX_EXPRESSION_DEPTH = 256;
 
-    private int _macroExpansions = 0;
-    private int _expressionDepth = 0;
+    private int macroExpansions = 0;
+    private int expressionDepth = 0;
 
     private final Lexer mpLexer;
     private final Consumer<TErrorInfo> mOnErrorCallback;
@@ -76,88 +76,88 @@ public class Preprocessor {
             mSymTable.add(new TMacroDesc(currSystemDefine));
     }
 
-    public boolean AddCustomDirectiveHandler(String directive, TDirectiveHandler handler) {
-        if (mCustomDirectivesHandlersMap.containsKey(directive) || !mpLexer.AddCustomDirective(directive))
+    public boolean addCustomDirectiveHandler(String directive, TDirectiveHandler handler) {
+        if (mCustomDirectivesHandlersMap.containsKey(directive) || !mpLexer.addCustomDirective(directive))
             return false;
 
         mCustomDirectivesHandlersMap.put(directive, handler);
         return true;
     }
 
-    public List<TToken> Process() {
+    public List<TToken> process() {
         List<TToken> processedTokens = new ArrayList<>();
 
         // First stage of preprocessing, expand macros and include directives.
-        while (mpLexer.HasNextToken()) {
-            TToken currToken = mpLexer.GetNextToken();
+        while (mpLexer.hasNextToken()) {
+            TToken currToken = mpLexer.getNextToken();
 
             switch (currToken.mType()) {
-                case DEFINE -> _createMacroDefinition();
+                case DEFINE -> createMacroDefinition();
                 case UNDEF -> {
-                    currToken = mpLexer.GetNextToken();
-                    _expect(E_TOKEN_TYPE.SPACE, currToken.mType());
+                    currToken = mpLexer.getNextToken();
+                    expect(TokenType.SPACE, currToken.mType());
 
-                    currToken = mpLexer.GetNextToken();
-                    _expect(E_TOKEN_TYPE.IDENTIFIER, currToken.mType());
+                    currToken = mpLexer.getNextToken();
+                    expect(TokenType.IDENTIFIER, currToken.mType());
 
-                    _removeMacroDefinition(currToken.mRawView());
+                    removeMacroDefinition(currToken.mRawView());
                 }
-                case IF -> mConditionalBlocksStack.push(_processIfConditional());
-                case IFNDEF -> mConditionalBlocksStack.push(_processIfndefConditional());
-                case IFDEF -> mConditionalBlocksStack.push(_processIfdefConditional());
-                case ELIF -> _processElifConditional(mConditionalBlocksStack.element());
-                case ELSE -> _processElseConditional(mConditionalBlocksStack.element());
+                case IF -> mConditionalBlocksStack.push(processIfConditional());
+                case IFNDEF -> mConditionalBlocksStack.push(processIfndefConditional());
+                case IFDEF -> mConditionalBlocksStack.push(processIfdefConditional());
+                case ELIF -> processElifConditional(mConditionalBlocksStack.element());
+                case ELSE -> processElseConditional(mConditionalBlocksStack.element());
                 case ENDIF -> {
                     if (mConditionalBlocksStack.isEmpty())
-                        _error(E_ERROR_TYPE.UNBALANCED_ENDIF);
+                        error(ErrorType.UNBALANCED_ENDIF);
                     else
                         mConditionalBlocksStack.pop();
                 }
-                case INCLUDE -> _processInclusion();
+                case INCLUDE -> processInclusion();
                 case IDENTIFIER -> { // Try to expand some macro here.
-                    TMacroDesc macro = _findMacro(currToken.mRawView());
+                    TMacroDesc macro = findMacro(currToken.mRawView());
 
                     if (macro != null && !mContextStack.contains(currToken.mRawView())) {
-                        if (++_macroExpansions > MAX_MACRO_EXPANSIONS)
+                        if (++macroExpansions > MAX_MACRO_EXPANSIONS)
                             throw new OeException("Macro '{}' expands without end", macro.mName);
-                        mpLexer.AppendFront(_expandMacroDefinition(macro, currToken, mpLexer::GetNextToken));
+                        mpLexer.appendFront(expandMacroDefinition(macro, currToken, mpLexer::getNextToken));
                     } else {
-                        _appendToken(processedTokens, currToken);
+                        appendToken(processedTokens, currToken);
                     }
                 }
                 case REJECT_MACRO -> mContextStack.removeIf(currToken.mRawView()::equals);
-                case CONCAT_OP -> _processConcatenation(processedTokens);
+                case CONCAT_OP -> processConcatenation(processedTokens);
                 case STRINGIZE_OP -> {
                     if (mContextStack.isEmpty()) {
-                        _error(E_ERROR_TYPE.INCORRECT_OPERATION_USAGE);
+                        error(ErrorType.INCORRECT_OPERATION_USAGE);
                         continue;
                     }
 
-                    _appendToken(processedTokens, new TToken(E_TOKEN_TYPE.QUOTES, "\""));
-                    _appendToken(processedTokens, mpLexer.GetNextToken());
-                    _appendToken(processedTokens, new TToken(E_TOKEN_TYPE.QUOTES, "\""));
+                    appendToken(processedTokens, new TToken(TokenType.QUOTES, "\""));
+                    appendToken(processedTokens, mpLexer.getNextToken());
+                    appendToken(processedTokens, new TToken(TokenType.QUOTES, "\""));
                 }
                 case CUSTOM_DIRECTIVE -> {
                     TDirectiveHandler handler = mCustomDirectivesHandlersMap.get(currToken.mRawView());
                     if (handler != null)
-                        _appendToken(processedTokens, handler.apply(this, mpLexer));
+                        appendToken(processedTokens, handler.apply(this, mpLexer));
                     else
-                        _error(E_ERROR_TYPE.UNDEFINED_DIRECTIVE);
+                        error(ErrorType.UNDEFINED_DIRECTIVE);
                 }
                 default -> {
-                    if (currToken.mType() != E_TOKEN_TYPE.COMMENTARY || !mSkipCommentsTokens)
-                        _appendToken(processedTokens, currToken);
+                    if (currToken.mType() != TokenType.COMMENTARY || !mSkipCommentsTokens)
+                        appendToken(processedTokens, currToken);
                 }
             }
 
-            if (!mpLexer.HasNextToken())
-                mpLexer.PopStream();
+            if (!mpLexer.hasNextToken())
+                mpLexer.popStream();
         }
 
         return processedTokens;
     }
 
-    public static String ToString(Collection<TToken> tokens) {
+    public static String toString(Collection<TToken> tokens) {
         StringBuilder output = new StringBuilder();
 
         for (TToken currToken : tokens)
@@ -166,26 +166,26 @@ public class Preprocessor {
         return output.toString();
     }
 
-    public List<TMacroDesc> GetSymbolsTable() {
+    public List<TMacroDesc> getSymbolsTable() {
         return mSymTable.stream().map(TMacroDesc::new).toList();
     }
 
-    private void _appendToken(List<TToken> processedTokens, TToken token) {
-        if (!_shouldTokenBeSkipped())
+    private void appendToken(List<TToken> processedTokens, TToken token) {
+        if (!shouldTokenBeSkipped())
             processedTokens.add(token);
     }
 
-    private void _processConcatenation(List<TToken> processedTokens) {
-        while (!processedTokens.isEmpty() && processedTokens.getLast().mType() == E_TOKEN_TYPE.SPACE)
+    private void processConcatenation(List<TToken> processedTokens) {
+        while (!processedTokens.isEmpty() && processedTokens.getLast().mType() == TokenType.SPACE)
             processedTokens.removeLast();
 
-        TToken currToken = TrySkipWhitespaceTokensSequence(mpLexer::GetNextToken, mpLexer.GetNextToken());
+        TToken currToken = trySkipWhitespaceTokensSequence(mpLexer::getNextToken, mpLexer.getNextToken());
 
-        if (_shouldTokenBeSkipped())
+        if (shouldTokenBeSkipped())
             return;
 
         if (processedTokens.isEmpty()) {
-            _error(E_ERROR_TYPE.INCORRECT_OPERATION_USAGE);
+            error(ErrorType.INCORRECT_OPERATION_USAGE);
             return;
         }
 
@@ -193,11 +193,11 @@ public class Preprocessor {
         processedTokens.set(processedTokens.size() - 1, last.withRawView(last.mRawView() + currToken.mRawView()));
     }
 
-    private void _error(E_ERROR_TYPE type) {
-        mOnErrorCallback.accept(new TErrorInfo(type, mpLexer.GetCurrLineIndex()));
+    private void error(ErrorType type) {
+        mOnErrorCallback.accept(new TErrorInfo(type, mpLexer.getCurrLineIndex()));
     }
 
-    private TMacroDesc _findMacro(String name) {
+    private TMacroDesc findMacro(String name) {
         for (TMacroDesc macro : mSymTable)
             if (macro.mName.equals(name))
                 return macro;
@@ -205,44 +205,44 @@ public class Preprocessor {
     }
 
     // Eats all whitespace tokens and returns the first token which is not a space.
-    private static TToken TrySkipWhitespaceTokensSequence(Supplier<TToken> getNextToken, TToken initialToken) {
+    private static TToken trySkipWhitespaceTokensSequence(Supplier<TToken> getNextToken, TToken initialToken) {
         TToken currToken = initialToken;
 
-        while (currToken.mType() == E_TOKEN_TYPE.SPACE)
+        while (currToken.mType() == TokenType.SPACE)
             currToken = getNextToken.get();
 
         return currToken;
     }
 
-    private static Supplier<TToken> _tokensReader(Iterable<TToken> tokens) {
+    private static Supplier<TToken> tokensReader(Iterable<TToken> tokens) {
         Iterator<TToken> it = tokens.iterator();
-        return () -> it.hasNext() ? it.next() : new TToken(E_TOKEN_TYPE.END);
+        return () -> it.hasNext() ? it.next() : new TToken(TokenType.END);
     }
 
-    private TToken _nextSignificantToken() {
-        return TrySkipWhitespaceTokensSequence(mpLexer::GetNextToken, mpLexer.GetNextToken());
+    private TToken nextSignificantToken() {
+        return trySkipWhitespaceTokensSequence(mpLexer::getNextToken, mpLexer.getNextToken());
     }
 
-    private void _createMacroDefinition() {
+    private void createMacroDefinition() {
         TMacroDesc macroDesc = new TMacroDesc();
 
-        TToken currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.SPACE, currToken.mType());
+        TToken currToken = mpLexer.getNextToken();
+        expect(TokenType.SPACE, currToken.mType());
 
-        currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.IDENTIFIER, currToken.mType());
+        currToken = mpLexer.getNextToken();
+        expect(TokenType.IDENTIFIER, currToken.mType());
 
         macroDesc.mName = currToken.mRawView();
 
-        currToken = mpLexer.GetNextToken();
+        currToken = mpLexer.getNextToken();
 
         switch (currToken.mType()) {
-            case SPACE -> _extractMacroValue(macroDesc); // Object like macro.
+            case SPACE -> extractMacroValue(macroDesc); // Object like macro.
             case NEWLINE, END ->
-                macroDesc.mValue.add(new TToken(E_TOKEN_TYPE.NUMBER, "1", mpLexer.GetCurrLineIndex()));
+                macroDesc.mValue.add(new TToken(TokenType.NUMBER, "1", mpLexer.getCurrLineIndex()));
             case OPEN_BRACKET -> { // Function like macro.
                 while (true) {
-                    currToken = _nextSignificantToken();
+                    currToken = nextSignificantToken();
 
                     switch (currToken.mType()) {
                         case IDENTIFIER -> macroDesc.mArgsNames.add(currToken.mRawView());
@@ -250,95 +250,95 @@ public class Preprocessor {
                             macroDesc.mArgsNames.add("__VA_ARGS__");
                             macroDesc.mVariadic = true;
                         }
-                        default -> _error(E_ERROR_TYPE.UNEXPECTED_TOKEN);
+                        default -> error(ErrorType.UNEXPECTED_TOKEN);
                     }
 
-                    currToken = _nextSignificantToken();
+                    currToken = nextSignificantToken();
                     if (macroDesc.mVariadic) {
-                        _expect(E_TOKEN_TYPE.CLOSE_BRACKET, currToken.mType());
+                        expect(TokenType.CLOSE_BRACKET, currToken.mType());
                         break;
                     }
-                    if (currToken.mType() == E_TOKEN_TYPE.CLOSE_BRACKET)
+                    if (currToken.mType() == TokenType.CLOSE_BRACKET)
                         break;
 
-                    _expect(E_TOKEN_TYPE.COMMA, currToken.mType());
-                    if (currToken.mType() == E_TOKEN_TYPE.END)
+                    expect(TokenType.COMMA, currToken.mType());
+                    if (currToken.mType() == TokenType.END)
                         break;
                 }
 
-                _extractMacroValue(macroDesc);
+                extractMacroValue(macroDesc);
             }
-            default -> _error(E_ERROR_TYPE.INVALID_MACRO_DEFINITION);
+            default -> error(ErrorType.INVALID_MACRO_DEFINITION);
         }
 
-        if (_shouldTokenBeSkipped())
+        if (shouldTokenBeSkipped())
             return;
 
-        if (_findMacro(macroDesc.mName) != null) {
-            _error(E_ERROR_TYPE.MACRO_ALREADY_DEFINED);
+        if (findMacro(macroDesc.mName) != null) {
+            error(ErrorType.MACRO_ALREADY_DEFINED);
             return;
         }
 
         mSymTable.add(macroDesc);
     }
 
-    private void _extractMacroValue(TMacroDesc desc) {
-        TToken currToken = _nextSignificantToken();
+    private void extractMacroValue(TMacroDesc desc) {
+        TToken currToken = nextSignificantToken();
 
-        if (currToken.mType() != E_TOKEN_TYPE.NEWLINE) {
+        if (currToken.mType() != TokenType.NEWLINE) {
             desc.mValue.add(currToken);
 
-            boolean isStringificationOperator = currToken.mType() == E_TOKEN_TYPE.STRINGIZE_OP;
+            boolean isStringificationOperator = currToken.mType() == TokenType.STRINGIZE_OP;
 
-            while ((currToken = mpLexer.GetNextToken()).mType() != E_TOKEN_TYPE.NEWLINE
-                    && currToken.mType() != E_TOKEN_TYPE.END) {
-                if (currToken.mType() == E_TOKEN_TYPE.IDENTIFIER && currToken.mRawView().equals(desc.mName)) {
-                    desc.mValue.add(new TToken(E_TOKEN_TYPE.BLOB, currToken.mRawView())); // Prevent self recursion.
+            while ((currToken = mpLexer.getNextToken()).mType() != TokenType.NEWLINE
+                    && currToken.mType() != TokenType.END) {
+                if (currToken.mType() == TokenType.IDENTIFIER && currToken.mRawView().equals(desc.mName)) {
+                    desc.mValue.add(new TToken(TokenType.BLOB, currToken.mRawView())); // Prevent self recursion.
                     continue;
                 }
 
-                if (currToken.mType() == E_TOKEN_TYPE.IDENTIFIER && isStringificationOperator
+                if (currToken.mType() == TokenType.IDENTIFIER && isStringificationOperator
                         && !desc.mArgsNames.contains(currToken.mRawView())) // Validate argument of the operator.
-                    _error(E_ERROR_TYPE.INCORRECT_STRINGIFY_OPERATOR_USAGE);
+                    error(ErrorType.INCORRECT_STRINGIFY_OPERATOR_USAGE);
 
                 desc.mValue.add(currToken);
             }
         }
 
         if (desc.mValue.isEmpty())
-            desc.mValue.add(new TToken(E_TOKEN_TYPE.NUMBER, "1", mpLexer.GetCurrLineIndex()));
+            desc.mValue.add(new TToken(TokenType.NUMBER, "1", mpLexer.getCurrLineIndex()));
 
-        _expect(E_TOKEN_TYPE.NEWLINE, currToken.mType());
+        expect(TokenType.NEWLINE, currToken.mType());
     }
 
-    private void _removeMacroDefinition(String macroName) {
-        if (_shouldTokenBeSkipped())
+    private void removeMacroDefinition(String macroName) {
+        if (shouldTokenBeSkipped())
             return;
 
-        TMacroDesc macro = _findMacro(macroName);
+        TMacroDesc macro = findMacro(macroName);
         if (macro == null) {
-            _error(E_ERROR_TYPE.UNDEFINED_MACRO);
+            error(ErrorType.UNDEFINED_MACRO);
             return;
         }
 
         mSymTable.remove(macro);
 
-        TToken currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.NEWLINE, currToken.mType());
+        TToken currToken = mpLexer.getNextToken();
+        expect(TokenType.NEWLINE, currToken.mType());
     }
 
-    private List<TToken> _expandMacroDefinition(TMacroDesc macroDesc, TToken idToken,
+    private List<TToken> expandMacroDefinition(TMacroDesc macroDesc, TToken idToken,
             Supplier<TToken> getNextTokenCallback) {
         // Expand object like macro with simple replacement.
         if (macroDesc.mArgsNames.isEmpty()) {
             // If an argument is stringized or concatenated, the prescan does not occur.
-            if (mpLexer.PeekNextToken().mType() == E_TOKEN_TYPE.CONCAT_OP)
-                return List.of(new TToken(E_TOKEN_TYPE.BLOB, macroDesc.mName)); // BLOB prevents an infinite loop.
+            if (mpLexer.peekNextToken().mType() == TokenType.CONCAT_OP)
+                return List.of(new TToken(TokenType.BLOB, macroDesc.mName)); // BLOB prevents an infinite loop.
 
             if (macroDesc.mName.equals(BuiltInDefines.get(0))) // __LINE__
-                return List.of(new TToken(E_TOKEN_TYPE.BLOB, Long.toString(idToken.mLineId())));
+                return List.of(new TToken(TokenType.BLOB, Long.toString(idToken.mLineId())));
             if (macroDesc.mName.equals(BuiltInDefines.get(1))) // __VA_ARGS__
-                return List.of(new TToken(E_TOKEN_TYPE.BLOB, idToken.mRawView()));
+                return List.of(new TToken(TokenType.BLOB, idToken.mRawView()));
 
             return new ArrayList<>(macroDesc.mValue);
         }
@@ -346,10 +346,10 @@ public class Preprocessor {
         mContextStack.add(macroDesc.mName);
 
         // Function like macro's case.
-        TToken currToken = TrySkipWhitespaceTokensSequence(getNextTokenCallback, getNextTokenCallback.get());
+        TToken currToken = trySkipWhitespaceTokensSequence(getNextTokenCallback, getNextTokenCallback.get());
 
-        if (currToken.mType() != E_TOKEN_TYPE.OPEN_BRACKET) // Function like macro without brackets is not expanded.
-            return List.of(new TToken(E_TOKEN_TYPE.BLOB, macroDesc.mName), currToken);
+        if (currToken.mType() != TokenType.OPEN_BRACKET) // Function like macro without brackets is not expanded.
+            return List.of(new TToken(TokenType.BLOB, macroDesc.mName), currToken);
 
         List<List<TToken>> processingTokens = new ArrayList<>();
         int currNestingLevel = 0;
@@ -359,49 +359,49 @@ public class Preprocessor {
             List<TToken> currArgTokens = new ArrayList<>();
 
             boolean hasAnySpace = false;
-            while ((currToken = getNextTokenCallback.get()).mType() == E_TOKEN_TYPE.SPACE) // Skip space tokens.
+            while ((currToken = getNextTokenCallback.get()).mType() == TokenType.SPACE) // Skip space tokens.
                 hasAnySpace = true;
 
-            if (currToken.mType() == E_TOKEN_TYPE.CLOSE_BRACKET || currToken.mType() == E_TOKEN_TYPE.COMMA) {
+            if (currToken.mType() == TokenType.CLOSE_BRACKET || currToken.mType() == TokenType.COMMA) {
                 if (!hasAnySpace)
                     break; // There should be at least one space for empty argument.
-                currArgTokens.add(new TToken(E_TOKEN_TYPE.SPACE, " "));
+                currArgTokens.add(new TToken(TokenType.SPACE, " "));
             } else {
                 currArgTokens.add(currToken);
             }
 
-            if (currToken.mType() != E_TOKEN_TYPE.CLOSE_BRACKET) {
-                if (currToken.mType() == E_TOKEN_TYPE.OPEN_BRACKET)
+            if (currToken.mType() != TokenType.CLOSE_BRACKET) {
+                if (currToken.mType() == TokenType.OPEN_BRACKET)
                     ++currNestingLevel;
 
-                currToken = TrySkipWhitespaceTokensSequence(getNextTokenCallback, getNextTokenCallback.get());
+                currToken = trySkipWhitespaceTokensSequence(getNextTokenCallback, getNextTokenCallback.get());
 
-                while (currToken.mType() != E_TOKEN_TYPE.END && (currNestingLevel != 0
-                        || (currToken.mType() != E_TOKEN_TYPE.COMMA && currToken.mType() != E_TOKEN_TYPE.NEWLINE
-                                && currToken.mType() != E_TOKEN_TYPE.CLOSE_BRACKET))) {
-                    if (currToken.mType() == E_TOKEN_TYPE.OPEN_BRACKET)
+                while (currToken.mType() != TokenType.END && (currNestingLevel != 0
+                        || (currToken.mType() != TokenType.COMMA && currToken.mType() != TokenType.NEWLINE
+                                && currToken.mType() != TokenType.CLOSE_BRACKET))) {
+                    if (currToken.mType() == TokenType.OPEN_BRACKET)
                         ++currNestingLevel;
-                    else if (currToken.mType() == E_TOKEN_TYPE.CLOSE_BRACKET)
+                    else if (currToken.mType() == TokenType.CLOSE_BRACKET)
                         --currNestingLevel;
 
                     currArgTokens.add(currToken);
                     currToken = getNextTokenCallback.get();
                 }
 
-                if (currToken.mType() != E_TOKEN_TYPE.COMMA && currToken.mType() != E_TOKEN_TYPE.CLOSE_BRACKET)
-                    _expect(E_TOKEN_TYPE.COMMA, currToken.mType());
+                if (currToken.mType() != TokenType.COMMA && currToken.mType() != TokenType.CLOSE_BRACKET)
+                    expect(TokenType.COMMA, currToken.mType());
             }
 
             processingTokens.add(currArgTokens);
 
-            if (currToken.mType() == E_TOKEN_TYPE.CLOSE_BRACKET || currToken.mType() == E_TOKEN_TYPE.END)
+            if (currToken.mType() == TokenType.CLOSE_BRACKET || currToken.mType() == TokenType.END)
                 break;
         }
 
         List<String> argsList = macroDesc.mArgsNames;
         if (macroDesc.mVariadic ? processingTokens.size() + 1 < argsList.size()
                 : processingTokens.size() != argsList.size())
-            _error(E_ERROR_TYPE.INCONSISTENT_MACRO_ARITY);
+            error(ErrorType.INCONSISTENT_MACRO_ARITY);
 
         // Execute macro's expansion.
         List<TToken> replacementList = new ArrayList<>(macroDesc.mValue);
@@ -411,24 +411,24 @@ public class Preprocessor {
             boolean variadics = macroDesc.mVariadic && currArgIndex == argsList.size() - 1;
             String currArgName = argsList.get(currArgIndex);
 
-            StringBuilder replacement = new StringBuilder(ToString(processingTokens.get(currArgIndex)));
+            StringBuilder replacement = new StringBuilder(toString(processingTokens.get(currArgIndex)));
             if (variadics)
                 for (int i = currArgIndex + 1; i < processingTokens.size(); ++i)
-                    replacement.append(",").append(ToString(processingTokens.get(i)));
+                    replacement.append(",").append(toString(processingTokens.get(i)));
             String replacementValue = replacement.toString();
 
             for (int currTokenIndex = 0; currTokenIndex < replacementList.size(); ++currTokenIndex) {
                 TToken token = replacementList.get(currTokenIndex);
 
-                if (token.mType() != E_TOKEN_TYPE.IDENTIFIER || !token.mRawView().equals(currArgName))
+                if (token.mType() != TokenType.IDENTIFIER || !token.mRawView().equals(currArgName))
                     continue;
 
                 // Check whether argument is used as an operand of token-pasting or stringification operators.
                 boolean isTokenPastingOperand =
-                        _isConcatOperator(replacementList, currTokenIndex + 1, 1)
-                                || _isConcatOperator(replacementList, currTokenIndex - 1, -1);
+                        isConcatOperator(replacementList, currTokenIndex + 1, 1)
+                                || isConcatOperator(replacementList, currTokenIndex - 1, -1);
                 boolean isStringifyOperand = currTokenIndex > 0
-                        && replacementList.get(currTokenIndex - 1).mType() == E_TOKEN_TYPE.STRINGIZE_OP;
+                        && replacementList.get(currTokenIndex - 1).mType() == TokenType.STRINGIZE_OP;
 
                 if (isTokenPastingOperand || isStringifyOperand) {
                     replacementList.set(currTokenIndex, token.withRawView(replacementValue));
@@ -437,7 +437,7 @@ public class Preprocessor {
 
                 // An argument with an empty value reuses the previous expansion.
                 if (!replacementValue.isEmpty())
-                    currExpandedArgTokens = _expandArg(_tokensReader(processingTokens.get(currArgIndex)));
+                    currExpandedArgTokens = expandArg(tokensReader(processingTokens.get(currArgIndex)));
 
                 replacementList.set(currTokenIndex, currExpandedArgTokens.getFirst());
 
@@ -452,30 +452,30 @@ public class Preprocessor {
                 break;
         }
 
-        replacementList.add(new TToken(E_TOKEN_TYPE.REJECT_MACRO, macroDesc.mName));
+        replacementList.add(new TToken(TokenType.REJECT_MACRO, macroDesc.mName));
         return replacementList;
     }
 
     // Whether the first non-space token, looking from index in the direction of step, is ##.
-    private static boolean _isConcatOperator(List<TToken> tokens, int index, int step) {
+    private static boolean isConcatOperator(List<TToken> tokens, int index, int step) {
         for (int i = index; i >= 0 && i < tokens.size(); i += step)
-            if (tokens.get(i).mType() != E_TOKEN_TYPE.SPACE)
-                return tokens.get(i).mType() == E_TOKEN_TYPE.CONCAT_OP;
+            if (tokens.get(i).mType() != TokenType.SPACE)
+                return tokens.get(i).mType() == TokenType.CONCAT_OP;
         return false;
     }
 
-    private List<TToken> _expandArg(Supplier<TToken> getNextTokenCallback) {
+    private List<TToken> expandArg(Supplier<TToken> getNextTokenCallback) {
         List<TToken> outputSequence = new ArrayList<>();
 
         TToken currToken;
 
-        while ((currToken = getNextTokenCallback.get()).mType() != E_TOKEN_TYPE.END) {
+        while ((currToken = getNextTokenCallback.get()).mType() != TokenType.END) {
             switch (currToken.mType()) {
                 case IDENTIFIER -> { // Try to expand some macro here.
-                    TMacroDesc macro = _findMacro(currToken.mRawView());
+                    TMacroDesc macro = findMacro(currToken.mRawView());
 
                     if (macro != null && !mContextStack.contains(currToken.mRawView()))
-                        outputSequence.addAll(0, _expandMacroDefinition(macro, currToken, getNextTokenCallback));
+                        outputSequence.addAll(0, expandMacroDefinition(macro, currToken, getNextTokenCallback));
                     else
                         outputSequence.add(currToken);
                 }
@@ -483,15 +483,15 @@ public class Preprocessor {
                 case CONCAT_OP -> {}
                 case STRINGIZE_OP -> {
                     if (mContextStack.isEmpty()) {
-                        _error(E_ERROR_TYPE.INCORRECT_OPERATION_USAGE);
+                        error(ErrorType.INCORRECT_OPERATION_USAGE);
                         continue;
                     }
 
-                    String raw = "\"" + mpLexer.GetNextToken().mRawView() + "\"";
-                    outputSequence.add(new TToken(E_TOKEN_TYPE.BLOB, raw, currToken.mLineId(), currToken.mPos()));
+                    String raw = "\"" + mpLexer.getNextToken().mRawView() + "\"";
+                    outputSequence.add(new TToken(TokenType.BLOB, raw, currToken.mLineId(), currToken.mPos()));
                 }
                 default -> {
-                    if (currToken.mType() != E_TOKEN_TYPE.COMMENTARY || !mSkipCommentsTokens)
+                    if (currToken.mType() != TokenType.COMMENTARY || !mSkipCommentsTokens)
                         outputSequence.add(currToken);
                 }
             }
@@ -502,101 +502,101 @@ public class Preprocessor {
         return outputSequence;
     }
 
-    private void _expect(E_TOKEN_TYPE expectedType, E_TOKEN_TYPE actualType) {
+    private void expect(TokenType expectedType, TokenType actualType) {
         if (expectedType != actualType)
-            _error(E_ERROR_TYPE.UNEXPECTED_TOKEN);
+            error(ErrorType.UNEXPECTED_TOKEN);
     }
 
-    private void _processInclusion() {
-        if (_shouldTokenBeSkipped())
+    private void processInclusion() {
+        if (shouldTokenBeSkipped())
             return;
 
-        TToken currToken = _nextSignificantToken();
+        TToken currToken = nextSignificantToken();
 
-        if (currToken.mType() != E_TOKEN_TYPE.LESS && currToken.mType() != E_TOKEN_TYPE.QUOTES) {
-            while (mpLexer.GetNextToken().mType() == E_TOKEN_TYPE.NEWLINE) {} // Skip to end of current line.
+        if (currToken.mType() != TokenType.LESS && currToken.mType() != TokenType.QUOTES) {
+            while (mpLexer.getNextToken().mType() == TokenType.NEWLINE) {} // Skip to end of current line.
 
-            _error(E_ERROR_TYPE.INVALID_INCLUDE_DIRECTIVE);
+            error(ErrorType.INVALID_INCLUDE_DIRECTIVE);
             return;
         }
 
-        boolean isSystemPathInclusion = currToken.mType() == E_TOKEN_TYPE.LESS;
+        boolean isSystemPathInclusion = currToken.mType() == TokenType.LESS;
 
         StringBuilder path = new StringBuilder();
 
         while (true) {
-            currToken = mpLexer.GetNextToken();
-            if (currToken.mType() == E_TOKEN_TYPE.QUOTES || currToken.mType() == E_TOKEN_TYPE.GREATER)
+            currToken = mpLexer.getNextToken();
+            if (currToken.mType() == TokenType.QUOTES || currToken.mType() == TokenType.GREATER)
                 break;
 
-            if (currToken.mType() == E_TOKEN_TYPE.NEWLINE || currToken.mType() == E_TOKEN_TYPE.END) {
-                _error(E_ERROR_TYPE.UNEXPECTED_END_OF_INCLUDE_PATH);
+            if (currToken.mType() == TokenType.NEWLINE || currToken.mType() == TokenType.END) {
+                error(ErrorType.UNEXPECTED_END_OF_INCLUDE_PATH);
                 break;
             }
 
             path.append(currToken.mRawView());
         }
 
-        currToken = _nextSignificantToken();
+        currToken = nextSignificantToken();
 
-        if (currToken.mType() != E_TOKEN_TYPE.NEWLINE && currToken.mType() != E_TOKEN_TYPE.END)
-            _error(E_ERROR_TYPE.UNEXPECTED_TOKEN);
+        if (currToken.mType() != TokenType.NEWLINE && currToken.mType() != TokenType.END)
+            error(ErrorType.UNEXPECTED_TOKEN);
 
         if (mOnIncludeCallback != null)
-            mpLexer.PushStream(mOnIncludeCallback.apply(path.toString(), isSystemPathInclusion));
+            mpLexer.pushStream(mOnIncludeCallback.apply(path.toString(), isSystemPathInclusion));
     }
 
-    private boolean _isParentBlockActive() {
+    private boolean isParentBlockActive() {
         TIfStackEntry top = mConditionalBlocksStack.peek();
         return top == null || (top.mIsParentBlockActive && !top.mShouldBeSkipped);
     }
 
-    private TIfStackEntry _processIfConditional() {
-        TToken currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.SPACE, currToken.mType());
+    private TIfStackEntry processIfConditional() {
+        TToken currToken = mpLexer.getNextToken();
+        expect(TokenType.SPACE, currToken.mType());
 
         List<TToken> expressionTokens = new ArrayList<>();
 
-        while ((currToken = mpLexer.GetNextToken()).mType() != E_TOKEN_TYPE.NEWLINE
-                && currToken.mType() != E_TOKEN_TYPE.END) {
-            if (currToken.mType() != E_TOKEN_TYPE.SPACE)
+        while ((currToken = mpLexer.getNextToken()).mType() != TokenType.NEWLINE
+                && currToken.mType() != TokenType.END) {
+            if (currToken.mType() != TokenType.SPACE)
                 expressionTokens.add(currToken);
         }
 
-        _expect(E_TOKEN_TYPE.NEWLINE, currToken.mType());
+        expect(TokenType.NEWLINE, currToken.mType());
 
         // The parent state is used to inherit disabled state for nested blocks.
-        return new TIfStackEntry(_evaluateExpression(expressionTokens) == 0, _isParentBlockActive());
+        return new TIfStackEntry(evaluateExpression(expressionTokens) == 0, isParentBlockActive());
     }
 
-    private String _readConditionalMacroName() {
-        TToken currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.SPACE, currToken.mType());
+    private String readConditionalMacroName() {
+        TToken currToken = mpLexer.getNextToken();
+        expect(TokenType.SPACE, currToken.mType());
 
-        currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.IDENTIFIER, currToken.mType());
+        currToken = mpLexer.getNextToken();
+        expect(TokenType.IDENTIFIER, currToken.mType());
 
         String macroIdentifier = currToken.mRawView();
 
-        currToken = _nextSignificantToken();
-        _expect(E_TOKEN_TYPE.NEWLINE, currToken.mType());
+        currToken = nextSignificantToken();
+        expect(TokenType.NEWLINE, currToken.mType());
 
         return macroIdentifier;
     }
 
-    private TIfStackEntry _processIfdefConditional() {
-        boolean skip = _findMacro(_readConditionalMacroName()) == null;
-        return new TIfStackEntry(skip, _isParentBlockActive());
+    private TIfStackEntry processIfdefConditional() {
+        boolean skip = findMacro(readConditionalMacroName()) == null;
+        return new TIfStackEntry(skip, isParentBlockActive());
     }
 
-    private TIfStackEntry _processIfndefConditional() {
-        boolean skip = _findMacro(_readConditionalMacroName()) != null;
-        return new TIfStackEntry(skip, _isParentBlockActive());
+    private TIfStackEntry processIfndefConditional() {
+        boolean skip = findMacro(readConditionalMacroName()) != null;
+        return new TIfStackEntry(skip, isParentBlockActive());
     }
 
-    private void _processElseConditional(TIfStackEntry currStackEntry) {
+    private void processElseConditional(TIfStackEntry currStackEntry) {
         if (currStackEntry.mHasElseBeenFound) {
-            _error(E_ERROR_TYPE.ANOTHER_ELSE_BLOCK_FOUND);
+            error(ErrorType.ANOTHER_ELSE_BLOCK_FOUND);
             return;
         }
 
@@ -604,40 +604,40 @@ public class Preprocessor {
         currStackEntry.mHasElseBeenFound = true;
     }
 
-    private void _processElifConditional(TIfStackEntry currStackEntry) {
+    private void processElifConditional(TIfStackEntry currStackEntry) {
         if (currStackEntry.mHasElseBeenFound) {
-            _error(E_ERROR_TYPE.ELIF_BLOCK_AFTER_ELSE_FOUND);
+            error(ErrorType.ELIF_BLOCK_AFTER_ELSE_FOUND);
             return;
         }
 
-        TToken currToken = mpLexer.GetNextToken();
-        _expect(E_TOKEN_TYPE.SPACE, currToken.mType());
+        TToken currToken = mpLexer.getNextToken();
+        expect(TokenType.SPACE, currToken.mType());
 
         List<TToken> expressionTokens = new ArrayList<>();
 
-        while ((currToken = mpLexer.GetNextToken()).mType() != E_TOKEN_TYPE.NEWLINE
-                && currToken.mType() != E_TOKEN_TYPE.END)
+        while ((currToken = mpLexer.getNextToken()).mType() != TokenType.NEWLINE
+                && currToken.mType() != TokenType.END)
             expressionTokens.add(currToken);
 
-        _expect(E_TOKEN_TYPE.NEWLINE, currToken.mType());
+        expect(TokenType.NEWLINE, currToken.mType());
 
         currStackEntry.mShouldBeSkipped =
-                currStackEntry.mHasIfBlockBeenEntered || _evaluateExpression(expressionTokens) == 0;
+                currStackEntry.mHasIfBlockBeenEntered || evaluateExpression(expressionTokens) == 0;
 
         if (!currStackEntry.mShouldBeSkipped)
             currStackEntry.mHasIfBlockBeenEntered = true;
     }
 
-    private int _evaluateExpression(Collection<TToken> exprTokens) {
-        if (++_expressionDepth > MAX_EXPRESSION_DEPTH)
+    private int evaluateExpression(Collection<TToken> exprTokens) {
+        if (++expressionDepth > MAX_EXPRESSION_DEPTH)
             throw new OeException("Preprocessor expression is nested too deeply");
 
         int result = new ExpressionEvaluator(exprTokens).evalOrExpr();
-        _expressionDepth--;
+        expressionDepth--;
         return result;
     }
 
-    private boolean _shouldTokenBeSkipped() {
+    private boolean shouldTokenBeSkipped() {
         TIfStackEntry top = mConditionalBlocksStack.peek();
         return top != null && (top.mShouldBeSkipped || !top.mIsParentBlockActive);
     }
@@ -671,16 +671,16 @@ public class Preprocessor {
 
         private ExpressionEvaluator(Collection<TToken> exprTokens) {
             tokens = new ArrayDeque<>(exprTokens);
-            tokens.addLast(new TToken(E_TOKEN_TYPE.END));
+            tokens.addLast(new TToken(TokenType.END));
         }
 
-        private E_TOKEN_TYPE frontType() {
+        private TokenType frontType() {
             return front().mType();
         }
 
         private TToken front() {
             TToken token = tokens.peekFirst();
-            return token != null ? token : new TToken(E_TOKEN_TYPE.END);
+            return token != null ? token : new TToken(TokenType.END);
         }
 
         private void erase() {
@@ -688,7 +688,7 @@ public class Preprocessor {
         }
 
         private void skipSpaces() {
-            while (frontType() == E_TOKEN_TYPE.SPACE)
+            while (frontType() == TokenType.SPACE)
                 erase();
         }
 
@@ -703,33 +703,33 @@ public class Preprocessor {
                         // defined ( X )
                         erase();
                         skipSpaces();
-                        _expect(E_TOKEN_TYPE.OPEN_BRACKET, frontType());
+                        expect(TokenType.OPEN_BRACKET, frontType());
 
                         erase();
                         skipSpaces();
-                        _expect(E_TOKEN_TYPE.IDENTIFIER, frontType());
+                        expect(TokenType.IDENTIFIER, frontType());
 
                         TToken identifierToken = front();
 
                         erase();
                         skipSpaces();
-                        _expect(E_TOKEN_TYPE.CLOSE_BRACKET, frontType());
+                        expect(TokenType.CLOSE_BRACKET, frontType());
 
-                        return _findMacro(identifierToken.mRawView()) != null ? 1 : 0;
+                        return findMacro(identifierToken.mRawView()) != null ? 1 : 0;
                     }
 
                     erase();
 
                     // Try to expand macro's value.
-                    TMacroDesc macro = _findMacro(currToken.mRawView());
+                    TMacroDesc macro = findMacro(currToken.mRawView());
                     if (macro == null)
                         return atoi(currToken.mRawView());
 
                     if (macro.mArgsNames.isEmpty())
-                        return _evaluateExpression(macro.mValue); // Simple macro replacement.
+                        return evaluateExpression(macro.mValue); // Simple macro replacement.
 
                     // Macro function call so we should firstly expand that one.
-                    return _evaluateExpression(_expandMacroDefinition(macro, currToken, _tokensReader(tokens)));
+                    return evaluateExpression(expandMacroDefinition(macro, currToken, tokensReader(tokens)));
                 }
                 case NUMBER -> {
                     erase();
@@ -737,7 +737,7 @@ public class Preprocessor {
                 }
                 case OPEN_BRACKET -> {
                     erase();
-                    return _evaluateExpression(tokens);
+                    return evaluateExpression(tokens);
                 }
                 default -> {
                     return 0;
@@ -749,9 +749,9 @@ public class Preprocessor {
             skipSpaces();
 
             boolean resultApply = false;
-            while (frontType() == E_TOKEN_TYPE.NOT || frontType() == E_TOKEN_TYPE.MINUS) {
-                if (frontType() == E_TOKEN_TYPE.MINUS)
-                    _error(E_ERROR_TYPE.INCORRECT_OPERATION_USAGE); // Unary minus is not supported.
+            while (frontType() == TokenType.NOT || frontType() == TokenType.MINUS) {
+                if (frontType() == TokenType.MINUS)
+                    error(ErrorType.INCORRECT_OPERATION_USAGE); // Unary minus is not supported.
                 else
                     resultApply = !resultApply;
                 erase();
@@ -765,8 +765,8 @@ public class Preprocessor {
         private int evalMultiplication() {
             int result = evalUnary();
 
-            while (frontType() == E_TOKEN_TYPE.STAR || frontType() == E_TOKEN_TYPE.SLASH) {
-                boolean isMultiplication = frontType() == E_TOKEN_TYPE.STAR;
+            while (frontType() == TokenType.STAR || frontType() == TokenType.SLASH) {
+                boolean isMultiplication = frontType() == TokenType.STAR;
                 erase();
 
                 if (isMultiplication) {
@@ -783,8 +783,8 @@ public class Preprocessor {
         private int evalAddition() {
             int result = evalMultiplication();
 
-            while (frontType() == E_TOKEN_TYPE.PLUS || frontType() == E_TOKEN_TYPE.MINUS) {
-                boolean isAddition = frontType() == E_TOKEN_TYPE.PLUS;
+            while (frontType() == TokenType.PLUS || frontType() == TokenType.MINUS) {
+                boolean isAddition = frontType() == TokenType.PLUS;
                 erase();
                 result = isAddition ? result + evalMultiplication() : result - evalMultiplication();
             }
@@ -796,7 +796,7 @@ public class Preprocessor {
             int result = evalAddition();
 
             while (true) {
-                E_TOKEN_TYPE type = frontType();
+                TokenType type = frontType();
                 switch (type) {
                     case LESS, GREATER, LE, GE -> erase();
                     default -> {
@@ -817,8 +817,8 @@ public class Preprocessor {
         private int evalEquality() {
             int result = evalComparison();
 
-            while (frontType() == E_TOKEN_TYPE.EQ || frontType() == E_TOKEN_TYPE.NE) {
-                boolean isEquality = frontType() == E_TOKEN_TYPE.EQ;
+            while (frontType() == TokenType.EQ || frontType() == TokenType.NE) {
+                boolean isEquality = frontType() == TokenType.EQ;
                 erase();
                 result = (result == evalComparison()) == isEquality ? 1 : 0;
             }
@@ -831,7 +831,7 @@ public class Preprocessor {
 
             skipSpaces();
 
-            while (frontType() == E_TOKEN_TYPE.AND) {
+            while (frontType() == TokenType.AND) {
                 erase();
                 result = result != 0 && evalEquality() != 0 ? 1 : 0;
             }
@@ -842,7 +842,7 @@ public class Preprocessor {
         private int evalOrExpr() {
             int result = evalAndExpr();
 
-            while (frontType() == E_TOKEN_TYPE.OR) {
+            while (frontType() == TokenType.OR) {
                 erase();
                 result = result != 0 || evalAndExpr() != 0 ? 1 : 0;
             }

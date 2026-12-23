@@ -14,33 +14,33 @@ import org.jenroth.library.platform.PlatformEventType;
  * consumes it.
  */
 public class FilteringEventHandler extends PlatformEventHandler {
-    private final Map<PlatformEventType, List<PlatformEventFilter>> _filters = new EnumMap<>(PlatformEventType.class);
-    private boolean _insideEvent = false;
+    private final Map<PlatformEventType, List<PlatformEventFilter>> filters = new EnumMap<>(PlatformEventType.class);
+    private boolean insideEvent = false;
 
     @Override
     public void event(PlatformEvent event) {
-        _insideEvent = true;
+        insideEvent = true;
         try {
-            List<PlatformEventFilter> filters = _filters.getOrDefault(event.type, List.of());
+            List<PlatformEventFilter> filters = this.filters.getOrDefault(event.type, List.of());
             for (int i = filters.size() - 1; i >= 0; i--)
                 if (filters.get(i).event(event))
                     return;
         } finally {
-            _insideEvent = false;
+            insideEvent = false;
         }
     }
 
     public void installEventFilter(PlatformEventFilter filter) {
-        assert !_insideEvent; // This can be properly supported, but right now it's not really needed.
+        assert !insideEvent; // This can be properly supported, but right now it's not really needed.
 
         for (PlatformEventType eventType : filter.eventTypes())
-            _filters.computeIfAbsent(eventType, key -> new ArrayList<>()).add(filter);
+            filters.computeIfAbsent(eventType, key -> new ArrayList<>()).add(filter);
     }
 
     public void removeEventFilter(PlatformEventFilter filter) {
-        assert !_insideEvent; // This can be properly supported, but right now it's not really needed.
+        assert !insideEvent; // This can be properly supported, but right now it's not really needed.
 
         for (PlatformEventType eventType : filter.eventTypes())
-            _filters.getOrDefault(eventType, new ArrayList<>()).removeIf(installed -> installed == filter);
+            filters.getOrDefault(eventType, new ArrayList<>()).removeIf(installed -> installed == filter);
     }
 }

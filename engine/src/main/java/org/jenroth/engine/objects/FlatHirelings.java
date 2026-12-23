@@ -18,7 +18,7 @@ public class FlatHirelings {
     /**
      * Populates this structure.
      */
-    public void Prepare() {
+    public void prepare() {
         count = 0;
 
         for (int i = 0; i < 2; ++i)
@@ -27,7 +27,7 @@ public class FlatHirelings {
 
         for (int i = 0; i < pNPCStats.uNumNewNPCs; ++i) {
             NPCData npc = pNPCStats.pNPCData[i];
-            if (npc.Hired()) {
+            if (npc.hired()) {
                 assert !npc.name.isEmpty(); // Important for the checks below.
 
                 if (!npc.name.equals(pParty.pHirelings[0].name) && !npc.name.equals(pParty.pHirelings[1].name)) {
@@ -41,7 +41,7 @@ public class FlatHirelings {
     /**
      * @return                          Total number of hirelings in this structure.
      */
-    public int Size() {
+    public int size() {
         return count;
     }
 
@@ -50,7 +50,7 @@ public class FlatHirelings {
      * @return                          Whether a hireling is actually a follower (doesn't count towards the total
      *                                  hireling count, e.g. Margaret the guide on Emerald island).
      */
-    public boolean IsFollower(int index) {
+    public boolean isFollower(int index) {
         assert index < count;
 
         return ids[index] >= 2;
@@ -60,7 +60,7 @@ public class FlatHirelings {
      * @param index                     Hireling index.
      * @return                          Associated {@code NPCData}.
      */
-    public NPCData Get(int index) {
+    public NPCData get(int index) {
         assert index < count;
 
         int id = ids[index] & 0xFF;
@@ -76,7 +76,7 @@ public class FlatHirelings {
      * @param index                     Hireling index.
      * @return                          Associated {@code NPCDarkSacrificeStatus}. Returns null for followers.
      */
-    public NPCSacrificeStatus GetSacrificeStatus(int index) {
+    public NPCSacrificeStatus getSacrificeStatus(int index) {
         assert index < count;
 
         int id = ids[index] & 0xFF;

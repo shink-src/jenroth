@@ -228,8 +228,9 @@ vec3 ptTraceBounceChain(vec3 startOrigin, vec3 startDir, vec3 startThroughput, i
 
     for (int bounce = 0; bounce < maxBounces; bounce++) {
         rayQueryEXT rq;
+        uint cullMask = (specularFirstHit && bounce == 0) ? 0x01u : 0xFFu;
         rayQueryInitializeEXT(rq, topLevelAS, gl_RayFlagsOpaqueEXT,
-                0xFF, rayOrigin, 2.0, rayDir, 14000.0);
+                cullMask, rayOrigin, 2.0, rayDir, 14000.0);
         while (rayQueryProceedEXT(rq)) {}
 
         if (rayQueryGetIntersectionTypeEXT(rq, true) == gl_RayQueryCommittedIntersectionNoneEXT) {

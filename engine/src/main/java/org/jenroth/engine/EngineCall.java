@@ -14,15 +14,15 @@ public enum EngineCall implements IntEnum {
     public static final EngineCall CALL_FIRST = CALL_PLAY_SOUND;
     public static final EngineCall CALL_LAST = CALL_PLAY_MOVIE;
 
-    private final int _value;
+    private final int value;
 
     EngineCall(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static EngineCall of(int value) {

@@ -8,7 +8,7 @@ import java.util.function.UnaryOperator;
  * {@link org.jenroth.library.serialization.Serialization}.
  */
 public class ConfigEntry<T> extends AnyConfigEntry {
-    private final Class<T> _type;
+    private final Class<T> type;
 
     public ConfigEntry(ConfigSection section, String name, T defaultValue, UnaryOperator<T> validator,
                        String description) {
@@ -22,17 +22,17 @@ public class ConfigEntry<T> extends AnyConfigEntry {
     private ConfigEntry(ConfigSection section, String name, Class<T> type, T defaultValue,
                         UnaryOperator<T> validator, String description) {
         super(section, name, description, AnyHandler.forType(type), defaultValue, wrapValidator(type, validator));
-        _type = type;
+        this.type = type;
     }
 
     @Override
     public T defaultValue() {
-        return _type.cast(super.defaultValue());
+        return type.cast(super.defaultValue());
     }
 
     @Override
     public T value() {
-        return _type.cast(super.value());
+        return type.cast(super.value());
     }
 
     public void setValue(T value) {
@@ -41,20 +41,20 @@ public class ConfigEntry<T> extends AnyConfigEntry {
 
     /** Only for {@code Boolean} entries. */
     public void toggle() {
-        assert _type == Boolean.class;
-        setValue(_type.cast(!(Boolean) super.value()));
+        assert type == Boolean.class;
+        setValue(type.cast(!(Boolean) super.value()));
     }
 
     /** Only for {@code Integer} entries. */
     public void increment() {
-        assert _type == Integer.class;
-        setValue(_type.cast(intValue() + 1));
+        assert type == Integer.class;
+        setValue(type.cast(intValue() + 1));
     }
 
     /** Only for {@code Integer} entries. */
     public void decrement() {
-        assert _type == Integer.class;
-        setValue(_type.cast(intValue() - 1));
+        assert type == Integer.class;
+        setValue(type.cast(intValue() - 1));
     }
 
     /** Only for {@code Integer} entries. */
@@ -64,7 +64,7 @@ public class ConfigEntry<T> extends AnyConfigEntry {
         int oldValue = intValue();
         increment();
         if (intValue() == oldValue)
-            setValue(_type.cast(Integer.MIN_VALUE));
+            setValue(type.cast(Integer.MIN_VALUE));
     }
 
     /** Only for {@code Integer} entries. */
@@ -74,7 +74,7 @@ public class ConfigEntry<T> extends AnyConfigEntry {
         int oldValue = intValue();
         decrement();
         if (intValue() == oldValue)
-            setValue(_type.cast(Integer.MAX_VALUE));
+            setValue(type.cast(Integer.MAX_VALUE));
     }
 
     public void addListener(Object ctx, Consumer<? super T> listener) {

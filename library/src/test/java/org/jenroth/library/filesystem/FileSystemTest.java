@@ -27,7 +27,7 @@ class FileSystemTest {
     }
 
     @Test
-    void PublicApiNormalizes() {
+    void publicApiNormalizes() {
         // The overloads taking a path normalize it, so the spellings in each loop name one file.
         MemoryFileSystem fs = new MemoryFileSystem("ram");
         fs.write("foo/bar", Blob.fromString("lol"));
@@ -61,7 +61,7 @@ class FileSystemTest {
     }
 
     @Test
-    void InaccessiblePathsAreRefused() {
+    void inaccessiblePathsAreRefused() {
         // Every method but displayPath refuses a path with a root, or on Windows one with a segment starting with a
         // drive.
         MemoryFileSystem fs = new MemoryFileSystem("ram");
@@ -85,7 +85,7 @@ class FileSystemTest {
     }
 
     @Test
-    void ErrorAboutRootNamesRoot() {
+    void errorAboutRootNamesRoot() {
         // An error about the root names it the way displayPath does.
         MemoryFileSystem fs = new MemoryFileSystem("ram");
         SubFileSystem sub = new SubFileSystem("a", fs);
@@ -95,7 +95,7 @@ class FileSystemTest {
     }
 
     @Test
-    void DisplayPathOfInaccessiblePath() {
+    void displayPathOfInaccessiblePath() {
         // An inaccessible path displays as itself in normal form.
         MemoryFileSystem fs = new MemoryFileSystem("ram");
         SubFileSystem sub = new SubFileSystem("a", fs);
@@ -105,7 +105,7 @@ class FileSystemTest {
     }
 
     @Test
-    void ErrorAboutInaccessiblePathNamesRoot() {
+    void errorAboutInaccessiblePathNamesRoot() {
         // An error about an inaccessible path shows the path itself and the file system it isn't accessible in.
         MemoryFileSystem fs = new MemoryFileSystem("ram");
         SubFileSystem sub = new SubFileSystem("a", fs);

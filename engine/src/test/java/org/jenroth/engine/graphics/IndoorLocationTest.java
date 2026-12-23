@@ -64,17 +64,17 @@ class IndoorLocationTest {
 
     @Test
     void faceContainsPointsWithinSlackOfItsEdges() {
-        assertTrue(floor.Contains(new Vec3f(60, 50, 0), MapEnums.MODEL_INDOOR));
-        assertFalse(floor.Contains(new Vec3f(113, 50, 0), MapEnums.MODEL_INDOOR));
-        assertTrue(floor.Contains(new Vec3f(113, 50, 0), MapEnums.MODEL_INDOOR, 5));
+        assertTrue(floor.contains(new Vec3f(60, 50, 0), MapEnums.MODEL_INDOOR));
+        assertFalse(floor.contains(new Vec3f(113, 50, 0), MapEnums.MODEL_INDOOR));
+        assertTrue(floor.contains(new Vec3f(113, 50, 0), MapEnums.MODEL_INDOOR, 5));
     }
 
     @Test
     void floorQueryFindsTheSectorFromThePosition() {
         assertEquals(new IndoorLocation.IndoorFloorZ(0, 1, 0),
-                IndoorLocation.GetIndoorFloorZ(new Vec3f(60, 50, 10), 0));
+                IndoorLocation.getIndoorFloorZ(new Vec3f(60, 50, 10), 0));
         assertEquals(new IndoorLocation.IndoorFloorZ(-30000, 0, -1),
-                IndoorLocation.GetIndoorFloorZ(new Vec3f(600, 50, 10), 0));
+                IndoorLocation.getIndoorFloorZ(new Vec3f(600, 50, 10), 0));
     }
 
     @Test
@@ -94,7 +94,7 @@ class IndoorLocationTest {
         door.numFaces = 1;
         pIndoor.doors.add(door);
 
-        IndoorLocation.BLV_InitialiseDoors();
+        IndoorLocation.blvInitialiseDoors();
 
         assertEquals(new Vec3f(10, 0, 50), pIndoor.vertices.get(0));
         assertEquals(50, floor.zCalc.calculate(60, 50));
@@ -103,7 +103,7 @@ class IndoorLocationTest {
 
         IndoorLocation.switchDoorAnimation(7, DoorAction.DOOR_ACTION_OPEN);
         assertEquals(DoorState.DOOR_OPENING, door.state);
-        IndoorLocation.BLV_InitialiseDoors();
+        IndoorLocation.blvInitialiseDoors();
 
         assertEquals(new Vec3f(10, 0, 50), pIndoor.vertices.get(0));
     }

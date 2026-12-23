@@ -15,8 +15,8 @@ import org.jenroth.utility.string.Ascii;
 public final class TextureFrameTable {
     public static TextureFrameTable pTextureFrameTable = null;
 
-    private List<TextureFrameData> _frames = new ArrayList<>();
-    private GraphicsImage[] _textures = new GraphicsImage[0];
+    private List<TextureFrameData> frames = new ArrayList<>();
+    private GraphicsImage[] textures = new GraphicsImage[0];
 
     public TextureFrameTable() {
     }
@@ -29,13 +29,13 @@ public final class TextureFrameTable {
      * @param frames                        Frames of all animations, the frames of one animation follow each other.
      */
     public void setFrames(List<TextureFrameData> frames) {
-        _frames = new ArrayList<>(frames);
-        _textures = new GraphicsImage[_frames.size()];
+        this.frames = new ArrayList<>(frames);
+        textures = new GraphicsImage[this.frames.size()];
     }
 
     public int animationId(String textureName) {
-        for (int i = 0; i < _frames.size(); i++)
-            if (Ascii.noCaseEquals(textureName, _frames.get(i).textureName))
+        for (int i = 0; i < frames.size(); i++)
+            if (Ascii.noCaseEquals(textureName, frames.get(i).textureName))
                 return i;
         return -1;
     }
@@ -46,7 +46,7 @@ public final class TextureFrameTable {
      *                                      first one in a sequence.
      */
     public Duration animationLength(int animationId) {
-        TextureFrameData data = _frames.get(animationId);
+        TextureFrameData data = frames.get(animationId);
         assert data.flags.has(FRAME_FIRST);
         return data.animationLength;
     }
@@ -56,11 +56,11 @@ public final class TextureFrameTable {
      * @return                              Dwell time of the frame.
      */
     public Duration animationFrameLength(int frameId) {
-        return _frames.get(frameId).frameLength;
+        return frames.get(frameId).frameLength;
     }
 
     public GraphicsImage animationFrame(int animationId, Duration frameTime) {
-        TextureFrameData data = _frames.get(animationId);
+        TextureFrameData data = frames.get(animationId);
         assert data.flags.has(FRAME_FIRST);
 
         if (!data.flags.has(FRAME_HAS_MORE))
@@ -70,8 +70,8 @@ public final class TextureFrameTable {
         Duration t = frameTime.mod(data.animationLength);
 
         int i;
-        for (i = animationId; t.compareTo(_frames.get(i).frameLength) >= 0; i++)
-            t = t.minus(_frames.get(i).frameLength);
+        for (i = animationId; t.compareTo(frames.get(i).frameLength) >= 0; i++)
+            t = t.minus(frames.get(i).frameLength);
         return loadTexture(i);
     }
 
@@ -81,13 +81,13 @@ public final class TextureFrameTable {
      *                                      Empty if the index is outside of the table.
      */
     public List<String> animationTextureNames(int animationId) {
-        if (animationId < 0 || animationId >= _frames.size())
+        if (animationId < 0 || animationId >= frames.size())
             return List.of();
 
         List<String> result = new ArrayList<>();
         for (int frameId = animationId;; frameId++) {
-            result.add(_frames.get(frameId).textureName);
-            if (!_frames.get(frameId).flags.has(FRAME_HAS_MORE))
+            result.add(frames.get(frameId).textureName);
+            if (!frames.get(frameId).flags.has(FRAME_HAS_MORE))
                 break;
         }
         return result;
@@ -97,14 +97,14 @@ public final class TextureFrameTable {
      * Drops the textures of every frame. Frames load them again when {@link #animationFrame} next returns them.
      */
     public void resetLoadedTextures() {
-        _textures = new GraphicsImage[_frames.size()];
+        textures = new GraphicsImage[frames.size()];
     }
 
     private GraphicsImage loadTexture(int frameId) {
-        assert _textures.length == _frames.size();
+        assert textures.length == frames.size();
 
-        if (_textures[frameId] == null)
-            _textures[frameId] = assets.getBitmap(_frames.get(frameId).textureName);
-        return _textures[frameId];
+        if (textures[frameId] == null)
+            textures[frameId] = assets.getBitmap(frames.get(frameId).textureName);
+        return textures[frameId];
     }
 }

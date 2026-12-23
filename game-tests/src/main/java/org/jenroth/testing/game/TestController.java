@@ -32,11 +32,11 @@ import org.jenroth.utility.system.DirectoryEntry;
  */
 public final class TestController implements AutoCloseable {
     private final class TickCallback implements ProxyOpenGLContext {
-        private final ProxyBase<PlatformOpenGLContext> _proxy = new ProxyBase<>();
+        private final ProxyBase<PlatformOpenGLContext> proxy = new ProxyBase<>();
 
         @Override
         public ProxyBase<PlatformOpenGLContext> openGLContextProxy() {
-            return _proxy;
+            return proxy;
         }
 
         @Override
@@ -44,44 +44,44 @@ public final class TestController implements AutoCloseable {
             // This code goes first because we FIRST write the tapes, THEN jump into the control thread, and return
             // from EngineController.tick().
             if (isTaping())
-                for (Runnable callback : _tapeCallbacks)
+                for (Runnable callback : tapeCallbacks)
                     callback.run();
 
             ProxyOpenGLContext.super.swapBuffers();
         }
     }
 
-    private final EngineController _controller;
-    private final FileSystem _tfs;
-    private final float _playbackSpeed;
-    private final TestCallObserver _callObserver = new TestCallObserver();
-    private final List<Runnable> _tapeCallbacks = new ArrayList<>();
+    private final EngineController controller;
+    private final FileSystem tfs;
+    private final float playbackSpeed;
+    private final TestCallObserver callObserver = new TestCallObserver();
+    private final List<Runnable> tapeCallbacks = new ArrayList<>();
 
     public TestController(EngineController controller, FileSystem tfs, float playbackSpeed) {
         assert controller != null;
         assert tfs != null;
 
-        _controller = controller;
-        _tfs = tfs;
-        _playbackSpeed = playbackSpeed;
+        this.controller = controller;
+        this.tfs = tfs;
+        this.playbackSpeed = playbackSpeed;
 
         assert engine.callObserver == null;
-        engine.callObserver = _callObserver;
+        engine.callObserver = callObserver;
 
         application.installComponent(TickCallback.class, new TickCallback());
     }
 
     @Override
     public void close() {
-        _callObserver.reset();
-        assert engine.callObserver == _callObserver;
+        callObserver.reset();
+        assert engine.callObserver == callObserver;
         engine.callObserver = null;
 
         application.removeComponent(TickCallback.class);
     }
 
     public void loadGameFromTestData(String name) {
-        _controller.loadGame(_tfs.read(name));
+        controller.loadGame(tfs.read(name));
     }
 
     public void playTraceFromTestData(String saveName, String traceName) {
@@ -98,9 +98,9 @@ public final class TestController implements AutoCloseable {
 
     public void playTraceFromTestData(String saveName, String traceName, Flags<EngineTracePlaybackFlag> flags,
             Runnable postLoadCallback) {
-        EngineTraceRecording recording = new EngineTraceRecording(_tfs.read(saveName), _tfs.read(traceName));
+        EngineTraceRecording recording = new EngineTraceRecording(tfs.read(saveName), tfs.read(traceName));
 
-        application.component(EngineTracePlayer.class).playTrace(_controller, recording, flags, () -> {
+        application.component(EngineTracePlayer.class).playTrace(controller, recording, flags, () -> {
             postLoadCallback.run();
             adjustMaxFps();
             startTaping();
@@ -123,27 +123,27 @@ public final class TestController implements AutoCloseable {
     }
 
     public boolean isTaping() {
-        return _callObserver.isEnabled();
+        return callObserver.isEnabled();
     }
 
     public void startTaping() {
         assert !isTaping();
-        _callObserver.setEnabled(true);
+        callObserver.setEnabled(true);
     }
 
     public void stopTaping() {
         assert isTaping();
-        _callObserver.setEnabled(false);
+        callObserver.setEnabled(false);
     }
 
     <T> TestTape<T> recordTape(Supplier<? extends T> callback) {
         TestTape.State<T> state = new TestTape.State<>(callback);
-        _tapeCallbacks.add(state::tick);
+        tapeCallbacks.add(state::tick);
         return new TestTape<>(state);
     }
 
     <T> TestTape<AccessibleVector<T>> recordFunctionTape(EngineCall call) {
-        return recordTape(_callObserver.<T>record(call));
+        return recordTape(callObserver.<T>record(call));
     }
 
     private void prepareForNextTestInternal() {
@@ -153,9 +153,9 @@ public final class TestController implements AutoCloseable {
         for (DirectoryEntry entry : ufs.ls(""))
             ufs.remove(entry.name());
 
-        _callObserver.reset();
-        _tapeCallbacks.clear();
-        mouse.SetMouseLook(Mouse.MouseLookState.Disabled);
+        callObserver.reset();
+        tapeCallbacks.clear();
+        mouse.setMouseLook(Mouse.MouseLookState.Disabled);
         application.component(KeyboardController.class).reset();
 
         // Clear the message queue, otherwise spells can roll over between test runs.
@@ -163,7 +163,7 @@ public final class TestController implements AutoCloseable {
         // save is loaded.
         engine._messageQueue.clear();
 
-        _controller.goToMainMenu();
+        controller.goToMainMenu();
         adjustMaxFps(); // Set max fps AFTER going to the main menu, so that the latter one is done quickly.
 
         // Menu transition might depend on the previous test's state and consume rng calls. We don't want that, so
@@ -173,8 +173,8 @@ public final class TestController implements AutoCloseable {
 
     private void adjustMaxFps() {
         // FPS are unlimited by default, and speed over x1000 isn't really distinguishable from unlimited FPS.
-        if (_playbackSpeed < 1000.0f) {
-            int fps = (int) (_playbackSpeed * 1000 / engine.config.debug.TraceFrameTimeMs.value());
+        if (playbackSpeed < 1000.0f) {
+            int fps = (int) (playbackSpeed * 1000 / engine.config.debug.TraceFrameTimeMs.value());
             engine.config.graphics.FPSLimit.setValue(Math.max(1, fps));
         }
     }

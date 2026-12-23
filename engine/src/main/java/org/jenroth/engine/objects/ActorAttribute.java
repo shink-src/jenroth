@@ -38,15 +38,15 @@ public enum ActorAttribute implements IntEnum {
                 .add(ACTOR_HOSTILE, "ShowAsHostile")
                 .register();
 
-    private final int _value;
+    private final int value;
 
     ActorAttribute(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static ActorAttribute of(int value) {

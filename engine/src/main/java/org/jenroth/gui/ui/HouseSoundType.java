@@ -23,15 +23,15 @@ public enum HouseSoundType implements IntEnum {
     public static final HouseSoundType HOUSE_SOUND_TRANSPORT_TRAVEL = HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD;
     public static final HouseSoundType HOUSE_SOUND_TRANSPORT_NOT_ENOUGH_GOLD = HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY;
 
-    private final int _value;
+    private final int value;
 
     HouseSoundType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static HouseSoundType of(int value) {

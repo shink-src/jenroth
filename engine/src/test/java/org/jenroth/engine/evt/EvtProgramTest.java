@@ -25,7 +25,7 @@ class EvtProgramTest {
     }
 
     @Test
-    void Hints() {
+    void hints() {
         // A MouseOver should become the hint of its event and stay out of its instructions. An event that has a hint
         // and then exits, or has nothing else, should only show the hint.
         EvtProgram program = new EvtProgram();
@@ -46,7 +46,7 @@ class EvtProgramTest {
     }
 
     @Test
-    void LocationName() {
+    void locationName() {
         // A LocationName should be dropped, so an event made of a hint, a LocationName and an Exit only shows the hint.
         EvtProgram program = new EvtProgram();
         program.add(1, new EvtInstruction(EVENT_MouseOver));
@@ -59,7 +59,7 @@ class EvtProgramTest {
     }
 
     @Test
-    void StepOrder() {
+    void stepOrder() {
         // Instructions should be kept in step order, so an event whose Exit at step 0 comes after its step 1 should
         // only show its hint.
         EvtProgram program = new EvtProgram();
@@ -75,7 +75,7 @@ class EvtProgramTest {
     }
 
     @Test
-    void RepeatedStep() {
+    void repeatedStep() {
         // Instructions that share a step should keep the order they were added in, so a lookup by step finds the first.
         EvtProgram program = new EvtProgram();
         program.add(1, makeInstruction(EVENT_ChangeDoorState, 0));
@@ -86,7 +86,7 @@ class EvtProgramTest {
     }
 
     @Test
-    void HintText() {
+    void hintText() {
         // The hint is the level string of the MouseOver, or the name of the house the event enters.
         EvtDeps savedDeps = Processor.deps;
         HouseData house = houseTable.get(new HouseId(2));
@@ -114,7 +114,7 @@ class EvtProgramTest {
     }
 
     @Test
-    void NoStepZero() {
+    void noStepZero() {
         // A click starts an event at step 0, so an event with nothing there should neither be interactive nor do more
         // than show its hint.
         EvtProgram program = new EvtProgram();

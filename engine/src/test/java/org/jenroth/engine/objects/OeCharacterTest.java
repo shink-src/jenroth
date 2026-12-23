@@ -2,9 +2,8 @@ package org.jenroth.engine.objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.jenroth.engine.Mm7_data.skills_max_level;
+import static org.jenroth.engine.Mm7Data.skills_max_level;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.objects.Attribute.ATTRIBUTE_ENDURANCE;
 import static org.jenroth.engine.objects.Attribute.ATTRIBUTE_MIGHT;
@@ -35,26 +34,25 @@ import org.jenroth.io.Mouse;
 import org.jenroth.library.random.RandomEngine;
 import org.jenroth.library.random.SequentialRandomEngine;
 import org.jenroth.media.audio.AudioPlayer;
-import org.jenroth.utility.NotPortedException;
 
 class OeCharacterTest {
-    private Party _savedParty;
-    private AudioPlayer _savedAudioPlayer;
-    private RandomEngine _savedGrng;
-    private RandomEngine _savedVrng;
+    private Party savedParty;
+    private AudioPlayer savedAudioPlayer;
+    private RandomEngine savedGrng;
+    private RandomEngine savedVrng;
     private OeCharacter character;
 
     @BeforeEach
     void setUp() {
         Engine.engine = new Engine(new GameConfig());
         Engine.engine.config.settings.VoiceLevel.setValue(0); // Speech samples aren't loaded.
-        _savedParty = Party.pParty;
+        savedParty = Party.pParty;
         Party.pParty = new Party();
         Party.pParty.playing_time = Time.fromHours(1); // Conditions set at time zero don't count.
-        _savedAudioPlayer = AudioPlayer.pAudioPlayer;
+        savedAudioPlayer = AudioPlayer.pAudioPlayer;
         AudioPlayer.pAudioPlayer = new AudioPlayer();
-        _savedGrng = EngineRandom.grng;
-        _savedVrng = EngineRandom.vrng;
+        savedGrng = EngineRandom.grng;
+        savedVrng = EngineRandom.vrng;
         EngineRandom.grng = new SequentialRandomEngine();
         EngineRandom.vrng = new SequentialRandomEngine();
         NPCStats.pNPCStats = new NPCStats();
@@ -70,10 +68,10 @@ class OeCharacterTest {
         PortraitFrameTable.pPortraitFrameTable = null;
         ItemTable.pItemTable = null;
         NPCStats.pNPCStats = null;
-        EngineRandom.grng = _savedGrng;
-        EngineRandom.vrng = _savedVrng;
-        AudioPlayer.pAudioPlayer = _savedAudioPlayer;
-        Party.pParty = _savedParty;
+        EngineRandom.grng = savedGrng;
+        EngineRandom.vrng = savedVrng;
+        AudioPlayer.pAudioPlayer = savedAudioPlayer;
+        Party.pParty = savedParty;
         Engine.engine = null;
     }
 
@@ -101,11 +99,11 @@ class OeCharacterTest {
         assertEquals(-5, character.health);
         assertTrue(character.conditions.has(CONDITION_UNCONSCIOUS));
         assertFalse(character.conditions.has(CONDITION_DEAD));
-        assertFalse(armor.get().IsBroken());
+        assertFalse(armor.get().isBroken());
 
         character.receiveDamage(10, DamageType.DAMAGE_PHYSICAL);
         assertTrue(character.conditions.has(CONDITION_DEAD));
-        assertTrue(armor.get().IsBroken());
+        assertTrue(armor.get().isBroken());
     }
 
     @Test
@@ -115,18 +113,18 @@ class OeCharacterTest {
                 character.inventory.equip(ItemSlot.ITEM_SLOT_MAIN_HAND, new Item(ItemId.ITEM_CRUDE_LONGSWORD));
         assertTrue(character.wearsItem(ItemId.ITEM_CRUDE_LONGSWORD));
 
-        sword.get().SetBroken();
+        sword.get().setBroken();
         assertFalse(character.wearsItem(ItemId.ITEM_CRUDE_LONGSWORD));
     }
 
     @Test
     void skillsFromEventsStopAtTheCapAndKeepTheHigherMastery() {
         character.setSkillValue(SKILL_SWORD, new CombinedSkillValue(3, MASTERY_NOVICE));
-        character.AddSkillByEvent(SKILL_SWORD, 100, MASTERY_EXPERT);
+        character.addSkillByEvent(SKILL_SWORD, 100, MASTERY_EXPERT);
         assertEquals(new CombinedSkillValue(skills_max_level.get(SKILL_SWORD), MASTERY_EXPERT),
                 character.getSkillValue(SKILL_SWORD));
 
-        character.AddSkillByEvent(SKILL_SWORD, 0, MASTERY_NOVICE);
+        character.addSkillByEvent(SKILL_SWORD, 0, MASTERY_NOVICE);
         assertEquals(MASTERY_EXPERT, character.getSkillValue(SKILL_SWORD).mastery());
     }
 
@@ -149,13 +147,13 @@ class OeCharacterTest {
     void regenerationKeepsOverflowOnlyIfConfigured() {
         RegenData regen = new RegenData();
         regen.hpRegen = 1;
-        int overflow = character.GetMaxHealth() + 50;
+        int overflow = character.getMaxHealth() + 50;
 
         for (boolean keeps : new boolean[] {true, false}) {
             Engine.engine.config.gameplay.RegenKeepsOverflow.setValue(keeps);
             character.health = overflow;
             character.tickRegeneration(1, regen);
-            assertEquals(keeps ? overflow : character.GetMaxHealth(), character.health);
+            assertEquals(keeps ? overflow : character.getMaxHealth(), character.health);
         }
     }
 
@@ -167,7 +165,7 @@ class OeCharacterTest {
         for (int reputation : new int[] {0, 10000}) {
             grng.seed(10); // The first roll after this seed isn't an automatic failure.
             OeCharacter.StealFromShopResult result =
-                    character.StealFromShop(new Item(ItemId.ITEM_CRUDE_LONGSWORD), 0, reputation, 0);
+                    character.stealFromShop(new Item(ItemId.ITEM_CRUDE_LONGSWORD), 0, reputation, 0);
             assertEquals(reputation == 0 ? 2 : 0, result.result());
         }
     }

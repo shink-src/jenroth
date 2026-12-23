@@ -111,7 +111,7 @@ class JsonTest {
     }
 
     @Test
-    void Standard() {
+    void standard() {
         testRoundTrip(5);
         testRoundTrip(new BigInteger("18446744073709551615"));
         testRoundTrip(Long.MIN_VALUE);
@@ -124,7 +124,7 @@ class JsonTest {
     }
 
     @Test
-    void StandardExceptions() {
+    void standardExceptions() {
         assertThrows(OeException.class, () -> Json.fromJson(Json.toJson(5), String.class));
         assertThrows(OeException.class, () -> Json.fromJson(Json.toJson(1.0), String.class));
         assertThrows(OeException.class, () -> Json.fromJson(NullNode.getInstance(), String.class));
@@ -139,7 +139,7 @@ class JsonTest {
     }
 
     @Test
-    void Struct() {
+    void struct() {
         TestStruct t1 = new TestStruct();
         t1.s = "asdf";
         t1.d = 1.0;
@@ -164,7 +164,7 @@ class JsonTest {
     }
 
     @Test
-    void Enum() {
+    void enumMethod() {
         testRoundTrip(TotallyBrokenEnum.VALUE_0);
 
         assertDoesNotThrow(() -> Json.toJson(TotallyBrokenEnum.VALUE_0));
@@ -174,7 +174,7 @@ class JsonTest {
     }
 
     @Test
-    void Dump() {
+    void dump() {
         // Keys are sorted, and output matches nlohmann.
         JsonNode json = Json.parse("{\"b\": [1, 2.5, 1e20, 1e-7, \"\\u001f\\n\\\"/\"], \"a\": {}, \"c\": []}");
 

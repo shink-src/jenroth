@@ -9,16 +9,16 @@ import java.util.List;
 public final class BufferLogSink implements LogSink {
     private record LogMessage(LogCategory category, LogLevel level, String message) {}
 
-    private final List<LogMessage> _buffer = new ArrayList<>();
+    private final List<LogMessage> buffer = new ArrayList<>();
 
     @Override
     public void write(LogCategory category, LogLevel level, String message) {
-        _buffer.add(new LogMessage(category, level, message));
+        buffer.add(new LogMessage(category, level, message));
     }
 
     public void flush(Logger target) {
-        for (LogMessage message : _buffer)
+        for (LogMessage message : buffer)
             target.log(message.category(), message.level(), "{}", message.message());
-        _buffer.clear();
+        buffer.clear();
     }
 }

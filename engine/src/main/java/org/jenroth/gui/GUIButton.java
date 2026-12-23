@@ -94,25 +94,25 @@ public class GUIButton {
     public String label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     public String field_75 = "";
 
-    public void Release() {
+    public void release() {
         pParent.vButtons.remove(this);
     }
 
-    public void DrawLabel(String text, GUIFont font, Color color) {
-        DrawLabel(text, font, color, colorTable.Black);
+    public void drawLabel(String text, GUIFont font, Color color) {
+        drawLabel(text, font, color, colorTable.Black);
     }
 
-    public void DrawLabel(String text, GUIFont font, Color color, Color shadowColor) {
-        Vec2i position = new Vec2i(rect.x() + (rect.w() - font.GetLineWidth(text)) / 2,
-                rect.y() + (rect.h() - font.GetHeight()) / 2);
-        GUIWindow.DrawText(font, position, color, text, pParent.frameRect, 0, shadowColor);
+    public void drawLabel(String text, GUIFont font, Color color, Color shadowColor) {
+        Vec2i position = new Vec2i(rect.x() + (rect.w() - font.getLineWidth(text)) / 2,
+                rect.y() + (rect.h() - font.getHeight()) / 2);
+        GUIWindow.drawText(font, position, color, text, pParent.frameRect, 0, shadowColor);
     }
 
-    public boolean Contains(int x, int y) {
+    public boolean contains(int x, int y) {
         return rect.contains(new Vec2i(x, y));
     }
 
-    public boolean Contains(Vec2i position) {
+    public boolean contains(Vec2i position) {
         return rect.contains(position);
     }
 

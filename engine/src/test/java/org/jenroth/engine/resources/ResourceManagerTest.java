@@ -36,14 +36,14 @@ class ResourceManagerTest {
     private static final Color GRASS = new Color(30, 160, 30);
     private static final Color PINK = new Color(255, 0, 255);
 
-    private final MemoryFileSystem _dfs = new MemoryFileSystem("dfs");
-    private final MemoryFileSystem _ufs = new MemoryFileSystem("ufs");
-    private final ResourceManager _resources = new ResourceManager();
+    private final MemoryFileSystem dfs = new MemoryFileSystem("dfs");
+    private final MemoryFileSystem ufs = new MemoryFileSystem("ufs");
+    private final ResourceManager resources = new ResourceManager();
 
     @BeforeEach
     void setUp() {
-        EngineFileSystem.dfs = _dfs;
-        EngineFileSystem.ufs = _ufs;
+        EngineFileSystem.dfs = dfs;
+        EngineFileSystem.ufs = ufs;
 
         writeLod("data/events.lod", Map.of("a.txt", Blob.fromString("abc\u001Axyz")));
         Map<String, Blob> icons = new LinkedHashMap<>();
@@ -58,11 +58,11 @@ class ResourceManagerTest {
         bitmaps.put("grasss", image(false, new int[] {0, 0, 0, 1}, GRASS, DIRT));
         writeLod("data/bitmaps.lod", bitmaps);
         writeLod("data/sprites.lod", Map.of());
-        _dfs.write("data/resource_mask_table.json", Blob.fromString("""
+        dfs.write("data/resource_mask_table.json", Blob.fromString("""
                 {"bitmaps": {"holes": "zero"}, "icons": {"masked": "#ff00ff"}}
                 """));
 
-        _resources.open();
+        resources.open();
     }
 
     @AfterEach
@@ -74,23 +74,23 @@ class ResourceManagerTest {
 
     @Test
     void eventsTextStopsAtDosEndOfFile() {
-        assertEquals("abc", new String(_resources.eventsText("a.txt").toByteArray(), StandardCharsets.ISO_8859_1));
+        assertEquals("abc", new String(resources.eventsText("a.txt").toByteArray(), StandardCharsets.ISO_8859_1));
     }
 
     @Test
     void iconMasksPickTheTransparentColor() {
-        RgbaImage flagged = _resources.icon("FLAGGED");
+        RgbaImage flagged = resources.icon("FLAGGED");
         assertEquals(new Color(), flagged.get(0, 0));
         assertEquals(GRASS, flagged.get(0, 1));
 
-        RgbaImage masked = _resources.icon("masked");
+        RgbaImage masked = resources.icon("masked");
         assertEquals(GRASS, masked.get(0, 0));
         assertEquals(new Color(), masked.get(0, 1));
     }
 
     @Test
     void transparentBitmapPixelsTakeNeighborColors() {
-        RgbaImage holes = _resources.bitmap("holes");
+        RgbaImage holes = resources.bitmap("holes");
 
         assertEquals(new Color(DIRT.r(), DIRT.g(), DIRT.b(), 0), holes.get(0, 0));
         assertEquals(DIRT, holes.get(0, 1));
@@ -104,15 +104,15 @@ class ResourceManagerTest {
         table.addTile(tile("grassn", TILESET_GRASS, TILE_VARIANT_TRANSITION_N));
         table.addTile(tile("grasss", TILESET_GRASS, TILE_VARIANT_TRANSITION_S));
         TileTable.pTileTable = table;
-        _resources.addGeneratedTiles(table);
+        resources.addGeneratedTiles(table);
 
-        RgbaImage tile = _resources.generated("generated/tiles/grass_transition_n_s.png");
+        RgbaImage tile = resources.generated("generated/tiles/grass_transition_n_s.png");
 
         assertEquals(DIRT, tile.get(0, 0));
         assertEquals(GRASS, tile.get(0, 1));
         assertEquals(GRASS, tile.get(0, 2));
         assertEquals(DIRT, tile.get(0, 3));
-        assertEquals(tile, Png.decode(_ufs.read("generated/tiles/grass_transition_n_s.png")));
+        assertEquals(tile, Png.decode(ufs.read("generated/tiles/grass_transition_n_s.png")));
     }
 
     private static TileData tile(String textureName, Tileset tileset, TileVariant variant) {
@@ -138,7 +138,7 @@ class ResourceManagerTest {
         LodInfo info = new LodInfo();
         info.version = LodVersion.LOD_VERSION_MM7;
         info.rootName = "data";
-        try (BlobOutputStream stream = new BlobOutputStream(blob -> _dfs.write(path, blob), path);
+        try (BlobOutputStream stream = new BlobOutputStream(blob -> dfs.write(path, blob), path);
                 LodWriter writer = new LodWriter(stream, info)) {
             entries.forEach(writer::write);
         }

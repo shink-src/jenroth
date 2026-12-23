@@ -116,15 +116,15 @@ public enum MonsterType implements IntEnum {
     public static final MonsterType MONSTER_TYPE_FIRST_PEASANT_GOBLIN = MONSTER_TYPE_PEASANT_GOBLIN_FEMALE_A;
     public static final MonsterType MONSTER_TYPE_LAST_PEASANT_GOBLIN = MONSTER_TYPE_PEASANT_GOBLIN_MALE_C;
 
-    private final int _value;
+    private final int value;
 
     MonsterType(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 
     public static MonsterType of(int value) {

@@ -3,12 +3,12 @@ package org.jenroth.gui.ui;
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.Localization.localization;
-import static org.jenroth.engine.Mm7_data.current_npc_text;
-import static org.jenroth.engine.Mm7_data.dialogue_show_profession_details;
-import static org.jenroth.engine.Mm7_data.pHouse_ExitPictures;
-import static org.jenroth.engine.Mm7_data.pNPCPortraits_x;
-import static org.jenroth.engine.Mm7_data.pNPCPortraits_y;
-import static org.jenroth.engine.Mm7_data.uCurrentHouse_Animation;
+import static org.jenroth.engine.Mm7Data.current_npc_text;
+import static org.jenroth.engine.Mm7Data.dialogue_show_profession_details;
+import static org.jenroth.engine.Mm7Data.pHouse_ExitPictures;
+import static org.jenroth.engine.Mm7Data.pNPCPortraits_x;
+import static org.jenroth.engine.Mm7Data.pNPCPortraits_y;
+import static org.jenroth.engine.Mm7Data.uCurrentHouse_Animation;
 import static org.jenroth.engine.Party.pParty;
 import static org.jenroth.engine.data.HouseEnumFunctions.isBoat;
 import static org.jenroth.engine.data.HouseEnumFunctions.isMagicGuild;
@@ -55,19 +55,19 @@ import org.jenroth.gui.GUIButton;
 import org.jenroth.gui.GUIWindow;
 import org.jenroth.gui.UIMessageType;
 import org.jenroth.gui.WindowType;
-import org.jenroth.gui.ui.houses.GUIWindow_AlchemyShop;
-import org.jenroth.gui.ui.houses.GUIWindow_ArmorShop;
-import org.jenroth.gui.ui.houses.GUIWindow_Bank;
-import org.jenroth.gui.ui.houses.GUIWindow_Jail;
-import org.jenroth.gui.ui.houses.GUIWindow_MagicGuild;
-import org.jenroth.gui.ui.houses.GUIWindow_MagicShop;
-import org.jenroth.gui.ui.houses.GUIWindow_MercenaryGuild;
-import org.jenroth.gui.ui.houses.GUIWindow_Tavern;
-import org.jenroth.gui.ui.houses.GUIWindow_Temple;
-import org.jenroth.gui.ui.houses.GUIWindow_TownHall;
-import org.jenroth.gui.ui.houses.GUIWindow_Training;
-import org.jenroth.gui.ui.houses.GUIWindow_Transport;
-import org.jenroth.gui.ui.houses.GUIWindow_WeaponShop;
+import org.jenroth.gui.ui.houses.GUIWindowAlchemyShop;
+import org.jenroth.gui.ui.houses.GUIWindowArmorShop;
+import org.jenroth.gui.ui.houses.GUIWindowBank;
+import org.jenroth.gui.ui.houses.GUIWindowJail;
+import org.jenroth.gui.ui.houses.GUIWindowMagicGuild;
+import org.jenroth.gui.ui.houses.GUIWindowMagicShop;
+import org.jenroth.gui.ui.houses.GUIWindowMercenaryGuild;
+import org.jenroth.gui.ui.houses.GUIWindowTavern;
+import org.jenroth.gui.ui.houses.GUIWindowTemple;
+import org.jenroth.gui.ui.houses.GUIWindowTownHall;
+import org.jenroth.gui.ui.houses.GUIWindowTraining;
+import org.jenroth.gui.ui.houses.GUIWindowTransport;
+import org.jenroth.gui.ui.houses.GUIWindowWeaponShop;
 import org.jenroth.io.InputAction;
 import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2i;
@@ -77,7 +77,7 @@ import org.jenroth.utility.string.Format;
 
 /**
  * The house screen. Entering and leaving houses, and moving through their dialogues. The house windows themselves are
- * {@link GUIWindow_House} and its subclasses.
+ * {@link GUIWindowHouse} and its subclasses.
  */
 public final class UIHouses {
     // Right hand side dialogue writing constants
@@ -375,7 +375,7 @@ public final class UIHouses {
 
         int openHours = houseTable.get(uHouseID).uOpenTime;
         int closeHours = houseTable.get(uHouseID).uCloseTime;
-        Time currentTime = pParty.GetPlayingTime();
+        Time currentTime = pParty.getPlayingTime();
         Time currentTimeDays = Time.fromDays(currentTime.toDays());
         boolean isOpened;
         Time openTime = currentTimeDays.plus(Duration.fromHours(openHours));
@@ -406,7 +406,7 @@ public final class UIHouses {
 
         if (isShop(uHouseID)) {
             Time ban = pParty.PartyTimes.shopBanTimes.get(uHouseID);
-            if (!ban.isValid() || ban.compareTo(pParty.GetPlayingTime()) <= 0) {
+            if (!ban.isValid() || ban.compareTo(pParty.getPlayingTime()) <= 0) {
                 pParty.PartyTimes.shopBanTimes.set(uHouseID, new Time());
             } else {
                 engine._statusBar.setEvent(LstrId.LSTR_YOUVE_BEEN_BANNED_FROM_THIS_SHOP);
@@ -435,7 +435,7 @@ public final class UIHouses {
 
         if (houseNpcs.size() == 1)
             currentHouseNpc = 0;
-        pMediaPlayer.OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name());
+        pMediaPlayer.openHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name());
         if (isMagicGuild(uHouseID)) {
             // TODO(pskelton): check this behaviour
             if (!pParty.hasActiveCharacter()) // avoid nzi
@@ -445,7 +445,7 @@ public final class UIHouses {
                 playHouseSound(uHouseID, HouseSoundType.HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
                 return true;
             }
-        } else if ((isStable(uHouseID) || isBoat(uHouseID)) && !GUIWindow_Transport.isTravelAvailable(uHouseID)) {
+        } else if ((isStable(uHouseID) || isBoat(uHouseID)) && !GUIWindowTransport.isTravelAvailable(uHouseID)) {
             return true;
         }
         playHouseSound(uHouseID, HouseSoundType.HOUSE_SOUND_GENERAL_GREETING);
@@ -510,25 +510,25 @@ public final class UIHouses {
      *
      * @offset 0x4B40E6
      */
-    private static void NPCHireableDialogPrepare() {
+    private static void npcHireableDialogPrepare() {
         int detailsButtons = 0;
         NPCData npc = houseNpcs.get(currentHouseNpc).npc;
 
         pDialogueWindow = GUIWindow.replace(pDialogueWindow, new GUIWindow(WindowType.WINDOW_DIALOGUE,
-                new Vec2i(0, 0), new Sizei(render.GetRenderDimensions().w(), 350)));
-        pBtn_ExitCancel = pDialogueWindow.CreateButton(new Vec2i(471, 445), new Sizei(169, 35),
+                new Vec2i(0, 0), new Sizei(render.getRenderDimensions().w(), 350)));
+        pBtn_ExitCancel = pDialogueWindow.createButton(new Vec2i(471, 445), new Sizei(169, 35),
                 ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_Escape, 0, InputAction.INPUT_ACTION_INVALID,
                 localization.str(LstrId.LSTR_CANCEL), ui_exit_cancel_button_background);
-        pDialogueWindow.CreateButton(new Vec2i(0, 0), new Sizei(0, 0), ButtonType.BUTTON_TYPE_NORMAL, 0,
+        pDialogueWindow.createButton(new Vec2i(0, 0), new Sizei(0, 0), ButtonType.BUTTON_TYPE_NORMAL, 0,
                 UIMessageType.UIMSG_HouseScreenClick, 0);
         if (!pNPCStats.pProfessions.get(npc.profession).pBenefits.isEmpty()) {
-            pDialogueWindow.CreateButton("HouseNpcDialogue_ProfessionDetails", new Vec2i(480, 160),
+            pDialogueWindow.createButton("HouseNpcDialogue_ProfessionDetails", new Vec2i(480, 160),
                     new Sizei(140, 30), ButtonType.BUTTON_TYPE_NORMAL, 0,
                     UIMessageType.UIMSG_SelectHouseNPCDialogueOption, DialogueId.DIALOGUE_PROFESSION_DETAILS.value(),
                     InputAction.INPUT_ACTION_INVALID, localization.str(LstrId.LSTR_MORE_INFORMATION));
             detailsButtons = 1;
         }
-        pDialogueWindow.CreateButton("HouseNpcDialogue_HireFire", new Vec2i(480, 30 * detailsButtons + 160),
+        pDialogueWindow.createButton("HouseNpcDialogue_HireFire", new Vec2i(480, 30 * detailsButtons + 160),
                 new Sizei(140, 30), ButtonType.BUTTON_TYPE_NORMAL, 0,
                 UIMessageType.UIMSG_SelectHouseNPCDialogueOption, DialogueId.DIALOGUE_HIRE_FIRE.value(),
                 InputAction.INPUT_ACTION_INVALID, localization.str(LstrId.LSTR_HIRE));
@@ -548,17 +548,17 @@ public final class UIHouses {
                 window_SpeakInHouse.reinitDialogueWindow();
                 window_SpeakInHouse.initializeNPCDialogueButtons(NPCTopics.listNPCDialogueOptions(newTopic));
             }
-            BackToHouseMenu();
+            backToHouseMenu();
             return;
         }
 
         if (topic == DialogueId.DIALOGUE_13_hiring_related) {
-            current_npc_text = GUIWindow.BuildDialogueString(
+            current_npc_text = GUIWindow.buildDialogueString(
                     pNPCStats.pProfessions.get(currentNpc.profession).pJoinText, pParty.activeCharacterIndex(),
                     currentNpc);
-            NPCHireableDialogPrepare();
+            npcHireableDialogPrepare();
             dialogue_show_profession_details = 0;
-            BackToHouseMenu();
+            backToHouseMenu();
             return;
         }
 
@@ -569,22 +569,22 @@ public final class UIHouses {
                 String text = dialogue_show_profession_details != 0
                         ? pNPCStats.pProfessions.get(currentNpc.profession).pBenefits
                         : pNPCStats.pProfessions.get(currentNpc.profession).pJoinText;
-                current_npc_text = GUIWindow.BuildDialogueString(text, pParty.activeCharacterIndex(), currentNpc);
+                current_npc_text = GUIWindow.buildDialogueString(text, pParty.activeCharacterIndex(), currentNpc);
             }
-            BackToHouseMenu();
+            backToHouseMenu();
             return;
         }
 
-        if (!currentNpc.Hired()) {
-            current_npc_text = GUIWindow.BuildDialogueString(
+        if (!currentNpc.hired()) {
+            current_npc_text = GUIWindow.buildDialogueString(
                     pNPCStats.pProfessions.get(currentNpc.profession).pJoinText, pParty.activeCharacterIndex(),
                     currentNpc);
-            BackToHouseMenu();
+            backToHouseMenu();
             return;
         }
 
         prepareHouse(window_SpeakInHouse.houseId());
-        BackToHouseMenu();
+        backToHouseMenu();
     }
 
     //----- (004B4224) --------------------------------------------------------
@@ -594,23 +594,23 @@ public final class UIHouses {
             // TODO(Nik-RE-dev): can use GUIWindow_Transition
             String label = houseNpcs.get(npc).label;
             pDialogueWindow = GUIWindow.replace(pDialogueWindow, new GUIWindow(WindowType.WINDOW_DIALOGUE,
-                    new Vec2i(0, 0), render.GetRenderDimensions()));
-            pBtn_ExitCancel = pDialogueWindow.CreateButton(new Vec2i(566, 445), new Sizei(75, 33),
+                    new Vec2i(0, 0), render.getRenderDimensions()));
+            pBtn_ExitCancel = pDialogueWindow.createButton(new Vec2i(566, 445), new Sizei(75, 33),
                     ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_Escape, 0,
                     InputAction.INPUT_ACTION_TRANSITION_NO, localization.str(LstrId.LSTR_CANCEL), ui_buttdesc2);
-            pBtn_YES = pDialogueWindow.CreateButton(new Vec2i(486, 445), new Sizei(75, 33),
+            pBtn_YES = pDialogueWindow.createButton(new Vec2i(486, 445), new Sizei(75, 33),
                     ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_HouseTransitionConfirmation, 1,
                     InputAction.INPUT_ACTION_TRANSITION_YES, label, ui_buttyes2);
-            pDialogueWindow.CreateButton(new Vec2i(pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]), new Sizei(63, 73),
+            pDialogueWindow.createButton(new Vec2i(pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]), new Sizei(63, 73),
                     ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_HouseTransitionConfirmation, 1,
                     InputAction.INPUT_ACTION_INTERACT, label);
-            pDialogueWindow.CreateButton(new Vec2i(8, 8), new Sizei(460, 344), ButtonType.BUTTON_TYPE_NORMAL, 0,
+            pDialogueWindow.createButton(new Vec2i(8, 8), new Sizei(460, 344), ButtonType.BUTTON_TYPE_NORMAL, 0,
                     UIMessageType.UIMSG_HouseTransitionConfirmation, 1, InputAction.INPUT_ACTION_TRANSITION_YES,
                     label);
         } else {
             if (window_SpeakInHouse.currentDialogue() != DialogueId.DIALOGUE_OTHER) {
                 for (HouseNpcDesc desc : houseNpcs) {
-                    desc.button.Release();
+                    desc.button.release();
                     desc.button = null;
                 }
             }
@@ -638,7 +638,7 @@ public final class UIHouses {
 
     /**
      * Backs the house dialogue up one level, the way the player's escape does. The level above a house option comes
-     * from {@link GUIWindow_House#updateDialogueOnEscape}. At the speaker's menu the speaker is deselected and the
+     * from {@link GUIWindowHouse#updateDialogueOnEscape}. At the speaker's menu the speaker is deselected and the
      * dialogue window is queued to close. Also clears the message queue.
      *
      * @return                              Whether there is more to back out of. In a house with one NPC, the call
@@ -655,7 +655,7 @@ public final class UIHouses {
 
         if (window_SpeakInHouse.currentDialogue() == DialogueId.DIALOGUE_OTHER) {
             updateHouseNPCTopics(currentHouseNpc);
-            BackToHouseMenu();
+            backToHouseMenu();
             return true;
         }
 
@@ -673,7 +673,7 @@ public final class UIHouses {
             pBtn_ExitCancel = window_SpeakInHouse.vButtons.get(0);
             window_SpeakInHouse.createNpcButtons();
 
-            BackToHouseMenu();
+            backToHouseMenu();
             return true;
         }
 
@@ -693,24 +693,24 @@ public final class UIHouses {
     }
 
     public static void createHouseUI(HouseId houseId) {
-        GUIWindow_House window = switch (houseTable.get(houseId).uType) {
+        GUIWindowHouse window = switch (houseTable.get(houseId).uType) {
             case HOUSE_TYPE_FIRE_GUILD, HOUSE_TYPE_AIR_GUILD, HOUSE_TYPE_WATER_GUILD, HOUSE_TYPE_EARTH_GUILD,
                     HOUSE_TYPE_SPIRIT_GUILD, HOUSE_TYPE_MIND_GUILD, HOUSE_TYPE_BODY_GUILD, HOUSE_TYPE_LIGHT_GUILD,
                     HOUSE_TYPE_DARK_GUILD, HOUSE_TYPE_ELEMENTAL_GUILD, HOUSE_TYPE_SELF_GUILD,
-                    HOUSE_TYPE_MIRRORED_PATH_GUILD -> new GUIWindow_MagicGuild(houseId);
-            case HOUSE_TYPE_BANK -> new GUIWindow_Bank(houseId);
-            case HOUSE_TYPE_TEMPLE -> new GUIWindow_Temple(houseId);
-            case HOUSE_TYPE_TAVERN -> new GUIWindow_Tavern(houseId);
-            case HOUSE_TYPE_TRAINING_GROUND -> new GUIWindow_Training(houseId);
-            case HOUSE_TYPE_STABLE, HOUSE_TYPE_BOAT -> new GUIWindow_Transport(houseId);
-            case HOUSE_TYPE_TOWN_HALL -> new GUIWindow_TownHall(houseId);
-            case HOUSE_TYPE_JAIL -> new GUIWindow_Jail(houseId);
-            case HOUSE_TYPE_MERCENARY_GUILD -> new GUIWindow_MercenaryGuild(houseId);
-            case HOUSE_TYPE_WEAPON_SHOP -> new GUIWindow_WeaponShop(houseId);
-            case HOUSE_TYPE_ARMOR_SHOP -> new GUIWindow_ArmorShop(houseId);
-            case HOUSE_TYPE_MAGIC_SHOP -> new GUIWindow_MagicShop(houseId);
-            case HOUSE_TYPE_ALCHEMY_SHOP -> new GUIWindow_AlchemyShop(houseId);
-            default -> new GUIWindow_House(houseId);
+                    HOUSE_TYPE_MIRRORED_PATH_GUILD -> new GUIWindowMagicGuild(houseId);
+            case HOUSE_TYPE_BANK -> new GUIWindowBank(houseId);
+            case HOUSE_TYPE_TEMPLE -> new GUIWindowTemple(houseId);
+            case HOUSE_TYPE_TAVERN -> new GUIWindowTavern(houseId);
+            case HOUSE_TYPE_TRAINING_GROUND -> new GUIWindowTraining(houseId);
+            case HOUSE_TYPE_STABLE, HOUSE_TYPE_BOAT -> new GUIWindowTransport(houseId);
+            case HOUSE_TYPE_TOWN_HALL -> new GUIWindowTownHall(houseId);
+            case HOUSE_TYPE_JAIL -> new GUIWindowJail(houseId);
+            case HOUSE_TYPE_MERCENARY_GUILD -> new GUIWindowMercenaryGuild(houseId);
+            case HOUSE_TYPE_WEAPON_SHOP -> new GUIWindowWeaponShop(houseId);
+            case HOUSE_TYPE_ARMOR_SHOP -> new GUIWindowArmorShop(houseId);
+            case HOUSE_TYPE_MAGIC_SHOP -> new GUIWindowMagicShop(houseId);
+            case HOUSE_TYPE_ALCHEMY_SHOP -> new GUIWindowAlchemyShop(houseId);
+            default -> new GUIWindowHouse(houseId);
         };
         window_SpeakInHouse = GUIWindow.replace(window_SpeakInHouse, window);
 
@@ -718,7 +718,7 @@ public final class UIHouses {
             updateHouseNPCTopics(0);
     }
 
-    public static void BackToHouseMenu() {
+    public static void backToHouseMenu() {
         // Does nothing. The C++ body is disabled until MM6 is supported.
     }
 

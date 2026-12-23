@@ -195,7 +195,7 @@ public final class CompositeSnapshots {
     // Indoor maps.
     //
 
-    public static void reconstruct(IndoorLocation_MM7 src, IndoorLocation dst) {
+    public static void reconstruct(IndoorLocationMm7 src, IndoorLocation dst) {
         CommonSnapshots.reconstruct(src.vertices, dst.vertices, EntitySnapshots::reconstructVec3f);
         CommonSnapshots.reconstruct(src.faces, dst.faces, BLVFace::new, EntitySnapshots::reconstruct);
 
@@ -223,7 +223,7 @@ public final class CompositeSnapshots {
             dropDuplicateFaceVertices(face);
 
         for (int i = 0; i < dst.faces.size(); ++i)
-            dst.faces.get(i).SetTexture(CommonSnapshots.reconstruct(src.faceTextures.get(i)));
+            dst.faces.get(i).setTexture(CommonSnapshots.reconstruct(src.faceTextures.get(i)));
 
         // additionalBitmapId is unused for some reason, so faceExtraTextures are ignored.
         List<BLVFaceExtra> faceExtras = new ArrayList<>();
@@ -258,17 +258,17 @@ public final class CompositeSnapshots {
                 EntitySnapshots::reconstruct);
     }
 
-    private static void reconstructDecorations(List<LevelDecoration_MM7> src, List<byte[]> names) {
+    private static void reconstructDecorations(List<LevelDecorationMm7> src, List<byte[]> names) {
         CommonSnapshots.reconstruct(src, pLevelDecorations, LevelDecoration::new, EntitySnapshots::reconstruct);
         for (int i = 0; i < pLevelDecorations.size(); ++i)
             pLevelDecorations.get(i).uDecorationDescID =
                     pDecorationTable.decorationId(CommonSnapshots.reconstruct(names.get(i)));
     }
 
-    static void reconstructSectorSpans(List<BLVSector_MM7> src, List<BLVSector> dst, int[] sectorData) {
+    static void reconstructSectorSpans(List<BLVSectorMm7> src, List<BLVSector> dst, int[] sectorData) {
         for (int i = 0, j = 0; i < dst.size(); ++i) {
             BLVSector dstSector = dst.get(i);
-            BLVSector_MM7 srcSector = src.get(i);
+            BLVSectorMm7 srcSector = src.get(i);
 
             // Fluids, cogs and markers are not used in OE, their ids are skipped.
             int end = j + srcSector.numFloors + srcSector.numWalls + srcSector.numCeilings + srcSector.numFluids
@@ -293,7 +293,7 @@ public final class CompositeSnapshots {
         }
     }
 
-    static void reconstructSectorLightSpans(List<BLVSector_MM7> src, List<BLVSector> dst, int[] sectorLightData) {
+    static void reconstructSectorLightSpans(List<BLVSectorMm7> src, List<BLVSector> dst, int[] sectorLightData) {
         for (int i = 0, j = 0; i < dst.size(); ++i) {
             int count = src.get(i).numLights;
             if (j + count > sectorLightData.length)
@@ -308,7 +308,7 @@ public final class CompositeSnapshots {
         return IntBuffer.wrap(data, offset, size).slice();
     }
 
-    public static void snapshot(IndoorLocation src, IndoorDelta_MM7 dst, PersistentVariables variables) {
+    public static void snapshot(IndoorLocation src, IndoorDeltaMm7 dst, PersistentVariables variables) {
         EntitySnapshots.snapshot(src.dlv, dst.header.info);
         dst.header.totalFacesCount = src.faces.size();
         dst.header.bmodelCount = 0;
@@ -323,14 +323,14 @@ public final class CompositeSnapshots {
         //                     runtime. We should either cap these or fail gracefully on save to maintain
         //                     compatibility.
         snapshotObjects(dst.actors, dst.spriteObjects, dst.chests);
-        CommonSnapshots.snapshot(src.doors, dst.doors, BLVDoor_MM7::new, EntitySnapshots::snapshot);
+        CommonSnapshots.snapshot(src.doors, dst.doors, BLVDoorMm7::new, EntitySnapshots::snapshot);
         dst.doorsData = src.doorsData.clone();
         EntitySnapshots.snapshot(variables, dst.eventVariables);
-        dst.weather = new MapWeather_MM7(); // Indoor maps have no weather.
+        dst.weather = new MapWeatherMm7(); // Indoor maps have no weather.
         dst.lastVisitTime = src.lastVisitTime.ticks();
     }
 
-    public static void reconstruct(IndoorDelta_MM7 src, IndoorLocation dst, PersistentVariables variables) {
+    public static void reconstruct(IndoorDeltaMm7 src, IndoorLocation dst, PersistentVariables variables) {
         EntitySnapshots.reconstruct(src.header.info, dst.dlv); // XXX
         System.arraycopy(src.visibleOutlines, 0, dst._visible_outlines, 0, dst._visible_outlines.length);
 
@@ -348,7 +348,7 @@ public final class CompositeSnapshots {
             if (object.containing_item.itemId != ItemId.ITEM_NULL
                     && !object.uAttributes.has(SpriteAttribute.SPRITE_MISSILE)) {
                 object.spriteId = pItemTable.items.get(object.containing_item.itemId).spriteId;
-                object.uObjectDescID = pObjectTable.ObjectIDByItemID(object.spriteId);
+                object.uObjectDescID = pObjectTable.objectIDByItemID(object.spriteId);
             }
         }
 
@@ -417,7 +417,7 @@ public final class CompositeSnapshots {
     // Outdoor maps.
     //
 
-    public static void reconstruct(BSPModelData_MM7 srcData, BSPModelExtras_MM7 srcExtras, BSPModel dst,
+    public static void reconstruct(BSPModelDataMm7 srcData, BSPModelExtrasMm7 srcExtras, BSPModel dst,
                                    List<Vec3f> locationVertices, List<BLVFace> locationFaces) {
         // dst.index is set externally.
         dst.position = srcData.position.toFloat();
@@ -448,7 +448,7 @@ public final class CompositeSnapshots {
         CommonSnapshots.reconstruct(srcExtras.bspNodes, dst.nodes, BSPNode::new, EntitySnapshots::reconstruct);
 
         for (int i = 0; i < faces.size(); ++i) {
-            faces.get(i).SetTexture(CommonSnapshots.reconstruct(srcExtras.faceTextures.get(i)));
+            faces.get(i).setTexture(CommonSnapshots.reconstruct(srcExtras.faceTextures.get(i)));
             updateHintAttribute(faces.get(i));
         }
 
@@ -475,7 +475,7 @@ public final class CompositeSnapshots {
         return baseIds[tilesetIndex] + tilesetOffset;
     }
 
-    public static void reconstruct(OutdoorLocation_MM7 src, OutdoorTerrain dst) {
+    public static void reconstruct(OutdoorLocationMm7 src, OutdoorTerrain dst) {
         Tileset[] tilesets = dst.tilesets();
         int[] baseTileIds = new int[4];
         for (int i = 0; i < 4; i++) {
@@ -501,7 +501,7 @@ public final class CompositeSnapshots {
             System.arraycopy(originalTileMap[y], 0, tileMap[y], 0, 127);
     }
 
-    public static void reconstruct(OutdoorLocation_MM7 src, OutdoorLocation dst) {
+    public static void reconstruct(OutdoorLocationMm7 src, OutdoorLocation dst) {
         dst.sky_texture_filename = CommonSnapshots.reconstruct(src.skyTexture);
         reconstruct(src, dst.pTerrain);
 
@@ -528,7 +528,7 @@ public final class CompositeSnapshots {
         CommonSnapshots.reconstruct(src.spawnPoints, dst.pSpawnPoints, SpawnPoint::new, EntitySnapshots::reconstruct);
     }
 
-    public static void snapshot(OutdoorLocation src, OutdoorDelta_MM7 dst, PersistentVariables variables) {
+    public static void snapshot(OutdoorLocation src, OutdoorDeltaMm7 dst, PersistentVariables variables) {
         EntitySnapshots.snapshot(src.ddm, dst.header.info);
         dst.header.totalFacesCount = src.faces.size();
         dst.header.bmodelCount = src.pBModels.size();
@@ -549,7 +549,7 @@ public final class CompositeSnapshots {
         dst.lastVisitTime = src.lastVisitTime.ticks();
     }
 
-    public static void reconstruct(OutdoorDelta_MM7 src, OutdoorLocation dst, PersistentVariables variables) {
+    public static void reconstruct(OutdoorDeltaMm7 src, OutdoorLocation dst, PersistentVariables variables) {
         EntitySnapshots.reconstruct(src.header.info, dst.ddm);
         reconstructCells(src.fullyRevealedCells, dst.uFullyRevealedCellOnMap);
         reconstructCells(src.partiallyRevealedCells, dst.uPartiallyRevealedCellOnMap);
@@ -602,15 +602,15 @@ public final class CompositeSnapshots {
             pLevelDecorations.get(i).uFlags = Flags.<LevelDecorationFlag>fromValue(src[i]);
     }
 
-    private static void snapshotObjects(List<Actor_MM7> actors, List<SpriteObject_MM7> spriteObjects,
-                                        List<Chest_MM7> chests) {
-        CommonSnapshots.snapshot(Actor.pActors, actors, Actor_MM7::new, EntitySnapshots::snapshot);
-        CommonSnapshots.snapshot(SpriteObject.pSpriteObjects, spriteObjects, SpriteObject_MM7::new,
+    private static void snapshotObjects(List<ActorMm7> actors, List<SpriteObjectMm7> spriteObjects,
+                                        List<ChestMm7> chests) {
+        CommonSnapshots.snapshot(Actor.pActors, actors, ActorMm7::new, EntitySnapshots::snapshot);
+        CommonSnapshots.snapshot(SpriteObject.pSpriteObjects, spriteObjects, SpriteObjectMm7::new,
                 EntitySnapshots::snapshot);
-        CommonSnapshots.snapshot(Chest.vChests, chests, Chest_MM7::new, EntitySnapshots::snapshot);
+        CommonSnapshots.snapshot(Chest.vChests, chests, ChestMm7::new, EntitySnapshots::snapshot);
     }
 
-    private static void reconstructObjects(List<Actor_MM7> actors, List<SpriteObject_MM7> spriteObjects) {
+    private static void reconstructObjects(List<ActorMm7> actors, List<SpriteObjectMm7> spriteObjects) {
         CommonSnapshots.reconstruct(actors, Actor.pActors, Actor::new, EntitySnapshots::reconstruct);
         Actor.nextActorReuseScanStart = 0;
         for (int i = 0; i < Actor.pActors.size(); i++)
@@ -620,7 +620,7 @@ public final class CompositeSnapshots {
                 EntitySnapshots::reconstruct);
     }
 
-    private static void reconstructChests(List<Chest_MM7> chests) {
+    private static void reconstructChests(List<ChestMm7> chests) {
         Chest.vChests.clear();
         for (int i = 0; i < chests.size(); ++i) {
             Chest chest = new Chest();
@@ -633,7 +633,7 @@ public final class CompositeSnapshots {
     // Savegames.
     //
 
-    public static void snapshot(SaveGame src, SaveGame_MM7 dst) {
+    public static void snapshot(SaveGame src, SaveGameMm7 dst) {
         EntitySnapshots.snapshot(src.header, dst.header);
         EntitySnapshots.snapshot(src.party, dst.party);
         EntitySnapshots.snapshot(src.eventTimer, dst.eventTimer);
@@ -651,14 +651,14 @@ public final class CompositeSnapshots {
             for (int j = 0; j < 5; j++) {
                 LloydBeacon beacon = src.party.pCharacters[i].vBeacons[j];
                 if (beacon != null && beacon.uBeaconTime.isValid() && beacon.image != null)
-                    dst.lloydImages.put(new SaveGame_MM7.BeaconKey(i, j), Pcx.encode(beacon.image.rgba()));
+                    dst.lloydImages.put(new SaveGameMm7.BeaconKey(i, j), Pcx.encode(beacon.image.rgba()));
             }
         }
 
         dst.thumbnail = Blob.share(src.thumbnail);
     }
 
-    public static void reconstruct(SaveGame_MM7 src, SaveGame dst) {
+    public static void reconstruct(SaveGameMm7 src, SaveGame dst) {
         EntitySnapshots.reconstruct(src.header, dst.header);
         EntitySnapshots.reconstruct(src.party, dst.party);
         EntitySnapshots.reconstruct(src.eventTimer, dst.eventTimer);
@@ -676,17 +676,17 @@ public final class CompositeSnapshots {
                 LloydBeacon beacon = dst.party.pCharacters[i].vBeacons[j];
                 if (beacon == null)
                     continue;
-                Blob image = src.lloydImages.get(new SaveGame_MM7.BeaconKey(i, j));
+                Blob image = src.lloydImages.get(new SaveGameMm7.BeaconKey(i, j));
                 if (image == null)
                     throw new OeException("Savegame has no image for beacon {} of character {}", j, i);
-                beacon.image = GraphicsImage.Create(Pcx.decode(image));
+                beacon.image = GraphicsImage.create(Pcx.decode(image));
             }
         }
 
         dst.thumbnail = Blob.share(src.thumbnail);
     }
 
-    public static void reconstruct(SaveGameLite_MM7 src, SaveGameLite dst) {
+    public static void reconstruct(SaveGameLiteMm7 src, SaveGameLite dst) {
         EntitySnapshots.reconstruct(src.header, dst.header);
         dst.thumbnail = Blob.share(src.thumbnail);
     }
@@ -695,7 +695,7 @@ public final class CompositeSnapshots {
     // Tables.
     //
 
-    public static void reconstruct(SpriteFrameTable_MM7 src, SpriteFrameTable dst) {
+    public static void reconstruct(SpriteFrameTableMm7 src, SpriteFrameTable dst) {
         CommonSnapshots.reconstruct(src.frames, dst.pSpriteSFrames, SpriteFrame::new, EntitySnapshots::reconstruct);
         dst.pSpriteEFrames.clear();
         for (int eframe : src.eframes)

@@ -12,14 +12,14 @@ public enum SpawnFlag implements IntEnum {
     // A predictable stationary target for damage-related tests.
     SPAWN_DUMMY(0x1 | 0x2 | 0x4);
 
-    private final int _value;
+    private final int value;
 
     SpawnFlag(int value) {
-        _value = value;
+        this.value = value;
     }
 
     @Override
     public int value() {
-        return _value;
+        return value;
     }
 }

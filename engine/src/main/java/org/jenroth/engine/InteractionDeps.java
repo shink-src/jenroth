@@ -10,7 +10,7 @@ import org.jenroth.engine.evt.Processor;
 import org.jenroth.gui.GUIWindow;
 import org.jenroth.gui.ScreenType;
 import org.jenroth.gui.UIMessageType;
-import org.jenroth.gui.ui.GUIWindow_BranchlessDialogue;
+import org.jenroth.gui.ui.GUIWindowBranchlessDialogue;
 
 /**
  * The parts of the engine that {@link Interaction} calls into and that tests replace.
@@ -36,7 +36,7 @@ interface InteractionDeps {
      * Opens a dialogue with no speaker portrait showing {@code branchless_dialogue_str}.
      */
     default void startBranchlessDialogue() {
-        GUIWindow_BranchlessDialogue.startBranchlessDialogue(EvtOpcode.EVENT_Invalid, null);
+        GUIWindowBranchlessDialogue.startBranchlessDialogue(EvtOpcode.EVENT_Invalid, null);
     }
 
     /**

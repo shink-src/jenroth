@@ -7,9 +7,9 @@ public class OpenALUpdateThread implements AutoCloseable {
     private volatile boolean bRunning = false;
     private Thread theThread = null;
 
-    public void Start(int interval, Runnable func) {
+    public void start(int interval, Runnable func) {
         if (bRunning)
-            Stop();
+            stop();
         bRunning = true;
         theThread = Thread.ofPlatform().daemon().name("OpenALUpdateThread").start(() -> {
             while (bRunning) {
@@ -23,7 +23,7 @@ public class OpenALUpdateThread implements AutoCloseable {
         });
     }
 
-    public void Stop() {
+    public void stop() {
         bRunning = false;
         if (theThread == null)
             return;
@@ -42,12 +42,12 @@ public class OpenALUpdateThread implements AutoCloseable {
             Thread.currentThread().interrupt();
     }
 
-    public boolean IsRunning() {
+    public boolean isRunning() {
         return bRunning && theThread != null;
     }
 
     @Override
     public void close() {
-        Stop();
+        stop();
     }
 }

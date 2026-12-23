@@ -48,18 +48,18 @@ class OutdoorLocationTest {
         model.faces = new int[] {0};
         pOutdoor.pBModels.add(model);
 
-        assertEquals(new OutdoorLocation.CeilingHeight(300, 0), OutdoorLocation.GetCeilingHeight(50, 50, 0));
-        assertEquals(new OutdoorLocation.CeilingHeight(10000, 0), OutdoorLocation.GetCeilingHeight(150, 50, 0));
+        assertEquals(new OutdoorLocation.CeilingHeight(300, 0), OutdoorLocation.getCeilingHeight(50, 50, 0));
+        assertEquals(new OutdoorLocation.CeilingHeight(10000, 0), OutdoorLocation.getCeilingHeight(150, 50, 0));
     }
 
     @Test
     void discoveredAreaIsFullyRevealedOnlyNearTheParty() {
-        pOutdoor.UpdateDiscoveredArea(new Vec2i(64, 64));
+        pOutdoor.updateDiscoveredArea(new Vec2i(64, 64));
 
-        assertTrue(pOutdoor.IsMapCellFullyRevealed(51, 44));
-        assertFalse(pOutdoor.IsMapCellFullyRevealed(52, 44));
-        assertTrue(pOutdoor.IsMapCellPartiallyRevealed(52, 44));
-        assertTrue(pOutdoor.IsMapCellPartiallyRevealed(34, 44));
-        assertFalse(pOutdoor.IsMapCellPartiallyRevealed(54, 44));
+        assertTrue(pOutdoor.isMapCellFullyRevealed(51, 44));
+        assertFalse(pOutdoor.isMapCellFullyRevealed(52, 44));
+        assertTrue(pOutdoor.isMapCellPartiallyRevealed(52, 44));
+        assertTrue(pOutdoor.isMapCellPartiallyRevealed(34, 44));
+        assertFalse(pOutdoor.isMapCellPartiallyRevealed(54, 44));
     }
 }
