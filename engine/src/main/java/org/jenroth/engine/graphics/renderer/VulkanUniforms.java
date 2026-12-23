@@ -25,6 +25,8 @@ final class VulkanUniforms {
     static final int BILLBOARD_UBO_SIZE = 128 + FOG_SIZE + 16; // 176
     static final int TAA_UBO_SIZE = 64 + 16 + 16 + 16; // 112
     static final int RCAS_UBO_SIZE = 16;
+    static final int SVGF_ATROUS_UBO_SIZE = 32;
+    static final int SVGF_COMPOSITE_UBO_SIZE = 16;
 
     static final int HALTON_SEQUENCE_LENGTH = 8;
 
@@ -99,10 +101,18 @@ final class VulkanUniforms {
             float gamma, int waterframe, int numPointLights, boolean textureUpscaling,
             OpenGLShaderParams.FogUniforms fog, OpenGLShaderParams.SunLightUniform sun,
             OpenGLShaderParams.PointLightUniform[] lights) {
+        writeTerrainUbo(buf, offset, projection, view, cameraPos, gamma, waterframe, numPointLights,
+                textureUpscaling, fog, sun, lights, 0);
+    }
+
+    static void writeTerrainUbo(ByteBuffer buf, int offset, Matrix4f projection, Matrix4f view, Vec3f cameraPos,
+            float gamma, int waterframe, int numPointLights, boolean textureUpscaling,
+            OpenGLShaderParams.FogUniforms fog, OpenGLShaderParams.SunLightUniform sun,
+            OpenGLShaderParams.PointLightUniform[] lights, int rtFrameTime) {
         putMat4(buf, offset, projection);
         putMat4(buf, offset + 64, view);
         putVec4(buf, offset + 128, cameraPos.x(), cameraPos.y(), cameraPos.z(), gamma);
-        putIVec4(buf, offset + 144, waterframe, numPointLights, textureUpscaling ? 1 : 0, 0);
+        putIVec4(buf, offset + 144, waterframe, numPointLights, textureUpscaling ? 1 : 0, rtFrameTime);
         putFog(buf, offset + 160, fog);
         putSun(buf, offset + 192, sun);
         putPointLights(buf, offset + 256, lights, numPointLights, 20);
@@ -112,11 +122,27 @@ final class VulkanUniforms {
             float gamma, int waterframe, int flowtimer, int flowtimerms, int watertiles, int numPointLights,
             boolean textureUpscaling, OpenGLShaderParams.FogUniforms fog, OpenGLShaderParams.SunLightUniform sun,
             OpenGLShaderParams.PointLightUniform[] lights) {
+        writeOutBuildUbo(buf, offset, projection, view, cameraPos, gamma, waterframe, flowtimer, flowtimerms,
+                watertiles, numPointLights, textureUpscaling, fog, sun, lights, 0);
+    }
+
+    static void writeOutBuildUbo(ByteBuffer buf, int offset, Matrix4f projection, Matrix4f view, Vec3f cameraPos,
+            float gamma, int waterframe, int flowtimer, int flowtimerms, int watertiles, int numPointLights,
+            boolean textureUpscaling, OpenGLShaderParams.FogUniforms fog, OpenGLShaderParams.SunLightUniform sun,
+            OpenGLShaderParams.PointLightUniform[] lights, int rtFrame) {
+        writeOutBuildUbo(buf, offset, projection, view, cameraPos, gamma, waterframe, flowtimer, flowtimerms,
+                watertiles, numPointLights, textureUpscaling, fog, sun, lights, rtFrame, 0);
+    }
+
+    static void writeOutBuildUbo(ByteBuffer buf, int offset, Matrix4f projection, Matrix4f view, Vec3f cameraPos,
+            float gamma, int waterframe, int flowtimer, int flowtimerms, int watertiles, int numPointLights,
+            boolean textureUpscaling, OpenGLShaderParams.FogUniforms fog, OpenGLShaderParams.SunLightUniform sun,
+            OpenGLShaderParams.PointLightUniform[] lights, int rtFrame, int rtBounces) {
         putMat4(buf, offset, projection);
         putMat4(buf, offset + 64, view);
         putVec4(buf, offset + 128, cameraPos.x(), cameraPos.y(), cameraPos.z(), gamma);
         putIVec4(buf, offset + 144, waterframe, flowtimer, flowtimerms, watertiles);
-        putIVec4(buf, offset + 160, numPointLights, textureUpscaling ? 1 : 0, 0, 0);
+        putIVec4(buf, offset + 160, numPointLights, textureUpscaling ? 1 : 0, rtFrame, rtBounces);
         putFog(buf, offset + 176, fog);
         putSun(buf, offset + 208, sun);
         putPointLights(buf, offset + 272, lights, numPointLights, 20);
@@ -126,11 +152,27 @@ final class VulkanUniforms {
             float gamma, int waterframe, int flowtimer, int flowtimerms, int watertiles, int numPointLights,
             boolean textureUpscaling, OpenGLShaderParams.SunLightUniform sun,
             OpenGLShaderParams.PointLightUniform[] lights) {
+        writeBspUbo(buf, offset, projection, view, cameraPos, gamma, waterframe, flowtimer, flowtimerms,
+                watertiles, numPointLights, textureUpscaling, sun, lights, 0, 0);
+    }
+
+    static void writeBspUbo(ByteBuffer buf, int offset, Matrix4f projection, Matrix4f view, Vec3f cameraPos,
+            float gamma, int waterframe, int flowtimer, int flowtimerms, int watertiles, int numPointLights,
+            boolean textureUpscaling, OpenGLShaderParams.SunLightUniform sun,
+            OpenGLShaderParams.PointLightUniform[] lights, int rtFrame) {
+        writeBspUbo(buf, offset, projection, view, cameraPos, gamma, waterframe, flowtimer, flowtimerms,
+                watertiles, numPointLights, textureUpscaling, sun, lights, rtFrame, 0);
+    }
+
+    static void writeBspUbo(ByteBuffer buf, int offset, Matrix4f projection, Matrix4f view, Vec3f cameraPos,
+            float gamma, int waterframe, int flowtimer, int flowtimerms, int watertiles, int numPointLights,
+            boolean textureUpscaling, OpenGLShaderParams.SunLightUniform sun,
+            OpenGLShaderParams.PointLightUniform[] lights, int rtFrame, int rtBounces) {
         putMat4(buf, offset, projection);
         putMat4(buf, offset + 64, view);
         putVec4(buf, offset + 128, cameraPos.x(), cameraPos.y(), cameraPos.z(), gamma);
         putIVec4(buf, offset + 144, waterframe, flowtimer, flowtimerms, watertiles);
-        putIVec4(buf, offset + 160, numPointLights, textureUpscaling ? 1 : 0, 0, 0);
+        putIVec4(buf, offset + 160, numPointLights, textureUpscaling ? 1 : 0, rtFrame, rtBounces);
         putSun(buf, offset + 176, sun);
         putPointLights(buf, offset + 240, lights, numPointLights, 40);
     }
@@ -170,6 +212,17 @@ final class VulkanUniforms {
 
     static void writeRcasUbo(ByteBuffer buf, int offset, float sharpness, float invFbW, float invFbH) {
         putVec4(buf, offset, sharpness, invFbW, invFbH, 0.0f);
+    }
+
+    static void writeSvgfAtrousUbo(ByteBuffer buf, int offset,
+            float vpMinU, float vpMinV, float vpSizeU, float vpSizeV,
+            float invFbW, float invFbH, int stepSize, float sigmaL) {
+        putVec4(buf, offset, vpMinU, vpMinV, vpSizeU, vpSizeV);
+        putVec4(buf, offset + 16, invFbW, invFbH, (float) stepSize, sigmaL);
+    }
+
+    static void writeSvgfCompositeUbo(ByteBuffer buf, int offset, Colorf fogColor, float gamma) {
+        putVec4(buf, offset, fogColor.r(), fogColor.g(), fogColor.b(), gamma);
     }
 
     private static void putMat4(ByteBuffer buf, int offset, Matrix4f m) {

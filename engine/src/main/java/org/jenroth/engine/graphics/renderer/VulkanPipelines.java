@@ -1,6 +1,7 @@
 package org.jenroth.engine.graphics.renderer;
 
 import static org.lwjgl.system.MemoryStack.stackPush;
+import static org.lwjgl.vulkan.KHRAccelerationStructure.VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
 import static org.lwjgl.vulkan.VK10.*;
 import static org.jenroth.engine.graphics.renderer.VulkanCheck.vkCheck;
 
@@ -46,10 +47,22 @@ final class VulkanPipelines implements AutoCloseable {
 
     final PipelineBundle terrain;
     final long terrainWireframe;
+    final PipelineBundle terrainRt;
+    final long terrainRtWireframe;
+    final PipelineBundle terrainPt;
+    final long terrainPtWireframe;
     final PipelineBundle outbuild;
     final long outbuildWireframe;
+    final PipelineBundle outbuildRt;
+    final long outbuildRtWireframe;
+    final PipelineBundle outbuildPt;
+    final long outbuildPtWireframe;
     final PipelineBundle bsp;
     final long bspWireframe;
+    final PipelineBundle bspRt;
+    final long bspRtWireframe;
+    final PipelineBundle bspPt;
+    final long bspPtWireframe;
     final PipelineBundle decal;
     final PipelineBundle forceper;
     final PipelineBundle billboardAlpha;
@@ -59,9 +72,13 @@ final class VulkanPipelines implements AutoCloseable {
     final PipelineBundle lines;
     final PipelineBundle fsrTaa;
     final PipelineBundle fsrRcas;
+    final PipelineBundle svgfTemporal;
+    final PipelineBundle svgfAtrous;
+    final PipelineBundle svgfComposite;
     final PipelineBundle imgui;
 
-    VulkanPipelines(VulkanContext ctx, long mainRenderPass, long postRenderPass, long overlayRenderPass) {
+    VulkanPipelines(VulkanContext ctx, long mainRenderPass, long postRenderPass, long overlayRenderPass,
+            long ptGeomRenderPass, long svgfTemporalRenderPass, long svgfAtrousRenderPass) {
         _ctx = ctx;
 
         long ubo2ArrayLayout = createSetLayout(
@@ -174,6 +191,133 @@ final class VulkanPipelines implements AutoCloseable {
 
         imgui = new PipelineBundle(imguiLayout, imguiPipeLayout,
                 createImGuiPipeline(overlayRenderPass, imguiPipeLayout));
+
+        if (ctx.supportsRayTracing()) {
+            long terrainRtLayout = createSetLayout(
+                    new int[] {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER},
+                    new int[] {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT});
+            long faceRtLayout = createSetLayout(
+                    new int[] {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER},
+                    new int[] {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT});
+
+            long terrainRtPipeLayout = createPipelineLayout(terrainRtLayout, 0, 0);
+            long outbuildRtPipeLayout = createPipelineLayout(faceRtLayout, 0, 0);
+            long bspRtPipeLayout = createPipelineLayout(faceRtLayout, 0, 0);
+
+            terrainRt = new PipelineBundle(terrainRtLayout, terrainRtPipeLayout,
+                    createPipeline(mainRenderPass, terrainRtPipeLayout, "terrain", "terrain_rt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.ALPHA));
+            terrainRtWireframe = ctx.supportsFillModeNonSolid()
+                    ? createPipeline(mainRenderPass, terrainRtPipeLayout, "terrain", "terrain_rt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_LINE, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.ALPHA)
+                    : terrainRt.pipeline;
+
+            outbuildRt = new PipelineBundle(faceRtLayout, outbuildRtPipeLayout,
+                    createPipeline(mainRenderPass, outbuildRtPipeLayout, "outbuild", "outbuild_rt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.ALPHA));
+            outbuildRtWireframe = ctx.supportsFillModeNonSolid()
+                    ? createPipeline(mainRenderPass, outbuildRtPipeLayout, "outbuild", "outbuild_rt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_LINE, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.ALPHA)
+                    : outbuildRt.pipeline;
+
+            bspRt = new PipelineBundle(faceRtLayout, bspRtPipeLayout,
+                    createPipeline(mainRenderPass, bspRtPipeLayout, "bsp", "bsp_rt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE));
+            bspRtWireframe = ctx.supportsFillModeNonSolid()
+                    ? createPipeline(mainRenderPass, bspRtPipeLayout, "bsp", "bsp_rt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_LINE, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE)
+                    : bspRt.pipeline;
+
+            terrainPt = new PipelineBundle(terrainRtLayout, terrainRtPipeLayout,
+                    createPipeline(ptGeomRenderPass, terrainRtPipeLayout, "terrain", "terrain_pt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE, 3));
+            terrainPtWireframe = ctx.supportsFillModeNonSolid()
+                    ? createPipeline(ptGeomRenderPass, terrainRtPipeLayout, "terrain", "terrain_pt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_LINE, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE, 3)
+                    : terrainPt.pipeline;
+
+            outbuildPt = new PipelineBundle(faceRtLayout, outbuildRtPipeLayout,
+                    createPipeline(ptGeomRenderPass, outbuildRtPipeLayout, "outbuild", "outbuild_pt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE, 3));
+            outbuildPtWireframe = ctx.supportsFillModeNonSolid()
+                    ? createPipeline(ptGeomRenderPass, outbuildRtPipeLayout, "outbuild", "outbuild_pt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_LINE, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE, 3)
+                    : outbuildPt.pipeline;
+
+            bspPt = new PipelineBundle(faceRtLayout, bspRtPipeLayout,
+                    createPipeline(ptGeomRenderPass, bspRtPipeLayout, "bsp", "bsp_pt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE, 3));
+            bspPtWireframe = ctx.supportsFillModeNonSolid()
+                    ? createPipeline(ptGeomRenderPass, bspRtPipeLayout, "bsp", "bsp_pt", shaderVertex,
+                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_LINE, VK_CULL_MODE_BACK_BIT,
+                            true, true, BlendMode.NONE, 3)
+                    : bspPt.pipeline;
+
+            long svgfTemporalLayout = createSetLayout(
+                    new int[] {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER},
+                    new int[] {VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT});
+            long svgfAtrousLayout = createSetLayout(
+                    new int[] {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER},
+                    new int[] {VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT});
+            long svgfCompositeLayout = createSetLayout(
+                    new int[] {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER},
+                    new int[] {VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT,
+                            VK_SHADER_STAGE_FRAGMENT_BIT, VK_SHADER_STAGE_FRAGMENT_BIT});
+
+            long svgfTemporalPipeLayout = createPipelineLayout(svgfTemporalLayout, 0, 0);
+            long svgfAtrousPipeLayout = createPipelineLayout(svgfAtrousLayout, 0, 0);
+            long svgfCompositePipeLayout = createPipelineLayout(svgfCompositeLayout, 0, 0);
+
+            svgfTemporal = new PipelineBundle(svgfTemporalLayout, svgfTemporalPipeLayout,
+                    createFullscreenPipeline(svgfTemporalRenderPass, svgfTemporalPipeLayout, "svgf_temporal", 2));
+            svgfAtrous = new PipelineBundle(svgfAtrousLayout, svgfAtrousPipeLayout,
+                    createFullscreenPipeline(svgfAtrousRenderPass, svgfAtrousPipeLayout, "svgf_atrous", 1));
+            svgfComposite = new PipelineBundle(svgfCompositeLayout, svgfCompositePipeLayout,
+                    createFullscreenPipeline(postRenderPass, svgfCompositePipeLayout, "svgf_composite", 1));
+        } else {
+            terrainRt = null;
+            terrainRtWireframe = VK_NULL_HANDLE;
+            terrainPt = null;
+            terrainPtWireframe = VK_NULL_HANDLE;
+            outbuildRt = null;
+            outbuildRtWireframe = VK_NULL_HANDLE;
+            outbuildPt = null;
+            outbuildPtWireframe = VK_NULL_HANDLE;
+            bspRt = null;
+            bspRtWireframe = VK_NULL_HANDLE;
+            bspPt = null;
+            bspPtWireframe = VK_NULL_HANDLE;
+            svgfTemporal = null;
+            svgfAtrous = null;
+            svgfComposite = null;
+        }
     }
 
     @Override
@@ -239,8 +383,22 @@ final class VulkanPipelines implements AutoCloseable {
 
     private long createPipeline(long renderPass, long pipelineLayout, String shaderName, int[] vertexLayout,
             int topology, int polygonMode, int cullMode, boolean depthTest, boolean depthWrite, BlendMode blend) {
-        long vert = loadShaderModule(shaderName + ".vert.spv");
-        long frag = loadShaderModule(shaderName + ".frag.spv");
+        return createPipeline(renderPass, pipelineLayout, shaderName, shaderName, vertexLayout, topology, polygonMode,
+                cullMode, depthTest, depthWrite, blend);
+    }
+
+    private long createPipeline(long renderPass, long pipelineLayout, String vertName, String fragName,
+            int[] vertexLayout, int topology, int polygonMode, int cullMode, boolean depthTest, boolean depthWrite,
+            BlendMode blend) {
+        return createPipeline(renderPass, pipelineLayout, vertName, fragName, vertexLayout, topology, polygonMode,
+                cullMode, depthTest, depthWrite, blend, 1);
+    }
+
+    private long createPipeline(long renderPass, long pipelineLayout, String vertName, String fragName,
+            int[] vertexLayout, int topology, int polygonMode, int cullMode, boolean depthTest, boolean depthWrite,
+            BlendMode blend, int colorAttachmentCount) {
+        long vert = loadShaderModule(vertName + ".vert.spv");
+        long frag = loadShaderModule(fragName + ".frag.spv");
         try (MemoryStack stack = stackPush()) {
             int stride = 0;
             for (int count : vertexLayout)
@@ -272,7 +430,7 @@ final class VulkanPipelines implements AutoCloseable {
                     .pVertexAttributeDescriptions(attrs);
 
             return buildGraphicsPipeline(stack, renderPass, pipelineLayout, vert, frag, vertexInput,
-                    topology, polygonMode, cullMode, depthTest, depthWrite, blend);
+                    topology, polygonMode, cullMode, depthTest, depthWrite, blend, colorAttachmentCount);
         } finally {
             vkDestroyShaderModule(_ctx.device(), vert, null);
             vkDestroyShaderModule(_ctx.device(), frag, null);
@@ -280,6 +438,11 @@ final class VulkanPipelines implements AutoCloseable {
     }
 
     private long createFullscreenPipeline(long renderPass, long pipelineLayout, String fragName) {
+        return createFullscreenPipeline(renderPass, pipelineLayout, fragName, 1);
+    }
+
+    private long createFullscreenPipeline(long renderPass, long pipelineLayout, String fragName,
+            int colorAttachmentCount) {
         long vert = loadShaderModule("fullscreen.vert.spv");
         long frag = loadShaderModule(fragName + ".frag.spv");
         try (MemoryStack stack = stackPush()) {
@@ -287,7 +450,7 @@ final class VulkanPipelines implements AutoCloseable {
                     .sType$Default();
             return buildGraphicsPipeline(stack, renderPass, pipelineLayout, vert, frag, vertexInput,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE,
-                    false, false, BlendMode.NONE);
+                    false, false, BlendMode.NONE, colorAttachmentCount);
         } finally {
             vkDestroyShaderModule(_ctx.device(), vert, null);
             vkDestroyShaderModule(_ctx.device(), frag, null);
@@ -313,7 +476,7 @@ final class VulkanPipelines implements AutoCloseable {
                     .pVertexAttributeDescriptions(attrs);
             return buildGraphicsPipeline(stack, renderPass, pipelineLayout, vert, frag, vertexInput,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE,
-                    false, false, BlendMode.ALPHA);
+                    false, false, BlendMode.ALPHA, 1);
         } finally {
             vkDestroyShaderModule(_ctx.device(), vert, null);
             vkDestroyShaderModule(_ctx.device(), frag, null);
@@ -322,7 +485,7 @@ final class VulkanPipelines implements AutoCloseable {
 
     private long buildGraphicsPipeline(MemoryStack stack, long renderPass, long pipelineLayout, long vert, long frag,
             VkPipelineVertexInputStateCreateInfo vertexInput, int topology, int polygonMode, int cullMode,
-            boolean depthTest, boolean depthWrite, BlendMode blend) {
+            boolean depthTest, boolean depthWrite, BlendMode blend, int colorAttachmentCount) {
         VkPipelineShaderStageCreateInfo.Buffer stages = VkPipelineShaderStageCreateInfo.calloc(2, stack);
         stages.get(0).sType$Default().stage(VK_SHADER_STAGE_VERTEX_BIT).module(vert).pName(stack.UTF8("main"));
         stages.get(1).sType$Default().stage(VK_SHADER_STAGE_FRAGMENT_BIT).module(frag).pName(stack.UTF8("main"));
@@ -353,33 +516,36 @@ final class VulkanPipelines implements AutoCloseable {
                 .depthWriteEnable(depthWrite)
                 .depthCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
 
-        VkPipelineColorBlendAttachmentState.Buffer colorAttachment =
-                VkPipelineColorBlendAttachmentState.calloc(1, stack)
-                        .colorWriteMask(VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT
-                                | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT);
-        switch (blend) {
-            case NONE -> colorAttachment.blendEnable(false);
-            case ALPHA -> colorAttachment
-                    .blendEnable(true)
-                    .srcColorBlendFactor(VK_BLEND_FACTOR_SRC_ALPHA)
-                    .dstColorBlendFactor(VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-                    .colorBlendOp(VK_BLEND_OP_ADD)
-                    .srcAlphaBlendFactor(VK_BLEND_FACTOR_ONE)
-                    .dstAlphaBlendFactor(VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-                    .alphaBlendOp(VK_BLEND_OP_ADD);
-            case ADDITIVE -> colorAttachment
-                    .blendEnable(true)
-                    .srcColorBlendFactor(VK_BLEND_FACTOR_ONE)
-                    .dstColorBlendFactor(VK_BLEND_FACTOR_ONE)
-                    .colorBlendOp(VK_BLEND_OP_ADD)
-                    .srcAlphaBlendFactor(VK_BLEND_FACTOR_ONE)
-                    .dstAlphaBlendFactor(VK_BLEND_FACTOR_ONE)
-                    .alphaBlendOp(VK_BLEND_OP_ADD);
+        VkPipelineColorBlendAttachmentState.Buffer colorAttachments =
+                VkPipelineColorBlendAttachmentState.calloc(colorAttachmentCount, stack);
+        for (int i = 0; i < colorAttachmentCount; i++) {
+            VkPipelineColorBlendAttachmentState ca = colorAttachments.get(i)
+                    .colorWriteMask(VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT
+                            | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT);
+            switch (blend) {
+                case NONE -> ca.blendEnable(false);
+                case ALPHA -> ca
+                        .blendEnable(true)
+                        .srcColorBlendFactor(VK_BLEND_FACTOR_SRC_ALPHA)
+                        .dstColorBlendFactor(VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+                        .colorBlendOp(VK_BLEND_OP_ADD)
+                        .srcAlphaBlendFactor(VK_BLEND_FACTOR_ONE)
+                        .dstAlphaBlendFactor(VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+                        .alphaBlendOp(VK_BLEND_OP_ADD);
+                case ADDITIVE -> ca
+                        .blendEnable(true)
+                        .srcColorBlendFactor(VK_BLEND_FACTOR_ONE)
+                        .dstColorBlendFactor(VK_BLEND_FACTOR_ONE)
+                        .colorBlendOp(VK_BLEND_OP_ADD)
+                        .srcAlphaBlendFactor(VK_BLEND_FACTOR_ONE)
+                        .dstAlphaBlendFactor(VK_BLEND_FACTOR_ONE)
+                        .alphaBlendOp(VK_BLEND_OP_ADD);
+            }
         }
 
         VkPipelineColorBlendStateCreateInfo colorBlend = VkPipelineColorBlendStateCreateInfo.calloc(stack)
                 .sType$Default()
-                .pAttachments(colorAttachment);
+                .pAttachments(colorAttachments);
 
         VkPipelineDynamicStateCreateInfo dynamicState = VkPipelineDynamicStateCreateInfo.calloc(stack)
                 .sType$Default()

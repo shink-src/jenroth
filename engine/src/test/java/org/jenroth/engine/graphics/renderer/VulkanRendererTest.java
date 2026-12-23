@@ -50,9 +50,9 @@ import org.jenroth.utility.streams.BlobOutputStream;
 class VulkanRendererTest {
     private static final int SPIRV_MAGIC = 0x07230203;
     private static final List<String> ALL_SHADERS = List.of(
-            "terrain.vert.spv", "terrain.frag.spv",
-            "outbuild.vert.spv", "outbuild.frag.spv",
-            "bsp.vert.spv", "bsp.frag.spv",
+            "terrain.vert.spv", "terrain.frag.spv", "terrain_rt.frag.spv", "terrain_pt.frag.spv",
+            "outbuild.vert.spv", "outbuild.frag.spv", "outbuild_rt.frag.spv", "outbuild_pt.frag.spv",
+            "bsp.vert.spv", "bsp.frag.spv", "bsp_rt.frag.spv", "bsp_pt.frag.spv",
             "decal.vert.spv", "decal.frag.spv",
             "forceper.vert.spv", "forceper.frag.spv",
             "billboard.vert.spv", "billboard.frag.spv",
@@ -60,7 +60,8 @@ class VulkanRendererTest {
             "text.vert.spv", "text.frag.spv",
             "lines.vert.spv", "lines.frag.spv",
             "fullscreen.vert.spv",
-            "fsr_taa.frag.spv", "fsr_rcas.frag.spv",
+            "fsr_taa.frag.spv", "svgf_temporal.frag.spv", "svgf_atrous.frag.spv", "svgf_composite.frag.spv",
+            "fsr_rcas.frag.spv",
             "imgui.vert.spv", "imgui.frag.spv");
 
     @Test
@@ -76,6 +77,27 @@ class VulkanRendererTest {
         config.graphics.TextureUpscaling.setValue(false);
         assertEquals(false, config.graphics.TextureUpscaling.value());
         config.graphics.TextureUpscaling.setValue(true);
+
+        assertEquals(false, config.graphics.RayTracing.value());
+        config.graphics.RayTracing.setValue(true);
+        assertTrue(config.graphics.RayTracing.value());
+        config.graphics.RayTracing.setValue(false);
+
+        assertEquals(false, config.graphics.PathTracing.value());
+        config.graphics.PathTracing.setValue(true);
+        assertTrue(config.graphics.PathTracing.value());
+        config.graphics.PathTracing.setValue(false);
+        assertEquals(3, config.graphics.PathTracingBounces.value());
+        config.graphics.PathTracingBounces.setValue(0);
+        assertEquals(1, config.graphics.PathTracingBounces.value());
+        config.graphics.PathTracingBounces.setValue(99);
+        assertEquals(6, config.graphics.PathTracingBounces.value());
+        config.graphics.PathTracingBounces.setValue(3);
+
+        assertTrue(config.graphics.PathTracingDenoise.value());
+        config.graphics.PathTracingDenoise.setValue(false);
+        assertEquals(false, config.graphics.PathTracingDenoise.value());
+        config.graphics.PathTracingDenoise.setValue(true);
 
         config.graphics.Fsr3Sharpness.setValue(-1.0f);
         assertEquals(0.0f, config.graphics.Fsr3Sharpness.value());
@@ -121,6 +143,8 @@ class VulkanRendererTest {
         assertEquals(176, VulkanUniforms.BILLBOARD_UBO_SIZE);
         assertEquals(112, VulkanUniforms.TAA_UBO_SIZE);
         assertEquals(16, VulkanUniforms.RCAS_UBO_SIZE);
+        assertEquals(32, VulkanUniforms.SVGF_ATROUS_UBO_SIZE);
+        assertEquals(16, VulkanUniforms.SVGF_COMPOSITE_UBO_SIZE);
 
         ByteBuffer buf = ByteBuffer.allocate(VulkanUniforms.TERRAIN_UBO_SIZE).order(ByteOrder.LITTLE_ENDIAN);
         OpenGLShaderParams.FogUniforms fog = new OpenGLShaderParams.FogUniforms();
@@ -138,16 +162,42 @@ class VulkanRendererTest {
         lights[0].radius = 500.0f;
 
         VulkanUniforms.writeTerrainUbo(buf, 0, new Matrix4f(), new Matrix4f(), new Vec3f(4, 5, 6),
-                1.25f, 3, 1, true, fog, sun, lights);
+                1.25f, 3, 1, true, fog, sun, lights, 0x1234);
         assertEquals(4.0f, buf.getFloat(128));
         assertEquals(1.25f, buf.getFloat(140));
         assertEquals(3, buf.getInt(144));
         assertEquals(1, buf.getInt(148));
         assertEquals(1, buf.getInt(152));
+        assertEquals(0x1234, buf.getInt(156));
         assertEquals(0.4f, buf.getFloat(172)); // fog.colorWeak.a
         assertEquals(300.0f, buf.getFloat(188)); // fog.densitiesDistances.w
         assertEquals(2.0f, buf.getFloat(256 + 12)); // pointLights[0].posType.w
         assertEquals(500.0f, buf.getFloat(256 + 28)); // pointLights[0].ambientRadius.w
+
+        ByteBuffer outBuf = ByteBuffer.allocate(VulkanUniforms.OUTBUILD_UBO_SIZE).order(ByteOrder.LITTLE_ENDIAN);
+        VulkanUniforms.writeOutBuildUbo(outBuf, 0, new Matrix4f(), new Matrix4f(), new Vec3f(1, 2, 3),
+                1.0f, 0, 1, 2, 1, 0, true, fog, sun, lights, 7, 4);
+        assertEquals(7, outBuf.getInt(168)); // counts.z = rtFrame
+        assertEquals(4, outBuf.getInt(172)); // counts.w = ptBounces
+
+        ByteBuffer bspBuf = ByteBuffer.allocate(VulkanUniforms.BSP_UBO_SIZE).order(ByteOrder.LITTLE_ENDIAN);
+        VulkanUniforms.writeBspUbo(bspBuf, 0, new Matrix4f(), new Matrix4f(), new Vec3f(1, 2, 3),
+                1.0f, 0, 1, 2, 1, 0, true, sun, lights, 11, 5);
+        assertEquals(11, bspBuf.getInt(168)); // counts.z = rtFrame
+        assertEquals(5, bspBuf.getInt(172)); // counts.w = ptBounces
+
+        ByteBuffer atrousBuf = ByteBuffer.allocate(VulkanUniforms.SVGF_ATROUS_UBO_SIZE)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        VulkanUniforms.writeSvgfAtrousUbo(atrousBuf, 0, 0.1f, 0.2f, 0.7f, 0.6f, 0.001f, 0.002f, 4, 4.0f);
+        assertEquals(0.1f, atrousBuf.getFloat(0));
+        assertEquals(4.0f, atrousBuf.getFloat(24)); // stepSize
+        assertEquals(4.0f, atrousBuf.getFloat(28)); // sigmaL
+
+        ByteBuffer compBuf = ByteBuffer.allocate(VulkanUniforms.SVGF_COMPOSITE_UBO_SIZE)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        VulkanUniforms.writeSvgfCompositeUbo(compBuf, 0, new Colorf(0.2f, 0.3f, 0.4f), 1.1f);
+        assertEquals(0.2f, compBuf.getFloat(0));
+        assertEquals(1.1f, compBuf.getFloat(12));
     }
 
     @Test
@@ -287,6 +337,177 @@ class VulkanRendererTest {
             assertEquals(new Sizei(1280, 960), screen.size());
             assertEquals(green, screen.get(40, 60));
             assertEquals(new Color(0, 0, 0, 0), screen.get(0, 0));
+        } finally {
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    @Test
+    void liveVulkanRayTracingBuildsAccelerationStructures() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 960));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            config.graphics.RayTracing.setValue(true);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.Initialize();
+            assumeTrue(renderer.isRayTracingSupported(), "GPU/driver does not support VK_KHR_ray_query");
+
+            assertTrue(renderer.isRayTracingActive());
+            VulkanRayTracing rt = renderer.rayTracing();
+            assertNotNull(rt);
+
+            // Receiver floor triangle + floating occluder triangle.
+            float[] positions = {
+                -100.0f, -100.0f, 0.0f, 100.0f, -100.0f, 0.0f, 0.0f, 100.0f, 0.0f,
+                -20.0f, -20.0f, 50.0f, 20.0f, -20.0f, 50.0f, 0.0f, 20.0f, 50.0f
+            };
+            float[] normals = {
+                0.0f, 0.0f, 1.0f,
+                0.0f, 0.0f, -1.0f
+            };
+            float[] albedos = {
+                0.5f, 0.6f, 0.4f,
+                0.8f, 0.3f, 0.2f
+            };
+            VulkanRayTracing.SceneHandle scene = rt.buildTestScene(positions, normals, albedos);
+            assertNotEquals(0L, scene.tlasHandle());
+            assertNotEquals(0L, scene.triBuffer());
+            assertEquals(64L, scene.triBufferSize());
+
+            renderer.BeginScene2D();
+            renderer.ResetUIClipRect();
+            renderer.ClearTarget();
+            Color blue = new Color(0, 128, 255);
+            renderer.FillRect(new Recti(10, 20, 30, 40), blue);
+            renderer.DrawTwodVerts();
+
+            RgbaImage screen = renderer.MakeFullScreenshot();
+            assertEquals(blue, screen.get(40, 60));
+        } finally {
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    @Test
+    void liveVulkanPathTracingBuildsAndTakesPrecedence() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 960));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            config.graphics.RayTracing.setValue(true);
+            config.graphics.PathTracing.setValue(true);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.Initialize();
+            assumeTrue(renderer.isRayTracingSupported(), "GPU/driver does not support VK_KHR_ray_query");
+
+            assertTrue(renderer.isPathTracingActive());
+            assertEquals(false, renderer.isRayTracingActive());
+
+            VulkanRayTracing rt = renderer.rayTracing();
+            assertNotNull(rt);
+            float[] positions = {
+                -100.0f, -100.0f, 0.0f, 100.0f, -100.0f, 0.0f, 0.0f, 100.0f, 0.0f,
+                -20.0f, -20.0f, 50.0f, 20.0f, -20.0f, 50.0f, 0.0f, 20.0f, 50.0f
+            };
+            float[] normals = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, -1.0f};
+            float[] albedos = {0.5f, 0.6f, 0.4f, 0.8f, 0.3f, 0.2f};
+            VulkanRayTracing.SceneHandle scene = rt.buildTestScene(positions, normals, albedos);
+            assertNotEquals(0L, scene.tlasHandle());
+            assertNotEquals(0L, scene.triBuffer());
+            assertEquals(64L, scene.triBufferSize());
+
+            renderer.BeginScene2D();
+            renderer.ResetUIClipRect();
+            renderer.ClearTarget();
+            Color amber = new Color(255, 160, 32);
+            renderer.FillRect(new Recti(10, 20, 30, 40), amber);
+            renderer.DrawTwodVerts();
+
+            RgbaImage screen = renderer.MakeFullScreenshot();
+            assertEquals(amber, screen.get(40, 60));
         } finally {
             if (renderer != null)
                 renderer.close();

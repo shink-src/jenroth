@@ -1,6 +1,7 @@
 package org.jenroth.engine.graphics.renderer;
 
 import static org.lwjgl.system.MemoryStack.stackPush;
+import static org.lwjgl.vulkan.KHRAccelerationStructure.VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
 import static org.lwjgl.vulkan.KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR;
 import static org.lwjgl.vulkan.KHRSwapchain.VK_SUBOPTIMAL_KHR;
 import static org.lwjgl.vulkan.KHRSwapchain.vkAcquireNextImageKHR;
@@ -53,6 +54,7 @@ import org.lwjgl.vulkan.VkRenderPassBeginInfo;
 import org.lwjgl.vulkan.VkSubmitInfo;
 import org.lwjgl.vulkan.VkViewport;
 import org.lwjgl.vulkan.VkWriteDescriptorSet;
+import org.lwjgl.vulkan.VkWriteDescriptorSetAccelerationStructureKHR;
 import org.jenroth.application.GameConfig;
 import org.jenroth.core.time.Duration;
 import org.jenroth.engine.EngineCall;
@@ -110,6 +112,14 @@ public class VulkanRenderer extends BaseRenderer {
     private VulkanOffscreenTarget _offscreen;
     private VulkanPipelines _pipelines;
     private VulkanImGui _imgui;
+    private VulkanRayTracing _rayTracing;
+    private int _prevLightingMode = 0; // 0 = raster, 1 = ray tracing, 2 = path tracing
+    private boolean _prevPtDenoise = true;
+    private boolean _warnedUnsupportedRt = false;
+    private boolean _inPtGeomRenderPass = false;
+    private boolean _ptGeometryDirty = false;
+    private final Matrix4f _ptPrevViewProj = new Matrix4f();
+    private boolean _ptHasPrevViewProj = false;
     private final VulkanDynamicArena[] _arenas = new VulkanDynamicArena[VulkanSwapchain.MAX_FRAMES_IN_FLIGHT];
 
     private int _frameIndex = 0;
@@ -207,13 +217,21 @@ public class VulkanRenderer extends BaseRenderer {
         _outputFramebuffer = framebufferSize(outputPresent, outputRender);
         _offscreen = new VulkanOffscreenTarget(_ctx, _outputFramebuffer.w(), _outputFramebuffer.h());
         _pipelines = new VulkanPipelines(_ctx, _offscreen.mainRenderPass(), _offscreen.postRenderPass(),
-                _swapchain.overlayRenderPass());
+                _swapchain.overlayRenderPass(), _offscreen.ptGeomRenderPass(),
+                _offscreen.svgfTemporalRenderPass(), _offscreen.svgfAtrousRenderPass());
         _imgui = new VulkanImGui(_ctx, _pipelines);
+        if (_ctx.supportsRayTracing())
+            _rayTracing = new VulkanRayTracing(_ctx);
+        _prevLightingMode = currentLightingMode();
+        _prevPtDenoise = config.graphics.PathTracingDenoise.value();
         _clipRect = new Recti(new Vec2i(0, 0), outputRender);
 
-        MM_INFO("Vulkan renderer initialized (FSR 3 Native AA: {}, sharpness: {}, texture upscaling: {}).",
+        MM_INFO("Vulkan renderer initialized (FSR 3 Native AA: {}, sharpness: {}, texture upscaling: {}, "
+                + "ray tracing: {}, path tracing: {} (bounces: {}, denoise: {}) [supported: {}]).",
                 config.graphics.Fsr3NativeAA.value(), config.graphics.Fsr3Sharpness.value(),
-                config.graphics.TextureUpscaling.value());
+                config.graphics.TextureUpscaling.value(), config.graphics.RayTracing.value(),
+                config.graphics.PathTracing.value(), config.graphics.PathTracingBounces.value(),
+                config.graphics.PathTracingDenoise.value(), _ctx.supportsRayTracing());
     }
 
     @Override
@@ -224,6 +242,10 @@ public class VulkanRenderer extends BaseRenderer {
             vkDeviceWaitIdle(_ctx.device());
             ReleaseTerrain();
             ReleaseBSP();
+            if (_rayTracing != null) {
+                _rayTracing.close();
+                _rayTracing = null;
+            }
             if (_paletteTexture != null) {
                 _ctx.destroyImage(_paletteTexture);
                 _paletteTexture = null;
@@ -278,11 +300,14 @@ public class VulkanRenderer extends BaseRenderer {
                 config.graphics.VSync.value());
         _clipRect = new Recti(new Vec2i(0, 0), outputRender);
         _hasPrevViewProj = false;
+        _ptHasPrevViewProj = false;
 
         if (config.window.ReloadTex.value()) {
             assets.releaseAllTextures();
             ReleaseTerrain();
             ReleaseBSP();
+            if (_rayTracing != null)
+                _rayTracing.flushDeferredDeletes(_frameNumber, true);
         }
         return true;
     }
@@ -294,7 +319,8 @@ public class VulkanRenderer extends BaseRenderer {
         vkDeviceWaitIdle(_ctx.device());
         _pipelines.close();
         _pipelines = new VulkanPipelines(_ctx, _offscreen.mainRenderPass(), _offscreen.postRenderPass(),
-                _swapchain.overlayRenderPass());
+                _swapchain.overlayRenderPass(), _offscreen.ptGeomRenderPass(),
+                _offscreen.svgfTemporalRenderPass(), _offscreen.svgfAtrousRenderPass());
         return true;
     }
 
@@ -308,6 +334,8 @@ public class VulkanRenderer extends BaseRenderer {
                 vkResetFences(_ctx.device(), stack.longs(_swapchain.inFlightFence(_frameIndex)));
                 _arenas[_frameIndex].reset();
                 flushDeferredDeletes(false);
+                if (_rayTracing != null)
+                    _rayTracing.flushDeferredDeletes(_frameNumber, false);
 
                 VkCommandBuffer cmd = _swapchain.commandBuffer(_frameIndex);
                 vkResetCommandBuffer(cmd, 0);
@@ -317,6 +345,8 @@ public class VulkanRenderer extends BaseRenderer {
                 VulkanCheck.vkCheck(vkBeginCommandBuffer(cmd, begin), "vkBeginCommandBuffer");
                 _frameRecording = true;
                 _inMainRenderPass = false;
+                _inPtGeomRenderPass = false;
+                _ptGeometryDirty = false;
                 _swapchainAcquired = false;
                 _overlayRenderedThisFrame = false;
                 _rendered3dThisFrame = false;
@@ -329,6 +359,7 @@ public class VulkanRenderer extends BaseRenderer {
         VkCommandBuffer cmd = currentCmd();
         if (_inMainRenderPass)
             return;
+        endPtGeomRenderPass();
 
         VulkanContext.transitionImageLayout(cmd, _offscreen.color().image, _offscreen.color().format,
                 _offscreen.color().layout, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0, 1, 0, 1,
@@ -359,9 +390,65 @@ public class VulkanRenderer extends BaseRenderer {
         }
     }
 
+    private void ensurePtGeomRenderPass() {
+        VkCommandBuffer cmd = currentCmd();
+        if (_inPtGeomRenderPass)
+            return;
+        endMainRenderPass();
+
+        VulkanContext.AllocatedImage irr = _offscreen.ptIrradiance();
+        VulkanContext.AllocatedImage alb = _offscreen.ptAlbedo();
+        VulkanContext.AllocatedImage nrm = _offscreen.ptNormalWrite();
+        VulkanContext.AllocatedImage depth = _offscreen.depth();
+
+        transitionColorLayout(cmd, irr, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        transitionColorLayout(cmd, alb, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        transitionColorLayout(cmd, nrm, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        VulkanContext.transitionImageLayout(cmd, depth.image, depth.format, depth.layout,
+                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, 0, 1, 0, 1, _offscreen.depthAspectMask());
+        depth.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+        try (MemoryStack stack = stackPush()) {
+            VkRenderPassBeginInfo begin = VkRenderPassBeginInfo.calloc(stack)
+                    .sType$Default()
+                    .renderPass(_offscreen.ptGeomRenderPass())
+                    .framebuffer(_offscreen.ptGeomWriteFramebuffer());
+            begin.renderArea().offset().set(0, 0);
+            begin.renderArea().extent().set(_outputFramebuffer.w(), _outputFramebuffer.h());
+            vkCmdBeginRenderPass(cmd, begin, VK_SUBPASS_CONTENTS_INLINE);
+            _inPtGeomRenderPass = true;
+        }
+    }
+
+    private void endPtGeomRenderPass() {
+        if (_inPtGeomRenderPass) {
+            vkCmdEndRenderPass(_swapchain.commandBuffer(_frameIndex));
+            _inPtGeomRenderPass = false;
+        }
+    }
+
+    private void clearPtBuffers() {
+        VkCommandBuffer cmd = currentCmd();
+        endMainRenderPass();
+        endPtGeomRenderPass();
+        try (MemoryStack stack = stackPush()) {
+            VkClearColorValue zero = VkClearColorValue.calloc(stack)
+                    .float32(0, 0.0f).float32(1, 0.0f).float32(2, 0.0f).float32(3, 0.0f);
+            VkImageSubresourceRange range = VkImageSubresourceRange.calloc(stack)
+                    .aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1);
+            for (VulkanContext.AllocatedImage img : new VulkanContext.AllocatedImage[] {
+                    _offscreen.ptIrradiance(), _offscreen.ptAlbedo(), _offscreen.ptNormalWrite()}) {
+                transitionColorLayout(cmd, img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+                vkCmdClearColorImage(cmd, img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, zero, range);
+                transitionColorLayout(cmd, img, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+            }
+        }
+    }
+
     private void finishFrameIfNeeded() {
         if (!_frameRecording)
             return;
+        endPtGeomRenderPass();
         endMainRenderPass();
         VkCommandBuffer cmd = _swapchain.commandBuffer(_frameIndex);
         VulkanCheck.vkCheck(vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
@@ -427,6 +514,26 @@ public class VulkanRenderer extends BaseRenderer {
         }
     }
 
+    public boolean isRayTracingSupported() {
+        return _ctx != null && _ctx.supportsRayTracing();
+    }
+
+    boolean isPathTracingActive() {
+        return isRayTracingSupported() && config.graphics.PathTracing.value();
+    }
+
+    boolean isRayTracingActive() {
+        return isRayTracingSupported() && config.graphics.RayTracing.value() && !config.graphics.PathTracing.value();
+    }
+
+    private int currentLightingMode() {
+        return isPathTracingActive() ? 2 : (isRayTracingActive() ? 1 : 0);
+    }
+
+    VulkanRayTracing rayTracing() {
+        return _rayTracing;
+    }
+
     private boolean fsr3Enabled() {
         return config.graphics.Fsr3NativeAA.value() && !_suppressJitter;
     }
@@ -482,6 +589,22 @@ public class VulkanRenderer extends BaseRenderer {
     public void BeginScene3D() {
         ensureMainRenderPass();
 
+        if ((config.graphics.RayTracing.value() || config.graphics.PathTracing.value())
+                && !isRayTracingSupported() && !_warnedUnsupportedRt) {
+            MM_WARNING("Ray/path tracing enabled in config, but this GPU/driver does not support VK_KHR_ray_query; "
+                    + "falling back to rasterization.");
+            _warnedUnsupportedRt = true;
+        }
+        int mode = currentLightingMode();
+        boolean ptDenoise = config.graphics.PathTracingDenoise.value();
+        if (mode != _prevLightingMode || ptDenoise != _prevPtDenoise) {
+            _offscreen.resetHistory();
+            _offscreen.resetPtHistory();
+            _ptHasPrevViewProj = false;
+            _prevLightingMode = mode;
+            _prevPtDenoise = ptDenoise;
+        }
+
         if (!_suppressJitter && config.graphics.Fsr3NativeAA.value()) {
             _jitterPxX = VulkanUniforms.jitterOffsetX(_jitterFrameIndex);
             _jitterPxY = VulkanUniforms.jitterOffsetY(_jitterFrameIndex);
@@ -495,7 +618,9 @@ public class VulkanRenderer extends BaseRenderer {
         if (uCurrentlyLoadedLevelType != _prevLevelType
                 || camera.vCameraPos().minus(_prevCameraPos).length() > 512.0f) {
             _hasPrevViewProj = false;
+            _ptHasPrevViewProj = false;
             _offscreen.resetHistory();
+            _offscreen.resetPtHistory();
         }
         _prevLevelType = uCurrentlyLoadedLevelType;
         _prevCameraPos = camera.vCameraPos();
@@ -506,6 +631,9 @@ public class VulkanRenderer extends BaseRenderer {
         _unjitteredViewProj.set(unjitteredProj).mul(_viewmat);
 
         _clipRect = new Recti(new Vec2i(0, 0), outputRender);
+        _ptGeometryDirty = false;
+        if (mode == 2)
+            clearPtBuffers();
         clearOffscreenColorAndDepth(0.0f, 0.0f, 0.0f, 0.0f);
 
         uNumBillboardsToDrawD3D = 0;
@@ -531,6 +659,161 @@ public class VulkanRenderer extends BaseRenderer {
 
             vkCmdClearAttachments(cmd, clears, rect);
         }
+    }
+
+    private void resolvePathTracingToColor() {
+        if (!_ptGeometryDirty)
+            return;
+        _ptGeometryDirty = false;
+        endPtGeomRenderPass();
+        endMainRenderPass();
+
+        VkCommandBuffer cmd = _swapchain.commandBuffer(_frameIndex);
+        VulkanDynamicArena arena = _arenas[_frameIndex];
+        int fbW = _outputFramebuffer.w();
+        int fbH = _outputFramebuffer.h();
+        Recti vp = scaleToTopDownRect(pViewport, outputRender, _outputFramebuffer);
+        if (vp.w() <= 0 || vp.h() <= 0)
+            return;
+
+        float vpMinU = (float) vp.x() / fbW;
+        float vpMinV = (float) vp.y() / fbH;
+        float vpSizeU = (float) vp.w() / fbW;
+        float vpSizeV = (float) vp.h() / fbH;
+        float invFbW = 1.0f / fbW;
+        float invFbH = 1.0f / fbH;
+
+        VulkanContext.AllocatedImage currIrr = _offscreen.ptIrradiance();
+        VulkanContext.AllocatedImage currAlb = _offscreen.ptAlbedo();
+        VulkanContext.AllocatedImage currNormal = _offscreen.ptNormalWrite();
+        VulkanContext.AllocatedImage depth = _offscreen.depth();
+        VulkanContext.AllocatedImage color = _offscreen.color();
+
+        transitionColorLayout(cmd, currIrr, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        transitionColorLayout(cmd, currAlb, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        transitionColorLayout(cmd, currNormal, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        VulkanContext.transitionImageLayout(cmd, depth.image, depth.format, depth.layout,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, 1, 0, 1, _offscreen.depthAspectMask());
+        depth.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+        VulkanContext.AllocatedImage compositeIrr = currIrr;
+
+        if (config.graphics.PathTracingDenoise.value()) {
+            Matrix4f currToPrev = new Matrix4f();
+            if (_ptHasPrevViewProj)
+                VulkanUniforms.computeCurrToPrev(_unjitteredViewProj, _ptPrevViewProj, currToPrev);
+
+            VulkanContext.AllocatedImage histIrrRead = _offscreen.ptHistIrradianceRead();
+            VulkanContext.AllocatedImage histIrrWrite = _offscreen.ptHistIrradianceWrite();
+            VulkanContext.AllocatedImage histMomRead = _offscreen.ptHistMomentsRead();
+            VulkanContext.AllocatedImage histMomWrite = _offscreen.ptHistMomentsWrite();
+            VulkanContext.AllocatedImage prevNormal = _offscreen.ptNormalRead();
+            VulkanContext.AllocatedImage denoiseA = _offscreen.ptDenoiseA();
+            VulkanContext.AllocatedImage denoiseB = _offscreen.ptDenoiseB();
+
+            transitionColorLayout(cmd, histIrrWrite, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+            transitionColorLayout(cmd, histMomWrite, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+
+            // Pass 1: SVGF temporal accumulation + depth/normal disocclusion + moments.
+            try (MemoryStack stack = stackPush()) {
+                VulkanDynamicArena.Allocation ubo = arena.allocateUniform(VulkanUniforms.TAA_UBO_SIZE);
+                VulkanUniforms.writeTaaUbo(ubo.bytes(), (int) ubo.offset(), currToPrev,
+                        vpMinU, vpMinV, vpSizeU, vpSizeV, invFbW, invFbH,
+                        _jitterPxX * invFbW, _jitterPxY * invFbH,
+                        !_suppressJitter && _offscreen.isPtHistoryValid() && _ptHasPrevViewProj, 0.06f);
+
+                long set = arena.allocateDescriptorSet(_pipelines.svgfTemporal.descriptorSetLayout());
+                updateUbo6Samplers(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.TAA_UBO_SIZE,
+                        currIrr.view, _ctx.nearestClampSampler(),
+                        currNormal.view, _ctx.nearestClampSampler(),
+                        _offscreen.depthSampleView(), _ctx.nearestClampSampler(),
+                        histIrrRead.view, _ctx.linearClampSampler(),
+                        histMomRead.view, _ctx.nearestClampSampler(),
+                        prevNormal.view, _ctx.nearestClampSampler());
+
+                beginRenderPass(stack, cmd, _offscreen.svgfTemporalRenderPass(),
+                        _offscreen.svgfTemporalWriteFramebuffer(), 0, 0, fbW, fbH, fbW, fbH);
+                vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.svgfTemporal.pipeline());
+                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.svgfTemporal.pipelineLayout(),
+                        0, stack.longs(set), null);
+                vkCmdDraw(cmd, 3, 1, 0, 0);
+                vkCmdEndRenderPass(cmd);
+            }
+
+            transitionColorLayout(cmd, histIrrWrite, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            transitionColorLayout(cmd, histMomWrite, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+            // Passes 2-5: 4-iteration A-Trous wavelet filter (step sizes 1, 2, 4, 8 -> 33x33 footprint).
+            int[] steps = {1, 2, 4, 8};
+            VulkanContext.AllocatedImage src = histIrrWrite;
+            for (int i = 0; i < steps.length; i++) {
+                boolean toA = (i % 2 == 0);
+                VulkanContext.AllocatedImage dst = toA ? denoiseA : denoiseB;
+                long dstFb = toA ? _offscreen.svgfAtrousFramebufferA() : _offscreen.svgfAtrousFramebufferB();
+                transitionColorLayout(cmd, dst, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+
+                try (MemoryStack stack = stackPush()) {
+                    VulkanDynamicArena.Allocation ubo = arena.allocateUniform(VulkanUniforms.SVGF_ATROUS_UBO_SIZE);
+                    VulkanUniforms.writeSvgfAtrousUbo(ubo.bytes(), (int) ubo.offset(),
+                            vpMinU, vpMinV, vpSizeU, vpSizeV, invFbW, invFbH, steps[i], 4.0f);
+
+                    long set = arena.allocateDescriptorSet(_pipelines.svgfAtrous.descriptorSetLayout());
+                    updateUbo3Samplers(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.SVGF_ATROUS_UBO_SIZE,
+                            src.view, _ctx.nearestClampSampler(),
+                            currNormal.view, _ctx.nearestClampSampler(),
+                            _offscreen.depthSampleView(), _ctx.nearestClampSampler());
+
+                    beginRenderPass(stack, cmd, _offscreen.svgfAtrousRenderPass(),
+                            dstFb, vp.x(), vp.y(), vp.w(), vp.h(), fbW, fbH);
+                    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.svgfAtrous.pipeline());
+                    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                            _pipelines.svgfAtrous.pipelineLayout(), 0, stack.longs(set), null);
+                    vkCmdDraw(cmd, 3, 1, 0, 0);
+                    vkCmdEndRenderPass(cmd);
+                }
+
+                transitionColorLayout(cmd, dst, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                src = dst;
+            }
+            compositeIrr = src;
+
+            if (!_suppressJitter) {
+                _ptPrevViewProj.set(_unjitteredViewProj);
+                _ptHasPrevViewProj = true;
+                _offscreen.markPtHistoryValidAndSwap();
+            }
+        }
+
+        // Composite denoised HDR irradiance * crisp albedo -> offscreen color (preserving sky).
+        transitionColorLayout(cmd, color, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        Colorf fogColor = (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR) ? _fog.color : new Colorf();
+        try (MemoryStack stack = stackPush()) {
+            VulkanDynamicArena.Allocation ubo = arena.allocateUniform(VulkanUniforms.SVGF_COMPOSITE_UBO_SIZE);
+            VulkanUniforms.writeSvgfCompositeUbo(ubo.bytes(), (int) ubo.offset(), fogColor, _gamma);
+
+            long set = arena.allocateDescriptorSet(_pipelines.svgfComposite.descriptorSetLayout());
+            updateUbo3Samplers(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.SVGF_COMPOSITE_UBO_SIZE,
+                    compositeIrr.view, _ctx.nearestClampSampler(),
+                    currAlb.view, _ctx.nearestClampSampler(),
+                    currIrr.view, _ctx.nearestClampSampler());
+
+            beginPostPass(stack, cmd, _offscreen.colorPostFramebuffer(), vp.x(), vp.y(), vp.w(), vp.h(), fbW, fbH);
+            vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.svgfComposite.pipeline());
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.svgfComposite.pipelineLayout(),
+                    0, stack.longs(set), null);
+            vkCmdDraw(cmd, 3, 1, 0, 0);
+            vkCmdEndRenderPass(cmd);
+        }
+
+        VulkanContext.transitionImageLayout(cmd, depth.image, depth.format, depth.layout,
+                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, 0, 1, 0, 1, _offscreen.depthAspectMask());
+        depth.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    }
+
+    private static void transitionColorLayout(VkCommandBuffer cmd, VulkanContext.AllocatedImage img, int newLayout) {
+        VulkanContext.transitionImageLayout(cmd, img.image, img.format, img.layout, newLayout,
+                0, 1, 0, 1, VK_IMAGE_ASPECT_COLOR_BIT);
+        img.layout = newLayout;
     }
 
     private void runFsr3NativeAA() {
@@ -639,9 +922,14 @@ public class VulkanRenderer extends BaseRenderer {
 
     private void beginPostPass(MemoryStack stack, VkCommandBuffer cmd, long fb, int scX, int scY, int scW, int scH,
             int fbW, int fbH) {
+        beginRenderPass(stack, cmd, _offscreen.postRenderPass(), fb, scX, scY, scW, scH, fbW, fbH);
+    }
+
+    private void beginRenderPass(MemoryStack stack, VkCommandBuffer cmd, long renderPass, long fb,
+            int scX, int scY, int scW, int scH, int fbW, int fbH) {
         VkRenderPassBeginInfo begin = VkRenderPassBeginInfo.calloc(stack)
                 .sType$Default()
-                .renderPass(_offscreen.postRenderPass())
+                .renderPass(renderPass)
                 .framebuffer(fb);
         begin.renderArea().offset().set(0, 0);
         begin.renderArea().extent().set(fbW, fbH);
@@ -660,6 +948,7 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void BeginScene2D() {
+        resolvePathTracingToColor();
         runFsr3NativeAA();
         VkCommandBuffer cmd = currentCmd();
         ensureMainRenderPass();
@@ -675,6 +964,7 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void flushAndScale() {
+        resolvePathTracingToColor();
         runFsr3NativeAA();
         DrawTwodVerts();
         EndLines2D();
@@ -832,6 +1122,7 @@ public class VulkanRenderer extends BaseRenderer {
     // --- Screenshots ---
 
     private RgbaImage readOffscreenTopDown() {
+        resolvePathTracingToColor();
         submitOffscreenAndWait();
         VulkanContext.AllocatedImage src = _offscreen.color();
         int w = src.width;
@@ -996,6 +1287,78 @@ public class VulkanRenderer extends BaseRenderer {
                 .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(img1);
         writes.get(2).sType$Default().dstSet(set).dstBinding(2).descriptorCount(1)
                 .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(img2);
+        vkUpdateDescriptorSets(_ctx.device(), writes, null);
+    }
+
+    private void updateUbo1SamplerRt(MemoryStack stack, long set, long buffer, long offset, long range,
+            long imageView, long sampler, VulkanRayTracing.SceneHandle scene) {
+        VkDescriptorBufferInfo.Buffer bufInfo = VkDescriptorBufferInfo.calloc(1, stack)
+                .buffer(buffer).offset(offset).range(range);
+        VkDescriptorImageInfo.Buffer imgInfo = VkDescriptorImageInfo.calloc(1, stack)
+                .imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL).imageView(imageView).sampler(sampler);
+        VkWriteDescriptorSetAccelerationStructureKHR asInfo = VkWriteDescriptorSetAccelerationStructureKHR.calloc(stack)
+                .sType$Default()
+                .pAccelerationStructures(stack.longs(scene.tlasHandle()));
+        VkDescriptorBufferInfo.Buffer triInfo = VkDescriptorBufferInfo.calloc(1, stack)
+                .buffer(scene.triBuffer()).offset(0).range(scene.triBufferSize());
+
+        VkWriteDescriptorSet.Buffer writes = VkWriteDescriptorSet.calloc(4, stack);
+        writes.get(0).sType$Default().dstSet(set).dstBinding(0).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).pBufferInfo(bufInfo);
+        writes.get(1).sType$Default().dstSet(set).dstBinding(1).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(imgInfo);
+        writes.get(2).sType$Default().dstSet(set).dstBinding(2).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR).pNext(asInfo.address());
+        writes.get(3).sType$Default().dstSet(set).dstBinding(3).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo(triInfo);
+        vkUpdateDescriptorSets(_ctx.device(), writes, null);
+    }
+
+    private void updateUbo2SamplersRt(MemoryStack stack, long set, long buffer, long offset, long range,
+            long view1, long sampler1, long view2, long sampler2, VulkanRayTracing.SceneHandle scene) {
+        VkDescriptorBufferInfo.Buffer bufInfo = VkDescriptorBufferInfo.calloc(1, stack)
+                .buffer(buffer).offset(offset).range(range);
+        VkDescriptorImageInfo.Buffer img1 = VkDescriptorImageInfo.calloc(1, stack)
+                .imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL).imageView(view1).sampler(sampler1);
+        VkDescriptorImageInfo.Buffer img2 = VkDescriptorImageInfo.calloc(1, stack)
+                .imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL).imageView(view2).sampler(sampler2);
+        VkWriteDescriptorSetAccelerationStructureKHR asInfo = VkWriteDescriptorSetAccelerationStructureKHR.calloc(stack)
+                .sType$Default()
+                .pAccelerationStructures(stack.longs(scene.tlasHandle()));
+        VkDescriptorBufferInfo.Buffer triInfo = VkDescriptorBufferInfo.calloc(1, stack)
+                .buffer(scene.triBuffer()).offset(0).range(scene.triBufferSize());
+
+        VkWriteDescriptorSet.Buffer writes = VkWriteDescriptorSet.calloc(5, stack);
+        writes.get(0).sType$Default().dstSet(set).dstBinding(0).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).pBufferInfo(bufInfo);
+        writes.get(1).sType$Default().dstSet(set).dstBinding(1).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(img1);
+        writes.get(2).sType$Default().dstSet(set).dstBinding(2).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(img2);
+        writes.get(3).sType$Default().dstSet(set).dstBinding(3).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR).pNext(asInfo.address());
+        writes.get(4).sType$Default().dstSet(set).dstBinding(4).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo(triInfo);
+        vkUpdateDescriptorSets(_ctx.device(), writes, null);
+    }
+
+    private void updateUbo6Samplers(MemoryStack stack, long set, long buffer, long offset, long range,
+            long view1, long sampler1, long view2, long sampler2, long view3, long sampler3,
+            long view4, long sampler4, long view5, long sampler5, long view6, long sampler6) {
+        VkDescriptorBufferInfo.Buffer bufInfo = VkDescriptorBufferInfo.calloc(1, stack)
+                .buffer(buffer).offset(offset).range(range);
+        long[] views = {view1, view2, view3, view4, view5, view6};
+        long[] samplers = {sampler1, sampler2, sampler3, sampler4, sampler5, sampler6};
+        VkWriteDescriptorSet.Buffer writes = VkWriteDescriptorSet.calloc(7, stack);
+        writes.get(0).sType$Default().dstSet(set).dstBinding(0).descriptorCount(1)
+                .descriptorType(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).pBufferInfo(bufInfo);
+        for (int i = 0; i < 6; i++) {
+            VkDescriptorImageInfo.Buffer img = VkDescriptorImageInfo.calloc(1, stack)
+                    .imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                    .imageView(views[i]).sampler(samplers[i]);
+            writes.get(i + 1).sType$Default().dstSet(set).dstBinding(i + 1).descriptorCount(1)
+                    .descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(img);
+        }
         vkUpdateDescriptorSets(_ctx.device(), writes, null);
     }
 
@@ -1352,6 +1715,7 @@ public class VulkanRenderer extends BaseRenderer {
     public void EndDecals() {
         if (_decalVertices.isEmpty())
             return;
+        resolvePathTracingToColor();
         VkCommandBuffer cmd = currentCmd();
         ensureMainRenderPass();
         set3dProjectionAndViewport(cmd);
@@ -1627,6 +1991,7 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void DoRenderBillboards_D3D() {
+        resolvePathTracingToColor();
         VkCommandBuffer cmd = currentCmd();
         ensureMainRenderPass();
         setOrthoProjection(cmd, true);
@@ -1742,34 +2107,75 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void DrawOutdoorTerrain() {
+        boolean usePt = isPathTracingActive();
+        boolean useRt = isRayTracingActive();
         VkCommandBuffer cmd = currentCmd();
-        ensureMainRenderPass();
-        set3dProjectionAndViewport(cmd);
-        set3dModelView();
-
         if (!_terrainBuilt)
             buildTerrain();
+        if (usePt || useRt)
+            _rayTracing.ensureOutdoorScene(_terrainVertices, pOutdoor);
+
+        if (usePt) {
+            ensurePtGeomRenderPass();
+            _ptGeometryDirty = true;
+        } else {
+            ensureMainRenderPass();
+        }
+        set3dProjectionAndViewport(cmd);
+        set3dModelView();
 
         OpenGLShaderParams.SunLightUniform sun = new OpenGLShaderParams.SunLightUniform();
         setOutdoorSunlight(sun);
         OpenGLShaderParams.PointLightUniform[] lights = pointLightArray(20);
         int numLights = setOutdoorPointLights(lights);
+        int flowMs = (int) animTimer.time().realtimeMilliseconds();
+        int rtFrameTime;
+        if (usePt) {
+            int ptFrame = _suppressJitter ? 0 : (int) (_frameNumber & 0xFF);
+            int bounces = config.graphics.PathTracingBounces.value();
+            rtFrameTime = (ptFrame & 0xFF) | ((bounces & 0xF) << 8) | (((flowMs >> 4) & 0xFFFFF) << 12);
+        } else {
+            int rtFrame = fsr3Enabled() ? (int) (_frameNumber & 0x3F) : 0;
+            rtFrameTime = (rtFrame & 0xFF) | (((flowMs >> 4) & 0xFFFFFF) << 8);
+        }
 
         try (MemoryStack stack = stackPush()) {
             VulkanDynamicArena.Allocation ubo = _arenas[_frameIndex].allocateUniform(VulkanUniforms.TERRAIN_UBO_SIZE);
             VulkanUniforms.writeTerrainUbo(ubo.bytes(), (int) ubo.offset(), _projmat, _viewmat,
                     RendererCamera.current().vCameraPos(), _gamma, waterAnimationFrame(), numLights,
-                    config.graphics.TextureUpscaling.value(), _fog, sun, lights);
+                    config.graphics.TextureUpscaling.value(), _fog, sun, lights, rtFrameTime);
 
             VulkanContext.AllocatedImage arr0 = _terrainTextures[0] != null ? _terrainTextures[0] : _ctx.dummyArray2D();
             VulkanContext.AllocatedImage arr1 = _terrainTextures[1] != null ? _terrainTextures[1] : _ctx.dummyArray2D();
-            long set = _arenas[_frameIndex].allocateDescriptorSet(_pipelines.terrain.descriptorSetLayout());
-            updateUbo2Samplers(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.TERRAIN_UBO_SIZE,
-                    arr0.view, _ctx.linearClampSampler(), arr1.view, _ctx.linearClampSampler());
+            long set;
+            long pipeline;
+            long pipeLayout;
+            if (usePt) {
+                set = _arenas[_frameIndex].allocateDescriptorSet(_pipelines.terrainPt.descriptorSetLayout());
+                updateUbo2SamplersRt(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.TERRAIN_UBO_SIZE,
+                        arr0.view, _ctx.linearClampSampler(), arr1.view, _ctx.linearClampSampler(),
+                        _rayTracing.outdoorScene());
+                pipeline = config.debug.Terrain.value()
+                        ? _pipelines.terrainPtWireframe : _pipelines.terrainPt.pipeline();
+                pipeLayout = _pipelines.terrainPt.pipelineLayout();
+            } else if (useRt) {
+                set = _arenas[_frameIndex].allocateDescriptorSet(_pipelines.terrainRt.descriptorSetLayout());
+                updateUbo2SamplersRt(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.TERRAIN_UBO_SIZE,
+                        arr0.view, _ctx.linearClampSampler(), arr1.view, _ctx.linearClampSampler(),
+                        _rayTracing.outdoorScene());
+                pipeline = config.debug.Terrain.value()
+                        ? _pipelines.terrainRtWireframe : _pipelines.terrainRt.pipeline();
+                pipeLayout = _pipelines.terrainRt.pipelineLayout();
+            } else {
+                set = _arenas[_frameIndex].allocateDescriptorSet(_pipelines.terrain.descriptorSetLayout());
+                updateUbo2Samplers(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.TERRAIN_UBO_SIZE,
+                        arr0.view, _ctx.linearClampSampler(), arr1.view, _ctx.linearClampSampler());
+                pipeline = config.debug.Terrain.value() ? _pipelines.terrainWireframe : _pipelines.terrain.pipeline();
+                pipeLayout = _pipelines.terrain.pipelineLayout();
+            }
 
-            long pipeline = config.debug.Terrain.value() ? _pipelines.terrainWireframe : _pipelines.terrain.pipeline();
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.terrain.pipelineLayout(), 0,
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeLayout, 0,
                     stack.longs(set), null);
             vkCmdBindVertexBuffers(cmd, 0, stack.longs(_terrainBuffer.buffer()), stack.longs(0L));
             vkCmdDraw(cmd, _terrainVertexCount, 1, 0, 0);
@@ -1922,13 +2328,22 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void DrawOutdoorBuildings() {
+        boolean usePt = isPathTracingActive();
+        boolean useRt = isRayTracingActive();
         VkCommandBuffer cmd = currentCmd();
-        ensureMainRenderPass();
-        set3dProjectionAndViewport(cmd);
-        set3dModelView();
-
         if (!_outbuildBuilt)
             buildOutbuildTextures();
+        if (usePt || useRt)
+            _rayTracing.ensureOutdoorScene(_terrainVertices, pOutdoor);
+
+        if (usePt) {
+            ensurePtGeomRenderPass();
+            _ptGeometryDirty = true;
+        } else {
+            ensureMainRenderPass();
+        }
+        set3dProjectionAndViewport(cmd);
+        set3dModelView();
 
         for (int i = 0; i < 16; i++)
             _outbuildVertices.get(i).clear();
@@ -1956,8 +2371,24 @@ public class VulkanRenderer extends BaseRenderer {
         int waterframe = waterAnimationFrame();
         int flowtimer = (int) (animTimer.time().realtimeMilliseconds() >> 4);
         int flowtimerms = (int) animTimer.time().realtimeMilliseconds();
+        int rtFrame = usePt
+                ? (_suppressJitter ? 0 : (int) (_frameNumber & 0xFF))
+                : (fsr3Enabled() ? (int) (_frameNumber & 0x3F) : 0);
+        int ptBounces = usePt ? config.graphics.PathTracingBounces.value() : 0;
 
-        long pipeline = config.debug.Terrain.value() ? _pipelines.outbuildWireframe : _pipelines.outbuild.pipeline();
+        long pipeline = usePt
+                ? (config.debug.Terrain.value() ? _pipelines.outbuildPtWireframe : _pipelines.outbuildPt.pipeline())
+                : (useRt
+                        ? (config.debug.Terrain.value()
+                                ? _pipelines.outbuildRtWireframe : _pipelines.outbuildRt.pipeline())
+                        : (config.debug.Terrain.value()
+                                ? _pipelines.outbuildWireframe : _pipelines.outbuild.pipeline()));
+        long pipeLayout = usePt
+                ? _pipelines.outbuildPt.pipelineLayout()
+                : (useRt ? _pipelines.outbuildRt.pipelineLayout() : _pipelines.outbuild.pipelineLayout());
+        long setLayout = usePt
+                ? _pipelines.outbuildPt.descriptorSetLayout()
+                : (useRt ? _pipelines.outbuildRt.descriptorSetLayout() : _pipelines.outbuild.descriptorSetLayout());
         try (MemoryStack stack = stackPush()) {
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
             for (int unit = 0; unit < 16; unit++) {
@@ -1969,14 +2400,20 @@ public class VulkanRenderer extends BaseRenderer {
                         .allocateUniform(VulkanUniforms.OUTBUILD_UBO_SIZE);
                 VulkanUniforms.writeOutBuildUbo(ubo.bytes(), (int) ubo.offset(), _projmat, _viewmat,
                         RendererCamera.current().vCameraPos(), _gamma, waterframe, flowtimer, flowtimerms,
-                        unit == 0 ? 1 : 0, numLights, config.graphics.TextureUpscaling.value(), _fog, sun, lights);
+                        unit == 0 ? 1 : 0, numLights, config.graphics.TextureUpscaling.value(), _fog, sun, lights,
+                        rtFrame, ptBounces);
 
                 VulkanContext.AllocatedImage arr = _outbuildTextures[unit] != null
                         ? _outbuildTextures[unit] : _ctx.dummyArray2D();
-                long set = _arenas[_frameIndex].allocateDescriptorSet(_pipelines.outbuild.descriptorSetLayout());
-                updateUbo1Sampler(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.OUTBUILD_UBO_SIZE,
-                        arr.view, _ctx.linearRepeatSampler());
-                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.outbuild.pipelineLayout(), 0,
+                long set = _arenas[_frameIndex].allocateDescriptorSet(setLayout);
+                if (usePt || useRt) {
+                    updateUbo1SamplerRt(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.OUTBUILD_UBO_SIZE,
+                            arr.view, _ctx.linearRepeatSampler(), _rayTracing.outdoorScene());
+                } else {
+                    updateUbo1Sampler(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.OUTBUILD_UBO_SIZE,
+                            arr.view, _ctx.linearRepeatSampler());
+                }
+                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeLayout, 0,
                         stack.longs(set), null);
                 vkCmdBindVertexBuffers(cmd, 0, stack.longs(vbo.buffer()), stack.longs(vbo.offset()));
                 vkCmdDraw(cmd, verts.size(), 1, 0, 0);
@@ -2047,13 +2484,22 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void DrawIndoorFaces() {
+        boolean usePt = isPathTracingActive();
+        boolean useRt = isRayTracingActive();
         VkCommandBuffer cmd = currentCmd();
-        ensureMainRenderPass();
-        set3dProjectionAndViewport(cmd);
-        set3dModelView();
-
         if (!_bspBuilt)
             buildBspTextures();
+        if (usePt || useRt)
+            _rayTracing.ensureIndoorScene(pIndoor, _frameNumber);
+
+        if (usePt) {
+            ensurePtGeomRenderPass();
+            _ptGeometryDirty = true;
+        } else {
+            ensureMainRenderPass();
+        }
+        set3dProjectionAndViewport(cmd);
+        set3dModelView();
 
         BspView bsp = bspRenderer();
         for (int i = 0; i < 16; i++)
@@ -2103,8 +2549,22 @@ public class VulkanRenderer extends BaseRenderer {
         int waterframe = waterAnimationFrame();
         int flowtimer = (int) (animTimer.time().realtimeMilliseconds() >> 4);
         int flowtimerms = (int) animTimer.time().realtimeMilliseconds();
+        int rtFrame = usePt
+                ? (_suppressJitter ? 0 : (int) (_frameNumber & 0xFF))
+                : (fsr3Enabled() ? (int) (_frameNumber & 0x3F) : 0);
+        int ptBounces = usePt ? config.graphics.PathTracingBounces.value() : 0;
 
-        long pipeline = config.debug.Terrain.value() ? _pipelines.bspWireframe : _pipelines.bsp.pipeline();
+        long pipeline = usePt
+                ? (config.debug.Terrain.value() ? _pipelines.bspPtWireframe : _pipelines.bspPt.pipeline())
+                : (useRt
+                        ? (config.debug.Terrain.value() ? _pipelines.bspRtWireframe : _pipelines.bspRt.pipeline())
+                        : (config.debug.Terrain.value() ? _pipelines.bspWireframe : _pipelines.bsp.pipeline()));
+        long pipeLayout = usePt
+                ? _pipelines.bspPt.pipelineLayout()
+                : (useRt ? _pipelines.bspRt.pipelineLayout() : _pipelines.bsp.pipelineLayout());
+        long setLayout = usePt
+                ? _pipelines.bspPt.descriptorSetLayout()
+                : (useRt ? _pipelines.bspRt.descriptorSetLayout() : _pipelines.bsp.descriptorSetLayout());
         try (MemoryStack stack = stackPush()) {
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
             for (int unit = 0; unit < 16; unit++) {
@@ -2116,13 +2576,19 @@ public class VulkanRenderer extends BaseRenderer {
                         .allocateUniform(VulkanUniforms.BSP_UBO_SIZE);
                 VulkanUniforms.writeBspUbo(ubo.bytes(), (int) ubo.offset(), _projmat, _viewmat,
                         RendererCamera.current().vCameraPos(), _gamma, waterframe, flowtimer, flowtimerms,
-                        unit == 0 ? 1 : 0, numLights, config.graphics.TextureUpscaling.value(), sun, lights);
+                        unit == 0 ? 1 : 0, numLights, config.graphics.TextureUpscaling.value(), sun, lights,
+                        rtFrame, ptBounces);
 
                 VulkanContext.AllocatedImage arr = _bspTextures[unit] != null ? _bspTextures[unit] : _ctx.dummyArray2D();
-                long set = _arenas[_frameIndex].allocateDescriptorSet(_pipelines.bsp.descriptorSetLayout());
-                updateUbo1Sampler(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.BSP_UBO_SIZE,
-                        arr.view, _ctx.linearRepeatSampler());
-                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipelines.bsp.pipelineLayout(), 0,
+                long set = _arenas[_frameIndex].allocateDescriptorSet(setLayout);
+                if (usePt || useRt) {
+                    updateUbo1SamplerRt(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.BSP_UBO_SIZE,
+                            arr.view, _ctx.linearRepeatSampler(), _rayTracing.indoorScene());
+                } else {
+                    updateUbo1Sampler(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.BSP_UBO_SIZE,
+                            arr.view, _ctx.linearRepeatSampler());
+                }
+                vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeLayout, 0,
                         stack.longs(set), null);
                 vkCmdBindVertexBuffers(cmd, 0, stack.longs(vbo.buffer()), stack.longs(vbo.offset()));
                 vkCmdDraw(cmd, verts.size(), 1, 0, 0);
@@ -2131,6 +2597,8 @@ public class VulkanRenderer extends BaseRenderer {
         }
 
         if (!_forcePerVertices.isEmpty()) {
+            resolvePathTracingToColor();
+            ensureMainRenderPass();
             setOrthoProjection(cmd, true);
             SkyBillboard.CalcSkyFrustumVec(1, 0, 0, 0, 1, 0);
             drawForcePerVerts();
@@ -2263,6 +2731,8 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void ReleaseTerrain() {
+        if (_rayTracing != null)
+            _rayTracing.releaseOutdoor(_frameNumber);
         _terrainBuilt = false;
         _terrainTexMap.clear();
         if (_terrainBuffer != null && _ctx != null) {
@@ -2295,6 +2765,8 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void ReleaseBSP() {
+        if (_rayTracing != null)
+            _rayTracing.releaseIndoor(_frameNumber);
         _bspBuilt = false;
         _bspTexMap.clear();
         for (int i = 0; i < 16; i++) {

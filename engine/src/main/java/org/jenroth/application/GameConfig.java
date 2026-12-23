@@ -501,6 +501,23 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Boolean> TextureUpscaling = new ConfigEntry<>(this, "texture_upscaling", true,
             "Enable live GPU edge-directed texture upscaling for world surfaces, sprites, and 2D textures.");
 
+        public final ConfigEntry<Boolean> RayTracing = new ConfigEntry<>(this, "ray_tracing", false,
+            "Enable hardware-accelerated Vulkan ray tracing (shadows, water reflections, ambient occlusion, "
+            + "and single-bounce indirect lighting). Requires a Vulkan 1.2+ GPU with VK_KHR_ray_query support.");
+
+        public final ConfigEntry<Boolean> PathTracing = new ConfigEntry<>(this, "path_tracing", false,
+            "Enable hardware-accelerated Vulkan multi-bounce path tracing (physically-based global illumination, "
+            + "soft shadows, water reflections, and temporal-spatial denoising). Requires a Vulkan 1.2+ GPU with "
+            + "VK_KHR_ray_query support. Takes precedence over ray_tracing when both are enabled.");
+
+        public final ConfigEntry<Integer> PathTracingBounces = new ConfigEntry<>(this, "path_tracing_bounces", 3,
+            Graphics::ValidatePathTracingBounces,
+            "Maximum light bounces per path when path_tracing is enabled (1 to 6).");
+
+        public final ConfigEntry<Boolean> PathTracingDenoise = new ConfigEntry<>(this, "path_tracing_denoise", true,
+            "Enable SVGF spatiotemporal wavelet denoiser (albedo demodulation, HDR temporal accumulation, "
+            + "and 4-pass A-Trous edge-stopping filter) to remove Monte Carlo path tracing noise.");
+
         public final ConfigEntry<Float> Saturation = new ConfigEntry<>(this, "saturation", 0.65f, "Colour saturation multiplier for textures and palettes");
         public final ConfigEntry<Float> Lightness = new ConfigEntry<>(this, "lightness", 1.1f, "Colour lightness multiplier for textures and palettes");
 
@@ -549,6 +566,10 @@ public final class GameConfig extends Config {
 
         private static float ValidateFsr3Sharpness(float sharpness) {
             return Math.clamp(sharpness, 0.0f, 1.0f);
+        }
+
+        private static int ValidatePathTracingBounces(int bounces) {
+            return Math.clamp(bounces, 1, 6);
         }
     }
 

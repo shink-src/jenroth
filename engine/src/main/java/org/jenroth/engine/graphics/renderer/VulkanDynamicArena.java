@@ -2,6 +2,7 @@ package org.jenroth.engine.graphics.renderer;
 
 import static org.lwjgl.system.MemoryStack.stackPush;
 import static org.lwjgl.system.MemoryUtil.memByteBuffer;
+import static org.lwjgl.vulkan.KHRAccelerationStructure.VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
 import static org.lwjgl.vulkan.VK10.*;
 import static org.jenroth.engine.graphics.renderer.VulkanCheck.vkCheck;
 
@@ -26,6 +27,8 @@ final class VulkanDynamicArena implements AutoCloseable {
     private static final int MAX_DESCRIPTOR_SETS = 8192;
     private static final int MAX_UNIFORM_DESCRIPTORS = 8192;
     private static final int MAX_SAMPLER_DESCRIPTORS = 16384;
+    private static final int MAX_ACCEL_DESCRIPTORS = 4096;
+    private static final int MAX_STORAGE_DESCRIPTORS = 4096;
 
     private final VulkanContext _ctx;
     private final long _uboAlign;
@@ -136,9 +139,19 @@ final class VulkanDynamicArena implements AutoCloseable {
 
     private long createDescriptorPool() {
         try (MemoryStack stack = stackPush()) {
-            VkDescriptorPoolSize.Buffer sizes = VkDescriptorPoolSize.calloc(2, stack);
-            sizes.get(0).type(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).descriptorCount(MAX_UNIFORM_DESCRIPTORS);
-            sizes.get(1).type(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptorCount(MAX_SAMPLER_DESCRIPTORS);
+            VkDescriptorPoolSize.Buffer sizes;
+            if (_ctx.supportsRayTracing()) {
+                sizes = VkDescriptorPoolSize.calloc(4, stack);
+                sizes.get(0).type(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).descriptorCount(MAX_UNIFORM_DESCRIPTORS);
+                sizes.get(1).type(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptorCount(MAX_SAMPLER_DESCRIPTORS);
+                sizes.get(2).type(VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR)
+                        .descriptorCount(MAX_ACCEL_DESCRIPTORS);
+                sizes.get(3).type(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).descriptorCount(MAX_STORAGE_DESCRIPTORS);
+            } else {
+                sizes = VkDescriptorPoolSize.calloc(2, stack);
+                sizes.get(0).type(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).descriptorCount(MAX_UNIFORM_DESCRIPTORS);
+                sizes.get(1).type(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptorCount(MAX_SAMPLER_DESCRIPTORS);
+            }
 
             VkDescriptorPoolCreateInfo info = VkDescriptorPoolCreateInfo.calloc(stack)
                     .sType$Default()

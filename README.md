@@ -9,6 +9,8 @@ Jenroth is a Java 25 reimplementation of the *Might and Magic VII: For Blood and
 - **Vulkan 1.1+ renderer** (default) with full 4:3 high-resolution 3D rendering (`1280×960` default, `F11` borderless fullscreen toggle) and an **OpenGL 4.1 / OpenGL ES 3.2** fallback.
 - **FSR 3 Native AA** (`fsr3_native_aa`, enabled by default) — in-engine Vulkan 1.1 fragment-shader implementation using 8-sample Halton(2,3) jitter, depth-reprojected YCoCg variance-clipped temporal accumulation, and AMD FidelityFX RCAS sharpening (`fsr3_sharpness`).
 - **Live GPU texture upscaling** (`texture_upscaling`, enabled by default) — real-time AMD EASU-inspired edge-directed anisotropic Lanczos2 upscaling with LOD-aware mipmap blending and palette-aware alpha-weighted sprite reconstruction.
+- **Hardware-accelerated Vulkan ray tracing** (`ray_tracing`, disabled by default) — inline `VK_KHR_ray_query` ray tracing for soft sun and point-light shadows, Fresnel water reflections, ray-traced ambient occlusion, and single-bounce indirect lighting.
+- **Hardware-accelerated Vulkan path tracing** (`path_tracing`, disabled by default) — multi-bounce Monte Carlo path tracing (`path_tracing_bounces`) with linear-space next-event estimation, global illumination, dielectric water reflections, ACES filmic tone mapping, and an SVGF spatiotemporal wavelet denoiser (`path_tracing_denoise`, enabled by default) featuring albedo demodulation, 16-bit HDR temporal accumulation, and a 4-pass À-Trous edge-stopping filter.
 - **LuaJIT scripting & ImGui overlays** for developer tools and debugging.
 - **FFmpeg video playback** (via Bytedeco) and **OpenAL audio**.
 
@@ -64,6 +66,10 @@ Settings are stored in `jenroth.ini` (created on first exit). Key `[graphics]` o
 | `fsr3_native_aa` | `true` | Enable FSR 3 Native AA on Vulkan |
 | `fsr3_sharpness` | `0.5` | RCAS sharpening strength (`0.0` – `1.0`) |
 | `texture_upscaling` | `true` | Enable live GPU edge-directed texture upscaling on Vulkan |
+| `ray_tracing` | `false` | Enable hardware-accelerated Vulkan ray tracing (requires `VK_KHR_ray_query`) |
+| `path_tracing` | `false` | Enable multi-bounce Vulkan path tracing (takes precedence over `ray_tracing`) |
+| `path_tracing_bounces` | `3` | Maximum light bounces per path (`1` – `6`) |
+| `path_tracing_denoise` | `true` | Enable SVGF spatiotemporal denoiser for path tracing |
 | `vsync` | `false` | Vertical sync |
 | `fps_limit` | `60` | Frame rate cap (`0` for unlimited) |
 

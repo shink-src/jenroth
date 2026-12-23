@@ -3,9 +3,17 @@ package org.jenroth.engine.graphics.renderer;
 import static org.lwjgl.system.MemoryStack.stackPush;
 import static org.lwjgl.system.MemoryUtil.memCopy;
 import static org.lwjgl.system.MemoryUtil.memUTF8;
+import static org.lwjgl.vulkan.KHRAccelerationStructure.VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME;
+import static org.lwjgl.vulkan.KHRDeferredHostOperations.VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME;
+import static org.lwjgl.vulkan.KHRRayQuery.VK_KHR_RAY_QUERY_EXTENSION_NAME;
 import static org.lwjgl.vulkan.KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME;
 import static org.lwjgl.vulkan.VK10.*;
 import static org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1;
+import static org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceFeatures2;
+import static org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceProperties2;
+import static org.lwjgl.vulkan.VK12.VK_API_VERSION_1_2;
+import static org.lwjgl.vulkan.VK12.VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
+import static org.lwjgl.vulkan.VK12.vkGetBufferDeviceAddress;
 import static org.jenroth.engine.EngineGlobals.platform;
 import static org.jenroth.engine.graphics.renderer.VulkanCheck.vkCheck;
 import static org.jenroth.library.logger.Logger.MM_INFO;
@@ -21,8 +29,11 @@ import java.util.Set;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.vulkan.VK;
 import org.lwjgl.vulkan.VkApplicationInfo;
+import org.lwjgl.vulkan.VkBufferCopy;
 import org.lwjgl.vulkan.VkBufferCreateInfo;
+import org.lwjgl.vulkan.VkBufferDeviceAddressInfo;
 import org.lwjgl.vulkan.VkBufferImageCopy;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkCommandBufferAllocateInfo;
@@ -38,12 +49,19 @@ import org.lwjgl.vulkan.VkImageViewCreateInfo;
 import org.lwjgl.vulkan.VkInstance;
 import org.lwjgl.vulkan.VkInstanceCreateInfo;
 import org.lwjgl.vulkan.VkLayerProperties;
+import org.lwjgl.vulkan.VkMemoryAllocateFlagsInfo;
 import org.lwjgl.vulkan.VkMemoryAllocateInfo;
 import org.lwjgl.vulkan.VkMemoryRequirements;
 import org.lwjgl.vulkan.VkPhysicalDevice;
+import org.lwjgl.vulkan.VkPhysicalDeviceAccelerationStructureFeaturesKHR;
+import org.lwjgl.vulkan.VkPhysicalDeviceAccelerationStructurePropertiesKHR;
 import org.lwjgl.vulkan.VkPhysicalDeviceFeatures;
+import org.lwjgl.vulkan.VkPhysicalDeviceFeatures2;
 import org.lwjgl.vulkan.VkPhysicalDeviceMemoryProperties;
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties;
+import org.lwjgl.vulkan.VkPhysicalDeviceProperties2;
+import org.lwjgl.vulkan.VkPhysicalDeviceRayQueryFeaturesKHR;
+import org.lwjgl.vulkan.VkPhysicalDeviceVulkan12Features;
 import org.lwjgl.vulkan.VkQueue;
 import org.lwjgl.vulkan.VkQueueFamilyProperties;
 import org.lwjgl.vulkan.VkSamplerCreateInfo;
@@ -127,6 +145,9 @@ final class VulkanContext implements AutoCloseable {
     private boolean _fillModeNonSolid = false;
     private boolean _samplerAnisotropy = false;
     private float _maxSamplerAnisotropy = 1.0f;
+    private int _instanceApiVersion = VK_API_VERSION_1_1;
+    private boolean _supportsRayTracing = false;
+    private int _minScratchOffsetAlignment = 256;
     private String _deviceName = "";
 
     private long _linearRepeatSampler = VK_NULL_HANDLE;
@@ -229,6 +250,14 @@ final class VulkanContext implements AutoCloseable {
         return _fillModeNonSolid;
     }
 
+    boolean supportsRayTracing() {
+        return _supportsRayTracing;
+    }
+
+    int minScratchOffsetAlignment() {
+        return _minScratchOffsetAlignment;
+    }
+
     String deviceName() {
         return _deviceName;
     }
@@ -266,13 +295,16 @@ final class VulkanContext implements AutoCloseable {
             for (int i = 0; i < extNames.size(); i++)
                 sdlExtensions.put(i, stack.UTF8(extNames.get(i)));
 
+            _instanceApiVersion = VK.getInstanceVersionSupported() >= VK_API_VERSION_1_2
+                    ? VK_API_VERSION_1_2 : VK_API_VERSION_1_1;
+
             VkApplicationInfo appInfo = VkApplicationInfo.calloc(stack)
                     .sType$Default()
                     .pApplicationName(stack.UTF8("Jenroth"))
                     .applicationVersion(VK_MAKE_VERSION(0, 1, 0))
                     .pEngineName(stack.UTF8("Jenroth"))
                     .engineVersion(VK_MAKE_VERSION(0, 1, 0))
-                    .apiVersion(VK_API_VERSION_1_1);
+                    .apiVersion(_instanceApiVersion);
 
             PointerBuffer enabledLayers = null;
             if (Boolean.getBoolean("oe.vk.validation") && hasLayer("VK_LAYER_KHRONOS_validation")) {
@@ -334,11 +366,14 @@ final class VulkanContext implements AutoCloseable {
             boolean bestNonSolid = false;
             boolean bestAnisotropy = false;
             float bestMaxAnisotropy = 1.0f;
+            boolean bestSupportsRt = false;
+            int bestScratchAlign = 256;
 
             for (int i = 0; i < count.get(0); i++) {
                 VkPhysicalDevice candidate = new VkPhysicalDevice(devices.get(i), _instance);
                 int[] families = findQueueFamilies(candidate);
-                if (families[0] < 0 || families[1] < 0 || !hasSwapchainExtension(candidate))
+                Set<String> exts = deviceExtensions(candidate);
+                if (families[0] < 0 || families[1] < 0 || !exts.contains(VK_KHR_SWAPCHAIN_EXTENSION_NAME))
                     continue;
 
                 VkPhysicalDeviceProperties props = VkPhysicalDeviceProperties.calloc(stack);
@@ -353,6 +388,37 @@ final class VulkanContext implements AutoCloseable {
                     default -> 100;
                 };
                 if (score > bestScore) {
+                    boolean candidateRt = false;
+                    int candidateScratchAlign = 256;
+                    if (_instanceApiVersion >= VK_API_VERSION_1_2
+                            && props.apiVersion() >= VK_API_VERSION_1_2
+                            && exts.contains(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)
+                            && exts.contains(VK_KHR_RAY_QUERY_EXTENSION_NAME)
+                            && exts.contains(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME)) {
+                        VkPhysicalDeviceRayQueryFeaturesKHR rqFeat =
+                                VkPhysicalDeviceRayQueryFeaturesKHR.calloc(stack).sType$Default();
+                        VkPhysicalDeviceAccelerationStructureFeaturesKHR asFeat =
+                                VkPhysicalDeviceAccelerationStructureFeaturesKHR.calloc(stack).sType$Default()
+                                        .pNext(rqFeat.address());
+                        VkPhysicalDeviceVulkan12Features vk12Feat =
+                                VkPhysicalDeviceVulkan12Features.calloc(stack).sType$Default()
+                                        .pNext(asFeat.address());
+                        VkPhysicalDeviceFeatures2 feats2 =
+                                VkPhysicalDeviceFeatures2.calloc(stack).sType$Default()
+                                        .pNext(vk12Feat.address());
+                        vkGetPhysicalDeviceFeatures2(candidate, feats2);
+                        if (vk12Feat.bufferDeviceAddress() && asFeat.accelerationStructure() && rqFeat.rayQuery()) {
+                            candidateRt = true;
+                            VkPhysicalDeviceAccelerationStructurePropertiesKHR asProps =
+                                    VkPhysicalDeviceAccelerationStructurePropertiesKHR.calloc(stack).sType$Default();
+                            VkPhysicalDeviceProperties2 props2 =
+                                    VkPhysicalDeviceProperties2.calloc(stack).sType$Default()
+                                            .pNext(asProps.address());
+                            vkGetPhysicalDeviceProperties2(candidate, props2);
+                            candidateScratchAlign = Math.max(1, asProps.minAccelerationStructureScratchOffsetAlignment());
+                        }
+                    }
+
                     bestScore = score;
                     bestDevice = candidate;
                     bestGraphics = families[0];
@@ -362,6 +428,8 @@ final class VulkanContext implements AutoCloseable {
                     bestNonSolid = feats.fillModeNonSolid();
                     bestAnisotropy = feats.samplerAnisotropy();
                     bestMaxAnisotropy = props.limits().maxSamplerAnisotropy();
+                    bestSupportsRt = candidateRt;
+                    bestScratchAlign = candidateScratchAlign;
                 }
             }
 
@@ -376,6 +444,8 @@ final class VulkanContext implements AutoCloseable {
             _fillModeNonSolid = bestNonSolid;
             _samplerAnisotropy = bestAnisotropy;
             _maxSamplerAnisotropy = bestMaxAnisotropy;
+            _supportsRayTracing = bestSupportsRt;
+            _minScratchOffsetAlignment = bestScratchAlign;
 
             _memoryProperties = VkPhysicalDeviceMemoryProperties.calloc();
             vkGetPhysicalDeviceMemoryProperties(_physicalDevice, _memoryProperties);
@@ -407,7 +477,7 @@ final class VulkanContext implements AutoCloseable {
         return new int[] {graphics, present};
     }
 
-    private static boolean hasSwapchainExtension(VkPhysicalDevice device) {
+    private static Set<String> deviceExtensions(VkPhysicalDevice device) {
         try (MemoryStack stack = stackPush()) {
             IntBuffer count = stack.mallocInt(1);
             vkEnumerateDeviceExtensionProperties(device, (ByteBuffer) null, count, null);
@@ -416,7 +486,7 @@ final class VulkanContext implements AutoCloseable {
             Set<String> names = new HashSet<>();
             for (int i = 0; i < count.get(0); i++)
                 names.add(exts.get(i).extensionNameString());
-            return names.contains(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+            return names;
         }
     }
 
@@ -439,13 +509,36 @@ final class VulkanContext implements AutoCloseable {
             features.fillModeNonSolid(_fillModeNonSolid);
             features.samplerAnisotropy(_samplerAnisotropy);
 
-            PointerBuffer extensions = stack.pointers(stack.UTF8(VK_KHR_SWAPCHAIN_EXTENSION_NAME));
-
+            PointerBuffer extensions;
             VkDeviceCreateInfo createInfo = VkDeviceCreateInfo.calloc(stack)
                     .sType$Default()
                     .pQueueCreateInfos(queueInfos)
-                    .pEnabledFeatures(features)
-                    .ppEnabledExtensionNames(extensions);
+                    .pEnabledFeatures(features);
+
+            if (_supportsRayTracing) {
+                extensions = stack.pointers(
+                        stack.UTF8(VK_KHR_SWAPCHAIN_EXTENSION_NAME),
+                        stack.UTF8(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME),
+                        stack.UTF8(VK_KHR_RAY_QUERY_EXTENSION_NAME),
+                        stack.UTF8(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME));
+
+                VkPhysicalDeviceRayQueryFeaturesKHR rqFeat =
+                        VkPhysicalDeviceRayQueryFeaturesKHR.calloc(stack).sType$Default().rayQuery(true);
+                VkPhysicalDeviceAccelerationStructureFeaturesKHR asFeat =
+                        VkPhysicalDeviceAccelerationStructureFeaturesKHR.calloc(stack).sType$Default()
+                                .accelerationStructure(true)
+                                .pNext(rqFeat.address());
+                VkPhysicalDeviceVulkan12Features vk12Feat =
+                        VkPhysicalDeviceVulkan12Features.calloc(stack).sType$Default()
+                                .bufferDeviceAddress(true)
+                                .pNext(asFeat.address());
+                createInfo.pNext(vk12Feat.address());
+                MM_INFO("Vulkan hardware ray tracing supported (VK_KHR_ray_query, scratchAlign={}).",
+                        _minScratchOffsetAlignment);
+            } else {
+                extensions = stack.pointers(stack.UTF8(VK_KHR_SWAPCHAIN_EXTENSION_NAME));
+            }
+            createInfo.ppEnabledExtensionNames(extensions);
 
             PointerBuffer pDevice = stack.mallocPointer(1);
             vkCheck(vkCreateDevice(_physicalDevice, createInfo, null, pDevice), "vkCreateDevice");
@@ -510,6 +603,11 @@ final class VulkanContext implements AutoCloseable {
     }
 
     AllocatedBuffer createBuffer(long size, int usage, int memoryProperties, boolean persistentMap) {
+        return createBuffer(size, usage, memoryProperties, persistentMap, false);
+    }
+
+    AllocatedBuffer createBuffer(long size, int usage, int memoryProperties, boolean persistentMap,
+            boolean deviceAddress) {
         try (MemoryStack stack = stackPush()) {
             VkBufferCreateInfo info = VkBufferCreateInfo.calloc(stack)
                     .sType$Default()
@@ -527,6 +625,12 @@ final class VulkanContext implements AutoCloseable {
                     .sType$Default()
                     .allocationSize(req.size())
                     .memoryTypeIndex(findMemoryType(req.memoryTypeBits(), memoryProperties));
+            if (deviceAddress) {
+                VkMemoryAllocateFlagsInfo flagsInfo = VkMemoryAllocateFlagsInfo.calloc(stack)
+                        .sType$Default()
+                        .flags(VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT);
+                alloc.pNext(flagsInfo.address());
+            }
             LongBuffer pMemory = stack.mallocLong(1);
             vkCheck(vkAllocateMemory(_device, alloc, null, pMemory), "vkAllocateMemory");
             long memory = pMemory.get(0);
@@ -539,6 +643,43 @@ final class VulkanContext implements AutoCloseable {
                 mapped = pData.get(0);
             }
             return new AllocatedBuffer(buffer, memory, size, mapped);
+        }
+    }
+
+    long getBufferDeviceAddress(long buffer) {
+        try (MemoryStack stack = stackPush()) {
+            VkBufferDeviceAddressInfo info = VkBufferDeviceAddressInfo.calloc(stack)
+                    .sType$Default()
+                    .buffer(buffer);
+            return vkGetBufferDeviceAddress(_device, info);
+        }
+    }
+
+    AllocatedBuffer createDeviceLocalBuffer(ByteBuffer data, int usage) {
+        long size = Math.max(4L, data.remaining());
+        AllocatedBuffer staging = createBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, true);
+        AllocatedBuffer deviceBuf = createBuffer(size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+        try {
+            ByteBuffer dst = MemoryUtil.memByteBuffer(staging.mappedAddress, (int) size);
+            if (data.hasRemaining()) {
+                dst.put(data.duplicate());
+            } else {
+                dst.putInt(0);
+            }
+            VkCommandBuffer cmd = beginSingleTimeCommands();
+            try (MemoryStack stack = stackPush()) {
+                VkBufferCopy.Buffer copy = VkBufferCopy.calloc(1, stack)
+                        .srcOffset(0)
+                        .dstOffset(0)
+                        .size(size);
+                vkCmdCopyBuffer(cmd, staging.buffer, deviceBuf.buffer, copy);
+            }
+            endSingleTimeCommands(cmd);
+            return deviceBuf;
+        } finally {
+            destroyBuffer(staging);
         }
     }
 
