@@ -890,7 +890,9 @@ public class SpellFxRenderer {
             }
 
             GraphicsImage icon = pIconsFrameTable.animationFrame(buff.uSpellIconID, buff.uSpellAnimTimeElapsed);
-            render.drawQuad2D(icon, new Vec2i(pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 385));
+            render.drawQuad2D(icon,
+                    new Vec2i(pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + render.hudLayout().bottomShiftX(),
+                            385));
         }
     }
 

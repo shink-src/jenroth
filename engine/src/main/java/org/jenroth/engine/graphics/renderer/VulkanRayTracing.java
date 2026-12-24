@@ -15,6 +15,7 @@ import java.nio.LongBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +34,12 @@ import org.lwjgl.vulkan.VkAccelerationStructureGeometryKHR;
 import org.lwjgl.vulkan.VkAccelerationStructureInstanceKHR;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkMemoryBarrier;
+import org.jenroth.core.time.Duration;
+import org.jenroth.engine.Engine;
+import org.jenroth.engine.Party;
+import org.jenroth.engine.data.DecorationData;
+import org.jenroth.engine.data.DecorationDataFlag;
+import org.jenroth.engine.data.DecorationId;
 import org.jenroth.engine.data.TileData;
 import org.jenroth.engine.data.TileFlag;
 import org.jenroth.engine.graphics.BLVDoor;
@@ -42,14 +49,20 @@ import org.jenroth.engine.graphics.FaceAttribute;
 import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.IndoorLocation;
 import org.jenroth.engine.graphics.OutdoorLocation;
+import org.jenroth.engine.graphics.SpriteFrame;
+import org.jenroth.engine.graphics.SpriteFrameTable;
 import org.jenroth.engine.objects.AIState;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.ActorBuff;
+import org.jenroth.engine.objects.LevelDecoration;
+import org.jenroth.engine.objects.LevelDecorationFlag;
 import org.jenroth.engine.spells.SpellBuff;
+import org.jenroth.engine.tables.DecorationTable;
 import org.jenroth.library.color.Colorf;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
 import org.jenroth.library.image.RgbaImage;
+import org.jenroth.utility.Flags;
 
 /**
  * Manages hardware-accelerated Vulkan acceleration structures (BLAS/TLAS) and per-triangle
@@ -58,10 +71,25 @@ import org.jenroth.library.image.RgbaImage;
 final class VulkanRayTracing implements AutoCloseable {
     static final int INSTANCE_MASK_WORLD = 0x01;
     static final int INSTANCE_MASK_ACTOR = 0x02;
+    static final int INSTANCE_MASK_DECORATION = 0x04;
 
     record SceneHandle(long tlasHandle, long triBuffer, long triBufferSize) {}
     record ActorShadowProxy(float x, float y, float z, float radius, float height) {}
     record ProxyMesh(float[] positions, float[] normals, int triangleCount) {}
+    record DecorationProfile(float[] zLevels, float[] radii, Colorf avgColor) {
+        float height() {
+            return zLevels[zLevels.length - 1] - zLevels[0];
+        }
+
+        float maxRadius() {
+            float max = 0.0f;
+            for (float r : radii) {
+                if (r > max)
+                    max = r;
+            }
+            return max;
+        }
+    }
 
     private record Blas(long handle, long deviceAddress, VulkanContext.AllocatedBuffer storage, int triangleCount) {}
     private record Tlas(long handle, VulkanContext.AllocatedBuffer storage) {}
@@ -69,6 +97,11 @@ final class VulkanRayTracing implements AutoCloseable {
             float sx, float sy, float sz, float tx, float ty, float tz) {
         static TlasInstance world(Blas blas, int customIndex) {
             return new TlasInstance(blas.deviceAddress, customIndex, INSTANCE_MASK_WORLD,
+                    1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f);
+        }
+
+        static TlasInstance decoration(Blas blas, int customIndex) {
+            return new TlasInstance(blas.deviceAddress, customIndex, INSTANCE_MASK_DECORATION,
                     1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f);
         }
 
@@ -100,7 +133,10 @@ final class VulkanRayTracing implements AutoCloseable {
             List<VulkanContext.AllocatedBuffer> buffers) {}
 
     private static final int RT_TRI_BYTES = 32; // vec4 albedoFlags + vec4 normalEmit
+    private static final int DECORATION_SEGMENTS = 8;
+    private static final int DECORATION_RING_COUNT = 7;
     private static final Colorf DEFAULT_AVG_COLOR = new Colorf(0.55f, 0.55f, 0.55f);
+    private static final Colorf DEFAULT_FOLIAGE_COLOR = new Colorf(0.18f, 0.30f, 0.14f);
     private static final Colorf ACTOR_PROXY_ALBEDO = new Colorf(0.28f, 0.25f, 0.22f);
 
     private final VulkanContext ctx;
@@ -118,11 +154,13 @@ final class VulkanRayTracing implements AutoCloseable {
     private final ByteBuffer actorProxyTriBytes;
     private final int actorProxyTriCount;
 
-    // Outdoor scene state (terrain + buildings + dynamic actor proxies).
+    // Outdoor scene state (terrain + buildings + static decorations + dynamic actor proxies).
     private boolean outdoorBuilt = false;
     private Blas outdoorTerrainBlas;
     private Blas outdoorBuildingBlas;
+    private Blas outdoorDecorationBlas;
     private int outdoorBuildingTriOffset = 0;
+    private int outdoorDecorationTriOffset = 0;
     private int outdoorActorTriOffset = 0;
     private long outdoorStaticGen = 0;
     private final DynamicTlasSlot[] outdoorTlasSlots = new DynamicTlasSlot[VulkanSwapchain.MAX_FRAMES_IN_FLIGHT];
@@ -176,7 +214,8 @@ final class VulkanRayTracing implements AutoCloseable {
     }
 
     void ensureOutdoorScene(VkCommandBuffer cmd, int frameIndex, long currentFrame, Runnable beforeCmdBuild,
-            OpenGLShaderParams.ShaderVertex[] terrainVerts, OutdoorLocation outdoor, List<Actor> actors) {
+            OpenGLShaderParams.ShaderVertex[] terrainVerts, OutdoorLocation outdoor, List<Actor> actors,
+            List<LevelDecoration> decorations) {
         if (outdoor == null)
             return;
 
@@ -212,34 +251,44 @@ final class VulkanRayTracing implements AutoCloseable {
                 }
             }
 
+            FloatArrayBuilder decorPos = new FloatArrayBuilder(4096);
+            TriArrayBuilder decorTris = new TriArrayBuilder(1024);
+            appendDecorationGeometry(decorations, decorPos, decorTris);
+
             if (terrainTris.count > 0)
                 outdoorTerrainBlas = buildBlas(terrainPos.toArray(), terrainTris.count);
             outdoorBuildingTriOffset = terrainTris.count;
             if (bldgTris.count > 0)
                 outdoorBuildingBlas = buildBlas(bldgPos.toArray(), bldgTris.count);
-            outdoorActorTriOffset = terrainTris.count + bldgTris.count;
+            outdoorDecorationTriOffset = terrainTris.count + bldgTris.count;
+            if (decorTris.count > 0)
+                outdoorDecorationBlas = buildBlas(decorPos.toArray(), decorTris.count);
+            outdoorActorTriOffset = outdoorDecorationTriOffset + decorTris.count;
 
             ByteBuffer combinedTris = ByteBuffer
                     .allocate((outdoorActorTriOffset + actorProxyTriCount) * RT_TRI_BYTES)
                     .order(ByteOrder.LITTLE_ENDIAN);
             terrainTris.copyTo(combinedTris);
             bldgTris.copyTo(combinedTris);
+            decorTris.copyTo(combinedTris);
             combinedTris.put(actorProxyTriBytes.duplicate());
             combinedTris.flip();
             outdoorTriBuffer = ctx.createDeviceLocalBuffer(combinedTris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
             outdoorStaticGen++;
             outdoorBuilt = true;
-            mmInfo("Built outdoor RT acceleration structure (terrainTris={}, buildingTris={}, actorProxyTris={}).",
-                    terrainTris.count, bldgTris.count, actorProxyTriCount);
+            mmInfo("Built outdoor RT acceleration structure (terrainTris={}, buildingTris={}, decorTris={}, actorProxyTris={}).",
+                    terrainTris.count, bldgTris.count, decorTris.count, actorProxyTriCount);
         }
 
         List<ActorShadowProxy> proxies = collectActorShadowProxies(actors);
         long actorHash = computeActorHash(proxies);
-        List<TlasInstance> instances = new ArrayList<>(2 + proxies.size());
+        List<TlasInstance> instances = new ArrayList<>(3 + proxies.size());
         if (outdoorTerrainBlas != null)
             instances.add(TlasInstance.world(outdoorTerrainBlas, 0));
         if (outdoorBuildingBlas != null)
             instances.add(TlasInstance.world(outdoorBuildingBlas, outdoorBuildingTriOffset));
+        if (outdoorDecorationBlas != null)
+            instances.add(TlasInstance.decoration(outdoorDecorationBlas, outdoorDecorationTriOffset));
         for (ActorShadowProxy proxy : proxies)
             instances.add(TlasInstance.actor(actorProxyBlas, outdoorActorTriOffset, proxy));
 
@@ -399,8 +448,38 @@ final class VulkanRayTracing implements AutoCloseable {
         return new SceneHandle(tlas.handle, triBuf.buffer(), triBuf.size());
     }
 
+    /** Builds a standalone world + static tree/decoration BLAS/TLAS/SSBO scene for live GPU tests. */
+    SceneHandle buildTestSceneWithDecorations(float[] positions, float[] normals, float[] albedos,
+            List<Vec3f> treePositions, DecorationProfile profile) {
+        int triCount = positions.length / 9;
+        Blas worldBlas = buildBlas(positions, triCount);
+        FloatArrayBuilder decorPos = new FloatArrayBuilder(treePositions.size() * 128 * 9);
+        TriArrayBuilder decorTris = new TriArrayBuilder(treePositions.size() * 128);
+        for (Vec3f pos : treePositions)
+            appendRevolvedProfile(profile, pos.x(), pos.y(), pos.z(), DECORATION_SEGMENTS, decorPos, decorTris);
+        Blas decorBlas = buildBlas(decorPos.toArray(), decorTris.count);
+        Tlas tlas = buildTlas(List.of(
+                TlasInstance.world(worldBlas, 0),
+                TlasInstance.decoration(decorBlas, triCount)));
+        ByteBuffer tris = ByteBuffer.allocate((triCount + decorTris.count) * RT_TRI_BYTES)
+                .order(ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < triCount; i++) {
+            int nBase = i * 3;
+            int aBase = i * 3;
+            putTri(tris, i * RT_TRI_BYTES,
+                    new Colorf(albedos[aBase], albedos[aBase + 1], albedos[aBase + 2]),
+                    0.0f, normals[nBase], normals[nBase + 1], normals[nBase + 2], 0.0f);
+        }
+        tris.position(triCount * RT_TRI_BYTES);
+        decorTris.copyTo(tris);
+        tris.flip();
+        VulkanContext.AllocatedBuffer triBuf = ctx.createDeviceLocalBuffer(tris, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        retired.addLast(new RetiredResources(-1L, List.of(worldBlas, decorBlas), List.of(tlas), List.of(triBuf)));
+        return new SceneHandle(tlas.handle, triBuf.buffer(), triBuf.size());
+    }
+
     void releaseOutdoor(long currentFrame) {
-        List<Blas> blases = new ArrayList<>(2);
+        List<Blas> blases = new ArrayList<>(3);
         List<Tlas> tlases = new ArrayList<>(outdoorTlasSlots.length);
         List<VulkanContext.AllocatedBuffer> bufs = new ArrayList<>(1 + outdoorTlasSlots.length * 2);
         if (outdoorTerrainBlas != null) {
@@ -410,6 +489,10 @@ final class VulkanRayTracing implements AutoCloseable {
         if (outdoorBuildingBlas != null) {
             blases.add(outdoorBuildingBlas);
             outdoorBuildingBlas = null;
+        }
+        if (outdoorDecorationBlas != null) {
+            blases.add(outdoorDecorationBlas);
+            outdoorDecorationBlas = null;
         }
         retireDynamicTlasSlots(outdoorTlasSlots, tlases, bufs);
         if (outdoorTriBuffer != null) {
@@ -421,6 +504,7 @@ final class VulkanRayTracing implements AutoCloseable {
         outdoorScene = null;
         outdoorBuilt = false;
         outdoorBuildingTriOffset = 0;
+        outdoorDecorationTriOffset = 0;
         outdoorActorTriOffset = 0;
     }
 
@@ -1064,6 +1148,277 @@ final class VulkanRayTracing implements AutoCloseable {
         norm[n] = nx; norm[n + 1] = ny; norm[n + 2] = nz;
     }
 
+    static boolean shouldCastDecorationShadow(LevelDecoration decor, DecorationData desc) {
+        if (decor == null || desc == null || decor.uDecorationDescID == DecorationId.DECORATION_NULL)
+            return false;
+        if (decor.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_INVISIBLE)
+                || decor.uFlags.has(LevelDecorationFlag.LEVEL_DECORATION_OBELISK_CHEST)) {
+            return false;
+        }
+        if (desc.uFlags.hasAny(Flags.of(
+                DecorationDataFlag.DECORATION_DATA_DONT_DRAW,
+                DecorationDataFlag.DECORATION_DATA_MARKER,
+                DecorationDataFlag.DECORATION_DATA_EMITS_FIRE,
+                DecorationDataFlag.DECORATION_DATA_EMITS_SMOKE))) {
+            return false;
+        }
+        return desc.uLightRadius <= 0;
+    }
+
+    static DecorationProfile extractDecorationProfile(RgbaImage img, float scale) {
+        if (img == null || img.isEmpty() || scale <= 0.0f)
+            return null;
+        int w = img.width();
+        int h = img.height();
+        int[] pixels = img.pixels();
+        float[] rowHalfWidth = new float[h];
+        int[] rowOpaqueCount = new int[h];
+        int firstOpaqueRow = -1;
+        int lastOpaqueRow = -1;
+        double rSum = 0.0;
+        double gSum = 0.0;
+        double bSum = 0.0;
+        int colorCount = 0;
+
+        for (int y = 0; y < h; y++) {
+            int rowOff = img.rowOffset(y);
+            int minX = w;
+            int maxX = -1;
+            int count = 0;
+            for (int x = 0; x < w; x++) {
+                int p = pixels[rowOff + x];
+                int a = (p >>> 24) & 0xFF;
+                if (a >= 128) {
+                    if (x < minX)
+                        minX = x;
+                    if (x > maxX)
+                        maxX = x;
+                    count++;
+                }
+                if (a > 0) {
+                    rSum += (p & 0xFF) / 255.0;
+                    gSum += ((p >>> 8) & 0xFF) / 255.0;
+                    bSum += ((p >>> 16) & 0xFF) / 255.0;
+                    colorCount++;
+                }
+            }
+            rowOpaqueCount[y] = count;
+            if (count > 0) {
+                if (firstOpaqueRow == -1)
+                    firstOpaqueRow = y;
+                lastOpaqueRow = y;
+                rowHalfWidth[y] = Math.min(0.5f * (maxX - minX + 1), 0.62f * count);
+            }
+        }
+
+        if (firstOpaqueRow == -1)
+            return null;
+
+        int span = lastOpaqueRow - firstOpaqueRow + 1;
+        float[] zLevels = new float[DECORATION_RING_COUNT];
+        float[] radii = new float[DECORATION_RING_COUNT];
+
+        for (int k = 0; k < DECORATION_RING_COUNT; k++) {
+            int topFrac = ((DECORATION_RING_COUNT - 1 - k) * span) / DECORATION_RING_COUNT;
+            int botFrac = ((DECORATION_RING_COUNT - k) * span) / DECORATION_RING_COUNT - 1;
+            int yStart = firstOpaqueRow + topFrac;
+            int yEnd = Math.max(yStart, firstOpaqueRow + botFrac);
+
+            float sumW = 0.0f;
+            int nRows = 0;
+            for (int y = yStart; y <= yEnd; y++) {
+                if (rowOpaqueCount[y] > 0) {
+                    sumW += rowHalfWidth[y];
+                    nRows++;
+                }
+            }
+            radii[k] = nRows > 0 ? Math.max(2.0f, (sumW / nRows) * scale * 0.90f) : 2.0f;
+
+            float z;
+            if (k == 0) {
+                z = Math.max(2.0f, (h - 1 - yEnd) * scale);
+            } else if (k == DECORATION_RING_COUNT - 1) {
+                z = (h - firstOpaqueRow) * scale;
+            } else {
+                z = (h - 0.5f * (yStart + yEnd)) * scale;
+            }
+            if (k > 0 && z <= zLevels[k - 1])
+                z = zLevels[k - 1] + Math.max(1.0f, scale * 0.25f);
+            zLevels[k] = z;
+        }
+
+        Colorf avg = colorCount > 0
+                ? new Colorf((float) (rSum / colorCount), (float) (gSum / colorCount), (float) (bSum / colorCount))
+                : DEFAULT_FOLIAGE_COLOR;
+        return new DecorationProfile(zLevels, radii, avg);
+    }
+
+    static DecorationProfile fallbackTreeProfile(float radius, float height) {
+        float r = Math.max(8.0f, radius);
+        float h = Math.max(28.0f, height);
+        float[] zLevels = {2.0f, 0.15f * h, 0.30f * h, 0.42f * h, 0.55f * h, 0.78f * h, 0.98f * h};
+        float[] radii = {0.20f * r, 0.20f * r, 0.20f * r, 0.72f * r, 0.95f * r, 0.68f * r, 0.15f * r};
+        return new DecorationProfile(zLevels, radii, DEFAULT_FOLIAGE_COLOR);
+    }
+
+    private static void appendDecorationGeometry(List<LevelDecoration> decorations,
+            FloatArrayBuilder posOut, TriArrayBuilder triOut) {
+        if (decorations == null || decorations.isEmpty()
+                || DecorationTable.pDecorationTable == null
+                || SpriteFrameTable.pSpriteFrameTable == null) {
+            return;
+        }
+        boolean useSeasons = Engine.engine != null
+                && Engine.engine.config.graphics.SeasonsChange.value()
+                && Party.pParty != null;
+        boolean addMoreLights = Engine.engine != null
+                && Engine.engine.config.graphics.AddMoreLights.value();
+        int month = useSeasons ? Party.pParty.uCurrentMonth : 0;
+        Duration zeroTime = new Duration();
+        Map<DecorationId, DecorationProfile> profileCache = new EnumMap<>(DecorationId.class);
+        Set<DecorationId> skippedIds = new HashSet<>();
+
+        for (LevelDecoration decor : decorations) {
+            if (decor == null)
+                continue;
+            DecorationId id = decor.uDecorationDescID;
+            if (id == DecorationId.DECORATION_NULL || skippedIds.contains(id))
+                continue;
+            DecorationData desc = DecorationTable.pDecorationTable.decoration(id);
+            if (!shouldCastDecorationShadow(decor, desc))
+                continue;
+            if (addMoreLights && OutdoorLocation.lightEmittingDecorations.contains(id)) {
+                skippedIds.add(id);
+                continue;
+            }
+
+            DecorationProfile profile = profileCache.get(id);
+            if (profile == null) {
+                SpriteFrame frame = null;
+                if (desc.uSpriteID >= 0 && desc.uSpriteID < SpriteFrameTable.pSpriteFrameTable.pSpriteSFrames.size()) {
+                    frame = useSeasons
+                            ? SpriteFrameTable.levelDecorationChangeSeason(desc, zeroTime, month)
+                            : SpriteFrameTable.pSpriteFrameTable.getFrame(desc.uSpriteID, zeroTime);
+                }
+                if (frame != null && ("null".equals(frame.textureName) || frame.glowRadius > 0)) {
+                    skippedIds.add(id);
+                    continue;
+                }
+                String name = desc.internalName != null ? desc.internalName.toLowerCase(java.util.Locale.ROOT) : "";
+                boolean isFoliage = name.startsWith("tree") || name.startsWith("bush");
+                if (frame != null && frame.sprites[0] != null) {
+                    profile = extractDecorationProfile(frame.sprites[0].rgba(), frame.scale);
+                } else if (name.startsWith("tree") && desc.uDecorationHeight > 0) {
+                    float fallbackRadius = desc.uRadius > 0 ? desc.uRadius * 1.6f : desc.uDecorationHeight * 0.35f;
+                    profile = fallbackTreeProfile(fallbackRadius, desc.uDecorationHeight);
+                }
+                if (profile == null) {
+                    skippedIds.add(id);
+                    continue;
+                }
+                boolean validSize = isFoliage
+                        ? (profile.height() >= 28.0f && profile.maxRadius() >= 8.0f)
+                        : (!desc.uFlags.has(DecorationDataFlag.DECORATION_DATA_MOVE_THROUGH)
+                                && profile.height() >= 40.0f && profile.maxRadius() >= 12.0f);
+                if (!validSize) {
+                    skippedIds.add(id);
+                    continue;
+                }
+                profileCache.put(id, profile);
+            }
+
+            appendRevolvedProfile(profile, decor.vPosition.x(), decor.vPosition.y(), decor.vPosition.z(),
+                    DECORATION_SEGMENTS, posOut, triOut);
+        }
+    }
+
+    private static void appendRevolvedProfile(DecorationProfile profile, float tx, float ty, float tz,
+            int segments, FloatArrayBuilder posOut, TriArrayBuilder triOut) {
+        int rings = profile.zLevels.length;
+        float[][] rx = new float[rings][segments];
+        float[][] ry = new float[rings][segments];
+        for (int r = 0; r < rings; r++) {
+            float rad = profile.radii[r];
+            for (int s = 0; s < segments; s++) {
+                double ang = (2.0 * Math.PI * s) / segments;
+                rx[r][s] = tx + (float) Math.cos(ang) * rad;
+                ry[r][s] = ty + (float) Math.sin(ang) * rad;
+            }
+        }
+        Colorf albedo = profile.avgColor;
+        for (int r = 0; r < rings - 1; r++) {
+            float z0 = tz + profile.zLevels[r];
+            float z1 = tz + profile.zLevels[r + 1];
+            float midZ = (z0 + z1) * 0.5f;
+            for (int s = 0; s < segments; s++) {
+                int ns = (s + 1) % segments;
+                appendWorldTri(posOut, triOut, albedo,
+                        rx[r][s], ry[r][s], z0,
+                        rx[r][ns], ry[r][ns], z0,
+                        rx[r + 1][ns], ry[r + 1][ns], z1,
+                        tx, ty, midZ);
+                appendWorldTri(posOut, triOut, albedo,
+                        rx[r][s], ry[r][s], z0,
+                        rx[r + 1][ns], ry[r + 1][ns], z1,
+                        rx[r + 1][s], ry[r + 1][s], z1,
+                        tx, ty, midZ);
+            }
+        }
+        float topZ = tz + profile.zLevels[rings - 1];
+        float botZ = tz + profile.zLevels[0];
+        float refMidZ = (topZ + botZ) * 0.5f;
+        for (int s = 0; s < segments; s++) {
+            int ns = (s + 1) % segments;
+            appendWorldTri(posOut, triOut, albedo,
+                    rx[rings - 1][s], ry[rings - 1][s], topZ,
+                    rx[rings - 1][ns], ry[rings - 1][ns], topZ,
+                    tx, ty, topZ,
+                    tx, ty, refMidZ);
+            appendWorldTri(posOut, triOut, albedo,
+                    rx[0][ns], ry[0][ns], botZ,
+                    rx[0][s], ry[0][s], botZ,
+                    tx, ty, botZ,
+                    tx, ty, refMidZ);
+        }
+    }
+
+    private static void appendWorldTri(FloatArrayBuilder posOut, TriArrayBuilder triOut, Colorf albedo,
+            float x0, float y0, float z0,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            float refX, float refY, float refZ) {
+        float ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+        float vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
+        float nx = uy * vz - uz * vy;
+        float ny = uz * vx - ux * vz;
+        float nz = ux * vy - uy * vx;
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len > 1e-6f) {
+            nx /= len;
+            ny /= len;
+            nz /= len;
+        } else {
+            nx = 0.0f;
+            ny = 0.0f;
+            nz = 1.0f;
+        }
+        float cx = (x0 + x1 + x2) / 3.0f - refX;
+        float cy = (y0 + y1 + y2) / 3.0f - refY;
+        float cz = (z0 + z1 + z2) / 3.0f - refZ;
+        if (nx * cx + ny * cy + nz * cz < 0.0f) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+            float tx = x1, ty = y1, tz = z1;
+            x1 = x2; y1 = y2; z1 = z2;
+            x2 = tx; y2 = ty; z2 = tz;
+        }
+        posOut.addVec3(x0, y0, z0);
+        posOut.addVec3(x1, y1, z1);
+        posOut.addVec3(x2, y2, z2);
+        triOut.add(albedo, 0.0f, nx, ny, nz, 0.0f);
+    }
+
     static List<ActorShadowProxy> collectActorShadowProxies(List<Actor> actors) {
         if (actors == null || actors.isEmpty())
             return List.of();
@@ -1131,10 +1486,14 @@ final class VulkanRayTracing implements AutoCloseable {
         }
 
         void addVec3(Vec3f v) {
+            addVec3(v.x(), v.y(), v.z());
+        }
+
+        void addVec3(float x, float y, float z) {
             ensure(3);
-            data[size++] = v.x();
-            data[size++] = v.y();
-            data[size++] = v.z();
+            data[size++] = x;
+            data[size++] = y;
+            data[size++] = z;
         }
 
         float[] toArray() {
@@ -1156,6 +1515,10 @@ final class VulkanRayTracing implements AutoCloseable {
         }
 
         void add(Colorf albedo, float flag, Vec3f normal, float emit) {
+            add(albedo, flag, normal.x(), normal.y(), normal.z(), emit);
+        }
+
+        void add(Colorf albedo, float flag, float nx, float ny, float nz, float emit) {
             int offset = count * 8;
             if (offset + 8 > data.length)
                 data = java.util.Arrays.copyOf(data, Math.max(data.length * 2, offset + 8));
@@ -1163,9 +1526,9 @@ final class VulkanRayTracing implements AutoCloseable {
             data[offset + 1] = albedo.g();
             data[offset + 2] = albedo.b();
             data[offset + 3] = flag;
-            data[offset + 4] = normal.x();
-            data[offset + 5] = normal.y();
-            data[offset + 6] = normal.z();
+            data[offset + 4] = nx;
+            data[offset + 5] = ny;
+            data[offset + 6] = nz;
             data[offset + 7] = emit;
             count++;
         }

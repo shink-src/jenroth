@@ -1,6 +1,7 @@
 package org.jenroth.gui.ui;
 
 import org.jenroth.engine.LstrId;
+import org.jenroth.engine.graphics.renderer.HudLayout;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.geometry.Vec2i;
 
@@ -31,17 +32,22 @@ public class StatusBar {
     }
 
     public void draw() {
-        render.drawQuad2D(game_ui_statusbar, new Vec2i(0, 352));
-
+        HudLayout hud = render.hudLayout();
         String status = get();
+        if (!hud.floating() || !status.isEmpty())
+            render.drawQuad2D(game_ui_statusbar, new Vec2i(hud.bottomShiftX(), 352));
+
         if (!status.isEmpty())
-            drawText(assets.pFontLucida, new Vec2i(assets.pFontLucida.alignTextCenter(450, status) + 11, 357),
+            drawText(assets.pFontLucida,
+                    new Vec2i(assets.pFontLucida.alignTextCenter(450, status) + 11 + hud.bottomShiftX(), 357),
                     uGameUIFontMain, status, pPrimaryWindow.frameRect, 0, uGameUIFontShadow);
     }
 
     public void drawForced(String str, Color color) {
-        render.drawQuad2D(game_ui_statusbar, new Vec2i(0, 352));
-        drawText(assets.pFontLucida, new Vec2i(assets.pFontLucida.alignTextCenter(450, str) + 11, 357), color, str,
+        HudLayout hud = render.hudLayout();
+        render.drawQuad2D(game_ui_statusbar, new Vec2i(hud.bottomShiftX(), 352));
+        drawText(assets.pFontLucida,
+                new Vec2i(assets.pFontLucida.alignTextCenter(450, str) + 11 + hud.bottomShiftX(), 357), color, str,
                 pPrimaryWindow.frameRect);
     }
 

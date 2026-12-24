@@ -453,7 +453,7 @@ public class OpenGLRenderer extends BaseRenderer {
             return;
 
         // check for overlap
-        Recti clippedRect = rect.and(clipRect);
+        Recti clippedRect = clipRect == null ? rect : rect.and(clipRect);
         if (clippedRect.isEmpty())
             return;
 
@@ -679,7 +679,7 @@ public class OpenGLRenderer extends BaseRenderer {
 
         // TODO(captainurist): subImage().scale()
         RgbaImage sPixels = readScreenPixels();
-        Recti vp = scaleToFramebuffer(pViewport, outputRender, outputFramebuffer);
+        Recti vp = scaleToFramebuffer(screenViewport(), outputRender, outputFramebuffer);
         float interval_x = (float) vp.w() / width;
         float interval_y = (float) vp.h() / height;
 
@@ -853,7 +853,7 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     private void setGameViewport() {
-        Recti vp = scaleToFramebuffer(pViewport, outputRender, outputFramebuffer);
+        Recti vp = scaleToFramebuffer(screenViewport(), outputRender, outputFramebuffer);
         glViewport(vp.x(), vp.y(), vp.w(), vp.h());
     }
 
@@ -882,8 +882,9 @@ public class OpenGLRenderer extends BaseRenderer {
     // TODO(pskelton): to camera?
     private void setOrthoProjection(boolean gameviewport) {
         if (!gameviewport) { // project over entire window
+            int ox = activeUiOffsetX();
             glViewport(0, 0, outputFramebuffer.w(), outputFramebuffer.h());
-            projmat.setOrtho(0, outputRender.w(), outputRender.h(), 0, -1, 1);
+            projmat.setOrtho(-ox, outputRender.w() - ox, outputRender.h(), 0, -1, 1);
         } else { // project to game viewport
             setGameViewport();
             projmat.setOrtho(pViewport.x(), pViewport.x() + pViewport.w() - 1, pViewport.y() + pViewport.h() - 1,
@@ -1656,14 +1657,20 @@ public class OpenGLRenderer extends BaseRenderer {
     @Override
     public void setUIClipRect(Recti rect) {
         this.clipRect = rect;
+        if (rect == null) {
+            glScissor(0, 0, outputFramebuffer.w(), outputFramebuffer.h());
+            return;
+        }
+        int ox = activeUiOffsetX();
+        Recti shifted = ox == 0 ? rect : new Recti(rect.x() + ox, rect.y(), rect.w(), rect.h());
         // invert glscissor co-ords 0,0 is BL
-        Recti sc = scaleToFramebuffer(rect, outputRender, outputFramebuffer);
+        Recti sc = scaleToFramebuffer(shifted, outputRender, outputFramebuffer);
         glScissor(sc.x(), sc.y(), sc.w(), sc.h());
     }
 
     @Override
     public void resetUIClipRect() {
-        this.setUIClipRect(new Recti(new Vec2i(0, 0), outputRender));
+        this.setUIClipRect(null);
     }
 
     @Override
@@ -1693,7 +1700,7 @@ public class OpenGLRenderer extends BaseRenderer {
             return;
 
         // Clip destination rect against clip rect.
-        Recti clippedDst = dstRect.and(this.clipRect);
+        Recti clippedDst = this.clipRect == null ? dstRect : dstRect.and(this.clipRect);
         if (clippedDst.isEmpty())
             return;
 
@@ -1814,7 +1821,7 @@ public class OpenGLRenderer extends BaseRenderer {
             return;
 
         // check for overlap
-        if (!dstRect.intersects(this.clipRect))
+        if (this.clipRect != null && !dstRect.intersects(this.clipRect))
             return;
 
         float drawx = dstRect.x();
@@ -2830,6 +2837,7 @@ public class OpenGLRenderer extends BaseRenderer {
 
         Recti savedClipRect = this.clipRect;
         resetUIClipRect();
+        setOrthoProjection(false);
 
         if (!twodBuffer.isValid())
             twodBuffer.reset(GL_DYNAMIC_DRAW, OpenGLShaderParams.TwoDVertex.LAYOUT);

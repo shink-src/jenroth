@@ -176,6 +176,17 @@ public class Camera3D {
         doDrawDebugLineSw(a2[uNumVertices - 1], uDiffuse32, a2[0], uDiffuse32, a5);
     }
 
+    public static final double VANILLA_VIEWPORT_ASPECT = 461.0 / 345.0;
+
+    public static float computeViewPlaneDist(int vpW, int vpH, float fovRad, boolean horPlus) {
+        double halfFovTan = Math.tan(fovRad / 2.0);
+        if (horPlus) {
+            double halfTanY = halfFovTan / VANILLA_VIEWPORT_ASPECT;
+            return (float) ((double) vpH * 0.5 / halfTanY);
+        }
+        return (float) ((double) vpW * 0.5 / halfFovTan);
+    }
+
     //----- (004376E7) --------------------------------------------------------
     public void createViewMatrixAndProjectionScale() {
         // set up view transform matrix (NB orig game has y rotation direction reversed)
@@ -195,11 +206,9 @@ public class Camera3D {
 
         // TODO(pskelton): fov calcs only need recalculating on level change or if we add config option
         // fov projection calcs
-        float halfFovTan = (float) Math.tan(odm_fov_rad / 2.0);
-        if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR)
-            halfFovTan = (float) Math.tan(blv_fov_rad / 2.0);
-
-        ViewPlaneDistPixels = (float) ((double) pViewport.w() * 0.5 / halfFovTan);
+        float fovRad = uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR ? blv_fov_rad : odm_fov_rad;
+        boolean horPlus = render != null && render.isWidescreenActive() && render.activeUiOffsetX() == 0;
+        ViewPlaneDistPixels = computeViewPlaneDist(pViewport.w(), pViewport.h(), fovRad, horPlus);
 
         // calculate vertical FOV in degrees for GL rendering
         fov_y_deg = (float) ((180.0 / Math.PI) * 2.0
@@ -213,12 +222,16 @@ public class Camera3D {
 
     //----- (004374E8) --------------------------------------------------------
     public void buildViewFrustum() {
-        float HalfAngleX = (float) ((Math.PI / 2.0) - (odm_fov_rad / 2.0));
+        float HalfAngleX;
+        if (pCamera3D.ViewPlaneDistPixels > 0.0f) {
+            HalfAngleX = (float) ((Math.PI / 2.0)
+                    - Math.atan((pViewport.w() / 2.0) / pCamera3D.ViewPlaneDistPixels));
+        } else {
+            HalfAngleX = (float) ((Math.PI / 2.0)
+                    - ((uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR ? blv_fov_rad : odm_fov_rad) / 2.0));
+        }
         float HalfAngleY = (float) ((Math.PI / 2.0)
-                - (Math.atan((pViewport.h() / 2.0) / pCamera3D.ViewPlaneDistPixels)));
-
-        if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR)
-            HalfAngleX = (float) ((Math.PI / 2.0) - (blv_fov_rad / 2.0));
+                - Math.atan((pViewport.h() / 2.0) / pCamera3D.ViewPlaneDistPixels));
 
         // rotate (1,0,0) around z
         float cosX = (float) Math.cos(HalfAngleX);

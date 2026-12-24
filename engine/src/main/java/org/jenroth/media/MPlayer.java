@@ -112,7 +112,7 @@ public class MPlayer implements AutoCloseable {
         }
 
         if (!buffer.isEmpty()) {
-            Sizei wsize = render.getRenderDimensions();
+            Sizei wsize = render.getUiDimensions();
             GameConfig.Graphics graphics = deps.config().graphics;
             Recti rect = new Recti(graphics.HouseMovieX1.value(), graphics.HouseMovieY1.value(),
                     wsize.w() - graphics.HouseMovieX2.value(), wsize.h() - graphics.HouseMovieY2.value());
@@ -255,7 +255,7 @@ public class MPlayer implements AutoCloseable {
     static Recti calculateVideoRectangle(IMovie movie) {
         Sizei scaleSize;
         if (!render.getPresentDimensions().equals(render.getRenderDimensions())) {
-            scaleSize = render.getRenderDimensions();
+            scaleSize = render.getUiDimensions();
         } else {
             scaleSize = deps.windowSize();
         }

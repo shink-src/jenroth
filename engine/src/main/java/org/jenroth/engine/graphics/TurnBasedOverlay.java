@@ -7,6 +7,7 @@ import static org.jenroth.engine.turnengine.TurnEngineStep.TE_NONE;
 import static org.jenroth.engine.turnengine.TurnEngineStep.TE_WAIT;
 
 import org.jenroth.core.time.Duration;
+import org.jenroth.engine.graphics.renderer.HudLayout;
 import org.jenroth.engine.turnengine.TurnEngineStep;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.utility.string.Format;
@@ -95,7 +96,9 @@ public class TurnBasedOverlay {
         if (state == TurnBasedOverlayState.TURN_BASED_OVERLAY_NONE)
             return;
 
-        render.drawQuad2D(currentIcon(), new Vec2i(394, 288));
+        HudLayout hud = render.hudLayout();
+        int x = hud.floating() ? (hud.bottomShiftX() + 394) : (hud.panelRightX() - 74);
+        render.drawQuad2D(currentIcon(), new Vec2i(x, 288));
     }
 
     private GraphicsImage currentIcon() {

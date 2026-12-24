@@ -83,6 +83,7 @@ import org.jenroth.engine.graphics.BLVFace;
 import org.jenroth.engine.graphics.DoorAction;
 import org.jenroth.engine.graphics.FaceAttribute;
 import org.jenroth.engine.graphics.RenderBillboardD3D;
+import org.jenroth.engine.graphics.renderer.HudLayout;
 import org.jenroth.engine.graphics.renderer.Renderer;
 import org.jenroth.engine.objects.CharacterBuff;
 import org.jenroth.engine.objects.CharacterClass;
@@ -160,6 +161,7 @@ import org.jenroth.io.KeyboardInputHandler;
 import org.jenroth.io.Mouse;
 import org.jenroth.library.buildinfo.BuildInfo;
 import org.jenroth.library.color.Color;
+import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Recti;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
@@ -804,6 +806,7 @@ public class Engine implements AutoCloseable {
     }
 
     private void drawWorld() {
+        render.syncViewport();
         setSaturateFaces(pParty.checkPartyPerceptionAgainstCurrentMap());
 
         pCamera3D._viewPitch = pParty._viewPitch;
@@ -843,6 +846,17 @@ public class Engine implements AutoCloseable {
     private void drawHUD() {
         // 2d from now on
         render.beginScene2D();
+        render.syncViewport();
+        GUIWindow.syncPrimaryWindowLayout();
+
+        int ox = render.activeUiOffsetX();
+        if (ox > 0) {
+            Sizei renDims = render.getRenderDimensions();
+            render.resetUIClipRect();
+            render.fillRect(new Recti(-ox, 0, ox, renDims.h()), colorTable.Black);
+            render.fillRect(new Recti(640, 0, Math.max(0, renDims.w() - 640 - ox), renDims.h()), colorTable.Black);
+            render.drawTwodVerts();
+        }
 
         drawGUI();
         GUIWindow.guiUpdateWindows();
@@ -866,8 +880,9 @@ public class Engine implements AutoCloseable {
         UIGame.gameUIDrawRightPanelFrames();
         _statusBar.draw();
 
+        HudLayout hud = render.hudLayout();
         if (pMovie_Track == null && uGameState != GameState.GAME_STATE_CHANGE_LOCATION)
-            UIGame.gameUIDrawMinimap(new Recti(488, 16, 137, 117), viewparams.uMinimapZoom);
+            UIGame.gameUIDrawMinimap(new Recti(488 + hud.rightShiftX(), 16, 137, 117), viewparams.uMinimapZoom);
 
         UIGame.gameUIDrawPartySpells();
         UIGame.gameUIDrawHiredNPCs();

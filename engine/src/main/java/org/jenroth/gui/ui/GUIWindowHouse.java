@@ -308,13 +308,13 @@ public class GUIWindowHouse extends GUIWindow {
         if (pDialogueWindow != null) {
             // reset dialogue window to default state, so it can be reused for different NPCs dialogues without creating
             // new one
-            pDialogueWindow.frameRect = new Recti(0, 0, render.getPresentDimensions().w(), 345);
+            pDialogueWindow.frameRect = new Recti(0, 0, render.getClassicDimensions().w(), 345);
             pDialogueWindow.sHint = "";
             pDialogueWindow.receives_keyboard_input = false;
             pDialogueWindow.deleteButtons();
         } else {
             pDialogueWindow = new GUIWindow(WindowType.WINDOW_DIALOGUE, new Vec2i(0, 0),
-                    new Sizei(render.getPresentDimensions().w(), 345));
+                    new Sizei(render.getClassicDimensions().w(), 345));
         }
 
         pBtn_ExitCancel = pDialogueWindow.createButton(new Vec2i(471, 445), new Sizei(169, 35),

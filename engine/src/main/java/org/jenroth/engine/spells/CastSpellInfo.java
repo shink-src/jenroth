@@ -180,7 +180,7 @@ public final class CastSpellInfo {
     }
 
     private static void openTargetingWindow(CastSpellInfo info) {
-        Sizei renDims = render.getRenderDimensions();
+        Sizei renDims = render.getClassicDimensions();
         if (info.flags.has(ON_CAST_TargetedCharacter)) {
             pGUIWindow_CastTargetedSpell = new TargetedSpellUICharacter(new Vec2i(0, 0), renDims, info);
         } else if (info.flags.has(ON_CAST_TargetedActor)) {

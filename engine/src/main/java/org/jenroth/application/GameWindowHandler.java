@@ -17,6 +17,7 @@ import org.jenroth.engine.Mm7Data;
 import org.jenroth.engine.Timer;
 import org.jenroth.engine.components.control.EngineControlComponent;
 import org.jenroth.engine.components.control.EngineController;
+import org.jenroth.engine.graphics.renderer.Renderer;
 import org.jenroth.gui.MenuType;
 import org.jenroth.gui.ScreenType;
 import org.jenroth.gui.UIMessageType;
@@ -469,7 +470,8 @@ public class GameWindowHandler implements PlatformEventFilter, PlatformApplicati
         if (deps.currentScreenType() == ScreenType.SCREEN_VIDEO || deps.currentMenuId() == MenuType.MENU_MAIN)
             return; // No popup mode on these screens.
 
-        if (position.x() < 1 || position.y() < 1 || position.x() > 638 || position.y() > 478) {
+        Sizei uiDims = Renderer.render != null ? Renderer.render.getUiDimensions() : new Sizei(640, 480);
+        if (position.x() < 1 || position.y() < 1 || position.x() > uiDims.w() - 2 || position.y() > uiDims.h() - 2) {
             deps.backToGame(); // Explicit cancel via edge of screen.
             return;
         }

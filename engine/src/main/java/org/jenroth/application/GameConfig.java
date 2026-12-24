@@ -9,6 +9,7 @@ import java.util.List;
 import org.jenroth.core.serialization.PlatformKeySerialization;
 import org.jenroth.core.serialization.PlatformWindowModeSerialization;
 import org.jenroth.engine.graphics.renderer.RendererType;
+import org.jenroth.engine.graphics.renderer.WidescreenMode;
 import org.jenroth.engine.random.RandomEngineType;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.config.Config;
@@ -490,6 +491,11 @@ public final class GameConfig extends Config {
         public final ConfigEntry<Integer> RenderFilter = new ConfigEntry<>(this, "render_filter", 2, Graphics::validateRenderFilter,
             "Filtering method when scaling rendered framebuffer to window dimensions if they differ."
             + " 0 - disabled (render dimensions will always match window dimensions), 1 - linear filter, 2 - nearest filter");
+
+        public final ConfigEntry<WidescreenMode> WidescreenMode = new ConfigEntry<>(this, "widescreen_mode",
+            org.jenroth.engine.graphics.renderer.WidescreenMode.WIDESCREEN_ANCHORED_HUD,
+            "Widescreen aspect ratio mode: 'anchored_hud' (1a, default - native widescreen 3D with anchored HUD), "
+            + "'floating_hud' (1b - edge-to-edge 3D with translucent floating HUD), or 'classic' (4:3).");
 
         public final ConfigEntry<Boolean> Fsr3NativeAA = new ConfigEntry<>(this, "fsr3_native_aa", true,
             "Enable FSR 3 Native AA (temporal anti-aliasing with sub-pixel jitter and RCAS sharpening) for 3D rendering.");

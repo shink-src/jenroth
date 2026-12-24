@@ -27,6 +27,7 @@ import org.jenroth.engine.graphics.BSPModel;
 import org.jenroth.engine.graphics.FaceAttribute;
 import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.VisPidAndDepth;
+import org.jenroth.engine.graphics.renderer.HudLayout;
 import org.jenroth.engine.objects.AIState;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.ActorAttribute;
@@ -351,7 +352,9 @@ public final class UIGame {
     public static String gameUIGetMinimapHintText() {
         String result = "";
         Vec2i mousePos = GuiDeps.deps.mousePosition();
-        Vec2i coord = minimapToWorld(mousePos, viewparams.uMinimapZoom, pParty.pos);
+        int rightShift = render.hudLayout().rightShiftX();
+        Vec2i coord = minimapToWorld(new Vec2i(mousePos.x() - rightShift, mousePos.y()),
+                viewparams.uMinimapZoom, pParty.pos);
         int global_coord_X = coord.x();
         int global_coord_Y = coord.y();
         if (uCurrentlyLoadedLevelType != LevelType.LEVEL_OUTDOOR || pOutdoor.pBModels.isEmpty()) {
@@ -412,26 +415,27 @@ public final class UIGame {
             bookFlashState = !bookFlashState;
         }
 
+        int rx = render.hudLayout().rightShiftX();
         if (bookFlashState && current_screen_type != ScreenType.SCREEN_REST) {
             if (bFlashQuestBook)
-                render.drawQuad2D(game_ui_tome_quests, new Vec2i(493, 355));
+                render.drawQuad2D(game_ui_tome_quests, new Vec2i(493 + rx, 355));
             if (bFlashAutonotesBook)
-                render.drawQuad2D(game_ui_tome_autonotes, new Vec2i(527, 353));
+                render.drawQuad2D(game_ui_tome_autonotes, new Vec2i(527 + rx, 353));
             if (bFlashHistoryBook)
-                render.drawQuad2D(game_ui_tome_storyline, new Vec2i(600, 361));
+                render.drawQuad2D(game_ui_tome_storyline, new Vec2i(600 + rx, 361));
         }
 
         if (current_screen_type == ScreenType.SCREEN_BOOKS) {
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_QUEST_BOOK)
-                render.drawQuad2D(game_ui_tome_quests, new Vec2i(493, 355));
+                render.drawQuad2D(game_ui_tome_quests, new Vec2i(493 + rx, 355));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_AUTONOTES_BOOK)
-                render.drawQuad2D(game_ui_tome_autonotes, new Vec2i(527, 353));
+                render.drawQuad2D(game_ui_tome_autonotes, new Vec2i(527 + rx, 353));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_JOURNAL_BOOK)
-                render.drawQuad2D(game_ui_tome_storyline, new Vec2i(600, 361));
+                render.drawQuad2D(game_ui_tome_storyline, new Vec2i(600 + rx, 361));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_MAPS_BOOK)
-                render.drawQuad2D(game_ui_tome_maps, new Vec2i(546, 353));
+                render.drawQuad2D(game_ui_tome_maps, new Vec2i(546 + rx, 353));
             if (pGUIWindow_CurrentMenu.eWindowType == WindowType.WINDOW_CALENDAR_BOOK)
-                render.drawQuad2D(game_ui_tome_calendar, new Vec2i(570, 353));
+                render.drawQuad2D(game_ui_tome_calendar, new Vec2i(570 + rx, 353));
         }
     }
 
@@ -455,12 +459,14 @@ public final class UIGame {
     public static void gameUIDrawFoodAndGold() {
         if (uGameState != GameState.GAME_STATE_FINAL_WINDOW) {
             int text_y = shouldAlterRightPanel() ? 381 : 322;
+            HudLayout hud = render.hudLayout();
+            Recti alignRect = new Recti(hud.rightShiftX(), 0, 640, 480);
 
             GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(0, text_y), uGameUIFontMain,
-                    Format.format("\r087{}", toCompactString(pParty.getFood())), pPrimaryWindow.frameRect, 0,
+                    Format.format("\r087{}", toCompactString(pParty.getFood())), alignRect, 0,
                     uGameUIFontShadow);
             GUIWindow.drawText(assets.pFontSmallnum, new Vec2i(0, text_y), uGameUIFontMain,
-                    Format.format("\r028{}", toCompactString(pParty.getGold())), pPrimaryWindow.frameRect, 0,
+                    Format.format("\r028{}", toCompactString(pParty.getGold())), alignRect, 0,
                     uGameUIFontShadow);
             // Render all queued text now, so that it isn't drawn over things it shouldn't, like the item in hand.
             render.endTextNew();
@@ -484,6 +490,7 @@ public final class UIGame {
 
     //----- (0041B0C9) --------------------------------------------------------
     public static void gameUIDrawLifeManaBars() {
+        int bx = render.hudLayout().bottomShiftX();
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
             if (pParty.pCharacters[i].health > 0) {
                 int v17 = 0;
@@ -502,12 +509,13 @@ public final class UIGame {
                 }
                 if (hpFillRatio > 0.0) {
                     int height = (int) (pTextureHealth.height() * hpFillRatio);
+                    int barX = v17 + pHealthBarPos[i] + bx;
                     render.setUIClipRect(new Recti(
-                            v17 + pHealthBarPos[i],
+                            barX,
                             pTextureHealth.height() - height + pHealthManaBarYPos,
                             pTextureHealth.width(),
                             height));
-                    render.drawQuad2D(pTextureHealth, new Vec2i(v17 + pHealthBarPos[i], pHealthManaBarYPos));
+                    render.drawQuad2D(pTextureHealth, new Vec2i(barX, pHealthManaBarYPos));
                     render.resetUIClipRect();
                 }
             }
@@ -519,11 +527,12 @@ public final class UIGame {
                 int v17 = 0;
                 if (i == 2) v17 = 1;
                 int height = (int) (mpFillRatio * game_ui_bar_blue.height());
+                int barX = v17 + pManaBarPos[i] + bx;
                 render.setUIClipRect(new Recti(
-                        v17 + pManaBarPos[i],
+                        barX,
                         game_ui_bar_blue.height() - height + pHealthManaBarYPos,
                         game_ui_bar_blue.width(), height));
-                render.drawQuad2D(game_ui_bar_blue, new Vec2i(v17 + pManaBarPos[i], pHealthManaBarYPos));
+                render.drawQuad2D(game_ui_bar_blue, new Vec2i(barX, pHealthManaBarYPos));
                 render.resetUIClipRect();
             }
         }
@@ -531,29 +540,111 @@ public final class UIGame {
 
     //----- (0041B3B6) --------------------------------------------------------
     public static void gameUIDrawRightPanel() {
-        render.drawQuad2D(game_ui_right_panel_frame, new Vec2i(pViewport.x() + pViewport.w() - 1, 0));
+        render.drawQuad2D(game_ui_right_panel_frame, new Vec2i(render.hudLayout().panelRightX(), 0));
     }
 
     //----- (0041B3E2) --------------------------------------------------------
     public static void gameUIDrawRightPanelFrames() {
-        render.drawQuad2D(game_ui_topframe, new Vec2i(0, 0));
-        render.drawQuad2D(game_ui_leftframe, new Vec2i(0, 8));
-        render.drawQuad2D(game_ui_rightframe, new Vec2i(468, 0));
-        render.drawQuad2D(game_ui_bottomframe, new Vec2i(0, 352));
+        HudLayout hud = render.hudLayout();
+        if (!hud.widescreen()) {
+            render.drawQuad2D(game_ui_topframe, new Vec2i(0, 0));
+            render.drawQuad2D(game_ui_leftframe, new Vec2i(0, 8));
+            render.drawQuad2D(game_ui_rightframe, new Vec2i(468, 0));
+            render.drawQuad2D(game_ui_bottomframe, new Vec2i(0, 352));
+        } else if (!hud.floating()) {
+            // 1A: Anchored HUD with stretched/tiled top rail and leather bottom wings.
+            int panelX = hud.panelRightX();
+            int bottomX = hud.bottomShiftX();
+            render.setUIClipRect(new Recti(0, 0, panelX, 8));
+            int topW = Math.max(1, game_ui_topframe.width());
+            for (int x = 0; x < panelX; x += topW)
+                render.drawQuad2D(game_ui_topframe, new Vec2i(x, 0));
+            render.resetUIClipRect();
+
+            render.drawQuad2D(game_ui_leftframe, new Vec2i(0, 8));
+            render.drawQuad2D(game_ui_rightframe, new Vec2i(panelX, 0));
+
+            if (bottomX > 0)
+                drawTiledLeatherWing(0, 352, bottomX, 128);
+            int rightWingX = bottomX + 468;
+            if (panelX > rightWingX)
+                drawTiledLeatherWing(rightWingX, 352, panelX - rightWingX, 128);
+
+            render.drawQuad2D(game_ui_bottomframe, new Vec2i(bottomX, 352));
+        } else {
+            // 1B: Floating HUD over full edge-to-edge 3D viewport with translucent backing docks.
+            int panelX = hud.panelRightX();
+            int bottomX = hud.bottomShiftX();
+            int screenW = render.getRenderDimensions().w();
+            Color rightBg = new Color(10, 12, 16, 155);
+            Color bottomBg = new Color(10, 12, 16, 145);
+            Color border = new Color(166, 134, 82, 195);
+
+            render.fillRect(new Recti(panelX - 2, 0, screenW - panelX + 2, 480), rightBg);
+            render.fillRect(new Recti(panelX - 2, 0, 2, 480), border);
+
+            render.fillRect(new Recti(bottomX + 4, 376, 460, 100), bottomBg);
+            render.fillRect(new Recti(bottomX + 4, 376, 460, 1), border);
+            render.fillRect(new Recti(bottomX + 4, 475, 460, 1), border);
+            render.fillRect(new Recti(bottomX + 4, 376, 1, 100), border);
+            render.fillRect(new Recti(bottomX + 463, 376, 1, 100), border);
+
+            Color panelTint = new Color(255, 255, 255, 215);
+            if (game_ui_rightframe != null)
+                render.drawQuad2D(game_ui_rightframe, new Vec2i(panelX, 0), panelTint);
+            if (game_ui_bottomframe != null) {
+                render.setUIClipRect(new Recti(bottomX, 376, 468, 104));
+                render.drawQuad2D(game_ui_bottomframe, new Vec2i(bottomX, 352), panelTint);
+                render.resetUIClipRect();
+            }
+        }
         gameUIDrawRightPanelItems();
+    }
+
+    private static void drawTiledLeatherWing(int x, int y, int w, int h) {
+        GraphicsImage leather = GUIWindow.ui_leather_mm7 != null ? GUIWindow.ui_leather_mm7 : GUIWindow.ui_leather_mm6;
+        if (leather != null) {
+            render.setUIClipRect(new Recti(x, y, w, h));
+            int tw = Math.max(1, leather.width());
+            int th = Math.max(1, leather.height());
+            for (int ty = y; ty < y + h; ty += th) {
+                for (int tx = x; tx < x + w; tx += tw)
+                    render.drawQuad2D(leather, new Vec2i(tx, ty));
+            }
+            render.resetUIClipRect();
+        } else {
+            render.fillRect(new Recti(x, y, w, h), new Color(34, 24, 18, 255));
+        }
+        if (game_ui_topframe != null) {
+            render.setUIClipRect(new Recti(x, y, w, 8));
+            int topW = Math.max(1, game_ui_topframe.width());
+            for (int tx = x; tx < x + w; tx += topW)
+                render.drawQuad2D(game_ui_topframe, new Vec2i(tx, y));
+            render.resetUIClipRect();
+        }
     }
 
     public static void gameUIWritePointedObjectStatusString() {
         Vec2i mousePos = GuiDeps.deps.mousePosition();
         int pX = mousePos.x();
         int pY = mousePos.y();
-        Sizei renDims = render.getRenderDimensions();
+        Sizei renDims = render.getUiDimensions();
+        HudLayout hud = render.hudLayout();
         if (pX < 0 || pX > renDims.w() - 1 || pY < 0 || pY > renDims.h() - 1)
             return;
 
         if (current_screen_type == ScreenType.SCREEN_GAME) {
-            if (pX <= (renDims.w() - 1) * 0.73125 &&
-                    pY <= (renDims.h() - 1) * 0.73125) {
+            boolean inGameArea;
+            if (hud.floating()) {
+                boolean overRightDock = pX >= hud.panelRightX() - 2;
+                boolean overBottomDock = pY >= 376 && pX >= hud.bottomShiftX() + 4 && pX < hud.bottomShiftX() + 464;
+                inGameArea = !overRightDock && !overBottomDock;
+            } else if (hud.widescreen()) {
+                inGameArea = pViewport.contains(new Vec2i(pX, pY));
+            } else {
+                inGameArea = pX <= (renDims.w() - 1) * 0.73125 && pY <= (renDims.h() - 1) * 0.73125;
+            }
+            if (inGameArea) {
                 if (!pViewport.contains(new Vec2i(pX, pY))) {
                     if (uLastPointedObjectID.isValid())
                         engine._statusBar.clearPermanent();
@@ -782,17 +873,22 @@ public final class UIGame {
     public static void gameUIDrawCharacterSelectionFrame() {
         if (pParty.hasActiveCharacter())
             render.drawQuad2D(game_ui_player_selection_frame, new Vec2i(
-                    pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pParty.activeCharacterIndex()] - 9, 380));
+                    pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pParty.activeCharacterIndex()] - 9
+                            + render.hudLayout().bottomShiftX(), 380));
     }
 
     //----- (0044162D) --------------------------------------------------------
     public static void gameUIDrawPartySpells() {
+        HudLayout hud = render.hudLayout();
+        int rx = hud.rightShiftX();
+        int bx = hud.bottomShiftX();
         for (int i = 0; i < spellBuffsAtRightPanel.length; ++i) {
             if (pParty.pPartyBuffs.get(spellBuffsAtRightPanel[i]).active()) {
                 GraphicsImage icon = party_buff_icons[i];
                 AtlasLayout layout = new AtlasLayout(new Sizei(16, 8), new Sizei(icon.width() / 16, icon.height() / 8));
                 int frame = (int) ((animTimer.time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126);
-                render.drawQuad2D(icon, layout.get(frame), pPartySpellbuffsUI_XYs[i]);
+                Vec2i pos = pPartySpellbuffsUI_XYs[i];
+                render.drawQuad2D(icon, layout.get(frame), new Vec2i(pos.x() + rx, pos.y()));
             }
         }
 
@@ -817,12 +913,12 @@ public final class UIGame {
                 } else {
                     spell_texture = pIconsFrameTable.animationFrame(uIconIdx_WaterWalk, new Duration());
                 }
-                render.drawQuad2D(spell_texture, new Vec2i(396, 8));
+                render.drawQuad2D(spell_texture, new Vec2i(hud.panelRightX() - 72, 8));
             }
         }
 
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
-            int x = pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72;
+            int x = pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72 + bx;
             if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_HAMMERHANDS).active())
                 render.drawQuad2D(game_ui_playerbuff_hammerhands, new Vec2i(x, 427));
             if (pParty.pCharacters[i].pCharacterBuffs.get(CharacterBuff.CHARACTER_BUFF_BLESS).active())
@@ -837,12 +933,13 @@ public final class UIGame {
     //----- (004921C1) --------------------------------------------------------
     public static void gameUIDrawPortraits() {
         GraphicsImage pPortrait;
+        int bx = render.hudLayout().bottomShiftX();
 
         pParty.updateDelayedReaction();
 
         for (int i = 0; i < pParty.pCharacters.length; ++i) {
             OeCharacter pPlayer = pParty.pCharacters[i];
-            int x = pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i];
+            int x = pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + bx;
             if (pPlayer.isEradicated()) {
                 pPortrait = game_ui_player_face_eradicated;
                 if (pParty.pPartyBuffs.get(PartyBuff.PARTY_BUFF_INVISIBILITY).active()) {
@@ -893,7 +990,7 @@ public final class UIGame {
                         }
 
                         render.drawQuad2D(alert_texture, new Vec2i(
-                                pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pQueue.get(i).id()] - 4, 384)); // was 385
+                                pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pQueue.get(i).id()] - 4 + bx, 384)); // was 385
                     }
                 }
             }
@@ -908,7 +1005,7 @@ public final class UIGame {
                     }
 
                     render.drawQuad2D(alert_texture, new Vec2i(
-                            pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 4, 384)); // was 385
+                            pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 4 + bx, 384)); // was 385
                 }
             }
         }
@@ -1074,10 +1171,11 @@ public final class UIGame {
         render.drawQuad2D(game_ui_minimap_dirs[minimapArrowIndex(pParty._viewYaw)],
                 new Vec2i(center.x() - 3, center.y() - 3));
 
-        render.setUIClipRect(new Recti(541, 0, 26, 480));
-        render.drawQuad2D(game_ui_minimap_compass, new Vec2i(minimapCompassX(pParty._viewYaw), 136));
+        int dx = rect.x() - 488;
+        render.setUIClipRect(new Recti(541 + dx, 0, 26, 480));
+        render.drawQuad2D(game_ui_minimap_compass, new Vec2i(minimapCompassX(pParty._viewYaw) + dx, 136));
         render.resetUIClipRect();
-        render.drawQuad2D(game_ui_minimap_frame, new Vec2i(468, 0));
+        render.drawQuad2D(game_ui_minimap_frame, new Vec2i(468 + dx, 0));
     }
 
     private static void minimapLine(int x1, int y1, int x2, int y2, Color color) {
@@ -1157,12 +1255,13 @@ public final class UIGame {
                 current_screen_type == ScreenType.SCREEN_BOOKS ||
                 current_screen_type == ScreenType.SCREEN_BRANCHLESS_NPC_DIALOG ||
                 current_screen_type == ScreenType.SCREEN_QUICK_REFERENCE) {
+            int rx = render.hudLayout().rightShiftX();
             if (pParty.torchlightActive())
                 render.drawQuad2D(pIconsFrameTable.animationFrame(game_ui_torchLight, animTimer.time()),
-                        new Vec2i(468, 0));
+                        new Vec2i(468 + rx, 0));
             if (pParty.wizardEyeActive())
                 render.drawQuad2D(pIconsFrameTable.animationFrame(game_ui_wizardEye, animTimer.time()),
-                        new Vec2i(606, 0));
+                        new Vec2i(606 + rx, 0));
         }
     }
 
@@ -1172,9 +1271,10 @@ public final class UIGame {
             FlatHirelings buf = new FlatHirelings();
             buf.prepare();
 
+            int rx = render.hudLayout().rightShiftX();
             for (int i = pParty.hirelingScrollPosition, count = 0; i < buf.size() && count < 2; i++, count++) {
                 String pContainer = Format.format("NPC{:03}", buf.get(i).portraitId);
-                int npcX = pHiredNPCsIconsOffsetsX[count];
+                int npcX = pHiredNPCsIconsOffsetsX[count] + rx;
                 int npcY = pHiredNPCsIconsOffsetsY[count];
                 render.drawQuad2D(assets.getIcon(pContainer), new Vec2i(npcX, npcY));
 

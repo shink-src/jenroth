@@ -1,5 +1,6 @@
 package org.jenroth.engine.graphics.renderer;
 
+import static org.jenroth.arcomage.Arcomage.pArcomageGame;
 import static org.jenroth.engine.Engine.engine;
 import static org.jenroth.engine.EngineGlobals.window;
 import static org.jenroth.engine.graphics.Camera3D.pCamera3D;
@@ -15,6 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import org.jenroth.application.GameConfig;
+import org.jenroth.engine.GameState;
 import org.jenroth.engine.LevelType;
 import org.jenroth.engine.Pid;
 import org.jenroth.engine.SpellFxBillboard;
@@ -31,6 +33,9 @@ import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.graphics.Vis;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.AIState;
+import org.jenroth.gui.GUIWindow;
+import org.jenroth.gui.MenuType;
+import org.jenroth.gui.ScreenType;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.geometry.Rectf;
 import org.jenroth.library.geometry.Recti;
@@ -38,6 +43,7 @@ import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2f;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
+import org.jenroth.media.MPlayer;
 import org.jenroth.utility.Flags;
 import org.jenroth.utility.math.MathUtils;
 
@@ -328,18 +334,91 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     @Override
+    public boolean isWidescreenActive() {
+        return config != null
+                && config.graphics.WidescreenMode.value() != WidescreenMode.WIDESCREEN_CLASSIC_4_3
+                && outputRender.w() > 640;
+    }
+
+    protected boolean isCentered43UiActive() {
+        if (!isWidescreenActive())
+            return false;
+        if (MPlayer.pMovie_Track != null)
+            return true;
+        if (engine != null && org.jenroth.engine.Engine.uGameState == GameState.GAME_STATE_FINAL_WINDOW)
+            return true;
+        if (pArcomageGame != null && pArcomageGame._gameInProgress)
+            return true;
+        if (GUIWindow.getCurrentMenuID() != MenuType.MENU_NONE)
+            return true;
+        return GUIWindow.current_screen_type != ScreenType.SCREEN_GAME;
+    }
+
+    @Override
+    public int activeUiOffsetX() {
+        return isCentered43UiActive() ? (outputRender.w() - 640) / 2 : 0;
+    }
+
+    @Override
+    public Sizei getUiDimensions() {
+        return isCentered43UiActive() ? getClassicDimensions() : outputRender;
+    }
+
+    @Override
+    public Sizei getClassicDimensions() {
+        if (config != null && config.graphics.RenderFilter.value() != 0)
+            return new Sizei(config.graphics.RenderWidth.value(), config.graphics.RenderHeight.value());
+        return outputRender;
+    }
+
+    @Override
+    public Recti getClassicViewport() {
+        if (config == null)
+            return pViewport;
+        return computeViewport(getClassicDimensions(), WidescreenMode.WIDESCREEN_CLASSIC_4_3,
+                config.graphics.ViewPortX1.value(), config.graphics.ViewPortY1.value(),
+                config.graphics.ViewPortX2.value(), config.graphics.ViewPortY2.value());
+    }
+
+    @Override
+    public void syncViewport() {
+        if (config == null)
+            return;
+        if (isCentered43UiActive()) {
+            pViewport = getClassicViewport();
+        } else {
+            pViewport = computeViewport(outputRender, config.graphics.WidescreenMode.value(),
+                    config.graphics.ViewPortX1.value(), config.graphics.ViewPortY1.value(),
+                    config.graphics.ViewPortX2.value(), config.graphics.ViewPortY2.value());
+        }
+    }
+
+    protected Recti screenViewport() {
+        int ox = activeUiOffsetX();
+        return ox == 0 ? pViewport : new Recti(pViewport.x() + ox, pViewport.y(), pViewport.w(), pViewport.h());
+    }
+
+    @Override
+    public HudLayout hudLayout() {
+        if (!isWidescreenActive() || isCentered43UiActive())
+            return HudLayout.CLASSIC;
+        return computeHudLayout(outputRender, config.graphics.WidescreenMode.value());
+    }
+
+    @Override
     public Vec2i mapToRender(Vec2i position) {
         float renW = getRenderDimensions().w();
         float renH = getRenderDimensions().h();
         float prW = getPresentDimensions().w();
         float prH = getPresentDimensions().h();
+        int offsetX = activeUiOffsetX();
         if (renW == prW && renH == prH)
-            return position;
+            return new Vec2i(position.x() - offsetX, position.y());
 
         float ratioCorrection = Math.min(prW / renW, prH / renH);
         float w = renW * ratioCorrection;
         float h = renH * ratioCorrection;
-        return new Vec2i((int) MathUtils.round((position.x() - (prW / 2 - w / 2)) / ratioCorrection),
+        return new Vec2i((int) MathUtils.round((position.x() - (prW / 2 - w / 2)) / ratioCorrection) - offsetX,
                 (int) MathUtils.round((position.y() - (prH / 2 - h / 2)) / ratioCorrection));
     }
 
@@ -349,31 +428,58 @@ public abstract class BaseRenderer extends Renderer {
         float renH = getRenderDimensions().h();
         float prW = getPresentDimensions().w();
         float prH = getPresentDimensions().h();
+        int offsetX = activeUiOffsetX();
+        int shiftedX = position.x() + offsetX;
         if (renW == prW && renH == prH)
-            return position;
+            return new Vec2i(shiftedX, position.y());
 
         float ratioCorrection = Math.min(prW / renW, prH / renH);
         float w = renW * ratioCorrection;
         float h = renH * ratioCorrection;
-        return new Vec2i((int) MathUtils.round(position.x() * ratioCorrection + (prW / 2 - w / 2)),
+        return new Vec2i((int) MathUtils.round(shiftedX * ratioCorrection + (prW / 2 - w / 2)),
                 (int) MathUtils.round(position.y() * ratioCorrection + (prH / 2 - h / 2)));
+    }
+
+    static Sizei computeLogicalRenderSize(Sizei present, int baseW, int baseH, int renderFilter, WidescreenMode mode) {
+        if (renderFilter == 0)
+            return present;
+        if (mode == WidescreenMode.WIDESCREEN_CLASSIC_4_3 || present.w() <= 0 || present.h() <= 0)
+            return new Sizei(baseW, baseH);
+        int logicalH = baseH;
+        int logicalW = Math.max(baseW, (int) MathUtils.round((double) logicalH * present.w() / present.h()));
+        return new Sizei(logicalW, logicalH);
+    }
+
+    static Recti computeViewport(Sizei renderDims, WidescreenMode mode, int vpX1, int vpY1, int vpX2, int vpY2) {
+        if (mode == WidescreenMode.WIDESCREEN_FLOATING_HUD && renderDims.w() > 640)
+            return new Recti(0, 0, renderDims.w(), renderDims.h());
+        int tlX = vpX1; // 8 in vanilla
+        int tlY = vpY1; // 8 in vanilla
+        int brX = renderDims.w() - vpX2; // 468 in vanilla
+        int brY = renderDims.h() - vpY2; // 352 in vanilla
+        return new Recti(tlX, tlY, Math.max(1, brX - tlX + 1), Math.max(1, brY - tlY + 1));
+    }
+
+    static HudLayout computeHudLayout(Sizei renderDims, WidescreenMode mode) {
+        if (mode == WidescreenMode.WIDESCREEN_CLASSIC_4_3 || renderDims.w() <= 640)
+            return HudLayout.CLASSIC;
+        boolean floating = mode == WidescreenMode.WIDESCREEN_FLOATING_HUD;
+        int rightShiftX = renderDims.w() - 640;
+        int bottomShiftX = rightShiftX / 2;
+        return new HudLayout(true, floating, rightShiftX, bottomShiftX, 468 + rightShiftX);
     }
 
     private void updateRenderDimensions() {
         outputPresent = window.size();
 
-        if (config.graphics.RenderFilter.value() != 0) {
-            outputRender = new Sizei(config.graphics.RenderWidth.value(), config.graphics.RenderHeight.value());
-        } else {
-            outputRender = outputPresent;
-        }
+        WidescreenMode mode = config.graphics.WidescreenMode.value();
+        outputRender = computeLogicalRenderSize(outputPresent, config.graphics.RenderWidth.value(),
+                config.graphics.RenderHeight.value(), config.graphics.RenderFilter.value(), mode);
 
-        // Set viewport from config values (inclusive TL/BR coordinates).
-        int tlX = config.graphics.ViewPortX1.value(); // 8 in vanilla
-        int tlY = config.graphics.ViewPortY1.value(); // 8 in vanilla
-        int brX = outputRender.w() - config.graphics.ViewPortX2.value(); // 468 in vanilla
-        int brY = outputRender.h() - config.graphics.ViewPortY2.value(); // 352 in vanilla
-        pViewport = new Recti(tlX, tlY, brX - tlX + 1, brY - tlY + 1);
+        syncViewport();
+
+        if (GUIWindow.pPrimaryWindow != null)
+            GUIWindow.syncPrimaryWindowLayout();
     }
 
     private static void setQuadVertex(RenderBillboardD3D billboard, int i, Color diffuse, float x, float y, float z,

@@ -10,6 +10,7 @@ import org.jenroth.engine.PartyAlignment;
 import org.jenroth.engine.data.AwardId;
 import org.jenroth.engine.data.HouseId;
 import org.jenroth.engine.graphics.GraphicsImage;
+import org.jenroth.engine.graphics.renderer.HudLayout;
 import org.jenroth.engine.objects.CharacterBuff;
 import org.jenroth.engine.objects.CharacterClass;
 import org.jenroth.engine.objects.Item;
@@ -220,6 +221,13 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
     }
 
     public GUIWindow(WindowType windowType, Vec2i position, Sizei dimensions, String hint) {
+        if (render != null && render.isWidescreenActive()
+                && windowType != WindowType.WINDOW_GAME_UI
+                && windowType != WindowType.WINDOW_PRESSED_BUTTON) {
+            if (dimensions.equals(render.getRenderDimensions()))
+                dimensions = render.getClassicDimensions();
+            pViewport = render.getClassicViewport();
+        }
         eWindowType = windowType;
         mmTrace("New window: {}", windowType);
         lWindowList.addFirst(this);
@@ -237,6 +245,8 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
     public void close() {
         deleteButtons();
         lWindowList.remove(this);
+        if (render != null)
+            render.syncViewport();
         mmTrace("Release window: {}", eWindowType);
     }
 
@@ -448,7 +458,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         if (engine.callObserver != null)
             engine.callObserver.notify(EngineCall.CALL_DRAW_MESSAGE_BOX, sHint);
 
-        Sizei renDims = render.getRenderDimensions();
+        Sizei renDims = render.getUiDimensions();
 
         Vec2i cursor = deps.mousePosition();
         int x = frameRect.x();
@@ -505,7 +515,7 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         if (text.isEmpty())
             return;
 
-        int frameWidth = pViewport.w();
+        int frameWidth = render != null ? render.getClassicViewport().w() : pViewport.w();
         int indent = 12;
 
         GUIFont font = assets.pFontArrus;
@@ -956,8 +966,6 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         InputAction invalid = InputAction.INPUT_ACTION_INVALID;
         pPrimaryWindow = replace(pPrimaryWindow,
                 new GUIWindow(WindowType.WINDOW_GAME_UI, new Vec2i(0, 0), render.getRenderDimensions()));
-        pPrimaryWindow.createButton("Game_Viewport", new Vec2i(7, 8), new Sizei(460, 343), normal, 0,
-                UIMSG_MouseLeftClickInGame, 0);
 
         pPrimaryWindow.createCharacterButtons();
 
@@ -1024,6 +1032,62 @@ public class GUIWindow implements AutoCloseable, KeyboardInputHandler.TextInputT
         pBtn_NPCRight = pPrimaryWindow.createButton(new Vec2i(626, 178), ui_btn_npc_right.size(), normal, 0,
                 UIMSG_ScrollNPCPanel, 1, invalid, "", ui_btn_npc_right);
 
+        // Added last so floating HUD buttons in widescreen 1b intercept clicks before the 3D viewport.
+        pPrimaryWindow.createButton("Game_Viewport", new Vec2i(7, 8), new Sizei(460, 343), normal, 0,
+                UIMSG_MouseLeftClickInGame, 0);
+
+        primaryButtonAnchors.clear();
+        for (GUIButton btn : pPrimaryWindow.vButtons) {
+            AnchorGroup group;
+            if ("Game_Viewport".equals(btn.id)) {
+                group = AnchorGroup.VIEWPORT;
+            } else if (btn.rect.x() >= 468) {
+                group = AnchorGroup.RIGHT_PANEL;
+            } else {
+                group = AnchorGroup.BOTTOM_BAR;
+            }
+            primaryButtonAnchors.add(new PrimaryButtonAnchor(btn, btn.rect, group));
+        }
+        syncPrimaryWindowLayout();
+
         loadPartyBuffIcons();
+    }
+
+    private enum AnchorGroup {
+        VIEWPORT,
+        BOTTOM_BAR,
+        RIGHT_PANEL
+    }
+
+    private record PrimaryButtonAnchor(GUIButton button, Recti baseRect, AnchorGroup group) {}
+
+    private static final List<PrimaryButtonAnchor> primaryButtonAnchors = new ArrayList<>();
+
+    public static void syncPrimaryWindowLayout() {
+        if (pPrimaryWindow == null || render == null)
+            return;
+        HudLayout hud = render.hudLayout();
+        Sizei uiDims = render.getUiDimensions();
+        pPrimaryWindow.frameRect = new Recti(new Vec2i(0, 0), uiDims);
+        for (PrimaryButtonAnchor anchor : primaryButtonAnchors) {
+            switch (anchor.group) {
+                case VIEWPORT -> {
+                    if (hud.floating()) {
+                        anchor.button.rect = new Recti(0, 0, uiDims.w(), uiDims.h());
+                    } else if (hud.widescreen()) {
+                        anchor.button.rect = new Recti(anchor.baseRect.x(), anchor.baseRect.y(),
+                                anchor.baseRect.w() + hud.rightShiftX(), anchor.baseRect.h());
+                    } else {
+                        anchor.button.rect = anchor.baseRect;
+                    }
+                }
+                case BOTTOM_BAR -> anchor.button.rect = new Recti(
+                        anchor.baseRect.x() + hud.bottomShiftX(), anchor.baseRect.y(),
+                        anchor.baseRect.w(), anchor.baseRect.h());
+                case RIGHT_PANEL -> anchor.button.rect = new Recti(
+                        anchor.baseRect.x() + hud.rightShiftX(), anchor.baseRect.y(),
+                        anchor.baseRect.w(), anchor.baseRect.h());
+            }
+        }
     }
 }

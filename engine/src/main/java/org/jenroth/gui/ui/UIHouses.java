@@ -515,7 +515,7 @@ public final class UIHouses {
         NPCData npc = houseNpcs.get(currentHouseNpc).npc;
 
         pDialogueWindow = GUIWindow.replace(pDialogueWindow, new GUIWindow(WindowType.WINDOW_DIALOGUE,
-                new Vec2i(0, 0), new Sizei(render.getRenderDimensions().w(), 350)));
+                new Vec2i(0, 0), new Sizei(render.getClassicDimensions().w(), 350)));
         pBtn_ExitCancel = pDialogueWindow.createButton(new Vec2i(471, 445), new Sizei(169, 35),
                 ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_Escape, 0, InputAction.INPUT_ACTION_INVALID,
                 localization.str(LstrId.LSTR_CANCEL), ui_exit_cancel_button_background);
@@ -594,7 +594,7 @@ public final class UIHouses {
             // TODO(Nik-RE-dev): can use GUIWindow_Transition
             String label = houseNpcs.get(npc).label;
             pDialogueWindow = GUIWindow.replace(pDialogueWindow, new GUIWindow(WindowType.WINDOW_DIALOGUE,
-                    new Vec2i(0, 0), render.getRenderDimensions()));
+                    new Vec2i(0, 0), render.getClassicDimensions()));
             pBtn_ExitCancel = pDialogueWindow.createButton(new Vec2i(566, 445), new Sizei(75, 33),
                     ButtonType.BUTTON_TYPE_NORMAL, 0, UIMessageType.UIMSG_Escape, 0,
                     InputAction.INPUT_ACTION_TRANSITION_NO, localization.str(LstrId.LSTR_CANCEL), ui_buttdesc2);

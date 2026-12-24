@@ -294,7 +294,7 @@ public final class Arcomage {
     }
 
     static void drawSparks() {
-        Recti screen = new Recti(new Vec2i(), render.getRenderDimensions());
+        Recti screen = new Recti(new Vec2i(), render.getClassicDimensions());
 
         for (AmEffectsStruct effect : am_effects_array) {
             if (effect.have_effect && effect.explosion_eff.isEffectActive() == 2) {
@@ -1133,7 +1133,7 @@ public final class Arcomage {
     static void drawCards() {
         // draw player hand
         int card_count = getPlayerHandCardCount(current_player_num);
-        int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+        int card_spacing = (render.getClassicDimensions().w() - 96 * card_count) / (card_count + 1);
         int x = card_spacing;
 
         for (int card_slot = 0; card_slot < card_count; ++card_slot) {
@@ -1218,7 +1218,7 @@ public final class Arcomage {
                 // animation start so calcualte posiotn and speeds
                 anim_card_pos_drawncard = new Vec2i(120, 18);
                 int card_count = getPlayerHandCardCount(current_player_num);
-                int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+                int card_spacing = (render.getClassicDimensions().w() - 96 * card_count) / (card_count + 1);
 
                 int targetx = drawn_card_slot_index * (card_spacing + 96) + card_spacing;
                 int targety = 327;
@@ -1363,7 +1363,7 @@ public final class Arcomage {
         if (am_Players[player_num].IsHisTurn != 0) {
             // calc spacings and first card position
             int card_count = getPlayerHandCardCount(player_num);
-            int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+            int card_spacing = (render.getClassicDimensions().w() - 96 * card_count) / (card_count + 1);
             int x = card_spacing;
             int card_offset = card_spacing + 96;
 
@@ -1469,7 +1469,7 @@ public final class Arcomage {
 
     private static Vec2i handCardPosition(int player_num, int card_slot) {
         int card_count = getPlayerHandCardCount(current_player_num);
-        int card_spacing = (render.getRenderDimensions().w() - 96 * card_count) / (card_count + 1);
+        int card_spacing = (render.getClassicDimensions().w() - 96 * card_count) / (card_count + 1);
         Vec2i shift = am_Players[player_num].card_shift[card_slot];
         return new Vec2i(shift.x() + card_slot * (card_spacing + 96) + card_spacing, shift.y() + 327);
     }

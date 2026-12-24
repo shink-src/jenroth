@@ -1,6 +1,7 @@
 package org.jenroth.engine.graphics.renderer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -675,6 +676,311 @@ class VulkanRendererTest {
             assertNotEquals(0L, scene.tlasHandle());
             assertNotEquals(0L, scene.triBuffer());
             assertEquals((1 + 100) * 32L, scene.triBufferSize());
+        } finally {
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    @Test
+    void widescreenConfigDefaultsToAnchoredHudAndParsesAliases() {
+        GameConfig config = new GameConfig();
+        assertEquals(WidescreenMode.WIDESCREEN_ANCHORED_HUD, config.graphics.WidescreenMode.value());
+
+        assertEquals(WidescreenMode.WIDESCREEN_CLASSIC_4_3, WidescreenMode.SERIALIZER.tryDeserialize("classic").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_CLASSIC_4_3, WidescreenMode.SERIALIZER.tryDeserialize("4:3").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_CLASSIC_4_3, WidescreenMode.SERIALIZER.tryDeserialize("off").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_ANCHORED_HUD, WidescreenMode.SERIALIZER.tryDeserialize("anchored_hud").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_ANCHORED_HUD, WidescreenMode.SERIALIZER.tryDeserialize("1a").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_ANCHORED_HUD, WidescreenMode.SERIALIZER.tryDeserialize("native").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_FLOATING_HUD, WidescreenMode.SERIALIZER.tryDeserialize("floating_hud").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_FLOATING_HUD, WidescreenMode.SERIALIZER.tryDeserialize("1b").orElseThrow());
+        assertEquals(WidescreenMode.WIDESCREEN_FLOATING_HUD, WidescreenMode.SERIALIZER.tryDeserialize("minimal").orElseThrow());
+    }
+
+    @Test
+    void widescreenLayoutAndHorPlusCameraMath() {
+        // 4:3 preserves exact vanilla 640x480 logical size in all modes.
+        assertEquals(new Sizei(640, 480), BaseRenderer.computeLogicalRenderSize(
+                new Sizei(1280, 960), 640, 480, 2, WidescreenMode.WIDESCREEN_ANCHORED_HUD));
+        assertEquals(new Sizei(640, 480), BaseRenderer.computeLogicalRenderSize(
+                new Sizei(1280, 720), 640, 480, 2, WidescreenMode.WIDESCREEN_CLASSIC_4_3));
+
+        // 16:9 expands logical width while keeping height 480.
+        Sizei wide = BaseRenderer.computeLogicalRenderSize(
+                new Sizei(1280, 720), 640, 480, 2, WidescreenMode.WIDESCREEN_ANCHORED_HUD);
+        assertEquals(new Sizei(853, 480), wide);
+        assertEquals(new Sizei(1280, 720), BaseRenderer.computeLogicalRenderSize(
+                new Sizei(1280, 720), 640, 480, 0, WidescreenMode.WIDESCREEN_ANCHORED_HUD));
+
+        // Viewports & HUD layouts.
+        assertEquals(new Recti(8, 8, 461, 345),
+                BaseRenderer.computeViewport(new Sizei(640, 480), WidescreenMode.WIDESCREEN_CLASSIC_4_3, 8, 8, 172, 128));
+        assertEquals(new Recti(8, 8, 674, 345),
+                BaseRenderer.computeViewport(wide, WidescreenMode.WIDESCREEN_ANCHORED_HUD, 8, 8, 172, 128));
+        assertEquals(new Recti(0, 0, 853, 480),
+                BaseRenderer.computeViewport(wide, WidescreenMode.WIDESCREEN_FLOATING_HUD, 8, 8, 172, 128));
+
+        assertEquals(HudLayout.CLASSIC,
+                BaseRenderer.computeHudLayout(new Sizei(640, 480), WidescreenMode.WIDESCREEN_ANCHORED_HUD));
+        assertEquals(new HudLayout(true, false, 213, 106, 681),
+                BaseRenderer.computeHudLayout(wide, WidescreenMode.WIDESCREEN_ANCHORED_HUD));
+        assertEquals(new HudLayout(true, true, 213, 106, 681),
+                BaseRenderer.computeHudLayout(wide, WidescreenMode.WIDESCREEN_FLOATING_HUD));
+
+        // Hor+ keeps vertical focal distance equal to vanilla 461x345 viewport height ratio.
+        float fovRad = (float) Math.toRadians(75.0);
+        float vanillaDist = org.jenroth.engine.graphics.Camera3D.computeViewPlaneDist(461, 345, fovRad, false);
+        float wide1aDist = org.jenroth.engine.graphics.Camera3D.computeViewPlaneDist(674, 345, fovRad, true);
+        float wide1bDist = org.jenroth.engine.graphics.Camera3D.computeViewPlaneDist(853, 480, fovRad, true);
+        assertEquals(vanillaDist, wide1aDist, 1e-3f);
+        assertEquals(vanillaDist * (480.0f / 345.0f), wide1bDist, 1e-2f);
+    }
+
+    @Test
+    void liveVulkanWidescreenModesRenderAtNativeAspect() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        org.jenroth.gui.ScreenType prevScreen = org.jenroth.gui.GUIWindow.current_screen_type;
+        org.jenroth.gui.MenuType prevMenu = org.jenroth.gui.GUIWindow.getCurrentMenuID();
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 720));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            config.graphics.WidescreenMode.setValue(WidescreenMode.WIDESCREEN_ANCHORED_HUD);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_GAME;
+            org.jenroth.gui.GUIWindow.setCurrentMenuID(org.jenroth.gui.MenuType.MENU_NONE);
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.initialize();
+
+            assertEquals(new Sizei(853, 480), renderer.getRenderDimensions());
+            assertEquals(new Recti(8, 8, 674, 345), org.jenroth.engine.graphics.Viewport.pViewport);
+            assertTrue(renderer.isWidescreenActive());
+            assertEquals(0, renderer.activeUiOffsetX());
+
+            // Switching to a static 4:3 screen centers the 640x480 UI inside 853x480.
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_OPTIONS;
+            assertEquals(106, renderer.activeUiOffsetX());
+            assertEquals(new Sizei(640, 480), renderer.getUiDimensions());
+            assertEquals(new Sizei(640, 480), renderer.getClassicDimensions());
+            assertEquals(HudLayout.CLASSIC, renderer.hudLayout());
+
+            // NPC dialogue / house screens clamp pViewport to classic 4:3 and offset screenViewport.
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_NPC_DIALOGUE;
+            renderer.syncViewport();
+            assertEquals(new Recti(8, 8, 461, 345), org.jenroth.engine.graphics.Viewport.pViewport);
+            assertEquals(new Recti(114, 8, 461, 345), renderer.screenViewport());
+
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_HOUSE;
+            renderer.syncViewport();
+            assertEquals(new Recti(8, 8, 461, 345), org.jenroth.engine.graphics.Viewport.pViewport);
+            assertEquals(new Recti(114, 8, 461, 345), renderer.screenViewport());
+
+            // Constructing a 4:3 GUIWindow normalizes frameRect to 640x480 and sets classic pViewport;
+            // closing it after returning to SCREEN_GAME restores the widescreen viewport.
+            org.jenroth.gui.GUIWindow dlg = new org.jenroth.gui.GUIWindow(
+                    org.jenroth.gui.WindowType.WINDOW_DIALOGUE,
+                    new org.jenroth.library.geometry.Vec2i(0, 0), renderer.getRenderDimensions());
+            assertEquals(new Recti(0, 0, 640, 480), dlg.frameRect);
+            assertEquals(new Recti(8, 8, 461, 345), org.jenroth.engine.graphics.Viewport.pViewport);
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_GAME;
+            dlg.close();
+            assertEquals(new Recti(8, 8, 674, 345), org.jenroth.engine.graphics.Viewport.pViewport);
+
+            // Render a frame in 1a and verify full 1280x720 screenshot & pixel color.
+            renderer.beginScene2D();
+            renderer.resetUIClipRect();
+            renderer.fillRect(new Recti(0, 0, 853, 480), new Color(0, 200, 0, 255));
+            renderer.drawTwodVerts();
+            RgbaImage img1a = renderer.readScreenPixels();
+            assertEquals(1280, img1a.width());
+            assertEquals(720, img1a.height());
+            assertEquals(new Color(0, 200, 0, 255), img1a.get(1200, 360));
+
+            // Switch to 1b at runtime and verify reinit expands viewport to full 853x480.
+            config.graphics.WidescreenMode.setValue(WidescreenMode.WIDESCREEN_FLOATING_HUD);
+            renderer.beginScene2D();
+            assertEquals(new Recti(0, 0, 853, 480), org.jenroth.engine.graphics.Viewport.pViewport);
+            assertTrue(renderer.hudLayout().floating());
+            renderer.resetUIClipRect();
+            renderer.fillRect(new Recti(0, 0, 853, 480), new Color(0, 120, 220, 255));
+            renderer.drawTwodVerts();
+            RgbaImage img1b = renderer.readScreenPixels();
+            assertEquals(1280, img1b.width());
+            assertEquals(720, img1b.height());
+            assertEquals(new Color(0, 120, 220, 255), img1b.get(1200, 360));
+        } finally {
+            org.jenroth.gui.GUIWindow.current_screen_type = prevScreen;
+            org.jenroth.gui.GUIWindow.setCurrentMenuID(prevMenu);
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    @Test
+    void treeDecorationProfileExtractsTrunkCanopyAndFoliageColor() {
+        RgbaImage img = RgbaImage.solid(new Color(0, 0, 0, 0), 64, 128);
+        // Wide green canopy at top (rows 4..83).
+        for (int y = 4; y <= 83; y++) {
+            for (int x = 6; x <= 57; x++)
+                img.set(x, y, new Color(40, 140, 36, 255));
+        }
+        // Narrow brown trunk at bottom (rows 84..127).
+        for (int y = 84; y <= 127; y++) {
+            for (int x = 28; x <= 35; x++)
+                img.set(x, y, new Color(96, 62, 34, 255));
+        }
+
+        VulkanRayTracing.DecorationProfile profile = VulkanRayTracing.extractDecorationProfile(img, 4.0f);
+        assertNotNull(profile);
+        assertEquals(7, profile.zLevels().length);
+        assertTrue(profile.radii()[0] < profile.radii()[4],
+                "trunk radius should be narrower than canopy radius");
+        assertTrue(profile.height() >= 480.0f && profile.height() <= 500.0f,
+                "height should match scaled opaque span: " + profile.height());
+        assertTrue(profile.avgColor().g() > profile.avgColor().r()
+                        && profile.avgColor().g() > profile.avgColor().b(),
+                "green canopy should dominate average color");
+    }
+
+    @Test
+    void decorationShadowFilteringExcludesInvisibleMarkersAndLights() {
+        org.jenroth.engine.objects.LevelDecoration tree = new org.jenroth.engine.objects.LevelDecoration();
+        tree.uDecorationDescID = org.jenroth.engine.data.DecorationId.DECORATION_TREE_56;
+        org.jenroth.engine.data.DecorationData desc = new org.jenroth.engine.data.DecorationData();
+        desc.internalName = "tree01";
+        assertTrue(VulkanRayTracing.shouldCastDecorationShadow(tree, desc));
+
+        org.jenroth.engine.objects.LevelDecoration invisible = new org.jenroth.engine.objects.LevelDecoration();
+        invisible.uDecorationDescID = org.jenroth.engine.data.DecorationId.DECORATION_TREE_56;
+        invisible.uFlags = org.jenroth.utility.Flags.of(
+                org.jenroth.engine.objects.LevelDecorationFlag.LEVEL_DECORATION_INVISIBLE);
+        assertFalse(VulkanRayTracing.shouldCastDecorationShadow(invisible, desc));
+
+        org.jenroth.engine.data.DecorationData dontDraw = new org.jenroth.engine.data.DecorationData();
+        dontDraw.uFlags = org.jenroth.utility.Flags.of(
+                org.jenroth.engine.data.DecorationDataFlag.DECORATION_DATA_DONT_DRAW);
+        assertFalse(VulkanRayTracing.shouldCastDecorationShadow(tree, dontDraw));
+
+        org.jenroth.engine.data.DecorationData marker = new org.jenroth.engine.data.DecorationData();
+        marker.uFlags = org.jenroth.utility.Flags.of(
+                org.jenroth.engine.data.DecorationDataFlag.DECORATION_DATA_MARKER);
+        assertFalse(VulkanRayTracing.shouldCastDecorationShadow(tree, marker));
+
+        org.jenroth.engine.data.DecorationData fire = new org.jenroth.engine.data.DecorationData();
+        fire.uFlags = org.jenroth.utility.Flags.of(
+                org.jenroth.engine.data.DecorationDataFlag.DECORATION_DATA_EMITS_FIRE);
+        assertFalse(VulkanRayTracing.shouldCastDecorationShadow(tree, fire));
+
+        org.jenroth.engine.data.DecorationData light = new org.jenroth.engine.data.DecorationData();
+        light.uLightRadius = 256;
+        assertFalse(VulkanRayTracing.shouldCastDecorationShadow(tree, light));
+    }
+
+    @Test
+    void liveVulkanTreeDecorationShadowsBuild() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 960));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            config.graphics.RayTracing.setValue(true);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.initialize();
+            assumeTrue(renderer.isRayTracingSupported(), "GPU/driver does not support VK_KHR_ray_query");
+
+            float[] positions = {
+                -500.0f, -500.0f, 0.0f, 500.0f, -500.0f, 0.0f, 0.0f, 500.0f, 0.0f
+            };
+            float[] normals = {0.0f, 0.0f, 1.0f};
+            float[] albedos = {0.4f, 0.6f, 0.3f};
+            VulkanRayTracing.DecorationProfile treeProfile = VulkanRayTracing.fallbackTreeProfile(120.0f, 420.0f);
+
+            VulkanRayTracing rt = renderer.rayTracing();
+            VulkanRayTracing.SceneHandle scene = rt.buildTestSceneWithDecorations(
+                    positions, normals, albedos,
+                    List.of(new Vec3f(-100.0f, 0.0f, 0.0f), new Vec3f(120.0f, 80.0f, 0.0f)),
+                    treeProfile);
+            assertNotEquals(0L, scene.tlasHandle());
+            assertNotEquals(0L, scene.triBuffer());
+            // 1 ground tri + 2 trees * (8 segs * 2 * 6 bands + 8 top + 8 bottom = 112 tris each)
+            assertEquals((1 + 2 * 112) * 32L, scene.triBufferSize());
         } finally {
             if (renderer != null)
                 renderer.close();

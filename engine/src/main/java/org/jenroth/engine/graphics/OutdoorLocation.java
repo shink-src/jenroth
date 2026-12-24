@@ -193,7 +193,7 @@ public class OutdoorLocation {
 
     // In MM7 data some sprites like a "cauldron" do not emit light. In MM8 pedestals and campfires have large radius
     // and bright color.
-    private static final Set<DecorationId> lightEmittingDecorations = EnumSet.of(
+    public static final Set<DecorationId> lightEmittingDecorations = EnumSet.of(
             DecorationId.DECORATION_CAMPFIRE_5, DecorationId.DECORATION_CAULDRON_6, DecorationId.DECORATION_BARREL_27,
             DecorationId.DECORATION_BURNED_OUT_FIRE_222, DecorationId.DECORATION_FIRE_184,
             DecorationId.DECORATION_MUSHROOM_187, DecorationId.DECORATION_MUSHROOM_190,

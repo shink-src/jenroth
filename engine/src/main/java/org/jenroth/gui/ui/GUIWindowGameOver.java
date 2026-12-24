@@ -45,7 +45,7 @@ public class GUIWindowGameOver extends GUIWindow {
         // draw winners certificate background
         assert _winnerCert != null;
         render.drawQuad2D(_winnerCert, new Recti(new Vec2i(0, 0), _winnerCert.size()),
-                new Recti(new Vec2i(0, 0), render.getRenderDimensions()));
+                new Recti(new Vec2i(0, 0), render.getClassicDimensions()));
 
         // draw pop up box
         if (_showPopUp) {

@@ -13,6 +13,7 @@ import org.jenroth.engine.data.SoundId;
 import org.jenroth.engine.data.SoundPlaybackMode;
 import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.engine.graphics.SpriteFrame;
+import org.jenroth.engine.graphics.renderer.HudLayout;
 import org.jenroth.engine.objects.AIState;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.ActorAnimation;
@@ -1799,28 +1800,36 @@ public final class UIPopup {
                 if (GUIWindow.getCurrentMenuID().value() > MenuType.MENU_MAIN.value())
                     break;
 
-                if (pY > pViewport.y() + pViewport.h() - 1) {
-                    int characterIndex = Integer.divideUnsigned(pX, 118);
-                    if (characterIndex < 4) // portaits zone
+                HudLayout hud = render.hudLayout();
+                int rx = hud.rightShiftX();
+                int bx = hud.bottomShiftX();
+                boolean inBottomBar = hud.floating()
+                        ? (pY >= 376 && pX >= bx + 4 && pX < bx + 464)
+                        : (pY > pViewport.y() + pViewport.h() - 1);
+                boolean inRightPanel = pX >= hud.panelRightX();
+
+                if (inBottomBar) {
+                    int characterIndex = Integer.divideUnsigned(pX - bx, 118);
+                    if (pX >= bx && characterIndex < 4) // portaits zone
                         gameUICharacterQuickRecordDraw(new Recti(38, 60, 400, 200), characterIndex);
-                } else if (pX > pViewport.x() + pViewport.w() - 1) {
+                } else if (inRightPanel) {
                     if (pY >= 130) {
-                        if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) { // buff_tooltip zone
+                        if (pX >= 476 + rx && pX <= 636 + rx && pY >= 240 && pY <= 300) { // buff_tooltip zone
                             drawBuffPopupWindow();
-                        } else if (pX < 485 || pX > 548 || pY < 156 || pY > 229) { // NPC zone
-                            if (!(pX < 566 || pX > 629 || pY < 156 || pY > 229)) {
+                        } else if (pX < 485 + rx || pX > 548 + rx || pY < 156 || pY > 229) { // NPC zone
+                            if (!(pX < 566 + rx || pX > 629 + rx || pY < 156 || pY > 229)) {
                                 gameUIDrawNPCPopup(1); // NPC 2
                             }
                         } else {
                             gameUIDrawNPCPopup(0); // NPC 1
                         }
                     } else { // minimap zone
-                        Recti popupRect = new Recti(130, 140, 256, 64);
+                        Recti popupRect = new Recti(130 + rx, 140, 256, 64);
                         GUIWindow.drawMessageBox(popupRect, gameUIGetMinimapHintText());
                     }
                 } else { // game zone
                     Recti popup_window = new Recti(pX - 350, 40, 320, 320);
-                    if (pX <= 320)
+                    if (pX <= pViewport.center().x())
                         popup_window = popup_window.withX(pX + 30);
 
                     Pid pointedObject = deps.pickMouseForInfo().pid();

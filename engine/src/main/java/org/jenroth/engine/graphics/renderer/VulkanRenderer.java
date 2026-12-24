@@ -19,6 +19,7 @@ import static org.jenroth.engine.graphics.OutdoorLocation.pOutdoor;
 import static org.jenroth.engine.graphics.Viewport.pViewport;
 import static org.jenroth.engine.graphics.renderer.OpenGLRenderer.*;
 import static org.jenroth.engine.objects.Actor.pActors;
+import static org.jenroth.engine.objects.LevelDecoration.pLevelDecorations;
 import static org.jenroth.library.color.ColorTable.colorTable;
 import static org.jenroth.library.logger.Logger.mmInfo;
 import static org.jenroth.library.logger.Logger.mmTrace;
@@ -114,6 +115,8 @@ public class VulkanRenderer extends BaseRenderer {
     private VulkanRayTracing rayTracing;
     private int prevLightingMode = 0; // 0 = raster, 1 = ray tracing, 2 = path tracing
     private boolean prevPtDenoise = true;
+    private WidescreenMode prevWidescreenMode;
+    private int prevUiOffsetX = 0;
     private boolean warnedUnsupportedRt = false;
     private boolean inPtGeomRenderPass = false;
     private boolean ptGeometryDirty = false;
@@ -223,7 +226,8 @@ public class VulkanRenderer extends BaseRenderer {
             rayTracing = new VulkanRayTracing(ctx);
         prevLightingMode = currentLightingMode();
         prevPtDenoise = config.graphics.PathTracingDenoise.value();
-        clipRect = new Recti(new Vec2i(0, 0), outputRender);
+        prevWidescreenMode = config.graphics.WidescreenMode.value();
+        clipRect = null;
 
         mmInfo("Vulkan renderer initialized (FSR 3 Native AA: {}, sharpness: {}, texture upscaling: {}, "
                 + "ray tracing: {}, path tracing: {} (bounces: {}, denoise: {}) [supported: {}]).",
@@ -297,7 +301,8 @@ public class VulkanRenderer extends BaseRenderer {
         offscreen.recreate(outputFramebuffer.w(), outputFramebuffer.h());
         swapchain.recreate(Math.max(1, outputPresent.w()), Math.max(1, outputPresent.h()),
                 config.graphics.VSync.value());
-        clipRect = new Recti(new Vec2i(0, 0), outputRender);
+        clipRect = null;
+        prevWidescreenMode = config.graphics.WidescreenMode.value();
         hasPrevViewProj = false;
         ptHasPrevViewProj = false;
 
@@ -496,6 +501,22 @@ public class VulkanRenderer extends BaseRenderer {
     }
 
     private void setLogicalScissor(VkCommandBuffer cmd, Recti logicalRect) {
+        if (logicalRect == null) {
+            try (MemoryStack stack = stackPush()) {
+                VkRect2D.Buffer scissor = VkRect2D.calloc(1, stack);
+                scissor.offset().set(0, 0);
+                scissor.extent().set(outputFramebuffer.w(), outputFramebuffer.h());
+                vkCmdSetScissor(cmd, 0, scissor);
+            }
+            return;
+        }
+        int ox = activeUiOffsetX();
+        Recti shifted = ox == 0 ? logicalRect
+                : new Recti(logicalRect.x() + ox, logicalRect.y(), logicalRect.w(), logicalRect.h());
+        setLogicalScissorRaw(cmd, shifted);
+    }
+
+    private void setLogicalScissorRaw(VkCommandBuffer cmd, Recti logicalRect) {
         Recti sc = scaleToTopDownRect(logicalRect, outputRender, outputFramebuffer);
         int x0 = Math.clamp(sc.x(), 0, outputFramebuffer.w());
         int y0 = Math.clamp(sc.y(), 0, outputFramebuffer.h());
@@ -534,9 +555,10 @@ public class VulkanRenderer extends BaseRenderer {
     }
 
     private void set3dProjectionAndViewport(VkCommandBuffer cmd) {
-        Recti vp = scaleToTopDownRect(pViewport, outputRender, outputFramebuffer);
+        Recti svp = screenViewport();
+        Recti vp = scaleToTopDownRect(svp, outputRender, outputFramebuffer);
         setNegativeViewport(cmd, vp);
-        setLogicalScissor(cmd, pViewport);
+        setLogicalScissorRaw(cmd, svp);
 
         RendererCamera camera = RendererCamera.current();
         projmat.setPerspective((float) Math.toRadians(camera.fov_y_deg()), camera.aspect(), camera.nearClip(),
@@ -562,14 +584,16 @@ public class VulkanRenderer extends BaseRenderer {
 
     private void setOrthoProjection(VkCommandBuffer cmd, boolean gameviewport, boolean allowJitter) {
         if (!gameviewport) {
+            int ox = activeUiOffsetX();
             Recti full = new Recti(0, 0, outputFramebuffer.w(), outputFramebuffer.h());
             setNegativeViewport(cmd, full);
             setLogicalScissor(cmd, clipRect);
-            projmat.setOrtho(0, outputRender.w(), outputRender.h(), 0, -1, 1, true);
+            projmat.setOrtho(-ox, outputRender.w() - ox, outputRender.h(), 0, -1, 1, true);
         } else {
-            Recti vp = scaleToTopDownRect(pViewport, outputRender, outputFramebuffer);
+            Recti svp = screenViewport();
+            Recti vp = scaleToTopDownRect(svp, outputRender, outputFramebuffer);
             setNegativeViewport(cmd, vp);
-            setLogicalScissor(cmd, pViewport);
+            setLogicalScissorRaw(cmd, svp);
             projmat.setOrtho(pViewport.x(), pViewport.x() + pViewport.w() - 1, pViewport.y() + pViewport.h() - 1,
                     pViewport.y(), 1, -1, true);
             if (allowJitter && fsr3Enabled())
@@ -582,6 +606,17 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void beginScene3D() {
+        if (ctx != null && config.graphics.WidescreenMode.value() != prevWidescreenMode)
+            reinitialize(false);
+        syncViewport();
+        int uiOffsetX = activeUiOffsetX();
+        if (uiOffsetX != prevUiOffsetX) {
+            hasPrevViewProj = false;
+            ptHasPrevViewProj = false;
+            offscreen.resetHistory();
+            offscreen.resetPtHistory();
+            prevUiOffsetX = uiOffsetX;
+        }
         ensureMainRenderPass();
 
         if ((config.graphics.RayTracing.value() || config.graphics.PathTracing.value())
@@ -625,7 +660,7 @@ public class VulkanRenderer extends BaseRenderer {
         set3dModelView();
         unjitteredViewProj.set(unjitteredProj).mul(viewmat);
 
-        clipRect = new Recti(new Vec2i(0, 0), outputRender);
+        clipRect = null;
         ptGeometryDirty = false;
         if (mode == 2)
             clearPtBuffers();
@@ -667,7 +702,7 @@ public class VulkanRenderer extends BaseRenderer {
         VulkanDynamicArena arena = arenas[frameIndex];
         int fbW = outputFramebuffer.w();
         int fbH = outputFramebuffer.h();
-        Recti vp = scaleToTopDownRect(pViewport, outputRender, outputFramebuffer);
+        Recti vp = scaleToTopDownRect(screenViewport(), outputRender, outputFramebuffer);
         if (vp.w() <= 0 || vp.h() <= 0)
             return;
 
@@ -822,7 +857,7 @@ public class VulkanRenderer extends BaseRenderer {
 
         int fbW = outputFramebuffer.w();
         int fbH = outputFramebuffer.h();
-        Recti vp = scaleToTopDownRect(pViewport, outputRender, outputFramebuffer);
+        Recti vp = scaleToTopDownRect(screenViewport(), outputRender, outputFramebuffer);
         if (vp.w() <= 0 || vp.h() <= 0)
             return;
 
@@ -943,6 +978,8 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void beginScene2D() {
+        if (ctx != null && config.graphics.WidescreenMode.value() != prevWidescreenMode)
+            reinitialize(false);
         resolvePathTracingToColor();
         runFsr3NativeAA();
         VkCommandBuffer cmd = currentCmd();
@@ -1175,7 +1212,7 @@ public class VulkanRenderer extends BaseRenderer {
             drawBillboardsAndMaybeRenderSpecialEffectsAndEndScene();
 
             RgbaImage full = readOffscreenTopDown();
-            Recti vp = scaleToTopDownRect(pViewport, outputRender, outputFramebuffer);
+            Recti vp = scaleToTopDownRect(screenViewport(), outputRender, outputFramebuffer);
             float intervalX = (float) vp.w() / width;
             float intervalY = (float) vp.h() / height;
             RgbaImage result = RgbaImage.solid(new Color(), width, height);
@@ -1408,7 +1445,7 @@ public class VulkanRenderer extends BaseRenderer {
 
     @Override
     public void resetUIClipRect() {
-        setUIClipRect(new Recti(new Vec2i(0, 0), outputRender));
+        setUIClipRect(null);
     }
 
     @Override
@@ -1492,7 +1529,7 @@ public class VulkanRenderer extends BaseRenderer {
         if (x >= outputRender.w() || y >= outputRender.h())
             return;
 
-        Recti clippedRect = rect.and(clipRect);
+        Recti clippedRect = clipRect == null ? rect : rect.and(clipRect);
         if (clippedRect.isEmpty())
             return;
 
@@ -1523,7 +1560,7 @@ public class VulkanRenderer extends BaseRenderer {
 
         if (dstRect.x() >= outputRender.w() || dstRect.y() >= outputRender.h())
             return;
-        Recti clippedDst = dstRect.and(clipRect);
+        Recti clippedDst = clipRect == null ? dstRect : dstRect.and(clipRect);
         if (clippedDst.isEmpty())
             return;
 
@@ -1572,7 +1609,7 @@ public class VulkanRenderer extends BaseRenderer {
         VkCommandBuffer cmd = currentCmd();
         ensureMainRenderPass();
         Recti savedClip = clipRect;
-        clipRect = new Recti(new Vec2i(0, 0), outputRender);
+        clipRect = null;
         setOrthoProjection(cmd, false);
 
         VulkanContext.AllocatedImage palette = ensurePaletteTexture();
@@ -1667,7 +1704,7 @@ public class VulkanRenderer extends BaseRenderer {
         }
         if (dstRect.x() >= outputRender.w() || dstRect.y() >= outputRender.h())
             return;
-        Recti clippedDst = dstRect.and(clipRect);
+        Recti clippedDst = clipRect == null ? dstRect : dstRect.and(clipRect);
         if (clippedDst.isEmpty())
             return;
 
@@ -2109,7 +2146,7 @@ public class VulkanRenderer extends BaseRenderer {
             buildTerrain();
         if (usePt || useRt)
             rayTracing.ensureOutdoorScene(cmd, frameIndex, frameNumber, this::endActiveRenderPass,
-                    terrainVertices, pOutdoor, pActors);
+                    terrainVertices, pOutdoor, pActors, pLevelDecorations);
 
         if (usePt) {
             ensurePtGeomRenderPass();
@@ -2331,7 +2368,7 @@ public class VulkanRenderer extends BaseRenderer {
             buildOutbuildTextures();
         if (usePt || useRt)
             rayTracing.ensureOutdoorScene(cmd, frameIndex, frameNumber, this::endActiveRenderPass,
-                    terrainVertices, pOutdoor, pActors);
+                    terrainVertices, pOutdoor, pActors, pLevelDecorations);
 
         if (usePt) {
             ensurePtGeomRenderPass();

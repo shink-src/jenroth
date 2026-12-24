@@ -231,6 +231,32 @@ public abstract class Renderer implements AutoCloseable {
 
     public abstract Sizei getPresentDimensions();
 
+    public Sizei getUiDimensions() {
+        return getRenderDimensions();
+    }
+
+    public Sizei getClassicDimensions() {
+        return getRenderDimensions();
+    }
+
+    public Recti getClassicViewport() {
+        return org.jenroth.engine.graphics.Viewport.pViewport;
+    }
+
+    public void syncViewport() {}
+
+    public int activeUiOffsetX() {
+        return 0;
+    }
+
+    public boolean isWidescreenActive() {
+        return false;
+    }
+
+    public HudLayout hudLayout() {
+        return HudLayout.CLASSIC;
+    }
+
     public abstract Vec2i mapToRender(Vec2i position);
 
     public abstract Vec2i mapToPresent(Vec2i position);

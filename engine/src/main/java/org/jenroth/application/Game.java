@@ -890,13 +890,13 @@ public final class Game {
             }
             case UIMSG_ClickZoomInBtn -> {
                 if (current_screen_type == ScreenType.SCREEN_GAME) {
-                    new OnButtonClick(new Vec2i(519, 136), ZERO_SIZE, GUIButton.pBtn_ZoomIn);
+                    new OnButtonClick(GUIButton.pBtn_ZoomIn.rect.topLeft(), ZERO_SIZE, GUIButton.pBtn_ZoomIn);
                     setMinimapZoom(viewparams.uMinimapZoom * 2);
                 }
             }
             case UIMSG_ClickZoomOutBtn -> {
                 if (current_screen_type == ScreenType.SCREEN_GAME) {
-                    new OnButtonClick(new Vec2i(574, 136), ZERO_SIZE, GUIButton.pBtn_ZoomOut);
+                    new OnButtonClick(GUIButton.pBtn_ZoomOut.rect.topLeft(), ZERO_SIZE, GUIButton.pBtn_ZoomOut);
                     setMinimapZoom(viewparams.uMinimapZoom / 2);
                 }
             }
@@ -1082,14 +1082,14 @@ public final class Game {
     private static void scrollNpcPanel(boolean right) {
         if (right) {
             int y = 179 + (pParty.alignment == PartyAlignment.PartyAlignment_Evil ? 2 : 0);
-            new OnButtonClick(new Vec2i(626, y), ZERO_SIZE, GUIButton.pBtn_NPCRight);
+            new OnButtonClick(new Vec2i(GUIButton.pBtn_NPCRight.rect.x(), y), ZERO_SIZE, GUIButton.pBtn_NPCRight);
             int maxScrollPosition = (pParty.pHirelings[0].name.isEmpty() ? 0 : 1)
                     + (pParty.pHirelings[1].name.isEmpty() ? 0 : 1)
                     + Byte.toUnsignedInt(pParty.cNonHireFollowers) - 2;
             if (pParty.hirelingScrollPosition < maxScrollPosition)
                 ++pParty.hirelingScrollPosition;
         } else {
-            new OnButtonClick(new Vec2i(469, 179), ZERO_SIZE, GUIButton.pBtn_NPCLeft);
+            new OnButtonClick(new Vec2i(GUIButton.pBtn_NPCLeft.rect.x(), 179), ZERO_SIZE, GUIButton.pBtn_NPCLeft);
             if (pParty.hirelingScrollPosition > 0)
                 --pParty.hirelingScrollPosition;
         }

@@ -56,7 +56,7 @@ public final class GameOver {
         render.drawQuad2D(background, new Vec2i(0, 0));
 
         try (GameOverDeps.Window tempwindow_SpeakInHouse =
-                deps.openWinnerCertificateWindow(render.getRenderDimensions())) {
+                deps.openWinnerCertificateWindow(render.getClassicDimensions())) {
             Recti frameRect = new Recti(75, 60, 469, 338);
             GameOverDeps.Font pFont = deps.loadFont("endgame.fnt");
 
