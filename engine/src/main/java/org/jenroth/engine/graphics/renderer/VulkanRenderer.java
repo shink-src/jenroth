@@ -48,6 +48,7 @@ import org.lwjgl.vulkan.VkCommandBufferBeginInfo;
 import org.lwjgl.vulkan.VkDescriptorBufferInfo;
 import org.lwjgl.vulkan.VkDescriptorImageInfo;
 import org.lwjgl.vulkan.VkImageBlit;
+import org.lwjgl.vulkan.VkImageMemoryBarrier;
 import org.lwjgl.vulkan.VkImageSubresourceRange;
 import org.lwjgl.vulkan.VkPresentInfoKHR;
 import org.lwjgl.vulkan.VkRect2D;
@@ -1023,13 +1024,36 @@ public class VulkanRenderer extends BaseRenderer {
         swapchain.setImageLayout(acquiredImageIndex, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
         try (MemoryStack stack = stackPush()) {
-            VkClearColorValue black = VkClearColorValue.calloc(stack)
-                    .float32(0, 0.0f).float32(1, 0.0f).float32(2, 0.0f).float32(3, 1.0f);
-            VkImageSubresourceRange range = VkImageSubresourceRange.calloc(stack)
-                    .aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1);
-            vkCmdClearColorImage(cmd, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, black, range);
-
             Recti rect = presentRect(new Sizei(sw, sh), outputRender);
+            if (rect.x() != 0 || rect.y() != 0 || rect.w() != sw || rect.h() != sh) {
+                VkClearColorValue black = VkClearColorValue.calloc(stack)
+                        .float32(0, 0.0f).float32(1, 0.0f).float32(2, 0.0f).float32(3, 1.0f);
+                VkImageSubresourceRange range = VkImageSubresourceRange.calloc(stack)
+                        .aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).baseMipLevel(0).levelCount(1)
+                        .baseArrayLayer(0).layerCount(1);
+                vkCmdClearColorImage(cmd, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, black, range);
+
+                // Synchronize the transfer-write clear before the transfer-write blit (WAW hazard,
+                // notably visible on AMD GPUs where clear and blit otherwise overlap).
+                VkImageMemoryBarrier.Buffer wawBarrier = VkImageMemoryBarrier.calloc(1, stack)
+                        .sType$Default()
+                        .oldLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+                        .newLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+                        .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                        .dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                        .image(dstImage)
+                        .srcAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT)
+                        .dstAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
+                wawBarrier.subresourceRange()
+                        .aspectMask(VK_IMAGE_ASPECT_COLOR_BIT)
+                        .baseMipLevel(0)
+                        .levelCount(1)
+                        .baseArrayLayer(0)
+                        .layerCount(1);
+                vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                        0, null, null, wawBarrier);
+            }
+
             VkImageBlit.Buffer blit = VkImageBlit.calloc(1, stack);
             blit.srcSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1);
             blit.srcOffsets(0).set(0, 0, 0);
@@ -1113,14 +1137,14 @@ public class VulkanRenderer extends BaseRenderer {
                         .pWaitDstStageMask(stack.ints(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
                                 | VK_PIPELINE_STAGE_TRANSFER_BIT))
                         .pCommandBuffers(stack.pointers(cmd))
-                        .pSignalSemaphores(stack.longs(swapchain.renderFinishedSemaphore(frameIndex)));
+                        .pSignalSemaphores(stack.longs(swapchain.renderFinishedSemaphore(acquiredImageIndex)));
                 VulkanCheck.vkCheck(
                         vkQueueSubmit(ctx.graphicsQueue(), submit, swapchain.inFlightFence(frameIndex)),
                         "vkQueueSubmit");
 
                 VkPresentInfoKHR present = VkPresentInfoKHR.calloc(stack)
                         .sType$Default()
-                        .pWaitSemaphores(stack.longs(swapchain.renderFinishedSemaphore(frameIndex)))
+                        .pWaitSemaphores(stack.longs(swapchain.renderFinishedSemaphore(acquiredImageIndex)))
                         .swapchainCount(1)
                         .pSwapchains(stack.longs(swapchain.handle()))
                         .pImageIndices(stack.ints(acquiredImageIndex));

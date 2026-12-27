@@ -996,6 +996,26 @@ class VulkanRendererTest {
         }
     }
 
+    @Test
+    void decorationProfileResolvesPalettedSpriteAlbedo() {
+        // Paletted sprites store the palette index in R with G=0, B=0, A=255.
+        RgbaImage sprite = RgbaImage.solid(new Color(0, 0, 0, 0), 16, 32);
+        int foliageIndex = 180;
+        for (int y = 4; y < 28; y++) {
+            for (int x = 4; x < 12; x++) {
+                sprite.set(x, y, new Color(foliageIndex, 0, 0, 255));
+            }
+        }
+        Color[] palette = new Color[256];
+        palette[foliageIndex] = new Color(34, 139, 34, 255);
+
+        VulkanRayTracing.DecorationProfile profile = VulkanRayTracing.extractDecorationProfile(sprite, 2.0f, palette);
+        assertNotNull(profile);
+        assertEquals(34.0f / 255.0f, profile.avgColor().r(), 1e-4f);
+        assertEquals(139.0f / 255.0f, profile.avgColor().g(), 1e-4f);
+        assertEquals(34.0f / 255.0f, profile.avgColor().b(), 1e-4f);
+    }
+
     private static void writeLod(MemoryFileSystem fs, String path, Map<String, Blob> entries) {
         LodInfo info = new LodInfo();
         info.version = LodVersion.LOD_VERSION_MM7;

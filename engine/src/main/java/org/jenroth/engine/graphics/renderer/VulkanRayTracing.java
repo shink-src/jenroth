@@ -58,6 +58,7 @@ import org.jenroth.engine.objects.LevelDecoration;
 import org.jenroth.engine.objects.LevelDecorationFlag;
 import org.jenroth.engine.spells.SpellBuff;
 import org.jenroth.engine.tables.DecorationTable;
+import org.jenroth.library.color.Color;
 import org.jenroth.library.color.Colorf;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
@@ -1166,6 +1167,10 @@ final class VulkanRayTracing implements AutoCloseable {
     }
 
     static DecorationProfile extractDecorationProfile(RgbaImage img, float scale) {
+        return extractDecorationProfile(img, scale, null);
+    }
+
+    static DecorationProfile extractDecorationProfile(RgbaImage img, float scale, Color[] palette) {
         if (img == null || img.isEmpty() || scale <= 0.0f)
             return null;
         int w = img.width();
@@ -1196,9 +1201,17 @@ final class VulkanRayTracing implements AutoCloseable {
                     count++;
                 }
                 if (a > 0) {
-                    rSum += (p & 0xFF) / 255.0;
-                    gSum += ((p >>> 8) & 0xFF) / 255.0;
-                    bSum += ((p >>> 16) & 0xFF) / 255.0;
+                    int rByte = p & 0xFF;
+                    if (palette != null && rByte < palette.length && palette[rByte] != null) {
+                        Color c = palette[rByte];
+                        rSum += c.r() / 255.0;
+                        gSum += c.g() / 255.0;
+                        bSum += c.b() / 255.0;
+                    } else {
+                        rSum += rByte / 255.0;
+                        gSum += ((p >>> 8) & 0xFF) / 255.0;
+                        bSum += ((p >>> 16) & 0xFF) / 255.0;
+                    }
                     colorCount++;
                 }
             }
@@ -1307,7 +1320,13 @@ final class VulkanRayTracing implements AutoCloseable {
                 String name = desc.internalName != null ? desc.internalName.toLowerCase(java.util.Locale.ROOT) : "";
                 boolean isFoliage = name.startsWith("tree") || name.startsWith("bush");
                 if (frame != null && frame.sprites[0] != null) {
-                    profile = extractDecorationProfile(frame.sprites[0].rgba(), frame.scale);
+                    Color[] palette = null;
+                    if (frame.paletteId > 0 && Engine.engine != null && Engine.engine.resources() != null) {
+                        var pal = Engine.engine.resources().palette(frame.paletteId);
+                        if (pal != null)
+                            palette = pal.colors;
+                    }
+                    profile = extractDecorationProfile(frame.sprites[0].rgba(), frame.scale, palette);
                 } else if (name.startsWith("tree") && desc.uDecorationHeight > 0) {
                     float fallbackRadius = desc.uRadius > 0 ? desc.uRadius * 1.6f : desc.uDecorationHeight * 0.35f;
                     profile = fallbackTreeProfile(fallbackRadius, desc.uDecorationHeight);

@@ -42,9 +42,9 @@ final class VulkanSwapchain implements AutoCloseable {
     private int[] imageLayouts = new int[0];
     private long overlayRenderPass = VK_NULL_HANDLE;
     private long[] framebuffers = new long[0];
+    private long[] renderFinishedSemaphores = new long[0];
 
     private final long[] imageAvailableSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
-    private final long[] renderFinishedSemaphores = new long[MAX_FRAMES_IN_FLIGHT];
     private final long[] inFlightFences = new long[MAX_FRAMES_IN_FLIGHT];
     private final VkCommandBuffer[] commandBuffers = new VkCommandBuffer[MAX_FRAMES_IN_FLIGHT];
 
@@ -67,8 +67,6 @@ final class VulkanSwapchain implements AutoCloseable {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
             if (imageAvailableSemaphores[i] != VK_NULL_HANDLE)
                 vkDestroySemaphore(ctx.device(), imageAvailableSemaphores[i], null);
-            if (renderFinishedSemaphores[i] != VK_NULL_HANDLE)
-                vkDestroySemaphore(ctx.device(), renderFinishedSemaphores[i], null);
             if (inFlightFences[i] != VK_NULL_HANDLE)
                 vkDestroyFence(ctx.device(), inFlightFences[i], null);
         }
@@ -142,9 +140,14 @@ final class VulkanSwapchain implements AutoCloseable {
             images = new long[imageCount.get(0)];
             imageViews = new long[images.length];
             imageLayouts = new int[images.length];
+            renderFinishedSemaphores = new long[images.length];
+            VkSemaphoreCreateInfo semInfo = VkSemaphoreCreateInfo.calloc(stack).sType$Default();
+            LongBuffer pSem = stack.mallocLong(1);
             for (int i = 0; i < images.length; i++) {
                 images[i] = pImages.get(i);
                 imageLayouts[i] = VK_IMAGE_LAYOUT_UNDEFINED;
+                vkCheck(vkCreateSemaphore(ctx.device(), semInfo, null, pSem), "vkCreateSemaphore");
+                renderFinishedSemaphores[i] = pSem.get(0);
 
                 VkImageViewCreateInfo viewInfo = VkImageViewCreateInfo.calloc(stack)
                         .sType$Default()
@@ -212,8 +215,8 @@ final class VulkanSwapchain implements AutoCloseable {
         return imageAvailableSemaphores[frameIndex];
     }
 
-    long renderFinishedSemaphore(int frameIndex) {
-        return renderFinishedSemaphores[frameIndex];
+    long renderFinishedSemaphore(int imageIndex) {
+        return renderFinishedSemaphores[imageIndex];
     }
 
     long inFlightFence(int frameIndex) {
@@ -225,6 +228,11 @@ final class VulkanSwapchain implements AutoCloseable {
     }
 
     private void destroySwapchainResources() {
+        for (long sem : renderFinishedSemaphores)
+            if (sem != VK_NULL_HANDLE)
+                vkDestroySemaphore(ctx.device(), sem, null);
+        renderFinishedSemaphores = new long[0];
+
         for (long fb : framebuffers)
             if (fb != VK_NULL_HANDLE)
                 vkDestroyFramebuffer(ctx.device(), fb, null);
@@ -262,8 +270,6 @@ final class VulkanSwapchain implements AutoCloseable {
             for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
                 vkCheck(vkCreateSemaphore(ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
                 imageAvailableSemaphores[i] = pHandle.get(0);
-                vkCheck(vkCreateSemaphore(ctx.device(), semInfo, null, pHandle), "vkCreateSemaphore");
-                renderFinishedSemaphores[i] = pHandle.get(0);
                 vkCheck(vkCreateFence(ctx.device(), fenceInfo, null, pHandle), "vkCreateFence");
                 inFlightFences[i] = pHandle.get(0);
                 commandBuffers[i] = new VkCommandBuffer(pCmds.get(i), ctx.device());
