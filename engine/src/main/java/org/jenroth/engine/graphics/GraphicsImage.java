@@ -80,9 +80,13 @@ public class GraphicsImage implements AutoCloseable {
         return name;
     }
 
+    public boolean isUpscalableAsset() {
+        return loader != null && !(loader instanceof SpritesLodLoader);
+    }
+
     public TextureRenderId renderId() {
         if (!renderId.isValid())
-            renderId = render.createTexture(rgba());
+            renderId = isUpscalableAsset() ? render.createAssetTexture(rgba()) : render.createTexture(rgba());
 
         return renderId;
     }

@@ -44,6 +44,7 @@
         <joml.version>1.10.9</joml.version>
         <jackson.version>2.23.1</jackson.version>
         <picocli.version>4.7.7</picocli.version>
+        <jscyl.version>0.1.0-SNAPSHOT</jscyl.version>
         <junit.version>6.1.3</junit.version>
 
         <!-- Native artifact selection, overridden by the platform profiles below. -->
@@ -171,6 +172,11 @@
                 <groupId>info.picocli</groupId>
                 <artifactId>picocli</artifactId>
                 <version>${picocli.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.jscyl</groupId>
+                <artifactId>jscyl</artifactId>
+                <version>${jscyl.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.junit</groupId>

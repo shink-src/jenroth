@@ -228,6 +228,8 @@ public class OpenGLRenderer extends BaseRenderer {
     @Override
     public void close() {
         mmInfo("RenderGl - Destructor");
+        releaseUpscaledPalettedSprites();
+        closeJscylUpscaler();
         releaseSolidFillTexture();
         shutdownImGui();
         releaseBuffersAndShaders();
@@ -818,6 +820,7 @@ public class OpenGLRenderer extends BaseRenderer {
     public void deleteTexture(TextureRenderId id) {
         if (!id.isValid())
             return;
+        onTextureDeleted(id);
 
         // Texture ids will be released after swapBuffers(). We might have the passed id saved in the render lists, so
         // can't release it yet.
@@ -839,9 +842,23 @@ public class OpenGLRenderer extends BaseRenderer {
     }
 
     static Sizei framebufferSize(Sizei present, Sizei render) {
+        return framebufferSize(present, render, render.w(), render.h());
+    }
+
+    static Sizei framebufferSize(Sizei present, Sizei render, int minWidth, int minHeight) {
         Recti rect = presentRect(present, render);
-        return new Sizei(Math.max(Math.max(1, render.w()), rect.w()),
-                Math.max(Math.max(1, render.h()), rect.h()));
+        int rw = Math.max(1, render.w());
+        int rh = Math.max(1, render.h());
+        int baseW = Math.max(rw, rect.w());
+        int baseH = Math.max(rh, rect.h());
+        if (minWidth <= baseW && minHeight <= baseH)
+            return new Sizei(baseW, baseH);
+        double aspect = (double) rw / rh;
+        int targetW = Math.max(baseW, minWidth);
+        int targetH = Math.max(baseH, minHeight);
+        int scaledW = Math.max(targetW, (int) MathUtils.round(targetH * aspect));
+        int scaledH = Math.max(targetH, (int) MathUtils.round(scaledW / aspect));
+        return new Sizei(scaledW, scaledH);
     }
 
     static Recti scaleToFramebuffer(Recti rect, Sizei render, Sizei fb) {
@@ -2653,7 +2670,8 @@ public class OpenGLRenderer extends BaseRenderer {
     @Override
     public boolean reinitialize(boolean firstInit) {
         super.reinitialize(firstInit);
-        outputFramebuffer = framebufferSize(outputPresent, outputRender);
+        outputFramebuffer = framebufferSize(outputPresent, outputRender,
+                config.graphics.RenderWidth.value(), config.graphics.RenderHeight.value());
 
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);       // Black Background
         glClearDepthf(1.0f);

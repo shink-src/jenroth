@@ -13,7 +13,12 @@ import static org.jenroth.library.logger.Logger.mmTrace;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.jenroth.application.GameConfig;
 import org.jenroth.engine.GameState;
@@ -33,6 +38,7 @@ import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.graphics.Vis;
 import org.jenroth.engine.objects.Actor;
 import org.jenroth.engine.objects.AIState;
+import org.jenroth.gui.GUIProgressBar;
 import org.jenroth.gui.GUIWindow;
 import org.jenroth.gui.MenuType;
 import org.jenroth.gui.ScreenType;
@@ -43,13 +49,26 @@ import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2f;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.library.geometry.Vec3f;
+import org.jenroth.library.image.RgbaImage;
 import org.jenroth.media.MPlayer;
 import org.jenroth.utility.Flags;
 import org.jenroth.utility.math.MathUtils;
 
 public abstract class BaseRenderer extends Renderer {
+    static final int CLASSIC_WIDTH = 640;
+    static final int CLASSIC_HEIGHT = 480;
+
     protected Sizei outputRender = new Sizei(0, 0);
     protected Sizei outputPresent = new Sizei(0, 0);
+
+    private record PalettedSpriteKey(long baseTexId, int paletteId) {}
+
+    private final Map<PalettedSpriteKey, TextureRenderId> upscaledPalettedSprites = new HashMap<>();
+    private final Set<PalettedSpriteKey> pendingPalettedSprites = ConcurrentHashMap.newKeySet();
+    private final Map<PalettedSpriteKey, RgbaImage> readyPalettedSprites = new ConcurrentHashMap<>();
+    private JscylTextureUpscaler jscylUpscaler;
+    private boolean drawingUpscaleProgress = false;
+    private long lastUpscaleProgressDrawMs = 0L;
 
     public BaseRenderer(GameConfig config, DecalBuilder decal_builder, SpellFxRenderer spellfx, Vis vis) {
         super(config, decal_builder, spellfx, vis);
@@ -58,6 +77,190 @@ public abstract class BaseRenderer extends Renderer {
     @Override
     public void initialize() {
         updateRenderDimensions();
+    }
+
+    protected boolean isGpuTextureUpscalingActive() {
+        return config != null && config.graphics.TextureUpscaling.value().isGpu();
+    }
+
+    protected boolean isJscylUpscalingActive() {
+        return config != null && config.graphics.TextureUpscaling.value().isJscyl();
+    }
+
+    protected synchronized JscylTextureUpscaler jscylUpscaler() {
+        if (jscylUpscaler == null && config != null) {
+            // Avoid running a second ncnn Vulkan compute instance concurrently with VulkanRenderer,
+            // which starves the GPU during 3D gameplay; offline pre-upscaling (UpscaleTool) uses Vulkan.
+            boolean useVulkan = config.graphics.JscylVulkan.value()
+                    && config.graphics.Renderer.value() != RendererType.RENDERER_VULKAN;
+            jscylUpscaler = new JscylTextureUpscaler(
+                    useVulkan,
+                    config.graphics.JscylModel.value());
+        }
+        return jscylUpscaler;
+    }
+
+    protected RgbaImage maybeUpscaleNamedBitmap(String bitmapName, boolean generated, RgbaImage fallbackDesaturated) {
+        if (drawingUpscaleProgress || !isJscylUpscalingActive() || fallbackDesaturated == null
+                || fallbackDesaturated.isEmpty()) {
+            return fallbackDesaturated;
+        }
+        JscylTextureUpscaler u = jscylUpscaler();
+        if (u == null)
+            return fallbackDesaturated;
+        if (!generated && bitmapName != null && !bitmapName.isEmpty()
+                && engine != null && engine.resources() != null) {
+            RgbaImage raw = engine.resources().undesaturatedBitmap(bitmapName);
+            if (raw != null && !raw.isEmpty()) {
+                RgbaImage cached = u.getCached(raw);
+                if (cached != null)
+                    return engine.resources().applyColorAdjustments(cached);
+                RgbaImage upscaled = u.upscale(raw);
+                return engine.resources().applyColorAdjustments(upscaled);
+            }
+        }
+        return u.upscale(fallbackDesaturated);
+    }
+
+    protected boolean isNamedBitmapCached(String bitmapName, boolean generated, RgbaImage fallbackDesaturated) {
+        if (!isJscylUpscalingActive())
+            return true;
+        JscylTextureUpscaler u = jscylUpscaler();
+        if (u == null)
+            return true;
+        if (!generated && bitmapName != null && !bitmapName.isEmpty()
+                && engine != null && engine.resources() != null) {
+            RgbaImage raw = engine.resources().undesaturatedBitmap(bitmapName);
+            if (raw != null && !raw.isEmpty())
+                return u.isCached(raw);
+        }
+        return u.isCached(fallbackDesaturated);
+    }
+
+    protected RgbaImage maybeUpscaleTexture(RgbaImage image) {
+        if (drawingUpscaleProgress || !isJscylUpscalingActive() || image == null || image.isEmpty())
+            return image;
+        JscylTextureUpscaler u = jscylUpscaler();
+        return u != null ? u.upscale(image) : image;
+    }
+
+    protected boolean isFrameRecording() {
+        return false;
+    }
+
+    protected void beginUpscaleProgressBatch() {
+        lastUpscaleProgressDrawMs = 0L;
+    }
+
+    protected void reportUpscaleProgress(int completed, int total) {
+        if (drawingUpscaleProgress || isFrameRecording() || total <= 0
+                || GUIProgressBar.pGameLoadingUI_ProgressBar == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (completed > 0 && completed < total && now - lastUpscaleProgressDrawMs < 80L)
+            return;
+        lastUpscaleProgressDrawMs = now;
+        drawingUpscaleProgress = true;
+        try {
+            GUIProgressBar.pGameLoadingUI_ProgressBar.drawUpscalingProgress(completed, total);
+        } finally {
+            drawingUpscaleProgress = false;
+        }
+    }
+
+    @Override
+    public TextureRenderId createAssetTexture(RgbaImage image) {
+        return createTexture(maybeUpscaleTexture(image));
+    }
+
+    protected long resolvePalettedSpriteTexture(GraphicsImage sprite, int paletteId) {
+        if (drawingUpscaleProgress || !isJscylUpscalingActive() || paletteId <= 0 || sprite == null
+                || engine == null || engine.resources() == null) {
+            return -1L;
+        }
+        JscylTextureUpscaler u = jscylUpscaler();
+        if (u == null)
+            return -1L;
+
+        long baseId = sprite.renderId().value();
+        PalettedSpriteKey key = new PalettedSpriteKey(baseId, paletteId);
+        TextureRenderId existing = upscaledPalettedSprites.get(key);
+        if (existing != null && existing.isValid())
+            return existing.value();
+
+        // Check if an async upscale finished and is ready to upload.
+        RgbaImage ready = readyPalettedSprites.remove(key);
+        if (ready != null) {
+            pendingPalettedSprites.remove(key);
+            TextureRenderId created = createTexture(engine.resources().applyColorAdjustments(ready));
+            upscaledPalettedSprites.put(key, created);
+            return created.value();
+        }
+
+        // Already queued in background: skip per-frame decode / SHA-256 / disk stat!
+        if (pendingPalettedSprites.contains(key))
+            return -1L;
+
+        var rawPal = engine.resources().rawPalette(paletteId);
+        if (rawPal == null || rawPal.colors == null)
+            return -1L;
+
+        // First check pre-upscaled cache using un-desaturated palette (matches UpscaleTool cache keys).
+        RgbaImage decodedRaw = JscylTextureUpscaler.decodePalettedSprite(sprite.rgba(), rawPal.colors);
+        RgbaImage cached = u.getCached(decodedRaw);
+        if (cached != null) {
+            TextureRenderId created = createTexture(engine.resources().applyColorAdjustments(cached));
+            upscaledPalettedSprites.put(key, created);
+            return created.value();
+        }
+
+        // Not in pre-upscaled cache: schedule once in background without blocking 3D rendering.
+        if (pendingPalettedSprites.add(key)) {
+            u.submitAsync(decodedRaw, result -> {
+                if (result != null)
+                    readyPalettedSprites.put(key, result);
+                else
+                    pendingPalettedSprites.remove(key);
+            });
+        }
+        return -1L;
+    }
+
+    protected void onTextureDeleted(TextureRenderId id) {
+        if (id == null || !id.isValid())
+            return;
+        long baseId = id.value();
+        pendingPalettedSprites.removeIf(k -> k.baseTexId() == baseId);
+        readyPalettedSprites.keySet().removeIf(k -> k.baseTexId() == baseId);
+        if (upscaledPalettedSprites.isEmpty())
+            return;
+        Iterator<Map.Entry<PalettedSpriteKey, TextureRenderId>> it = upscaledPalettedSprites.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<PalettedSpriteKey, TextureRenderId> entry = it.next();
+            if (entry.getKey().baseTexId() == baseId) {
+                it.remove();
+                deleteTexture(entry.getValue());
+            }
+        }
+    }
+
+    protected void releaseUpscaledPalettedSprites() {
+        pendingPalettedSprites.clear();
+        readyPalettedSprites.clear();
+        if (upscaledPalettedSprites.isEmpty())
+            return;
+        List<TextureRenderId> toDelete = new ArrayList<>(upscaledPalettedSprites.values());
+        upscaledPalettedSprites.clear();
+        for (TextureRenderId tid : toDelete)
+            deleteTexture(tid);
+    }
+
+    protected synchronized void closeJscylUpscaler() {
+        if (jscylUpscaler != null) {
+            jscylUpscaler.close();
+            jscylUpscaler = null;
+        }
     }
 
     protected int nextBillboardIndex() {
@@ -345,6 +548,9 @@ public abstract class BaseRenderer extends Renderer {
             return false;
         if (MPlayer.pMovie_Track != null)
             return true;
+        if (GUIProgressBar.pGameLoadingUI_ProgressBar != null
+                && GUIProgressBar.pGameLoadingUI_ProgressBar.isFullscreenActive())
+            return true;
         if (engine != null && org.jenroth.engine.Engine.uGameState == GameState.GAME_STATE_FINAL_WINDOW)
             return true;
         if (pArcomageGame != null && pArcomageGame._gameInProgress)
@@ -366,9 +572,9 @@ public abstract class BaseRenderer extends Renderer {
 
     @Override
     public Sizei getClassicDimensions() {
-        if (config != null && config.graphics.RenderFilter.value() != 0)
-            return new Sizei(config.graphics.RenderWidth.value(), config.graphics.RenderHeight.value());
-        return outputRender;
+        if (config != null && config.graphics.RenderFilter.value() == 0)
+            return outputRender;
+        return new Sizei(CLASSIC_WIDTH, CLASSIC_HEIGHT);
     }
 
     @Override
@@ -473,8 +679,11 @@ public abstract class BaseRenderer extends Renderer {
         outputPresent = window.size();
 
         WidescreenMode mode = config.graphics.WidescreenMode.value();
-        outputRender = computeLogicalRenderSize(outputPresent, config.graphics.RenderWidth.value(),
-                config.graphics.RenderHeight.value(), config.graphics.RenderFilter.value(), mode);
+        // Keep logical UI/2D coordinates anchored to classic 480p height (640x480 in 4:3,
+        // Hor+ width x 480 in widescreen); RenderWidth/RenderHeight control the internal
+        // pixel framebuffer resolution in framebufferSize().
+        outputRender = computeLogicalRenderSize(outputPresent, CLASSIC_WIDTH, CLASSIC_HEIGHT,
+                config.graphics.RenderFilter.value(), mode);
 
         syncViewport();
 

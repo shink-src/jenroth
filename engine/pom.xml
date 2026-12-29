@@ -113,6 +113,10 @@
             <classifier>${bytedeco.platform}</classifier>
             <scope>runtime</scope>
         </dependency>
+        <dependency>
+            <groupId>io.github.jscyl</groupId>
+            <artifactId>jscyl</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.jenroth</groupId>

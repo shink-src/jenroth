@@ -34,7 +34,18 @@ To build and install all modules into your local Maven repository:
 mvn install
 ```
 
+To also pre-upscale your *Might and Magic VII* textures and sprites offline during the Maven build (recommended when using `texture_upscaling = jscyl`):
+
+```bash
+mvn package -Ppre-upscale -Dmm7.data.path=/path/to/mm7
+```
+
 ## Running
+
+Use the launcher script for your OS (or run the JAR directly):
+
+- **Windows:** `jenroth.cmd` (supports passing `--data-path` and other flags)
+- **Linux / macOS:** `./jenroth.sh` (or double-click `jenroth.command` on macOS)
 
 ```bash
 java -ea -jar app/target/jenroth-app-0.1.0-SNAPSHOT.jar
@@ -65,7 +76,9 @@ Settings are stored in `jenroth.ini` (created on first exit). Key `[graphics]` o
 | `renderer` | `Vulkan` | `Vulkan`, `OpenGL`, or `OpenGLES` |
 | `fsr3_native_aa` | `true` | Enable FSR 3 Native AA on Vulkan |
 | `fsr3_sharpness` | `0.5` | RCAS sharpening strength (`0.0` – `1.0`) |
-| `texture_upscaling` | `true` | Enable live GPU edge-directed texture upscaling on Vulkan |
+| `texture_upscaling` | `gpu` | Texture upscaling mode: `off`, `gpu` (live edge-directed shader), or `jscyl` (AI ncnn upscaling via `io.github.jscyl` with disk caching); legacy `true`/`false` accepted |
+| `jscyl_vulkan` | `true` | Use Vulkan GPU acceleration for `jscyl` ncnn upscaling |
+| `jscyl_model` | `""` | Optional custom ncnn model base path (without `.param`/`.bin`); empty uses the Maven-packaged model |
 | `ray_tracing` | `false` | Enable hardware-accelerated Vulkan ray tracing (requires `VK_KHR_ray_query`) |
 | `path_tracing` | `false` | Enable multi-bounce Vulkan path tracing (takes precedence over `ray_tracing`) |
 | `path_tracing_bounces` | `3` | Maximum light bounces per path (`1` – `6`) |

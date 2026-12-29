@@ -77,10 +77,19 @@ class VulkanRendererTest {
         assertEquals(RendererType.RENDERER_VULKAN, RendererType.SERIALIZER.deserialize("vulkan"));
         assertTrue(config.graphics.Fsr3NativeAA.value());
         assertEquals(0.5f, config.graphics.Fsr3Sharpness.value());
-        assertTrue(config.graphics.TextureUpscaling.value());
-        config.graphics.TextureUpscaling.setValue(false);
-        assertEquals(false, config.graphics.TextureUpscaling.value());
-        config.graphics.TextureUpscaling.setValue(true);
+        assertEquals(TextureUpscalingMode.TEXTURE_UPSCALING_GPU, config.graphics.TextureUpscaling.value());
+        config.graphics.TextureUpscaling.setValue(TextureUpscalingMode.TEXTURE_UPSCALING_OFF);
+        assertEquals(TextureUpscalingMode.TEXTURE_UPSCALING_OFF, config.graphics.TextureUpscaling.value());
+        config.graphics.TextureUpscaling.setValue(TextureUpscalingMode.TEXTURE_UPSCALING_JSCYL);
+        assertEquals(TextureUpscalingMode.TEXTURE_UPSCALING_JSCYL, config.graphics.TextureUpscaling.value());
+        assertEquals(TextureUpscalingMode.TEXTURE_UPSCALING_GPU,
+                TextureUpscalingMode.SERIALIZER.tryDeserialize("true").orElseThrow());
+        assertEquals(TextureUpscalingMode.TEXTURE_UPSCALING_OFF,
+                TextureUpscalingMode.SERIALIZER.tryDeserialize("false").orElseThrow());
+        assertEquals(TextureUpscalingMode.TEXTURE_UPSCALING_JSCYL,
+                TextureUpscalingMode.SERIALIZER.tryDeserialize("jscyl").orElseThrow());
+        assertTrue(config.graphics.JscylVulkan.value());
+        config.graphics.TextureUpscaling.setValue(TextureUpscalingMode.TEXTURE_UPSCALING_GPU);
 
         assertEquals(false, config.graphics.RayTracing.value());
         config.graphics.RayTracing.setValue(true);
@@ -1014,6 +1023,149 @@ class VulkanRendererTest {
         assertEquals(34.0f / 255.0f, profile.avgColor().r(), 1e-4f);
         assertEquals(139.0f / 255.0f, profile.avgColor().g(), 1e-4f);
         assertEquals(34.0f / 255.0f, profile.avgColor().b(), 1e-4f);
+    }
+
+    @Test
+    void internalResolutionAbove640x480KeepsLogical480pUiAndScalesFramebuffer() {
+        // Supersampling above present size scales the framebuffer while preserving aspect ratio.
+        Sizei logicalWide = BaseRenderer.computeLogicalRenderSize(
+                new Sizei(1280, 720), BaseRenderer.CLASSIC_WIDTH, BaseRenderer.CLASSIC_HEIGHT, 2,
+                WidescreenMode.WIDESCREEN_ANCHORED_HUD);
+        assertEquals(new Sizei(853, 480), logicalWide);
+        assertEquals(new Sizei(1280, 720), OpenGLRenderer.framebufferSize(new Sizei(1280, 720), logicalWide, 1280, 720));
+        Sizei superFb = OpenGLRenderer.framebufferSize(new Sizei(1280, 720), logicalWide, 2560, 1440);
+        assertTrue(superFb.w() >= 2560 && superFb.h() >= 1440);
+
+        // Live renderer with RenderWidth/RenderHeight > 640x480 keeps logical UI at 480p height.
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            application = new PlatformApplication(platform, true);
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 720));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+
+            GameConfig config = new GameConfig();
+            config.graphics.RenderWidth.setValue(1280);
+            config.graphics.RenderHeight.setValue(960);
+            config.graphics.WidescreenMode.setValue(WidescreenMode.WIDESCREEN_ANCHORED_HUD);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.initialize();
+
+            assertEquals(new Sizei(853, 480), renderer.getRenderDimensions());
+            assertEquals(new Sizei(640, 480), renderer.getClassicDimensions());
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_OPTIONS;
+            assertEquals(106, renderer.activeUiOffsetX());
+            assertEquals(new Sizei(640, 480), renderer.getUiDimensions());
+
+            // Fullscreen loading screen stays centered even when current_screen_type is SCREEN_GAME and MENU_NONE.
+            org.jenroth.gui.MenuType prevMenu = org.jenroth.gui.GUIWindow.getCurrentMenuID();
+            org.jenroth.gui.GUIProgressBar prevBar = org.jenroth.gui.GUIProgressBar.pGameLoadingUI_ProgressBar;
+            try {
+                org.jenroth.gui.GUIWindow.setCurrentMenuID(org.jenroth.gui.MenuType.MENU_NONE);
+                org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_GAME;
+                assertEquals(0, renderer.activeUiOffsetX());
+                org.jenroth.gui.GUIProgressBar.pGameLoadingUI_ProgressBar = new org.jenroth.gui.GUIProgressBar() {
+                    @Override
+                    public boolean isFullscreenActive() {
+                        return true;
+                    }
+                };
+                assertEquals(106, renderer.activeUiOffsetX());
+                assertEquals(new Sizei(640, 480), renderer.getUiDimensions());
+            } finally {
+                org.jenroth.gui.GUIProgressBar.pGameLoadingUI_ProgressBar = prevBar;
+                org.jenroth.gui.GUIWindow.setCurrentMenuID(prevMenu);
+            }
+        } finally {
+            org.jenroth.gui.GUIWindow.current_screen_type = org.jenroth.gui.ScreenType.SCREEN_GAME;
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
+        }
+    }
+
+    @Test
+    void jscylUpscalerUpscalesBitmapsPalettedSpritesAndCachesToDisk() throws Exception {
+        MemoryFileSystem userFs = new MemoryFileSystem("ufs");
+        EngineFileSystem.ufs = userFs;
+        try (JscylTextureUpscaler upscaler = new JscylTextureUpscaler(false, "")) {
+            assertTrue(upscaler.isAvailable(), "Bundled jscyl ncnn model should initialize");
+            assertEquals(2, upscaler.scaleFactor());
+
+            // 1. Opaque bitmap upscaling + disk cache write/read
+            RgbaImage tile = RgbaImage.uninitialized(16, 16);
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    tile.set(x, y, (x + y) % 2 == 0 ? new Color(40, 140, 60, 255) : new Color(80, 180, 90, 255));
+                }
+            }
+            RgbaImage up1 = upscaler.upscale(tile);
+            assertEquals(32, up1.width());
+            assertEquals(32, up1.height());
+            String cacheFile = "cache/jscyl/" + upscaler.modelTag() + "/" + JscylTextureUpscaler.contentHash(tile) + ".jsyl";
+            assertTrue(userFs.exists(cacheFile), "Upscaled texture should be cached in ufs");
+
+            // Second call should hit cache and return identical dimensions/pixels.
+            RgbaImage decoded = JscylTextureUpscaler.decodeCacheBlob(userFs.read(cacheFile).toByteArray());
+            assertNotNull(decoded);
+            assertEquals(up1.size(), decoded.size());
+
+            // 2. Paletted sprite decoding + alpha preservation
+            RgbaImage indexed = RgbaImage.solid(new Color(0, 0, 0, 0), 16, 16);
+            for (int y = 4; y < 12; y++) {
+                for (int x = 4; x < 12; x++) {
+                    indexed.set(x, y, new Color(42, 0, 0, 255));
+                }
+            }
+            Color[] palette = new Color[256];
+            palette[42] = new Color(30, 160, 50, 255);
+
+            RgbaImage upSprite = upscaler.upscalePalettedSprite(indexed, palette);
+            assertEquals(32, upSprite.width());
+            assertEquals(32, upSprite.height());
+            // Corner stays transparent, center is green (not raw palette-index red).
+            assertEquals(0, upSprite.get(0, 0).a());
+            Color center = upSprite.get(16, 16);
+            assertTrue(center.a() > 200, "Center of upscaled sprite should remain opaque");
+            assertTrue(center.g() > center.r() && center.g() > center.b(),
+                    "Center of upscaled paletted sprite should preserve green palette color, got " + center);
+        } finally {
+            EngineFileSystem.ufs = null;
+        }
     }
 
     private static void writeLod(MemoryFileSystem fs, String path, Map<String, Blob> entries) {

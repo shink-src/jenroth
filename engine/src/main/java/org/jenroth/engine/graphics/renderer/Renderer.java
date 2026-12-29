@@ -119,6 +119,10 @@ public abstract class Renderer implements AutoCloseable {
 
     public abstract TextureRenderId createTexture(RgbaImage image);
 
+    public TextureRenderId createAssetTexture(RgbaImage image) {
+        return createTexture(image);
+    }
+
     public abstract void deleteTexture(TextureRenderId id);
 
     public abstract void beginScene2D();

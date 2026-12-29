@@ -4,11 +4,13 @@ import org.jenroth.core.time.Duration;
 import org.jenroth.engine.PartyAlignment;
 import org.jenroth.engine.graphics.GraphicsImage;
 import org.jenroth.library.geometry.Recti;
+import org.jenroth.library.geometry.Sizei;
 import org.jenroth.library.geometry.Vec2i;
 import org.jenroth.utility.string.Format;
 
 import static org.jenroth.engine.AssetsManager.assets;
 import static org.jenroth.engine.Party.pParty;
+import static org.jenroth.engine.graphics.Viewport.pViewport;
 import static org.jenroth.engine.graphics.renderer.Renderer.render;
 import static org.jenroth.engine.random.EngineRandom.vrng;
 import static org.jenroth.engine.tables.IconFrameTable.pIconsFrameTable;
@@ -93,6 +95,8 @@ public class GUIProgressBar {
     }
 
     public void draw() {
+        if (uType == Type.TYPE_Fullscreen)
+            render.clearTarget();
         render.beginScene2D();
 
         if (uType != Type.TYPE_Fullscreen) {
@@ -100,9 +104,12 @@ public class GUIProgressBar {
             GUIWindow.guiUpdateWindows();
             pParty.updateCharactersAndHirelingsEmotions();
 
-            render.drawQuad2D(progressbar_dungeon, new Vec2i(80, 122));
-            render.drawQuad2D(pIconsFrameTable.animationFrame(turnHourIconId, Duration.fromTicks(0)), new Vec2i(100, 146));
-            render.fillRect(new Recti(174, 164,
+            int boxX = boxOriginX(progressbar_dungeon);
+            int boxY = boxOriginY(progressbar_dungeon);
+            render.drawQuad2D(progressbar_dungeon, new Vec2i(boxX, boxY));
+            render.drawQuad2D(pIconsFrameTable.animationFrame(turnHourIconId, Duration.fromTicks(0)),
+                    new Vec2i(boxX + 20, boxY + 24));
+            render.fillRect(new Recti(boxX + 94, boxY + 42,
                     (int) Math.floor((double) (113 * uProgressCurrent) / uProgressMax + 0.5f), 16), colorTable.Red);
         } else {
             if (loading_bg != null)
@@ -116,8 +123,74 @@ public class GUIProgressBar {
         render.present();
     }
 
+    /**
+     * Renders an MM7-styled progress indicator (alignment-themed stone/parchment bar, animated hourglass,
+     * crimson fill bar, and bitmap-font status text) while {@code jscyl} upscales uncached textures.
+     */
+    public void drawUpscalingProgress(int completed, int total) {
+        if (render == null || total <= 0)
+            return;
+
+        PartyAlignment alignment = pParty != null ? pParty.alignment : PartyAlignment.PartyAlignment_Neutral;
+        GraphicsImage barBg = assets.getIcon(progressBarResource(alignment));
+        int hourId = pIconsFrameTable != null ? pIconsFrameTable.animationId("turnhour") : -1;
+
+        render.clearTarget();
+        render.beginScene2D();
+        render.resetUIClipRect();
+
+        Sizei ui = render.getUiDimensions();
+        int boxW = barBg != null ? barBg.width() : 300;
+        int boxH = barBg != null ? barBg.height() : 84;
+        int boxX = Math.max(0, (ui.w() - boxW) / 2);
+        int boxY = Math.max(0, (ui.h() - boxH) / 2);
+
+        if (barBg != null)
+            render.drawQuad2D(barBg, new Vec2i(boxX, boxY));
+
+        if (hourId >= 0) {
+            long ticks = (System.currentTimeMillis() / 16L) & 0x7FFFFFFFL;
+            GraphicsImage hourFrame = pIconsFrameTable.animationFrame(hourId, Duration.fromTicks((int) ticks));
+            if (hourFrame != null)
+                render.drawQuad2D(hourFrame, new Vec2i(boxX + 20, boxY + 24));
+        }
+
+        int clamped = Math.clamp(completed, 0, total);
+        int fillW = (int) Math.floor((113.0 * clamped) / total + 0.5);
+        if (fillW > 0)
+            render.fillRect(new Recti(boxX + 94, boxY + 42, fillW, 16), colorTable.Red);
+
+        GUIFont font = assets.pFontArrus != null ? assets.pFontArrus : assets.pFontLucida;
+        if (font != null) {
+            String label = Format.format("Upscaling textures... {} / {}", clamped, total);
+            int textW = font.getLineWidth(label);
+            int textX = Math.max(0, (ui.w() - textW) / 2);
+            int textY = boxY + boxH + 10;
+            font.drawText(new Recti(0, 0, ui.w(), ui.h()), new Vec2i(textX, textY),
+                    colorTable.Jonquil, label, 0, colorTable.Black);
+        }
+
+        render.present();
+    }
+
+    private static int boxOriginX(GraphicsImage barBg) {
+        if (pViewport != null && pViewport.w() > 0 && barBg != null)
+            return pViewport.x() + Math.max(0, (pViewport.w() - barBg.width()) / 2);
+        return 80;
+    }
+
+    private static int boxOriginY(GraphicsImage barBg) {
+        if (pViewport != null && pViewport.h() > 0 && barBg != null)
+            return pViewport.y() + Math.max(0, (pViewport.h() - barBg.height()) / 2);
+        return 122;
+    }
+
     public boolean isActive() {
         return uType != Type.TYPE_None;
+    }
+
+    public boolean isFullscreenActive() {
+        return uType == Type.TYPE_Fullscreen;
     }
 
     public int percent() {

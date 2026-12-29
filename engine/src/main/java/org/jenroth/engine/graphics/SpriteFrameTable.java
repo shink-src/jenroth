@@ -96,6 +96,10 @@ public class SpriteFrameTable {
         first.flags = first.flags.with(SPRITE_FRAME_LOADED);
 
         visitImages(pSpriteSFrames, spriteId, (frame, index, name) -> {
+            if (name == null || name.isEmpty() || "null".equalsIgnoreCase(name)) {
+                frame.sprites[index] = null;
+                return;
+            }
             frame.sprites[index] = AssetsManager.assets.getSprite(name);
             if (frame.sprites[index] == null)
                 Logger.mmWarning("Sprite '{}' not loaded!", name);

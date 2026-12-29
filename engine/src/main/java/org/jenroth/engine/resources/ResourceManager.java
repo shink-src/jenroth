@@ -130,13 +130,26 @@ public final class ResourceManager {
      * @return                              The desaturated bitmap, or an empty image if there is no such bitmap.
      */
     public RgbaImage bitmap(String filename) {
+        return decodeBitmap(filename, true);
+    }
+
+    /**
+     * Same as {@link #bitmap(String)} but without saturation/lightness adjustment, matching offline pre-upscaled
+     * texture cache keys.
+     */
+    public RgbaImage undesaturatedBitmap(String filename) {
+        return decodeBitmap(filename, false);
+    }
+
+    private RgbaImage decodeBitmap(String filename, boolean applyDesaturation) {
         LodImage image = rawBitmap(filename);
         if (image.image.isEmpty())
             return new RgbaImage();
 
         String name = Ascii.toLower(filename);
         Palette palette = maskedPalette(image, masks.bitmaps.getOrDefault(name, new ResourceMask()));
-        desaturate(palette);
+        if (applyDesaturation)
+            desaturate(palette);
         boolean isOpaque = true;
         for (Color color : palette.colors)
             isOpaque &= color.a() != 0;
@@ -251,13 +264,43 @@ public final class ResourceManager {
      *                                      palette isn't logged.
      */
     public Palette palette(int paletteId) {
+        Palette result = rawPalette(paletteId);
+        desaturate(result);
+        return result;
+    }
+
+    /**
+     * Same as {@link #palette(int)} but without saturation/lightness adjustment, matching offline pre-upscaled
+     * sprite cache keys.
+     */
+    public Palette rawPalette(int paletteId) {
         String name = Format.format("pal{:03}", paletteId);
         if (!bitmapsLodReader.exists(name))
             return Palette.grayscale();
 
-        Palette result = LodFormats.decodePalette(bitmapsLodReader.read(name));
-        desaturate(result);
-        return result;
+        return LodFormats.decodePalette(bitmapsLodReader.read(name));
+    }
+
+    /**
+     * Applies this manager's configured saturation and lightness adjustments to {@code image}.
+     */
+    public RgbaImage applyColorAdjustments(RgbaImage image) {
+        if (image == null || image.isEmpty() || !needsDesaturation())
+            return image;
+        int[] src = image.pixels();
+        RgbaImage out = RgbaImage.uninitialized(image.width(), image.height());
+        int[] dst = out.pixels();
+        for (int i = 0; i < src.length; i++) {
+            int p = src[i];
+            int a = (p >>> 24) & 0xFF;
+            if (a == 0) {
+                dst[i] = 0;
+            } else {
+                Color c = desaturate(Color.fromC32(p));
+                dst[i] = new Color(c.r(), c.g(), c.b(), a).c32();
+            }
+        }
+        return out;
     }
 
     /**

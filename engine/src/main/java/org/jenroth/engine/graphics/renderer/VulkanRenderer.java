@@ -217,7 +217,8 @@ public class VulkanRenderer extends BaseRenderer {
             arenas[i] = new VulkanDynamicArena(ctx);
 
         super.reinitialize(true);
-        outputFramebuffer = framebufferSize(outputPresent, outputRender);
+        outputFramebuffer = framebufferSize(outputPresent, outputRender,
+                config.graphics.RenderWidth.value(), config.graphics.RenderHeight.value());
         offscreen = new VulkanOffscreenTarget(ctx, outputFramebuffer.w(), outputFramebuffer.h());
         pipelines = new VulkanPipelines(ctx, offscreen.mainRenderPass(), offscreen.postRenderPass(),
                 swapchain.overlayRenderPass(), offscreen.ptGeomRenderPass(),
@@ -241,6 +242,8 @@ public class VulkanRenderer extends BaseRenderer {
     @Override
     public void close() {
         mmInfo("RenderVk - Destructor");
+        releaseUpscaledPalettedSprites();
+        closeJscylUpscaler();
         releaseSolidFillTexture();
         if (ctx != null) {
             vkDeviceWaitIdle(ctx.device());
@@ -298,7 +301,8 @@ public class VulkanRenderer extends BaseRenderer {
         finishFrameIfNeeded();
 
         super.reinitialize(firstInit);
-        outputFramebuffer = framebufferSize(outputPresent, outputRender);
+        outputFramebuffer = framebufferSize(outputPresent, outputRender,
+                config.graphics.RenderWidth.value(), config.graphics.RenderHeight.value());
         offscreen.recreate(outputFramebuffer.w(), outputFramebuffer.h());
         swapchain.recreate(Math.max(1, outputPresent.w()), Math.max(1, outputPresent.h()),
                 config.graphics.VSync.value());
@@ -606,10 +610,28 @@ public class VulkanRenderer extends BaseRenderer {
     // --- 3D & FSR 3 Native AA ---
 
     @Override
+    protected boolean isFrameRecording() {
+        return frameRecording;
+    }
+
+    @Override
     public void beginScene3D() {
         if (ctx != null && config.graphics.WidescreenMode.value() != prevWidescreenMode)
             reinitialize(false);
         syncViewport();
+        // Prepare world texture arrays before opening the 3D render pass / command buffer so any
+        // uncached jscyl upscaling can safely display the MM7 progress bar outside a frame.
+        if (!frameRecording) {
+            if (uCurrentlyLoadedLevelType == LevelType.LEVEL_OUTDOOR && pOutdoor != null) {
+                if (!terrainBuilt && pOutdoor.pTerrain != null)
+                    buildTerrain();
+                if (!outbuildBuilt && pOutdoor.pBModels != null)
+                    buildOutbuildTextures();
+            } else if (uCurrentlyLoadedLevelType == LevelType.LEVEL_INDOOR && pIndoor != null) {
+                if (!bspBuilt && pIndoor.faces != null)
+                    buildBspTextures();
+            }
+        }
         int uiOffsetX = activeUiOffsetX();
         if (uiOffsetX != prevUiOffsetX) {
             hasPrevViewProj = false;
@@ -1270,6 +1292,7 @@ public class VulkanRenderer extends BaseRenderer {
     public void deleteTexture(TextureRenderId id) {
         if (!id.isValid())
             return;
+        onTextureDeleted(id);
         VulkanContext.AllocatedImage img = textures.remove(id.value());
         if (img != null)
             deferredDeletes.addLast(new DeferredDelete(frameNumber, img));
@@ -1558,7 +1581,15 @@ public class VulkanRenderer extends BaseRenderer {
             return;
 
         Colorf cf = uColor32.toColorf();
-        long texid = img.renderId().value();
+        int effectivePalette = paletteid;
+        long upscaledId = resolvePalettedSpriteTexture(img, paletteid);
+        long texid;
+        if (upscaledId >= 0) {
+            texid = upscaledId;
+            effectivePalette = 0;
+        } else {
+            texid = img.renderId().value();
+        }
         float drawx = clippedRect.x();
         float drawy = clippedRect.y();
         float drawz = clippedRect.x() + clippedRect.w();
@@ -1568,12 +1599,12 @@ public class VulkanRenderer extends BaseRenderer {
         float texz = (drawz - x) / (float) (z - x);
         float texw = (draww - y) / (float) (w - y);
 
-        addTwodVertex(drawx, drawy, texx, texy, cf, texid, paletteid);
-        addTwodVertex(drawz, drawy, texz, texy, cf, texid, paletteid);
-        addTwodVertex(drawz, draww, texz, texw, cf, texid, paletteid);
-        addTwodVertex(drawx, drawy, texx, texy, cf, texid, paletteid);
-        addTwodVertex(drawz, draww, texz, texw, cf, texid, paletteid);
-        addTwodVertex(drawx, draww, texx, texw, cf, texid, paletteid);
+        addTwodVertex(drawx, drawy, texx, texy, cf, texid, effectivePalette);
+        addTwodVertex(drawz, drawy, texz, texy, cf, texid, effectivePalette);
+        addTwodVertex(drawz, draww, texz, texw, cf, texid, effectivePalette);
+        addTwodVertex(drawx, drawy, texx, texy, cf, texid, effectivePalette);
+        addTwodVertex(drawz, draww, texz, texw, cf, texid, effectivePalette);
+        addTwodVertex(drawx, draww, texx, texw, cf, texid, effectivePalette);
     }
 
     @Override
@@ -1641,7 +1672,7 @@ public class VulkanRenderer extends BaseRenderer {
             VulkanDynamicArena.Allocation vbo = uploadVertices(twodVertices, 11);
             VulkanDynamicArena.Allocation ubo = arenas[frameIndex].allocateUniform(VulkanUniforms.TWOD_UBO_SIZE);
             VulkanUniforms.writeTwoDUbo(ubo.bytes(), (int) ubo.offset(), projmat, viewmat,
-                    config.graphics.TextureUpscaling.value());
+                    isGpuTextureUpscalingActive());
 
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.twod.pipeline());
             vkCmdBindVertexBuffers(cmd, 0, stack.longs(vbo.buffer()), stack.longs(vbo.offset()));
@@ -2062,9 +2093,14 @@ public class VulkanRenderer extends BaseRenderer {
         for (int i = uNumBillboardsToDrawD3D - 1; i >= 0; i--) {
             RenderBillboardD3D billboard = pSortedBillboardRenderListD3D[i];
             int paletteId = billboard.paletteId;
-            gltexid = billboard.texture != null
-                    ? billboard.texture.renderId().value()
-                    : spell_fx_renderer.effpar03.renderId().value();
+            GraphicsImage spriteImg = billboard.texture != null ? billboard.texture : spell_fx_renderer.effpar03;
+            long upscaledId = resolvePalettedSpriteTexture(spriteImg, paletteId);
+            if (upscaledId >= 0) {
+                gltexid = upscaledId;
+                paletteId = 0;
+            } else {
+                gltexid = spriteImg.renderId().value();
+            }
 
             float oneoz = 1.0f / billboard.view_space_z;
             float thisdepth = (oneoz - oneon) / (oneof - oneon);
@@ -2098,7 +2134,7 @@ public class VulkanRenderer extends BaseRenderer {
             VulkanDynamicArena.Allocation vbo = uploadVertices(billboardVertices, 12);
             VulkanDynamicArena.Allocation uboAlpha = arenas[frameIndex]
                     .allocateUniform(VulkanUniforms.BILLBOARD_UBO_SIZE);
-            boolean upscaling = config.graphics.TextureUpscaling.value();
+            boolean upscaling = isGpuTextureUpscalingActive();
             VulkanUniforms.writeBillboardUbo(uboAlpha.bytes(), (int) uboAlpha.offset(), projmat, viewmat,
                     fog, gamma, upscaling);
             VulkanDynamicArena.Allocation uboAdd = arenas[frameIndex]
@@ -2165,9 +2201,11 @@ public class VulkanRenderer extends BaseRenderer {
     public void drawOutdoorTerrain() {
         boolean usePt = isPathTracingActive();
         boolean useRt = isRayTracingActive();
-        VkCommandBuffer cmd = currentCmd();
         if (!terrainBuilt)
             buildTerrain();
+        if (!outbuildBuilt && pOutdoor != null && pOutdoor.pBModels != null)
+            buildOutbuildTextures();
+        VkCommandBuffer cmd = currentCmd();
         if (usePt || useRt)
             rayTracing.ensureOutdoorScene(cmd, frameIndex, frameNumber, this::endActiveRenderPass,
                     terrainVertices, pOutdoor, pActors, pLevelDecorations);
@@ -2200,7 +2238,7 @@ public class VulkanRenderer extends BaseRenderer {
             VulkanDynamicArena.Allocation ubo = arenas[frameIndex].allocateUniform(VulkanUniforms.TERRAIN_UBO_SIZE);
             VulkanUniforms.writeTerrainUbo(ubo.bytes(), (int) ubo.offset(), projmat, viewmat,
                     RendererCamera.current().vCameraPos(), gamma, waterAnimationFrame(), numLights,
-                    config.graphics.TextureUpscaling.value(), fog, sun, lights, rtFrameTime);
+                    isGpuTextureUpscalingActive(), fog, sun, lights, rtFrameTime);
 
             VulkanContext.AllocatedImage arr0 = terrainTextures[0] != null ? terrainTextures[0] : ctx.dummyArray2D();
             VulkanContext.AllocatedImage arr1 = terrainTextures[1] != null ? terrainTextures[1] : ctx.dummyArray2D();
@@ -2341,18 +2379,47 @@ public class VulkanRenderer extends BaseRenderer {
         for (OpenGLShaderParams.ShaderVertex v : terrainVertices)
             v.write(fb);
 
+        int uncachedTotal = 0;
+        if (isJscylUpscalingActive()) {
+            for (Map.Entry<String, Integer> entry : terrainTexMap.entrySet()) {
+                boolean generated = entry.getKey().startsWith("generated");
+                GraphicsImage tex = assets.getBitmap(entry.getKey(), generated);
+                if (!isNamedBitmapCached(entry.getKey(), generated, tex.rgba()))
+                    uncachedTotal++;
+            }
+        }
+        int upscaledDone = 0;
+        if (uncachedTotal > 0) {
+            beginUpscaleProgressBatch();
+            reportUpscaleProgress(0, uncachedTotal);
+        }
+
         for (int unit = 0; unit < 8; unit++) {
             if (terrainTexLoaded[unit] == 0)
                 continue;
-            int size = terrainTexSizes[unit];
-            terrainTextures[unit] = ctx.createTexture2DArray(size, size, terrainTexLoaded[unit]);
+            int arrayW = terrainTexSizes[unit];
+            int arrayH = terrainTexSizes[unit];
+            List<Map.Entry<Integer, RgbaImage>> layers = new ArrayList<>();
             for (Map.Entry<String, Integer> entry : terrainTexMap.entrySet()) {
                 int comb = entry.getValue();
                 if (((comb & 0xFF00) >> 8) == unit) {
-                    GraphicsImage tex = assets.getBitmap(entry.getKey(), entry.getKey().startsWith("generated"));
-                    ctx.uploadTexture2DArrayLayer(terrainTextures[unit], comb & 0xFF, tex.rgba());
+                    boolean generated = entry.getKey().startsWith("generated");
+                    GraphicsImage tex = assets.getBitmap(entry.getKey(), generated);
+                    RgbaImage src = tex.rgba();
+                    boolean needsProgress = uncachedTotal > 0 && !isNamedBitmapCached(entry.getKey(), generated, src);
+                    RgbaImage img = maybeUpscaleNamedBitmap(entry.getKey(), generated, src);
+                    if (needsProgress) {
+                        upscaledDone++;
+                        reportUpscaleProgress(upscaledDone, uncachedTotal);
+                    }
+                    arrayW = img.width();
+                    arrayH = img.height();
+                    layers.add(Map.entry(comb & 0xFF, img));
                 }
             }
+            terrainTextures[unit] = ctx.createTexture2DArray(arrayW, arrayH, terrainTexLoaded[unit]);
+            for (Map.Entry<Integer, RgbaImage> layer : layers)
+                ctx.uploadTexture2DArrayLayer(terrainTextures[unit], layer.getKey(), layer.getValue());
             ctx.finishTexture2DArray(terrainTextures[unit]);
         }
         terrainBuilt = true;
@@ -2387,9 +2454,9 @@ public class VulkanRenderer extends BaseRenderer {
     public void drawOutdoorBuildings() {
         boolean usePt = isPathTracingActive();
         boolean useRt = isRayTracingActive();
-        VkCommandBuffer cmd = currentCmd();
         if (!outbuildBuilt)
             buildOutbuildTextures();
+        VkCommandBuffer cmd = currentCmd();
         if (usePt || useRt)
             rayTracing.ensureOutdoorScene(cmd, frameIndex, frameNumber, this::endActiveRenderPass,
                     terrainVertices, pOutdoor, pActors, pLevelDecorations);
@@ -2453,16 +2520,26 @@ public class VulkanRenderer extends BaseRenderer {
                 List<OpenGLShaderParams.ShaderVertex> verts = outbuildVertices.get(unit);
                 if (verts.isEmpty())
                     continue;
+                VulkanContext.AllocatedImage arr = outbuildTextures[unit] != null
+                        ? outbuildTextures[unit] : ctx.dummyArray2D();
+                int unitFlowTimer = flowtimer;
+                if (outbuildTextures[unit] != null && outbuildTexWidths[unit] > 0 && outbuildTexHeights[unit] > 0) {
+                    float scaleU = (float) arr.width / outbuildTexWidths[unit];
+                    float scaleV = (float) arr.height / outbuildTexHeights[unit];
+                    if (scaleU != 1.0f || scaleV != 1.0f) {
+                        for (OpenGLShaderParams.ShaderVertex v : verts)
+                            v.texuv = new Vec2f(v.texuv.x() * scaleU, v.texuv.y() * scaleV);
+                        unitFlowTimer = Math.round(flowtimer * scaleU);
+                    }
+                }
                 VulkanDynamicArena.Allocation vbo = uploadVertices(verts, 10);
                 VulkanDynamicArena.Allocation ubo = arenas[frameIndex]
                         .allocateUniform(VulkanUniforms.OUTBUILD_UBO_SIZE);
                 VulkanUniforms.writeOutBuildUbo(ubo.bytes(), (int) ubo.offset(), projmat, viewmat,
-                        RendererCamera.current().vCameraPos(), gamma, waterframe, flowtimer, flowtimerms,
-                        unit == 0 ? 1 : 0, numLights, config.graphics.TextureUpscaling.value(), fog, sun, lights,
+                        RendererCamera.current().vCameraPos(), gamma, waterframe, unitFlowTimer, flowtimerms,
+                        unit == 0 ? 1 : 0, numLights, isGpuTextureUpscalingActive(), fog, sun, lights,
                         rtFrame, ptBounces);
 
-                VulkanContext.AllocatedImage arr = outbuildTextures[unit] != null
-                        ? outbuildTextures[unit] : ctx.dummyArray2D();
                 long set = arenas[frameIndex].allocateDescriptorSet(setLayout);
                 if (usePt || useRt) {
                     updateUbo1SamplerRt(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.OUTBUILD_UBO_SIZE,
@@ -2544,9 +2621,9 @@ public class VulkanRenderer extends BaseRenderer {
     public void drawIndoorFaces() {
         boolean usePt = isPathTracingActive();
         boolean useRt = isRayTracingActive();
-        VkCommandBuffer cmd = currentCmd();
         if (!bspBuilt)
             buildBspTextures();
+        VkCommandBuffer cmd = currentCmd();
         if (usePt || useRt)
             rayTracing.ensureIndoorScene(cmd, frameIndex, frameNumber, this::endActiveRenderPass,
                     pIndoor, pActors);
@@ -2630,15 +2707,25 @@ public class VulkanRenderer extends BaseRenderer {
                 List<OpenGLShaderParams.ShaderVertex> verts = bspVertices.get(unit);
                 if (verts.isEmpty())
                     continue;
+                VulkanContext.AllocatedImage arr = bspTextures[unit] != null ? bspTextures[unit] : ctx.dummyArray2D();
+                int unitFlowTimer = flowtimer;
+                if (bspTextures[unit] != null && bspTexWidths[unit] > 0 && bspTexHeights[unit] > 0) {
+                    float scaleU = (float) arr.width / bspTexWidths[unit];
+                    float scaleV = (float) arr.height / bspTexHeights[unit];
+                    if (scaleU != 1.0f || scaleV != 1.0f) {
+                        for (OpenGLShaderParams.ShaderVertex v : verts)
+                            v.texuv = new Vec2f(v.texuv.x() * scaleU, v.texuv.y() * scaleV);
+                        unitFlowTimer = Math.round(flowtimer * scaleU);
+                    }
+                }
                 VulkanDynamicArena.Allocation vbo = uploadVertices(verts, 10);
                 VulkanDynamicArena.Allocation ubo = arenas[frameIndex]
                         .allocateUniform(VulkanUniforms.BSP_UBO_SIZE);
                 VulkanUniforms.writeBspUbo(ubo.bytes(), (int) ubo.offset(), projmat, viewmat,
-                        RendererCamera.current().vCameraPos(), gamma, waterframe, flowtimer, flowtimerms,
-                        unit == 0 ? 1 : 0, numLights, config.graphics.TextureUpscaling.value(), sun, lights,
+                        RendererCamera.current().vCameraPos(), gamma, waterframe, unitFlowTimer, flowtimerms,
+                        unit == 0 ? 1 : 0, numLights, isGpuTextureUpscalingActive(), sun, lights,
                         rtFrame, ptBounces);
 
-                VulkanContext.AllocatedImage arr = bspTextures[unit] != null ? bspTextures[unit] : ctx.dummyArray2D();
                 long set = arenas[frameIndex].allocateDescriptorSet(setLayout);
                 if (usePt || useRt) {
                     updateUbo1SamplerRt(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.BSP_UBO_SIZE,
@@ -2773,17 +2860,45 @@ public class VulkanRenderer extends BaseRenderer {
 
     private void createFaceTextureArrays(VulkanContext.AllocatedImage[] target, int[] widths, int[] heights,
             int[] loaded, Map<String, Integer> texmap) {
+        int uncachedTotal = 0;
+        if (isJscylUpscalingActive()) {
+            for (Map.Entry<String, Integer> entry : texmap.entrySet()) {
+                GraphicsImage tex = assets.getBitmap(entry.getKey());
+                if (!isNamedBitmapCached(entry.getKey(), false, tex.rgba()))
+                    uncachedTotal++;
+            }
+        }
+        int upscaledDone = 0;
+        if (uncachedTotal > 0) {
+            beginUpscaleProgressBatch();
+            reportUpscaleProgress(0, uncachedTotal);
+        }
+
         for (int unit = 0; unit < 16; unit++) {
             if (loaded[unit] == 0)
                 continue;
-            target[unit] = ctx.createTexture2DArray(widths[unit], heights[unit], loaded[unit]);
+            int arrayW = widths[unit];
+            int arrayH = heights[unit];
+            List<Map.Entry<Integer, RgbaImage>> layers = new ArrayList<>();
             for (Map.Entry<String, Integer> entry : texmap.entrySet()) {
                 int comb = entry.getValue();
                 if (((comb & 0xFF00) >> 8) == unit) {
                     GraphicsImage tex = assets.getBitmap(entry.getKey());
-                    ctx.uploadTexture2DArrayLayer(target[unit], comb & 0xFF, tex.rgba());
+                    RgbaImage src = tex.rgba();
+                    boolean needsProgress = uncachedTotal > 0 && !isNamedBitmapCached(entry.getKey(), false, src);
+                    RgbaImage img = maybeUpscaleNamedBitmap(entry.getKey(), false, src);
+                    if (needsProgress) {
+                        upscaledDone++;
+                        reportUpscaleProgress(upscaledDone, uncachedTotal);
+                    }
+                    arrayW = img.width();
+                    arrayH = img.height();
+                    layers.add(Map.entry(comb & 0xFF, img));
                 }
             }
+            target[unit] = ctx.createTexture2DArray(arrayW, arrayH, loaded[unit]);
+            for (Map.Entry<Integer, RgbaImage> layer : layers)
+                ctx.uploadTexture2DArrayLayer(target[unit], layer.getKey(), layer.getValue());
             ctx.finishTexture2DArray(target[unit]);
         }
     }

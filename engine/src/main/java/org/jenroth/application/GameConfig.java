@@ -9,6 +9,7 @@ import java.util.List;
 import org.jenroth.core.serialization.PlatformKeySerialization;
 import org.jenroth.core.serialization.PlatformWindowModeSerialization;
 import org.jenroth.engine.graphics.renderer.RendererType;
+import org.jenroth.engine.graphics.renderer.TextureUpscalingMode;
 import org.jenroth.engine.graphics.renderer.WidescreenMode;
 import org.jenroth.engine.random.RandomEngineType;
 import org.jenroth.library.color.Color;
@@ -504,8 +505,17 @@ public final class GameConfig extends Config {
             Graphics::validateFsr3Sharpness,
             "RCAS sharpening strength for FSR 3 Native AA, from 0.0 (none) to 1.0 (maximum).");
 
-        public final ConfigEntry<Boolean> TextureUpscaling = new ConfigEntry<>(this, "texture_upscaling", true,
-            "Enable live GPU edge-directed texture upscaling for world surfaces, sprites, and 2D textures.");
+        public final ConfigEntry<TextureUpscalingMode> TextureUpscaling = new ConfigEntry<>(this, "texture_upscaling",
+            TextureUpscalingMode.TEXTURE_UPSCALING_GPU,
+            "Texture upscaling mode: 'off' (disabled), 'gpu' (default - live GPU edge-directed upscaling), "
+            + "or 'jscyl' (AI ncnn upscaling via io.github.jscyl with disk caching). Legacy 'true'/'false' values are accepted.");
+
+        public final ConfigEntry<Boolean> JscylVulkan = new ConfigEntry<>(this, "jscyl_vulkan", true,
+            "Use Vulkan GPU acceleration for jscyl ncnn texture upscaling when texture_upscaling = 'jscyl'.");
+
+        public final ConfigEntry<String> JscylModel = new ConfigEntry<>(this, "jscyl_model", "",
+            "Optional custom ncnn model base path (without .param/.bin extension) for jscyl upscaling. "
+            + "Leave empty to use the bundled model.");
 
         public final ConfigEntry<Boolean> RayTracing = new ConfigEntry<>(this, "ray_tracing", false,
             "Enable hardware-accelerated Vulkan ray tracing (shadows, water reflections, ambient occlusion, "
