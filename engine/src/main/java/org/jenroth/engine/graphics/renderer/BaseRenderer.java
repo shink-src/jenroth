@@ -90,12 +90,8 @@ public abstract class BaseRenderer extends Renderer {
 
     protected synchronized JscylTextureUpscaler jscylUpscaler() {
         if (jscylUpscaler == null && config != null) {
-            // Avoid running a second ncnn Vulkan compute instance concurrently with VulkanRenderer,
-            // which starves the GPU during 3D gameplay; offline pre-upscaling (UpscaleTool) uses Vulkan.
-            boolean useVulkan = config.graphics.JscylVulkan.value()
-                    && config.graphics.Renderer.value() != RendererType.RENDERER_VULKAN;
             jscylUpscaler = new JscylTextureUpscaler(
-                    useVulkan,
+                    config.graphics.JscylVulkan.value(),
                     config.graphics.JscylModel.value());
         }
         return jscylUpscaler;

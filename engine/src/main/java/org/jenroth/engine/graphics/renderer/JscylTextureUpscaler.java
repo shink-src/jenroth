@@ -36,7 +36,7 @@ import org.jenroth.utility.memory.Blob;
  * in-memory and on-disk caching under {@code ufs/cache/jscyl/}.
  */
 public final class JscylTextureUpscaler implements AutoCloseable {
-    static final String DEFAULT_MODEL_NAME = "realesr-animevideov3-x4";
+    static final String DEFAULT_MODEL_NAME = "realesrgan-x4plus";
     private static final String BUNDLED_MODEL_RESOURCE_DIR = "/models/jscyl/";
     private static final int CACHE_MAGIC = 0x4A53594C; // "JSYL"
     private static final int CACHE_VERSION = 2;

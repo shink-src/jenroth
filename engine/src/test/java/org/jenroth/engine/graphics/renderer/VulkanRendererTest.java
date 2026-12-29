@@ -1125,7 +1125,7 @@ class VulkanRendererTest {
         try (JscylTextureUpscaler upscaler = new JscylTextureUpscaler(false, "")) {
             assertTrue(upscaler.isAvailable(), "Bundled jscyl ncnn model should initialize");
             assertEquals(4, upscaler.scaleFactor());
-            assertEquals("realesr-animevideov3-x4", upscaler.modelTag());
+            assertEquals("realesrgan-x4plus", upscaler.modelTag());
 
             // 1. Opaque bitmap upscaling + disk cache write/read
             RgbaImage tile = RgbaImage.uninitialized(16, 16);

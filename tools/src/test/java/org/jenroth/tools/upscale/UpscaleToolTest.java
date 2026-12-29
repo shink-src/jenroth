@@ -67,7 +67,7 @@ class UpscaleToolTest {
         });
         assertEquals(0, exit);
 
-        Path cacheDir = outDir.resolve("cache").resolve("jscyl").resolve("realesr-animevideov3-x4");
+        Path cacheDir = outDir.resolve("cache").resolve("jscyl").resolve("realesrgan-x4plus");
         assertTrue(Files.isDirectory(cacheDir), "Expected cache directory at " + cacheDir);
         try (Stream<Path> files = Files.list(cacheDir)) {
             List<Path> cached = files.filter(p -> p.toString().endsWith(".jsyl")).toList();
