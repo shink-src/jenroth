@@ -514,8 +514,9 @@ public final class GameConfig extends Config {
             "Use Vulkan GPU acceleration for jscyl ncnn texture upscaling when texture_upscaling = 'jscyl'.");
 
         public final ConfigEntry<String> JscylModel = new ConfigEntry<>(this, "jscyl_model", "",
-            "Optional custom ncnn model base path (without .param/.bin extension) for jscyl upscaling. "
-            + "Leave empty to use the bundled model.");
+            "Optional custom ncnn model base path (without .param/.bin extension) or bundled model name "
+            + "(e.g. 'realesr-animevideov3-x4', 'realesr-animevideov3-x2') for jscyl upscaling. "
+            + "Leave empty to use the bundled 4x model.");
 
         public final ConfigEntry<Boolean> RayTracing = new ConfigEntry<>(this, "ray_tracing", false,
             "Enable hardware-accelerated Vulkan ray tracing (shadows, water reflections, ambient occlusion, "

@@ -1124,7 +1124,8 @@ class VulkanRendererTest {
         EngineFileSystem.ufs = userFs;
         try (JscylTextureUpscaler upscaler = new JscylTextureUpscaler(false, "")) {
             assertTrue(upscaler.isAvailable(), "Bundled jscyl ncnn model should initialize");
-            assertEquals(2, upscaler.scaleFactor());
+            assertEquals(4, upscaler.scaleFactor());
+            assertEquals("realesr-animevideov3-x4", upscaler.modelTag());
 
             // 1. Opaque bitmap upscaling + disk cache write/read
             RgbaImage tile = RgbaImage.uninitialized(16, 16);
@@ -1134,8 +1135,8 @@ class VulkanRendererTest {
                 }
             }
             RgbaImage up1 = upscaler.upscale(tile);
-            assertEquals(32, up1.width());
-            assertEquals(32, up1.height());
+            assertEquals(64, up1.width());
+            assertEquals(64, up1.height());
             String cacheFile = "cache/jscyl/" + upscaler.modelTag() + "/" + JscylTextureUpscaler.contentHash(tile) + ".jsyl";
             assertTrue(userFs.exists(cacheFile), "Upscaled texture should be cached in ufs");
 
@@ -1144,7 +1145,7 @@ class VulkanRendererTest {
             assertNotNull(decoded);
             assertEquals(up1.size(), decoded.size());
 
-            // 2. Paletted sprite decoding + alpha preservation
+            // 2. Paletted sprite decoding + binary cutout alpha sharpening
             RgbaImage indexed = RgbaImage.solid(new Color(0, 0, 0, 0), 16, 16);
             for (int y = 4; y < 12; y++) {
                 for (int x = 4; x < 12; x++) {
@@ -1154,17 +1155,145 @@ class VulkanRendererTest {
             Color[] palette = new Color[256];
             palette[42] = new Color(30, 160, 50, 255);
 
+            RgbaImage decodedSprite = JscylTextureUpscaler.decodePalettedSprite(indexed, palette);
+            assertTrue(JscylTextureUpscaler.hasBinaryCutoutAlpha(decodedSprite));
+
             RgbaImage upSprite = upscaler.upscalePalettedSprite(indexed, palette);
-            assertEquals(32, upSprite.width());
-            assertEquals(32, upSprite.height());
+            assertEquals(64, upSprite.width());
+            assertEquals(64, upSprite.height());
             // Corner stays transparent, center is green (not raw palette-index red).
             assertEquals(0, upSprite.get(0, 0).a());
-            Color center = upSprite.get(16, 16);
+            Color center = upSprite.get(32, 32);
             assertTrue(center.a() > 200, "Center of upscaled sprite should remain opaque");
             assertTrue(center.g() > center.r() && center.g() > center.b(),
                     "Center of upscaled paletted sprite should preserve green palette color, got " + center);
+
+            // Sharpened cutout alpha should eliminate soft edge pixels outside the smoothstep(0.35, 0.65) band.
+            RgbaImage rawAlphaRamp = RgbaImage.uninitialized(256, 1);
+            for (int x = 0; x < 256; x++)
+                rawAlphaRamp.set(x, 0, new Color(30, 160, 50, x));
+            assertTrue(!JscylTextureUpscaler.hasBinaryCutoutAlpha(rawAlphaRamp));
+            JscylTextureUpscaler.sharpenCutoutAlpha(rawAlphaRamp);
+            assertEquals(0, rawAlphaRamp.get(80, 0).a()); // below 0.35 (~89)
+            assertEquals(255, rawAlphaRamp.get(180, 0).a()); // above 0.65 (~166)
+            assertEquals(30, rawAlphaRamp.get(80, 0).r()); // bled RGB preserved
+
+            // Smooth alpha input should NOT be snapped by cutout sharpening during upscale.
+            RgbaImage smooth = RgbaImage.uninitialized(16, 16);
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++)
+                    smooth.set(x, y, new Color(30, 160, 50, 128));
+            }
+            assertTrue(!JscylTextureUpscaler.hasBinaryCutoutAlpha(smooth));
+            RgbaImage upSmooth = upscaler.upscale(smooth);
+            int smoothCenterA = upSmooth.get(32, 32).a();
+            assertTrue(smoothCenterA > 100 && smoothCenterA < 156,
+                    "Smooth alpha should be preserved, got " + smoothCenterA);
+
+            // Check paletted sprite edge sharpening yields binary alpha for most edge pixels.
+            int softCount = 0;
+            for (int p : upSprite.pixels()) {
+                int a = (p >>> 24) & 0xFF;
+                if (a > 0 && a < 255)
+                    softCount++;
+            }
+            assertTrue(softCount < 256,
+                    "Expected steep cutout alpha sharpening on 64x64 sprite, got " + softCount + " soft pixels");
         } finally {
             EngineFileSystem.ufs = null;
+        }
+
+        // 3. Selecting bundled 2x model by name works cleanly.
+        try (JscylTextureUpscaler x2 = new JscylTextureUpscaler(false, "realesr-animevideov3-x2")) {
+            assertTrue(x2.isAvailable(), "Bundled 2x jscyl model should initialize by name");
+            assertEquals(2, x2.scaleFactor());
+            assertEquals("realesr-animevideov3-x2", x2.modelTag());
+        }
+    }
+
+    @Test
+    void liveVulkanJscylUpscalerWorksWithVulkanAndRenderer() {
+        Platform platform = Platform.createStandardPlatform();
+        PlatformApplication application = null;
+        VulkanRenderer renderer = null;
+        try {
+            try (PlatformWindow probe = platform.createVulkanWindow()) {
+                assumeTrue(probe != null, "SDL can't create a Vulkan window here");
+            }
+            assumeTrue(!platform.vulkanInstanceExtensions().isEmpty(), "No Vulkan instance extensions available");
+
+            // 1. Verify jscyl Vulkan compute backend directly (used by UpscaleTool / OpenGL mode).
+            try (JscylTextureUpscaler gpuUpscaler = new JscylTextureUpscaler(true, "")) {
+                assertTrue(gpuUpscaler.isAvailable(), "jscyl Vulkan upscaler should initialize on Linux GPU");
+                assertEquals(4, gpuUpscaler.scaleFactor());
+                RgbaImage src = RgbaImage.solid(new Color(40, 140, 60, 255), 16, 16);
+                RgbaImage dst = gpuUpscaler.upscale(src);
+                assertEquals(64, dst.width());
+                assertEquals(64, dst.height());
+                Color c = dst.get(32, 32);
+                assertTrue(c.g() > c.r() && c.g() > c.b(), "Expected green upscaled pixel, got " + c);
+            }
+
+            // 2. Verify jscyl coexists cleanly with live VulkanRenderer when TEXTURE_UPSCALING_JSCYL is enabled.
+            application = new PlatformApplication(platform, true);
+            EngineGlobals.application = application;
+            EngineGlobals.platform = application.platform();
+            EngineGlobals.window = application.window();
+            application.window().resize(new Sizei(1280, 960));
+
+            MemoryFileSystem data = new MemoryFileSystem("data");
+            Palette pal = new Palette();
+            pal.colors[0] = new Color(255, 0, 0);
+            writeLod(data, "events.lod", Map.of());
+            writeLod(data, "icons.lod", Map.of());
+            writeLod(data, "bitmaps.lod", Map.of("pal001", LodFormats.encodePaletteMm6(pal)));
+            writeLod(data, "sprites.lod", Map.of());
+            data.write("resource_mask_table.json", Blob.fromString("{}"));
+            MountingFileSystem dfs = new MountingFileSystem("dfs");
+            dfs.mount("data", data);
+            dfs.mount("shaders", new EmbeddedFileSystem("shaders", "shaders"));
+            EngineFileSystem.dfs = dfs;
+            EngineFileSystem.ufs = new MemoryFileSystem("ufs");
+
+            GameConfig config = new GameConfig();
+            config.graphics.TextureUpscaling.setValue(TextureUpscalingMode.TEXTURE_UPSCALING_JSCYL);
+            Engine.engine = new Engine(config);
+            Engine.engine.resources().open();
+
+            renderer = new VulkanRenderer(config, new DecalBuilder(), new SpellFxRenderer(new ParticleEngine()),
+                    new Vis());
+            Renderer.render = renderer;
+            renderer.initialize();
+
+            RgbaImage tex = RgbaImage.solid(new Color(0, 180, 40, 255), 16, 16);
+            TextureRenderId tid = renderer.createAssetTexture(tex);
+            assertTrue(tid.isValid());
+            try (org.jenroth.engine.graphics.GraphicsImage img =
+                    org.jenroth.engine.graphics.GraphicsImage.create(
+                            RgbaImage.solid(new Color(0, 180, 40, 255), 16, 16))) {
+                renderer.beginScene2D();
+                renderer.resetUIClipRect();
+                renderer.drawQuad2D(img, new Recti(0, 0, 16, 16), new Recti(0, 0, 640, 480));
+                renderer.drawTwodVerts();
+                RgbaImage shot = renderer.readScreenPixels();
+                Color px = shot.get(shot.width() / 2, shot.height() / 2);
+                assertTrue(px.g() > px.r() && px.g() > px.b(), "Expected green rendered pixel, got " + px);
+            } finally {
+                renderer.deleteTexture(tid);
+            }
+        } finally {
+            if (renderer != null)
+                renderer.close();
+            if (application != null)
+                application.close();
+            platform.close();
+            Renderer.render = null;
+            Engine.engine = null;
+            EngineFileSystem.dfs = null;
+            EngineFileSystem.ufs = null;
+            EngineGlobals.application = null;
+            EngineGlobals.platform = null;
+            EngineGlobals.window = null;
         }
     }
 

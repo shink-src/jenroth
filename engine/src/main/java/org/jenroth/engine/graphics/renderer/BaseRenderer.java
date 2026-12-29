@@ -80,7 +80,8 @@ public abstract class BaseRenderer extends Renderer {
     }
 
     protected boolean isGpuTextureUpscalingActive() {
-        return config != null && config.graphics.TextureUpscaling.value().isGpu();
+        return config != null && (config.graphics.TextureUpscaling.value().isGpu()
+                || config.graphics.TextureUpscaling.value().isJscyl());
     }
 
     protected boolean isJscylUpscalingActive() {

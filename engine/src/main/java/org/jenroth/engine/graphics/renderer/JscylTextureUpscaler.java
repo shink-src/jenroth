@@ -36,10 +36,10 @@ import org.jenroth.utility.memory.Blob;
  * in-memory and on-disk caching under {@code ufs/cache/jscyl/}.
  */
 public final class JscylTextureUpscaler implements AutoCloseable {
-    static final String DEFAULT_MODEL_NAME = "realesr-animevideov3-x2";
+    static final String DEFAULT_MODEL_NAME = "realesr-animevideov3-x4";
     private static final String BUNDLED_MODEL_RESOURCE_DIR = "/models/jscyl/";
     private static final int CACHE_MAGIC = 0x4A53594C; // "JSYL"
-    private static final int CACHE_VERSION = 1;
+    private static final int CACHE_VERSION = 2;
     private static final int MIN_UPSCALE_DIM = 4;
     private static final int MAX_UPSCALE_DIM = 1024;
 
@@ -413,13 +413,57 @@ public final class JscylTextureUpscaler implements AutoCloseable {
         return out;
     }
 
+    /**
+     * Returns {@code true} when {@code src} uses binary cutout alpha (only {@code 0} and {@code 255},
+     * with at least one pixel of each).
+     */
+    static boolean hasBinaryCutoutAlpha(RgbaImage src) {
+        if (src == null || src.isEmpty())
+            return false;
+        boolean hasTransparent = false;
+        boolean hasOpaque = false;
+        for (int p : src.pixels()) {
+            int a = (p >>> 24) & 0xFF;
+            if (a == 0) {
+                hasTransparent = true;
+            } else if (a == 255) {
+                hasOpaque = true;
+            } else {
+                return false;
+            }
+        }
+        return hasTransparent && hasOpaque;
+    }
+
+    /**
+     * Steepens intermediate alpha values produced by bicubic alpha resizing on binary cutout sprites
+     * using {@code smoothstep(0.35, 0.65, a)}, preserving RGB so bled edge colors prevent dark halos.
+     */
+    static void sharpenCutoutAlpha(RgbaImage img) {
+        int[] pixels = img.pixels();
+        for (int i = 0; i < pixels.length; i++) {
+            int p = pixels[i];
+            int a = (p >>> 24) & 0xFF;
+            if (a == 0 || a == 255)
+                continue;
+            float t = Math.clamp((a / 255.0f - 0.35f) / 0.30f, 0.0f, 1.0f);
+            float s = t * t * (3.0f - 2.0f * t);
+            int newA = Math.round(s * 255.0f);
+            pixels[i] = (p & 0x00FFFFFF) | (newA << 24);
+        }
+    }
+
     private synchronized RgbaImage runUpscale(RgbaImage source) {
         if (failed || upscaler == null)
             return source;
         try {
+            boolean binaryCutout = hasBinaryCutoutAlpha(source);
             RgbaImage prepped = bleedTransparentEdges(source);
             BufferedImage out = upscaler.upscale(toBufferedImage(prepped));
-            return fromBufferedImage(out);
+            RgbaImage result = fromBufferedImage(out);
+            if (binaryCutout)
+                sharpenCutoutAlpha(result);
+            return result;
         } catch (Throwable t) {
             mmWarning("jscyl texture upscale failed ({}x{}): {}", source.width(), source.height(), t.getMessage());
             return source;
@@ -440,25 +484,46 @@ public final class JscylTextureUpscaler implements AutoCloseable {
             Path paramPath = modelFiles[0];
             Path binPath = modelFiles[1];
 
-            upscaler = createUpscaler(paramPath, binPath, useVulkan);
-            if (upscaler == null && useVulkan) {
-                mmWarning("jscyl Vulkan initialization failed; falling back to CPU mode.");
-                upscaler = createUpscaler(paramPath, binPath, false);
+            boolean activeVulkan = useVulkan;
+            int probedScale = tryCreateAndProbe(paramPath, binPath, activeVulkan);
+            if (probedScale <= 0 && activeVulkan) {
+                mmWarning("jscyl Vulkan initialization/probe failed; falling back to CPU mode.");
+                closeQuietly();
+                activeVulkan = false;
+                probedScale = tryCreateAndProbe(paramPath, binPath, false);
             }
-            if (upscaler == null) {
+            if (probedScale <= 0 || upscaler == null) {
                 failed = true;
+                closeQuietly();
                 return;
             }
 
-            BufferedImage probe = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
-            BufferedImage probeOut = upscaler.upscale(probe);
-            scaleFactor = Math.max(1, probeOut.getWidth() / 8);
+            scaleFactor = probedScale;
             mmInfo("jscyl texture upscaler initialized (model: {}, scale: {}x, vulkan: {}).",
-                    modelTag, scaleFactor, useVulkan);
+                    modelTag, scaleFactor, activeVulkan);
         } catch (Throwable t) {
             mmWarning("Failed to initialize jscyl texture upscaler: {}", t.getMessage());
             failed = true;
             closeQuietly();
+        }
+    }
+
+    private int tryCreateAndProbe(Path paramPath, Path binPath, boolean vulkan) {
+        ImageUpscaler candidate = createUpscaler(paramPath, binPath, vulkan);
+        if (candidate == null)
+            return 0;
+        try {
+            BufferedImage probe = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+            BufferedImage probeOut = candidate.upscale(probe);
+            upscaler = candidate;
+            return Math.max(1, probeOut.getWidth() / 8);
+        } catch (Throwable t) {
+            mmWarning("jscyl probe(vulkan={}) failed: {}", vulkan, t.getMessage());
+            try {
+                candidate.close();
+            } catch (Throwable ignored) {
+            }
+            return 0;
         }
     }
 
@@ -477,11 +542,16 @@ public final class JscylTextureUpscaler implements AutoCloseable {
     }
 
     private Path[] resolveModelFiles() throws IOException {
+        String user = sanitizeTag(System.getProperty("user.name", "user"));
+        Path extractDir = Path.of(System.getProperty("java.io.tmpdir"), "jenroth-jscyl-models-" + user);
+
         if (!customModelBasePath.isEmpty()) {
             Path base = Path.of(customModelBasePath);
             Path paramPath;
             Path binPath;
+            String strippedName;
             if (Files.isDirectory(base)) {
+                strippedName = DEFAULT_MODEL_NAME;
                 paramPath = base.resolve(DEFAULT_MODEL_NAME + ".param");
                 binPath = base.resolve(DEFAULT_MODEL_NAME + ".bin");
                 modelTag = DEFAULT_MODEL_NAME;
@@ -493,17 +563,30 @@ public final class JscylTextureUpscaler implements AutoCloseable {
                     str = str.substring(0, str.length() - 4);
                 paramPath = Path.of(str + ".param");
                 binPath = Path.of(str + ".bin");
-                modelTag = sanitizeTag(paramPath.getFileName().toString().replaceFirst("\\.param$", ""));
+                strippedName = paramPath.getFileName().toString().replaceFirst("\\.param$", "");
+                modelTag = sanitizeTag(strippedName);
             }
             if (Files.isRegularFile(paramPath) && Files.isRegularFile(binPath))
                 return new Path[] {paramPath, binPath};
+
+            String bundledParamRes = BUNDLED_MODEL_RESOURCE_DIR + strippedName + ".param";
+            String bundledBinRes = BUNDLED_MODEL_RESOURCE_DIR + strippedName + ".bin";
+            if (JscylTextureUpscaler.class.getResource(bundledParamRes) != null
+                    && JscylTextureUpscaler.class.getResource(bundledBinRes) != null) {
+                Files.createDirectories(extractDir);
+                modelTag = sanitizeTag(strippedName);
+                Path paramOut = extractResource(bundledParamRes, extractDir.resolve(strippedName + ".param"));
+                Path binOut = extractResource(bundledBinRes, extractDir.resolve(strippedName + ".bin"));
+                if (paramOut != null && binOut != null)
+                    return new Path[] {paramOut, binOut};
+            }
+
             mmWarning("Custom jscyl model files not found: '{}' / '{}'; trying bundled model.", paramPath, binPath);
         }
 
         modelTag = DEFAULT_MODEL_NAME;
         String paramRes = BUNDLED_MODEL_RESOURCE_DIR + DEFAULT_MODEL_NAME + ".param";
         String binRes = BUNDLED_MODEL_RESOURCE_DIR + DEFAULT_MODEL_NAME + ".bin";
-        Path extractDir = Path.of(System.getProperty("java.io.tmpdir"), "jenroth-jscyl-models");
         Files.createDirectories(extractDir);
         Path paramOut = extractResource(paramRes, extractDir.resolve(DEFAULT_MODEL_NAME + ".param"));
         Path binOut = extractResource(binRes, extractDir.resolve(DEFAULT_MODEL_NAME + ".bin"));

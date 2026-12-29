@@ -236,7 +236,7 @@ vec4 sampleSpriteUpscaled(sampler2D tex, sampler2D paltex, vec2 uv, int palettei
     float min4A = min(min(pf.a, g.a), min(j.a, k.a));
     float max4A = max(max(pf.a, g.a), max(j.a, k.a));
     float outA = clamp((abs(wSum) > 0.0001) ? aAccum / wSum : baseSample.a, min4A, max4A);
-    if (sharpenCutout && paletteid > 0)
+    if (sharpenCutout && paletteid != 0)
         outA = smoothstep(0.35, 0.65, outA);
 
     // Alpha-weighted RGB reconstruction avoids dark halos from transparent palette texels.

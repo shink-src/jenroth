@@ -294,7 +294,12 @@ public final class ResourceManager {
             int p = src[i];
             int a = (p >>> 24) & 0xFF;
             if (a == 0) {
-                dst[i] = 0;
+                if ((p & 0x00FFFFFF) != 0) {
+                    Color c = desaturate(Color.fromC32(p));
+                    dst[i] = new Color(c.r(), c.g(), c.b(), 0).c32();
+                } else {
+                    dst[i] = 0;
+                }
             } else {
                 Color c = desaturate(Color.fromC32(p));
                 dst[i] = new Color(c.r(), c.g(), c.b(), a).c32();

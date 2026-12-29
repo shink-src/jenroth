@@ -2097,7 +2097,7 @@ public class VulkanRenderer extends BaseRenderer {
             long upscaledId = resolvePalettedSpriteTexture(spriteImg, paletteId);
             if (upscaledId >= 0) {
                 gltexid = upscaledId;
-                paletteId = 0;
+                paletteId = -1;
             } else {
                 gltexid = spriteImg.renderId().value();
             }
@@ -2155,7 +2155,7 @@ public class VulkanRenderer extends BaseRenderer {
                         additive ? pipelines.billboardAdditive : pipelines.billboardAlpha.pipeline());
 
                 VulkanContext.AllocatedImage tex = lookupTexture((long) thistex);
-                long sampler = first.paletteId != 0 ? ctx.nearestClampSampler() : ctx.linearClampSampler();
+                long sampler = first.paletteId > 0 ? ctx.nearestClampSampler() : ctx.linearClampSampler();
                 VulkanDynamicArena.Allocation ubo = additive ? uboAdd : uboAlpha;
                 long set = arenas[frameIndex].allocateDescriptorSet(pipelines.billboardAlpha.descriptorSetLayout());
                 updateUbo2Samplers(stack, set, ubo.buffer(), ubo.offset(), VulkanUniforms.BILLBOARD_UBO_SIZE,
@@ -2170,7 +2170,7 @@ public class VulkanRenderer extends BaseRenderer {
                         break;
                 } while (billboardVertices.get(offset + (cnt * 3)).texid == thistex
                         && billboardVertices.get(offset + (cnt * 3)).blend == thisblend
-                        && (billboardVertices.get(offset + (cnt * 3)).paletteId != 0) == (first.paletteId != 0));
+                        && (billboardVertices.get(offset + (cnt * 3)).paletteId > 0) == (first.paletteId > 0));
 
                 vkCmdDraw(cmd, 3 * cnt, 1, offset, 0);
                 drawcalls++;

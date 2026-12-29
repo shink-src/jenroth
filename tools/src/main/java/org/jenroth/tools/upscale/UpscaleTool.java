@@ -1,10 +1,12 @@
 package org.jenroth.tools.upscale;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.jenroth.engine.graphics.SpriteFrame;
 import org.jenroth.engine.graphics.SpriteFrameTable;
@@ -14,6 +16,7 @@ import org.jenroth.engine.resources.ResourceManager;
 import org.jenroth.engine.snapshots.TableSerialization;
 import org.jenroth.library.color.Color;
 import org.jenroth.library.filesystem.embedded.EmbeddedFileSystem;
+import org.jenroth.library.filesystem.lowercase.LowercaseFileSystem;
 import org.jenroth.library.filesystem.merging.MergingFileSystem;
 import org.jenroth.library.filesystem.mounting.MountingFileSystem;
 import org.jenroth.library.filesystem.nativefs.NativeFileSystem;
@@ -92,7 +95,7 @@ public final class UpscaleTool {
         }
 
         MergingFileSystem mergedData = new MergingFileSystem(List.of(
-                new NativeFileSystem(OePath.of(dataDir.toString())),
+                new LowercaseFileSystem(new NativeFileSystem(OePath.of(dataDir.toString()))),
                 new EmbeddedFileSystem("data", "data")));
         MountingFileSystem dfs = new MountingFileSystem("dfs");
         dfs.mount("data", mergedData);
@@ -118,19 +121,21 @@ public final class UpscaleTool {
                     + " (" + upscaler.scaleFactor() + "x, vulkan=" + useVulkan + ")");
 
             // 1. bitmaps.lod
-            int[] bmpStats = upscaleLod(dataDir.resolve("bitmaps.lod"), "bitmaps.lod", upscaler,
+            Path bitmapsLod = findChildIgnoreCase(dataDir, "bitmaps.lod");
+            int[] bmpStats = upscaleLod(bitmapsLod, "bitmaps.lod", upscaler,
                     name -> {
                         String low = Ascii.toLower(name);
                         if (low.startsWith("pal") || low.endsWith(".txt") || low.endsWith(".bin"))
                             return null;
-                        return resources.bitmap(low);
+                        return resources.undesaturatedBitmap(low);
                     });
             upscaled += bmpStats[0];
             cached += bmpStats[1];
             skipped += bmpStats[2];
 
             // 2. icons.lod
-            int[] iconStats = upscaleLod(dataDir.resolve("icons.lod"), "icons.lod", upscaler,
+            Path iconsLod = findChildIgnoreCase(dataDir, "icons.lod");
+            int[] iconStats = upscaleLod(iconsLod, "icons.lod", upscaler,
                     name -> {
                         String low = Ascii.toLower(name);
                         if (low.endsWith(".fnt") || low.endsWith(".txt") || low.endsWith(".bin")
@@ -144,8 +149,9 @@ public final class UpscaleTool {
             skipped += iconStats[2];
 
             // 3. sprites.lod (paletted sprites via dsft.bin)
-            if (!skipSprites && Files.isRegularFile(dataDir.resolve("events.lod"))
-                    && Files.isRegularFile(dataDir.resolve("sprites.lod"))) {
+            Path eventsLod = findChildIgnoreCase(dataDir, "events.lod");
+            Path spritesLod = findChildIgnoreCase(dataDir, "sprites.lod");
+            if (!skipSprites && eventsLod != null && spritesLod != null) {
                 int[] sprStats = upscalePalettedSprites(resources, upscaler);
                 upscaled += sprStats[0];
                 cached += sprStats[1];
@@ -168,7 +174,7 @@ public final class UpscaleTool {
 
     private static int[] upscaleLod(Path lodPath, String label, JscylTextureUpscaler upscaler,
             ImageDecodeFn decoder) {
-        if (!Files.isRegularFile(lodPath))
+        if (lodPath == null || !Files.isRegularFile(lodPath))
             return new int[] {0, 0, 0};
 
         int upscaled = 0;
@@ -227,7 +233,7 @@ public final class UpscaleTool {
             SpriteFrame frame = sft.pSpriteSFrames.get(i);
             if (frame == null || frame.paletteId <= 0 || "null".equalsIgnoreCase(frame.textureName))
                 continue;
-            var pal = resources.palette(frame.paletteId);
+            var pal = resources.rawPalette(frame.paletteId);
             if (pal == null || pal.colors == null)
                 continue;
             Color[] palette = pal.colors;
@@ -285,15 +291,26 @@ public final class UpscaleTool {
         return out;
     }
 
+    private static Path findChildIgnoreCase(Path dir, String targetName) {
+        if (dir == null || !Files.isDirectory(dir))
+            return null;
+        try (Stream<Path> children = Files.list(dir)) {
+            return children
+                    .filter(p -> p.getFileName() != null
+                            && p.getFileName().toString().equalsIgnoreCase(targetName))
+                    .findFirst()
+                    .orElse(null);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     private static Path resolveDataDir(Path input) {
-        if (Files.isRegularFile(input.resolve("bitmaps.lod")))
+        if (findChildIgnoreCase(input, "bitmaps.lod") != null)
             return input;
-        Path sub = input.resolve("data");
-        if (Files.isRegularFile(sub.resolve("bitmaps.lod")))
+        Path sub = findChildIgnoreCase(input, "data");
+        if (sub != null && Files.isDirectory(sub) && findChildIgnoreCase(sub, "bitmaps.lod") != null)
             return sub;
-        Path subUpper = input.resolve("Data");
-        if (Files.isRegularFile(subUpper.resolve("bitmaps.lod")))
-            return subUpper;
         return null;
     }
 
